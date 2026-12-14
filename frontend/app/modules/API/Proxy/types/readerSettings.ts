@@ -12,6 +12,7 @@ import type { ReaderSettingsFaFont } from './readerSettingsFaFont';
 import type { ReaderSettingsLatinFont } from './readerSettingsLatinFont';
 import type { ReaderSettingsWidth } from './readerSettingsWidth';
 import type { ReaderTheme } from './readerTheme';
+import type { TranslationLang } from './translationLang';
 
 export interface ReaderSettings {
   theme: ReaderTheme;
@@ -32,6 +33,8 @@ export interface ReaderSettings {
   lineHeight: number;
   /** Text column width (about 68ch, 80ch, full column) */
   width: ReaderSettingsWidth;
-  /** Notebook-style ruled lines behind reading text, spaced by lineHeight */
+  /** Notebook-style ruled lines between the lines of reading text */
   ruled?: boolean;
+  /** Target language of the document translate button */
+  translateTo?: TranslationLang;
 }

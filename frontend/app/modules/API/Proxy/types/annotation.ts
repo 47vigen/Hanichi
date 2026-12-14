@@ -11,9 +11,11 @@
 import type { AnnotationKind } from './annotationKind';
 import type { HighlightColor } from './highlightColor';
 import type { TextSelector } from './textSelector';
+import type { TranslationLang } from './translationLang';
 
 /**
- * Anchored to exactly one of a document or a lesson (a task's generated lesson text).
+ * Belongs to exactly one of a document or a lesson (a task's generated lesson text).
+ * `selector` is null for a free note written without selecting text (kind=note only).
  */
 export interface Annotation {
   id: string;
@@ -24,11 +26,13 @@ export interface Annotation {
      * @nullable
      */
   taskId: string | null;
+  /** Set when anchored in the document's translation into this language (documents only); null means the original text */
+  translationLang: TranslationLang | null;
   projectId: string;
   kind: AnnotationKind;
   /** For highlight and note */
   color?: HighlightColor | null;
-  selector: TextSelector;
+  selector: TextSelector | null;
   /**
      * Markdown note text (kind=note; optional on others)
      * @nullable

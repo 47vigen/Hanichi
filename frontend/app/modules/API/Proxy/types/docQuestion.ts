@@ -11,6 +11,7 @@
 import type { QuestionMode } from './questionMode';
 import type { QuestionStatus } from './questionStatus';
 import type { TextSelector } from './textSelector';
+import type { TranslationLang } from './translationLang';
 
 /**
  * About exactly one of a document or a lesson.
@@ -21,6 +22,8 @@ export interface DocQuestion {
   documentId: string | null;
   /** @nullable */
   taskId: string | null;
+  /** Set when anchored in the document's translation into this language (documents only); null means the original text */
+  translationLang: TranslationLang | null;
   mode: QuestionMode;
   /** @nullable */
   question?: string | null;

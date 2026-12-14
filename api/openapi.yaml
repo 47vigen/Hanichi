@@ -2307,7 +2307,12 @@ components:
         ruled:
           type: boolean
           default: false
-          description: Notebook-style ruled lines behind reading text, spaced by lineHeight
+          description: Notebook-style ruled lines between the lines of reading text
+        translateTo:
+          allOf:
+            - $ref: '#/components/schemas/TranslationLang'
+          default: fa
+          description: Target language of the document translate button
 
     TextSelector:
       type: object
@@ -2347,8 +2352,10 @@ components:
 
     Annotation:
       type: object
-      required: [id, documentId, taskId, projectId, kind, selector, createdAt, updatedAt]
-      description: Anchored to exactly one of a document or a lesson (a task's generated lesson text).
+      required: [id, documentId, taskId, translationLang, projectId, kind, selector, createdAt, updatedAt]
+      description: |
+        Belongs to exactly one of a document or a lesson (a task's generated lesson text).
+        `selector` is null for a free note written without selecting text (kind=note only).
       properties:
         id:
           type: string
@@ -2362,6 +2369,11 @@ components:
           format: uuid
           nullable: true
           description: Set when the annotation is on a lesson
+        translationLang:
+          allOf:
+            - $ref: '#/components/schemas/TranslationLang'
+          nullable: true
+          description: Set when anchored in the document's translation into this language (documents only); null means the original text
         projectId:
           type: string
           format: uuid
@@ -2373,7 +2385,9 @@ components:
           nullable: true
           description: For highlight and note
         selector:
-          $ref: '#/components/schemas/TextSelector'
+          allOf:
+            - $ref: '#/components/schemas/TextSelector'
+          nullable: true
         body:
           type: string
           nullable: true
@@ -2406,12 +2420,20 @@ components:
 
     AnnotationCreate:
       type: object
-      required: [kind, selector]
+      required: [kind]
       properties:
         kind:
           $ref: '#/components/schemas/AnnotationKind'
         selector:
-          $ref: '#/components/schemas/TextSelector'
+          allOf:
+            - $ref: '#/components/schemas/TextSelector'
+          nullable: true
+          description: Required except for a free note (kind=note with a body)
+        translationLang:
+          allOf:
+            - $ref: '#/components/schemas/TranslationLang'
+          nullable: true
+          description: Set when anchored in the document's translation into this language (documents only); null means the original text
         color:
           allOf:
             - $ref: '#/components/schemas/HighlightColor'
@@ -2464,10 +2486,15 @@ components:
           maxLength: 10
           nullable: true
           description: For translate; defaults to `fa`
+        translationLang:
+          allOf:
+            - $ref: '#/components/schemas/TranslationLang'
+          nullable: true
+          description: Set when anchored in the document's translation into this language (documents only); null means the original text
 
     DocQuestion:
       type: object
-      required: [id, documentId, taskId, mode, status, createdAt]
+      required: [id, documentId, taskId, translationLang, mode, status, createdAt]
       description: About exactly one of a document or a lesson.
       properties:
         id:
@@ -2481,6 +2508,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        translationLang:
+          allOf:
+            - $ref: '#/components/schemas/TranslationLang'
+          nullable: true
+          description: Set when anchored in the document's translation into this language (documents only); null means the original text
         mode:
           $ref: '#/components/schemas/QuestionMode'
         question:

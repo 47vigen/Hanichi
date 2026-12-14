@@ -10,6 +10,7 @@
  */
 import type { QuestionMode } from './questionMode';
 import type { TextSelector } from './textSelector';
+import type { TranslationLang } from './translationLang';
 
 export interface QuestionCreate {
   mode: QuestionMode;
@@ -27,4 +28,6 @@ export interface QuestionCreate {
      * @nullable
      */
   targetLang?: string | null;
+  /** Set when anchored in the document's translation into this language (documents only); null means the original text */
+  translationLang?: TranslationLang | null;
 }

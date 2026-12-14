@@ -11,10 +11,14 @@
 import type { AnnotationKind } from './annotationKind';
 import type { HighlightColor } from './highlightColor';
 import type { TextSelector } from './textSelector';
+import type { TranslationLang } from './translationLang';
 
 export interface AnnotationCreate {
   kind: AnnotationKind;
-  selector: TextSelector;
+  /** Required except for a free note (kind=note with a body) */
+  selector?: TextSelector | null;
+  /** Set when anchored in the document's translation into this language (documents only); null means the original text */
+  translationLang?: TranslationLang | null;
   color?: HighlightColor | null;
   /**
      * @maxLength 20000
