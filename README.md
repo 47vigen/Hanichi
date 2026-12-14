@@ -1,60 +1,168 @@
-# Hanichi (هنی‌چی)
+<div align="center">
 
-> "Hanichi" (هنی‌چی) means "what else?" in the Araki dialect: what else do you want to learn?
+<img src="frontend/public/favicon.svg" width="96" height="96" alt="هنی‌چی" />
 
-A personal learning companion with AI. Full product and architecture plan: [docs/PLAN.md](docs/PLAN.md)
+# هنی‌چی · Hanichi
 
-## Stack
+**«هنی چی؟» — به گویش اراکی یعنی «دیگه چی؟»**
+دیگه چی می‌خوای یاد بگیری؟ هر چی باشه، هنی‌چی برات یه مسیر شخصی می‌سازه و هر روز همراهت میاد.
+
+همراه یادگیری شخصی با هوش مصنوعی · فارسی و راست‌به‌چپ از پایه · متن‌باز و قابل میزبانی روی سرور خودت
+
+<br/>
+
+<img src="frontend/public/avatars/avatar-01.svg" width="48" alt="" />
+<img src="frontend/public/avatars/avatar-03.svg" width="48" alt="" />
+<img src="frontend/public/avatars/avatar-05.svg" width="48" alt="" />
+<img src="frontend/public/avatars/avatar-07.svg" width="48" alt="" />
+<img src="frontend/public/avatars/avatar-09.svg" width="48" alt="" />
+
+</div>
+
+---
+
+<div dir="rtl">
+
+## چرا هنی‌چی؟
+
+یاد گرفتن سخت نیست؛ **ادامه دادن** سخت است. یک لینک مستندات، یک کتاب PDF یا فقط یک جمله مثل «می‌خوام React یاد بگیرم» کافی است. هنی‌چی سطحت را می‌سنجد، نقشه‌ی مفاهیم را می‌کشد، برنامه‌ی روزانه می‌چیند، درس می‌نویسد، تمرین و فلش‌کارت می‌سازد، برایت پادکست ضبط می‌کند و بعد از هر جلسه تو را بهتر می‌شناسد. تو فقط هر روز صفحه‌ی **«امروز»** را باز می‌کنی.
+
+> نه یک چت‌بات دیگر؛ یک **معلم خصوصی که حافظه دارد**، با برنامه، با پیگیری، و با هم‌کلاسی.
+
+---
+
+## ✨ همه‌ی امکانات در یک نگاه
+
+### 🎯 از هر جا شروع کن
+- **لینک، موضوع، PDF یا متن**: مستندات را می‌خواند و تمیز می‌کند، یا خودش منبع پیشنهاد می‌دهد.
+- **پیشنهادهای مخصوص تو**: هر روز ایده‌های تازه بر اساس چیزهایی که می‌دانی، ضعف‌هایت و پروژه‌های فعلی‌ات — هر کدام با دلیلش.
+- **«این را قبلاً کسی ساخته؟»**: پیش از ساختن پروژه‌ی جدید، گروه‌های مشابه را پیدا می‌کند تا به‌جای شروع از صفر به آن‌ها بپیوندی یا یک کپی برای خودت برداری.
+
+### 🧭 تو را می‌شناسد
+- **شخصیت یادگیری**: چند سؤال کوتاه درباره‌ی زمان، سبک و جدیت یادگیری‌ات.
+- **سنجش سطح تطبیقی**: سؤال‌ها با جواب‌هایت سخت‌تر یا ساده‌تر می‌شوند.
+- **نقشه‌ی مفاهیم**: «بلدی / نیمه / بلد نیستی» + پیش‌نیازها + پل زدن از چیزهایی که از قبل بلدی.
+- **حافظه‌ی یادگیرنده**: بعد از هر جلسه نقاط قوت، ضعف و عادت‌های واقعی‌ات را به‌روز می‌کند و در همه‌ی درس‌ها و تمرین‌ها به کار می‌برد. همه‌اش قابل دیدن و ویرایش است.
+
+### 📅 هر روز فقط «امروز»
+- برنامه‌ی روزانه به اندازه‌ی وقتی که داری؛ پیشرفت قدم‌به‌قدم؛ حلقه‌ی پیشرفت روز.
+- درس‌ها و تمرین‌های چند روز آینده از قبل آماده می‌شوند تا هیچ‌وقت منتظر نمانی.
+
+### 📖 خواننده‌ای که برای مطالعه ساخته شده
+- تم‌های روشن، کاغذی، شب و کنتراست بالا؛ تنظیم فونت، اندازه، فاصله و عرض ستون.
+- هایلایت چندرنگ، یادداشت، «خوب یاد نگرفتم»، «بعداً دوباره بخوان»، **«بپرس»** از همین متن، ساخت فلش‌کارت، ترجمه و ساده‌سازی.
+
+### 🧠 روش‌های یادگیری متنوع
+| | |
+|---|---|
+| 🃏 **فلش‌کارت با FSRS** | زمان‌بندی مرور علمی؛ کارت‌ها از هایلایت‌ها و یادداشت‌هایت ساخته می‌شوند |
+| ✍️ **آزمون روزانه** | چندگزینه‌ای، جای خالی و پاسخ کوتاه با تصحیح و بازخورد AI |
+| 💻 **تمرین کدنویسی** | ویرایشگر کد، اجرای تست‌ها و بازبینی کد توسط AI (JavaScript، TypeScript، Python) |
+| 🌍 **مثال واقعی** | برای هر مفهوم یک نمونه‌ی واقعی از اینترنت پیدا می‌کند |
+| 🗣️ **روش فاینمن** | «به زبان ساده توضیح بده» و AI جاهای خالی فهمت را پیدا می‌کند |
+
+### 🎧 پادکست برای هر قدم
+هر قدم را به یک گفتگوی دونفره‌ی فارسی تبدیل کن — میزبان و مهمان، با صدای طبیعی، متن هماهنگ شبیه چت و پرش به هر جمله. موتور صدا (Piper) روی سرور خودت اجرا می‌شود.
+
+### 🔥 انگیزه و پیشرفت
+- **هیت‌مپ شبیه گیت‌هاب**، روزهای پشت سر هم، نمودار دقیقه‌های مطالعه.
+- **۲۰ نشان** برای عادت‌های خوب — از «سحرخیز» تا «دست‌به‌کد».
+
+<p align="center">
+<img src="frontend/public/badges/streak_7.svg" width="56" alt="" />
+<img src="frontend/public/badges/code_craftsman.svg" width="56" alt="" />
+<img src="frontend/public/badges/ahead_of_schedule.svg" width="56" alt="" />
+<img src="frontend/public/badges/comeback_kid.svg" width="56" alt="" />
+</p>
+
+### 👥 گروه‌ها — با هم یاد بگیرید
+- **کاوش گروه‌ها** با دسته‌بندی (زبان، برنامه‌نویسی، علوم، ریاضی، هنر، کسب‌وکار، رشد فردی، کنکور…) و مرتب‌سازی بر اساس محبوبیت، امتیاز یا تازگی.
+- **عمومی یا خصوصی**: گروه خصوصی با اطلاعات محدود دیده می‌شود و با **درخواست عضویت** و تأیید مدیر وارد می‌شوی.
+- **جستجو** با نام، **کد ۸ حرفی گروه** یا `@شناسه`ی سازنده؛ **امتیاز و نظر** ۱ تا ۵ ستاره.
+- **هر پروژه را به گروه تبدیل کن**؛ مدیر قدم‌ها را تعیین و ویرایش می‌کند و تغییرات برای همه اعمال می‌شود.
+- **محتوای مشترک و کامل**: درس‌ها و تمرین‌های گروه یک‌بار و کامل ساخته می‌شوند و همه همان را می‌بینند؛ فلش‌کارت‌ها و آزمون‌ها برای هر نفر شخصی می‌مانند.
+- **مدیر پیشرفت هر عضو را می‌بیند** (و اگر بخواهد، اعضا هم پیشرفت هم را).
+- **«ساخت کپی برای خودم»**: از هر پروژه‌ی گروه یک نسخه‌ی مستقل شخصی بردار.
+
+### 💬 پیام‌رسان، نظر و اعلان
+- **گفتگوی گروهی و خصوصی بی‌درنگ** (WebSocket) — فقط با هم‌گروهی‌ها، بدون اسپم.
+- **نظر و پرسش روی هر قدم**، با گزینه‌ی «فقط مدیران»، پاسخ و علامت «حل شد».
+- **اعلان‌های داخل برنامه** برای درخواست عضویت، پاسخ به سؤالت، تغییر برنامه، آماده شدن پادکست و…
+
+### 🔌 مدل خودت را بیاور (MCP)
+- هنی‌چی یک **سرور MCP** دارد: Claude Code یا هر عامل MCP دیگری می‌تواند پروژه تعریف کند، درس‌ها و تمرین‌های روزهای آینده را بسازد و صف کارهای AI را با مدل خودت جلو ببرد.
+- داشبورد می‌گوید «تا چند روز آینده آماده‌ای» و اگر لازم شد یادآوری می‌کند دوباره وصل شوی.
+- **سه لایه مدل** (قوی، متوسط، سبک) با هر ارائه‌دهنده‌ی سازگار با OpenAI؛ کلیدها رمزنگاری‌شده ذخیره می‌شوند.
+
+### 🪪 پروفایل عمومی
+آواتارهای اختصاصی، بیو، شناسه‌ی عمومی (`/u/شناسه`)، و انتخاب این‌که نشان‌ها، استریک، هیت‌مپ و پروژه‌هایت دیده شوند یا نه.
+
+### 🎨 طراحی‌شده برای فارسی
+راست‌به‌چپ واقعی با پشتیبانی درست از متن‌های ترکیبی فارسی و انگلیسی، تم روشن و تاریک، انیمیشن‌های سبک و قابل قطع (با احترام به «کاهش حرکت»)، نسخه‌ی موبایل با نوار پایین.
+
+---
+
+## 🚀 راه‌اندازی روی سرور خودت
+
+</div>
+
+```sh
+cp .env.example .env    # POSTGRES_PASSWORD و AI_MASTER_KEY را تنظیم کن
+make up                 # http://<server>:8088
+```
+
+<div dir="rtl">
+
+همه‌چیز با Docker Compose بالا می‌آید: پایگاه داده (Postgres + pgvector)، بک‌اند، صف کارهای پس‌زمینه، وب و موتور صدا. کلید مدل‌ها را از تنظیمات داخل برنامه وارد کن یا با MCP مدل خودت را وصل کن.
+
+### توسعه
+
+</div>
+
+```sh
+make setup   # وابستگی‌ها + هوک gitleaks + ساخت .env
+make dev     # Postgres در Docker + بک‌اند :8080 + فرانت http://localhost:5173
+make gen     # بازتولید کد سرور، لایه‌ی پایگاه داده و کلاینت فرانت از api/openapi.yaml
+```
+
+<div dir="rtl">
+
+قرارداد API اول نوشته می‌شود (`api/openapi.yaml`) و کد سمت سرور و کلاینت از آن تولید می‌شود. برنامه‌ی کامل محصول و معماری: [docs/PLAN.md](docs/PLAN.md)
+
+## 🧱 فناوری‌ها
+
+</div>
 
 | | |
 |---|---|
-| API contract | `api/openapi.yaml`, source of truth |
-| Back-end | Go, chi, oapi-codegen (strict server), pgx, sqlc, goose |
-| Front-end | React, Vite, TypeScript, TanStack Router, TanStack Query, Tailwind v4, react-aria |
-| API client | orval: TanStack Query hooks, zod, and MSW mocks in `frontend/app/modules/API/Proxy` |
-| Database | Postgres 17 + pgvector |
-| Runtime | Docker Compose + nginx (self-hosted) |
+| Back-end | Go · chi · oapi-codegen · pgx · sqlc · goose · River (background jobs) |
+| Front-end | React · Vite · TypeScript · TanStack Router & Query · Tailwind v4 · react-aria · tailwind-variants |
+| Data | Postgres 17 · pgvector · pg_trgm |
+| Realtime | WebSocket + Postgres LISTEN/NOTIFY |
+| AI | Any OpenAI-compatible provider, 3 model tiers · MCP server · Piper TTS (self-hosted) |
+| Runtime | Docker Compose · nginx |
+| Quality | oxlint · oxfmt · gitleaks |
 
-## Getting Started
+<div dir="rtl">
 
-Prerequisites: Go, Node 22 + pnpm, Docker, gitleaks.
+## 🔒 امنیت و حریم خصوصی
 
-```sh
-make setup        # dependencies + git hook (gitleaks) + create .env from .env.example
-make fonts        # (optional) copy the Pelak font from PELAK_FONT_DIR — the font is never committed
-make dev          # Postgres in Docker + back-end :8080 + front-end http://localhost:5173
-```
+- میزبانی روی سرور خودت؛ صدا هم روی سرور خودت ساخته می‌شود.
+- کلیدهای API رمزنگاری‌شده ذخیره می‌شوند و هیچ‌وقت به مرورگر برنمی‌گردند.
+- ایمیل کاربران در هیچ صفحه‌ی عمومی، گروه یا پیام‌رسانی نمایش داده نمی‌شود.
+- `.env`، کلیدها، فایل‌های آپلودی و فونت‌های دارای مجوز هرگز کامیت نمی‌شوند؛ gitleaks هنگام کامیت و در CI اجرا می‌شود.
 
-Swagger UI: http://localhost:5173/api/docs
+</div>
 
-## API Change Workflow
+---
 
-1. Edit `api/openapi.yaml`.
-2. `make gen`: the Go server code, the database layer (sqlc), and the front-end client (orval) are regenerated.
-3. Implement the new handler in `backend/internal/modules/<module>`; until it is implemented, it does not compile.
-4. In the front-end, use the hooks from `@API/Proxy/endpoints/...`. No manual `fetch`.
+<details>
+<summary><b>English</b></summary>
 
-Generated code is committed, and CI checks that it matches the spec.
+**Hanichi** ("what else?" in the Araki dialect of Persian) is a self-hostable, Persian-first AI learning companion. Give it a docs link, a PDF, or a sentence like "I want to learn React" and it assesses your level, maps the concepts, plans your days, writes lessons and exercises, builds FSRS flashcards and daily quizzes, records a two-voice podcast per step, and remembers how you learn.
 
-## Structure
+Highlights: adaptive assessment & concept map · daily "Today" plan · study-focused reader with highlights/notes/ask · FSRS flashcards, quizzes, code exercises with AI review · per-step podcasts (self-hosted Piper TTS) · learner memory · heatmap, streaks and 20 badges · public profiles with avatars · groups with explore, categories, ratings, public/private + join requests, shared fully-generated content and member progress · realtime group & direct chat · step comments & questions · in-app notifications · MCP server so Claude Code or any MCP agent can generate content with your own model · three OpenAI-compatible model tiers with encrypted keys.
 
-```
-api/openapi.yaml
-backend/
-  cmd/server/
-  internal/{api,config,db,server,modules/<module>}
-frontend/
-  app/{routes.ts,root.tsx,components/{ui,core,widget},hooks,utils,libs,constants,modules/<Module>}
-deploy/{docker-compose.yml,docker-compose.dev.yml,nginx.conf}
-```
+Run it: `cp .env.example .env && make up` → http://localhost:8088
 
-## Security
-
-The repo is public. `.env`, keys, uploaded files, and Pelak fonts are not committed. Both the commit-time hook and CI run gitleaks.
-
-## Self-host
-
-```sh
-cp .env.example .env   # set POSTGRES_PASSWORD and PELAK_FONT_DIR
-make up                # http://<server>:${WEB_PORT}
-```
+</details>
