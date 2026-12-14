@@ -17,35 +17,40 @@ import {useCurrentUser} from '@libs/Authentication';
 import {getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
-function CompactTodayProgress() {
+import {MobileHeaderMenu, TodayProgressRingIcon, type TodayProgressSummary} from './MobileHeaderMenu';
+import {ThemeSwitcherPopover} from './ThemeSwitcherPopover';
+
+function useTodayHeaderSummary(enabled: boolean): TodayProgressSummary | undefined {
   const tz = useMemo(() => getUserTimeZone(), []);
-  const todayQuery = useGetToday({tz}, {query: {staleTime: 60_000}});
+  const todayQuery = useGetToday({tz}, {query: {staleTime: 60_000, enabled}});
   const today = todayQuery.data?.status === 200 ? todayQuery.data.data : undefined;
 
-  if (!today) return null;
+  return useMemo(() => {
+    if (!today) return undefined;
+    const totalDueCards = today.practice.reduce((sum, item) => sum + item.dueCards + item.newCards, 0);
+    return {
+      doneMinutes: today.doneMinutes,
+      plannedMinutes: today.plannedMinutes,
+      totalDueCards
+    };
+  }, [today]);
+}
 
-  const totalDueCards = today.practice.reduce((sum, item) => sum + item.dueCards + item.newCards, 0);
-  const showMinutes = today.plannedMinutes > 0;
-
-  if (!showMinutes && totalDueCards <= 0) return null;
-
-  const ratio = showMinutes ? Math.min(1, today.doneMinutes / today.plannedMinutes) : 0;
-  const radius = 9;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference * (1 - ratio);
-  const isComplete = showMinutes && today.doneMinutes >= today.plannedMinutes;
+function CompactTodayProgress({summary}: {summary: TodayProgressSummary}) {
+  const showMinutes = summary.plannedMinutes > 0;
+  if (!showMinutes && summary.totalDueCards <= 0) return null;
 
   return (
     <div className="flex shrink-0 items-center gap-1.5">
-      {totalDueCards > 0 && (
+      {summary.totalDueCards > 0 && (
         <Link
           to="/review"
-          title={`${toFaNumber(totalDueCards)} ${ENTRY_COPY.appBarDuePrefix}`}
-          aria-label={`${toFaNumber(totalDueCards)} ${ENTRY_COPY.appBarDuePrefix}`}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30 sm:px-3"
+          title={`${toFaNumber(summary.totalDueCards)} ${ENTRY_COPY.appBarDuePrefix}`}
+          aria-label={`${toFaNumber(summary.totalDueCards)} ${ENTRY_COPY.appBarDuePrefix}`}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
         >
           <Layers className="size-3.5 text-accent" aria-hidden="true" />
-          <span>{toFaNumber(totalDueCards)}</span>
+          <span>{toFaNumber(summary.totalDueCards)}</span>
         </Link>
       )}
 
@@ -53,37 +58,12 @@ function CompactTodayProgress() {
         <Link
           to="/"
           title="پیشرفت امروز"
-          aria-label={`پیشرفت امروز: ${toFaNumber(today.doneMinutes)} از ${toFaNumber(today.plannedMinutes)} دقیقه`}
-          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30 sm:px-3"
+          aria-label={`پیشرفت امروز: ${toFaNumber(summary.doneMinutes)} از ${toFaNumber(summary.plannedMinutes)} دقیقه`}
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-3 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
         >
-          <svg className="size-5 shrink-0 -rotate-90" viewBox="0 0 24 24" aria-hidden="true">
-            <circle
-              cx="12"
-              cy="12"
-              r={radius}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              className="text-line"
-            />
-            <circle
-              cx="12"
-              cy="12"
-              r={radius}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              className={cn(
-                'transition-[stroke-dashoffset] duration-500 ease-out',
-                isComplete ? 'text-emerald-600' : 'text-accent'
-              )}
-            />
-          </svg>
-          <span className="hidden sm:inline">
-            {toFaNumber(today.doneMinutes)} از {toFaNumber(today.plannedMinutes)} دقیقه
+          <TodayProgressRingIcon doneMinutes={summary.doneMinutes} plannedMinutes={summary.plannedMinutes} />
+          <span>
+            {toFaNumber(summary.doneMinutes)} از {toFaNumber(summary.plannedMinutes)} دقیقه
           </span>
         </Link>
       )}
@@ -117,7 +97,7 @@ function UserMenu() {
         <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-[11px] font-black text-accent">
           {initial}
         </span>
-        <span className="hidden truncate sm:inline">
+        <span className="truncate">
           <BidiText>{user.name}</BidiText>
         </span>
         <ChevronDown className="size-3.5 shrink-0 text-ink-soft" />
@@ -172,7 +152,7 @@ function UserMenu() {
 }
 
 export type AppBarProps = {
-  /** Back link/button placed consistently on the start side (used by focus pages). */
+  /** Back link/button placed consistently on the start side. */
   back?: ReactNode;
   /** Optional page title, breadcrumb, or status badges in the start-middle area. */
   title?: ReactNode;
@@ -188,8 +168,9 @@ export type AppBarProps = {
 
 /**
  * Shared top app header used identically across every protected page (both `_page` and `_focus` layouts).
- * Start: logo and/or back button + title/breadcrumb.
- * End: compact today's progress indicator, «Aa» appearance popover, and user menu.
+ * Start: logo and/or back link + truncated title/breadcrumb.
+ * End (desktop): progress, due cards, quick theme switcher, «Aa» appearance popover, and user menu.
+ * End (mobile): single consolidated avatar menu.
  */
 export const AppBar = ({
   back,
@@ -199,51 +180,69 @@ export const AppBar = ({
   hideTodayProgress = false,
   className,
   containerClassName
-}: AppBarProps) => (
-  <header className={cn('sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur', className)}>
-    <div
-      className={cn(
-        'mx-auto flex h-14 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8',
-        containerClassName
-      )}
-    >
-      {/* Start side: logo / back + title */}
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <Link
-          to="/"
-          aria-label={APP_NAME}
-          className={cn(
-            'inline-flex shrink-0 rounded-full p-1 transition outline-none hover:opacity-85 focus-visible:ring-4 focus-visible:ring-accent/30',
-            hideLogoOnDesktop && 'lg:hidden'
-          )}
-        >
-          {back ? <Logo variant="mark" size="sm" aria-hidden="true" /> : <Logo variant="full" size="sm" />}
-        </Link>
+}: AppBarProps) => {
+  const summary = useTodayHeaderSummary(!hideTodayProgress);
 
-        {back && (
-          <>
-            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
-            <div className="flex shrink-0 items-center">{back}</div>
-          </>
+  return (
+    <header className={cn('sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur', className)}>
+      <div
+        className={cn(
+          'mx-auto flex h-14 w-full items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8',
+          containerClassName
         )}
-
-        {title && (
-          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
-            {(back || !hideLogoOnDesktop) && (
-              <span aria-hidden="true" className="hidden h-4 w-px shrink-0 bg-line sm:inline-block" />
+      >
+        {/* Start side: logo / back + truncated title */}
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Link
+            to="/"
+            aria-label={APP_NAME}
+            className={cn(
+              'inline-flex shrink-0 rounded-full p-1 transition outline-none hover:opacity-85 focus-visible:ring-4 focus-visible:ring-accent/30',
+              hideLogoOnDesktop && 'lg:hidden'
             )}
-            <div className="min-w-0 truncate text-xs font-semibold text-ink-soft sm:text-sm">{title}</div>
-          </div>
-        )}
-      </div>
+          >
+            {back ? <Logo variant="mark" size="sm" aria-hidden="true" /> : <Logo variant="full" size="sm" />}
+          </Link>
 
-      {/* End side: optional actions, compact today progress, Aa appearance popover, user menu */}
-      <div className="flex shrink-0 items-center gap-2">
-        {actions}
-        {!hideTodayProgress && <CompactTodayProgress />}
-        <ReaderSettingsPopover placement="bottom end" />
-        <UserMenu />
+          {back && (
+            <>
+              <span
+                aria-hidden="true"
+                className={cn('h-4 w-px shrink-0 bg-line', hideLogoOnDesktop && 'lg:hidden')}
+              />
+              <div className="flex shrink-0 items-center">{back}</div>
+            </>
+          )}
+
+          {title && (
+            <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+              <span
+                aria-hidden="true"
+                className={cn('h-4 w-px shrink-0 bg-line', !back && hideLogoOnDesktop && 'lg:hidden')}
+              />
+              <div className="min-w-0 truncate text-xs font-semibold text-ink-soft sm:text-sm">{title}</div>
+            </div>
+          )}
+        </div>
+
+        {/* End side */}
+        <div className="flex shrink-0 items-center gap-2">
+          {actions}
+
+          {/* Desktop controls */}
+          <div className="hidden items-center gap-2 md:flex">
+            {!hideTodayProgress && summary && <CompactTodayProgress summary={summary} />}
+            <ThemeSwitcherPopover placement="bottom end" />
+            <ReaderSettingsPopover placement="bottom end" />
+            <UserMenu />
+          </div>
+
+          {/* Mobile single menu */}
+          <div className="flex items-center md:hidden">
+            <MobileHeaderMenu hideTodayProgress={hideTodayProgress} summary={summary} />
+          </div>
+        </div>
       </div>
-    </div>
-  </header>
-);
+    </header>
+  );
+};

@@ -1,16 +1,15 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {createFileRoute, Link} from '@tanstack/react-router';
-import {AlertCircle, ArrowRight, RefreshCw} from 'lucide-react';
+import {AlertCircle, RefreshCw} from 'lucide-react';
 import {useCallback} from 'react';
 
 import {getGetAssessmentQueryKey, useGetAssessment} from '@API/Proxy/endpoints/assessment/assessment';
 import {useGetProject} from '@API/Proxy/endpoints/projects/projects';
 import type {Assessment, AssessmentStatus} from '@API/Proxy/types';
 
-import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
-import {AppBar} from '@components/widget/AppBar';
+import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
 
 import {AnsweringView} from './components/AnsweringView';
 import {FailedView} from './components/FailedView';
@@ -61,17 +60,8 @@ function AssessmentPage() {
     <div className="flex min-h-dvh flex-col bg-paper">
       <AppBar
         containerClassName="max-w-6xl lg:px-10"
-        back={
-          <Link
-            to="/projects/$projectId"
-            params={{projectId}}
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-          >
-            <ArrowRight className="size-4" />
-            بازگشت به پروژه
-          </Link>
-        }
-        title={projectTitle ? <BidiText>{projectTitle}</BidiText> : undefined}
+        back={<HeaderBackLink to="/projects/$projectId" params={{projectId}} label="بازگشت به پروژه" />}
+        title={<HeaderBreadcrumb parent={projectTitle} current="تعیین سطح" />}
       />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-10 lg:px-10">

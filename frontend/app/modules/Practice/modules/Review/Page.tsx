@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {createFileRoute, Link} from '@tanstack/react-router';
-import {AlertCircle, ArrowRight, Check, Layers, RefreshCw, Sparkles} from 'lucide-react';
+import {AlertCircle, Check, Layers, RefreshCw, Sparkles} from 'lucide-react';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
@@ -27,7 +27,7 @@ import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Dialog} from '@components/ui/Dialog';
 import {ProgressBar} from '@components/ui/ProgressBar';
-import {AppBar} from '@components/widget/AppBar';
+import {AppBar, HeaderBackLink} from '@components/widget/AppBar';
 import {getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
@@ -245,22 +245,9 @@ function ReviewPage() {
   }, [currentCard, deleteDialogOpen, editing, flipped, handleRate, reviewMutation.isPending]);
 
   const backLink = projectId ? (
-    <Link
-      to="/projects/$projectId"
-      params={{projectId}}
-      className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-    >
-      <ArrowRight className="size-4" />
-      {REVIEW_COPY.backToProject}
-    </Link>
+    <HeaderBackLink to="/projects/$projectId" params={{projectId}} label={REVIEW_COPY.backToProject} />
   ) : (
-    <Link
-      to="/"
-      className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-    >
-      <ArrowRight className="size-4" />
-      {REVIEW_COPY.backToToday}
-    </Link>
+    <HeaderBackLink to="/" label={REVIEW_COPY.backToToday} />
   );
 
   const isFinished = Boolean(queue && !currentCard && reviewedCount > 0);

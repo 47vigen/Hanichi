@@ -1,11 +1,26 @@
 import {createFileRoute, Outlet} from '@tanstack/react-router';
+import {useAtomValue} from 'jotai';
 
-import {AppBar} from '@components/widget/AppBar';
+import {AppBar, HeaderBackLink, pageHeaderAtom} from '@components/widget/AppBar';
 import {Sidebar} from '@components/widget/Sidebar';
 
 export const Route = createFileRoute('/_protected/_page')({
   component: PageLayout
 });
+
+/** Subscribes to `pageHeaderAtom` in isolation so route content does not re-render on header updates. */
+function PageAppBar() {
+  const pageHeader = useAtomValue(pageHeaderAtom);
+
+  return (
+    <AppBar
+      hideLogoOnDesktop
+      back={pageHeader?.back ? <HeaderBackLink {...pageHeader.back} /> : undefined}
+      title={pageHeader?.title}
+      actions={pageHeader?.actions}
+    />
+  );
+}
 
 function PageLayout() {
   return (
@@ -13,7 +28,7 @@ function PageLayout() {
       {/* Desktop: fixed side navigation. */}
       <Sidebar className="sticky top-0 hidden lg:flex" />
       <div className="min-w-0">
-        <AppBar hideLogoOnDesktop />
+        <PageAppBar />
         <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10 lg:py-12">
           <Outlet />
         </main>

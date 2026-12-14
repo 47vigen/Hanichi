@@ -1,7 +1,9 @@
-import {createFileRoute, Link} from '@tanstack/react-router';
-import {ArrowRight} from 'lucide-react';
+import {createFileRoute} from '@tanstack/react-router';
 
 import {GoalIntake} from '@Projects/components/GoalIntake';
+
+import {PageTitle} from '@components/ui/PageTitle';
+import {PageHeader} from '@components/widget/AppBar';
 
 export const Route = createFileRoute('/_protected/_page/projects/new')({
   component: NewProjectPage
@@ -9,18 +11,15 @@ export const Route = createFileRoute('/_protected/_page/projects/new')({
 
 function NewProjectPage() {
   return (
-    <section className="mx-auto flex max-w-4xl flex-col gap-6">
-      <div>
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-        >
-          <ArrowRight className="size-4" />
-          بازگشت به امروز
-        </Link>
-      </div>
+    <section className="flex flex-col gap-7 lg:gap-8">
+      <PageHeader back={{to: '/', label: 'بازگشت به امروز'}} title="یادگیری تازه" />
 
-      <GoalIntake />
+      <PageTitle
+        title="یادگیری تازه"
+        subtitle="یک موضوع، لینک مستندات یا فایل PDF بده تا برنامه‌ی یادگیری‌ات ساخته شود."
+      />
+
+      <GoalIntake className="max-w-4xl" />
     </section>
   );
 }

@@ -2,6 +2,8 @@ import type {
   CardKindMetaMap,
   CardSourceMetaMap,
   CardStateMetaMap,
+  CodeLanguageMetaMap,
+  ExerciseStatusMetaMap,
   QuizStatusMetaMap,
   RatingMeta
 } from './types';
@@ -189,10 +191,111 @@ export const ENTRY_COPY = {
   projectCardsLink: 'فلش‌کارت‌ها',
   projectReviewLink: 'مرور',
   projectQuizLink: 'آزمون امروز',
+  projectExercisesLink: 'تمرین کد',
   sidebarCardsLabel: 'فلش‌کارت‌ها',
   readerMakeFlashcard: 'فلش‌کارت بساز',
   readerGenerating: 'در حال ساخت فلش‌کارت…',
   readerGeneratedSuffix: 'فلش‌کارت ساخته شد',
   readerViewCards: 'دیدن کارت‌ها',
   appBarDuePrefix: 'کارت برای مرور'
+} as const;
+
+/** Display metadata for supported in-browser code languages. */
+export const CODE_LANGUAGE_META: CodeLanguageMetaMap = {
+  javascript: {label: 'JavaScript', shortLabel: 'JS', tone: 'accent'},
+  typescript: {label: 'TypeScript', shortLabel: 'TS', tone: 'ink'},
+  python: {label: 'Python', shortLabel: 'PY', tone: 'success'}
+};
+
+/** Status labels for code exercises in lists and cards. */
+export const EXERCISE_STATUS_META: ExerciseStatusMetaMap = {
+  none: {label: 'ساخته نشده', tone: 'neutral'},
+  pending: {label: 'در حال آماده‌شدن', tone: 'accent'},
+  ready: {label: 'آماده', tone: 'success'},
+  failed: {label: 'ناموفق', tone: 'danger'},
+  not_applicable: {label: 'بدون کد', tone: 'neutral'}
+};
+
+/** Copy for code exercises, runner, review panel, and standalone exercises list. */
+export const CODE_EXERCISE_COPY = {
+  pageTitle: 'تمرین کد',
+  backToProject: 'بازگشت به پروژه',
+  backToExercises: 'بازگشت به تمرین‌های کد',
+  newExercise: 'تمرین تازه',
+  generateExercise: 'ساخت تمرین کد',
+  retryGenerate: 'تلاش دوباره',
+  waitingTitle: 'داریم تمرین کد رو برات آماده می‌کنیم',
+  waitingHint: 'به محض اینکه آماده بشه خودش باز می‌شه؛ لازم نیست صفحه رو رفرش کنی.',
+  waitingMessages: [
+    'مفهوم این تمرین رو مرور می‌کنیم تا مسئله دقیق و کاربردی باشه',
+    'کد اولیه و تست‌های خودکار رو می‌چینیم',
+    'چند راهنمایی مرحله‌به‌مرحله برای وقت‌هایی که گیر کردی آماده می‌کنیم',
+    'تقریباً آماده‌ست؛ آخرین بررسی‌ها رو انجام می‌دیم'
+  ],
+  failedTitle: 'ساختن تمرین کد انجام نشد',
+  failedFallback: 'یه مشکل کوچیک پیش اومد؛ اشکالی نداره، دوباره تلاش کن.',
+  noneTitle: 'تمرین کد هنوز ساخته نشده',
+  noneDescription: 'بزن تا یه تمرین برنامه‌نویسی همراه با تست‌های خودکار برات آماده کنیم.',
+  loadErrorTitle: 'دریافت تمرین کد انجام نشد',
+  notFoundTitle: 'این تمرین پیدا نشد',
+  runAction: 'اجرا',
+  runningAction: 'در حال اجرا…',
+  preparingPython: 'در حال آماده‌سازی پایتون…',
+  runShortcutHint: 'Ctrl/⌘ + Enter',
+  submitAction: 'ارسال برای بررسی',
+  submittingAction: 'در حال ارسال…',
+  resetStarter: 'بازگشت به کد اولیه',
+  resetConfirmTitle: 'برگردی به کد اولیه؟',
+  resetConfirmDescription: 'تغییراتی که الان توی ویرایشگر نوشتی پاک می‌شن و کد اولیه برمی‌گرده.',
+  resetConfirmAction: 'بله، برگردون',
+  hintAction: 'راهنمایی',
+  nextHintAction: 'راهنمایی بعدی',
+  hintsTitle: 'راهنمایی‌ها',
+  hintsRemainingSuffix: 'راهنمایی مونده',
+  revealSolution: 'دیدن جواب',
+  solutionTitle: 'پاسخ پیشنهادی',
+  solutionConfirmTitle: 'جواب رو ببینی؟',
+  solutionConfirmDescription:
+    'دیدن پاسخ پیشنهادی ثبت می‌شه و توی ارزیابی یادگیری به‌عنوان کمک در نظر گرفته می‌شه. مطمئنی؟',
+  solutionConfirmAction: 'بله، جواب رو نشون بده',
+  testsTitle: 'تست‌ها',
+  testsCountPrefix: 'تست',
+  passedOf: 'از',
+  passedSuffix: 'تست قبول شد',
+  allTestsPassed: 'همه‌ی تست‌ها قبول شدن',
+  outputTitle: 'خروجی اجرا',
+  outputEmpty: 'برای دیدن نتیجه‌ی تست‌ها و خروجی، دکمه‌ی «اجرا» رو بزن.',
+  stdoutLabel: 'خروجی کنسول',
+  errorLabel: 'خطا',
+  durationMsSuffix: 'میلی‌ثانیه',
+  reviewTitle: 'بررسی هوش مصنوعی',
+  reviewPendingTitle: 'داریم کدت رو بررسی می‌کنیم…',
+  reviewPendingSubtitle: 'دقت، تمیزی کد و قدم بعدی رو برات می‌نویسیم؛ چند ثانیه صبر کن.',
+  reviewFailedTitle: 'بررسی کد با خطا روبه‌رو شد',
+  scoreLabel: 'امتیاز این ارسال',
+  submissionsTitle: 'تلاش‌های قبلی',
+  submissionAttemptPrefix: 'تلاش',
+  loadIntoEditor: 'باز کردن در ویرایشگر',
+  taskNoteToggle: 'یادداشت شخصی (اختیاری)',
+  taskNotePlaceholder: 'راه‌حل، نکته‌ها یا برداشتت از این تمرین را اینجا بنویس…',
+  listEmptyTitle: 'هنوز تمرین کدی نساختی',
+  listEmptyDescription:
+    'می‌تونی از مفاهیم پروژه یا هر موضوع دلخواهی یه تمرین برنامه‌نویسی با تست خودکار و بررسی هوش مصنوعی بسازی.',
+  deleteTitle: 'این تمرین حذف بشه؟',
+  deleteDescription: 'این تمرین و همه‌ی ارسال‌هایش برای همیشه پاک می‌شن.',
+  deleteConfirm: 'بله، حذف کن',
+  deleteAction: 'حذف تمرین',
+  createDialogTitle: 'ساخت تمرین کد تازه',
+  createDialogDescription: 'مفاهیمی که می‌خوای تمرین کنی رو انتخاب کن یا موضوع دلخواهت رو بنویس.',
+  createTopicLabel: 'موضوع دلخواه (اختیاری)',
+  createTopicPlaceholder: 'مثلاً: فیلتر کردن لیست با useQuery یا بازگشتی روی درخت',
+  createLanguageLabel: 'زبان برنامه‌نویسی (اختیاری)',
+  createLanguageAuto: 'انتخاب خودکار',
+  createConceptsLabel: 'مفاهیم پروژه (حداکثر ۵ مورد)',
+  createCta: 'ساخت تمرین',
+  createSubmitting: 'در حال ساخت…',
+  latestScoreLabel: 'آخرین امتیاز',
+  noSubmissionsYet: 'هنوز ارسالی نداشته',
+  openExercise: 'باز کردن تمرین',
+  draftSavedHint: 'پیش‌نویس خودکار ذخیره می‌شه'
 } as const;

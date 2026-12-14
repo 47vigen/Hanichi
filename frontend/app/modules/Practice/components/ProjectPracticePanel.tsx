@@ -1,9 +1,14 @@
 import {Link} from '@tanstack/react-router';
-import {ArrowLeft, CheckCircle2, ClipboardCheck, Layers, Sparkles} from 'lucide-react';
+import {ArrowLeft, CheckCircle2, ClipboardCheck, Code2, Layers, Sparkles} from 'lucide-react';
 import {useMemo} from 'react';
 import {cn} from 'tailwind-variants';
 
-import {useGetReviewQueue, useGetTodayQuiz, useListCards} from '@API/Proxy/endpoints/practice/practice';
+import {
+  useGetReviewQueue,
+  useGetTodayQuiz,
+  useListCards,
+  useListExercises
+} from '@API/Proxy/endpoints/practice/practice';
 import {ENTRY_COPY} from '@Practice/constants';
 
 import {Badge} from '@components/ui/Badge';
@@ -19,10 +24,12 @@ export const ProjectPracticePanel = ({projectId}: ProjectPracticePanelProps) => 
   const tz = useMemo(() => getUserTimeZone(), []);
 
   const cardsQuery = useListCards(projectId);
+  const exercisesQuery = useListExercises(projectId);
   const queueQuery = useGetReviewQueue({projectId, tz}, {query: {staleTime: 30_000}});
   const quizQuery = useGetTodayQuiz(projectId, {tz}, {query: {staleTime: 30_000}});
 
   const totalCards = cardsQuery.data?.status === 200 ? cardsQuery.data.data.length : 0;
+  const totalExercises = exercisesQuery.data?.status === 200 ? exercisesQuery.data.data.length : 0;
   const queue = queueQuery.data?.status === 200 ? queueQuery.data.data : undefined;
   const dueTotal = queue ? queue.dueCount + queue.newCount : 0;
   const quizStatus = quizQuery.data?.status === 200 ? quizQuery.data.data.status : 'none';
@@ -81,6 +88,21 @@ export const ProjectPracticePanel = ({projectId}: ProjectPracticePanelProps) => 
             <span>{isQuizDone ? ENTRY_COPY.quizDone : ENTRY_COPY.projectQuizLink}</span>
           </span>
           <ArrowLeft className="size-3.5 text-ink-soft transition group-hover:text-ink" />
+        </Link>
+
+        <Link
+          to="/projects/$projectId/exercises"
+          params={{projectId}}
+          className="group flex items-center justify-between gap-2 rounded-xl border border-line/80 bg-paper/60 px-3.5 py-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/35 focus-visible:ring-4 focus-visible:ring-accent/30"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Code2 className="size-3.5 text-ink-soft" />
+            <span>{ENTRY_COPY.projectExercisesLink}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-ink-soft transition group-hover:text-ink">
+            {!exercisesQuery.isPending && totalExercises > 0 && <span>{toFaNumber(totalExercises)}</span>}
+            <ArrowLeft className="size-3.5" />
+          </span>
         </Link>
 
         <Link

@@ -1,4 +1,12 @@
-import type {CardKind, CardSource, CardState, QuizStatus, Rating} from '@API/Proxy/types';
+import type {
+  CardKind,
+  CardSource,
+  CardState,
+  CodeLanguage,
+  ExerciseStatus,
+  QuizStatus,
+  Rating
+} from '@API/Proxy/types';
 
 export type BadgeTone = 'neutral' | 'ink' | 'accent' | 'success' | 'danger';
 
@@ -30,7 +38,20 @@ export type QuizStatusMeta = {
   tone: BadgeTone;
 };
 
+export type CodeLanguageMeta = {
+  label: string;
+  shortLabel: string;
+  tone: BadgeTone;
+};
+
+export type ExerciseStatusMeta = {
+  label: string;
+  tone: BadgeTone;
+};
+
 export type CardStateMetaMap = Record<CardState, CardStateMeta>;
 export type CardSourceMetaMap = Record<CardSource, CardSourceMeta>;
 export type CardKindMetaMap = Record<CardKind, CardKindMeta>;
 export type QuizStatusMetaMap = Record<QuizStatus, QuizStatusMeta>;
+export type CodeLanguageMetaMap = Record<CodeLanguage, CodeLanguageMeta>;
+export type ExerciseStatusMetaMap = Record<ExerciseStatus, ExerciseStatusMeta>;

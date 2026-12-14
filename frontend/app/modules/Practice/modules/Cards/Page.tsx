@@ -2,7 +2,6 @@ import {useQueryClient} from '@tanstack/react-query';
 import {createFileRoute, Link} from '@tanstack/react-router';
 import {
   AlertCircle,
-  ArrowRight,
   CheckCircle2,
   Clock,
   Layers,
@@ -43,6 +42,8 @@ import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Chip} from '@components/ui/Chip';
 import {Dialog} from '@components/ui/Dialog';
+import {PageTitle} from '@components/ui/PageTitle';
+import {HeaderBreadcrumb, PageHeader} from '@components/widget/AppBar';
 import {toFaNumber} from '@utils/number';
 
 import {CardFormDialog} from './components/CardFormDialog';
@@ -171,33 +172,22 @@ function ProjectCardsPage() {
 
   return (
     <section className="flex flex-col gap-7 lg:gap-8">
-      {/* Header */}
-      <header className="flex flex-col gap-4">
-        <Link
-          to="/projects/$projectId"
-          params={{projectId}}
-          className="inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-        >
-          <ArrowRight className="size-4" />
-          {CARDS_COPY.backToProject}
-        </Link>
+      <PageHeader
+        back={{to: '/projects/$projectId', params: {projectId}, label: CARDS_COPY.backToProject}}
+        title={<HeaderBreadcrumb parent={projectTitle} current={CARDS_COPY.pageTitle} />}
+      />
 
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            {projectTitle && (
-              <p className="text-sm font-semibold text-ink-soft">
-                <BidiText>{projectTitle}</BidiText>
-              </p>
+      <PageTitle
+        title={
+          <>
+            {CARDS_COPY.pageTitle}
+            {!cardsQuery.isPending && (
+              <span className="ms-2 text-lg font-bold text-ink-soft">({toFaNumber(cards.length)})</span>
             )}
-            <h1 className="text-3xl font-black tracking-tight text-ink sm:text-4xl">
-              {CARDS_COPY.pageTitle}
-              {!cardsQuery.isPending && (
-                <span className="ms-2 text-lg font-bold text-ink-soft">({toFaNumber(cards.length)})</span>
-              )}
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
+          </>
+        }
+        actions={
+          <>
             {cards.length > 0 && (
               <Link
                 to="/review"
@@ -225,9 +215,9 @@ function ProjectCardsPage() {
               <Plus className="size-4" />
               {CARDS_COPY.addCard}
             </Button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* AI Batch Status Banner */}
       {isGenerating && (

@@ -10,6 +10,8 @@ import {ReaderSettingsControls} from '@Reader/components/ReaderSettingsPopover';
 
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
+import {PageTitle} from '@components/ui/PageTitle';
+import {PageHeader} from '@components/widget/AppBar';
 import {useAppearance} from '@libs/Appearance';
 
 import {TIER_ORDER} from '../../constants';
@@ -41,13 +43,13 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
   const error = settingsQuery.error ?? catalogQuery.error;
 
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">تنظیمات</h1>
-        <p className="mt-2 max-w-prose text-ink-soft">
-          ظاهر برنامه و مدل‌های هوش مصنوعی را اینجا به سلیقه‌ی خودت تنظیم کن.
-        </p>
-      </div>
+    <section className="flex flex-col gap-7 lg:gap-8">
+      <PageHeader back={{to: '/', label: 'بازگشت به امروز'}} title="تنظیمات" />
+
+      <PageTitle
+        title="تنظیمات"
+        subtitle="ظاهر برنامه و مدل‌های هوش مصنوعی را اینجا به سلیقه‌ی خودت تنظیم کن."
+      />
 
       <Tabs defaultSelectedKey={defaultTab} className="flex flex-col gap-6">
         <TabList
@@ -150,7 +152,7 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
           )}
         </TabPanel>
       </Tabs>
-    </div>
+    </section>
   );
 }
 

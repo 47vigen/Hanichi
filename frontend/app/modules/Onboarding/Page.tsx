@@ -1,7 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
-import {createFileRoute, Link, useNavigate} from '@tanstack/react-router';
+import {createFileRoute, useNavigate} from '@tanstack/react-router';
 import {useAtom} from 'jotai';
-import {ArrowRight} from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
 
 import {getGetMeQueryKey} from '@API/Proxy/endpoints/auth/auth';
@@ -9,9 +8,8 @@ import {getGetProfileQueryKey, useGetProfile, usePutProfile} from '@API/Proxy/en
 import type {LearnerProfileInput} from '@API/Proxy/types';
 import {PutProfileBody} from '@API/Proxy/zod/profile/profile.zod';
 
-import {Button} from '@components/ui/Button';
 import {ProgressBar} from '@components/ui/ProgressBar';
-import {AppBar} from '@components/widget/AppBar';
+import {AppBar, HeaderBackLink} from '@components/widget/AppBar';
 import {meQueryOptions, useCurrentUser} from '@libs/Authentication';
 import {toFaNumber} from '@utils/number';
 
@@ -124,18 +122,9 @@ function OnboardingPage() {
         hideTodayProgress={!user.onboardedAt}
         back={
           step > 0 ? (
-            <Button type="button" variant="ghost" size="sm" onPress={handleBack} className="px-2.5">
-              <ArrowRight className="size-4" />
-              بازگشت
-            </Button>
+            <HeaderBackLink onPress={handleBack} label="بازگشت" />
           ) : user.onboardedAt ? (
-            <Link
-              to="/"
-              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-            >
-              <ArrowRight className="size-4" />
-              انصراف
-            </Link>
+            <HeaderBackLink to="/" label="انصراف" />
           ) : undefined
         }
         title={<span>{progressText}</span>}

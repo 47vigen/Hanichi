@@ -33,6 +33,8 @@ import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
+import {PageTitle} from '@components/ui/PageTitle';
+import {PageHeader} from '@components/widget/AppBar';
 import {useCurrentUser} from '@libs/Authentication';
 import {formatJalaliTodayFa, getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
@@ -418,32 +420,34 @@ function HomePage() {
   const firstProjectForNext = today?.items[0]?.projectId ?? projects[0]?.id;
 
   return (
-    <section className="flex flex-col gap-8 lg:gap-10">
-      {/* Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-ink-soft">
+    <section className="flex flex-col gap-7 lg:gap-8">
+      <PageHeader title="امروز" />
+
+      <PageTitle
+        title="امروز"
+        subtitle={
+          <>
             سلام <BidiText>{user.name}</BidiText> 👋{todayDateLabel && <span> · {todayDateLabel}</span>}
-          </p>
-          <h1 className="mt-1 text-4xl font-black tracking-tight text-ink lg:text-5xl">امروز</h1>
-        </div>
+          </>
+        }
+        actions={
+          <>
+            {today && today.plannedMinutes > 0 && (
+              <DailyProgressRing doneMinutes={today.doneMinutes} plannedMinutes={today.plannedMinutes} />
+            )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          {today && today.plannedMinutes > 0 && (
-            <DailyProgressRing doneMinutes={today.doneMinutes} plannedMinutes={today.plannedMinutes} />
-          )}
-
-          {!isLoading && projects.length > 0 && (
-            <Link
-              to="/projects/new"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30 lg:hidden"
-            >
-              <Plus className="size-4" />
-              یادگیری تازه
-            </Link>
-          )}
-        </div>
-      </header>
+            {!isLoading && projects.length > 0 && (
+              <Link
+                to="/projects/new"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30 lg:hidden"
+              >
+                <Plus className="size-4" />
+                یادگیری تازه
+              </Link>
+            )}
+          </>
+        }
+      />
 
       {/* Loading skeletons */}
       {isLoading && (

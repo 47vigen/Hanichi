@@ -2,7 +2,6 @@ import {useQueryClient} from '@tanstack/react-query';
 import {createFileRoute, Link, useNavigate} from '@tanstack/react-router';
 import {
   AlertCircle,
-  ArrowRight,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -28,13 +27,20 @@ import {
   useGetTask,
   usePutTaskNote
 } from '@API/Proxy/endpoints/plan/plan';
-import type {TaskDetail} from '@API/Proxy/types';
+import {
+  getGetTaskExerciseQueryKey,
+  useGenerateTaskExercise,
+  useGetTaskExercise
+} from '@API/Proxy/endpoints/practice/practice';
+import type {CodeExercise, TaskDetail} from '@API/Proxy/types';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 import {StepTasksList} from '@Plan/components/StepTasksList';
 import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
 import {WaitingPanel} from '@Plan/components/WaitingPanel';
 import {LESSON_WAITING_MESSAGES, TASK_KIND_META} from '@Plan/constants';
 import {useToggleTaskDone} from '@Plan/hooks';
+import {CodeExerciseView} from '@Practice/components/CodeExerciseView';
+import {CODE_EXERCISE_COPY} from '@Practice/constants';
 import {DocumentReader} from '@Reader/components/DocumentReader';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
 import {ReadingSurface} from '@Reader/components/ReadingSurface';
@@ -44,7 +50,8 @@ import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
-import {AppBar} from '@components/widget/AppBar';
+import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
+import type {ApiError} from '@libs/Http';
 import {toFaNumber} from '@utils/number';
 
 const taskSearchSchema = z.object({
@@ -324,6 +331,64 @@ function ExerciseTaskBody({task}: {task: TaskDetail}) {
   );
 }
 
+function CollapsibleTaskNote({task}: {task: TaskDetail}) {
+  return (
+    <Disclosure className="overflow-hidden rounded-card border border-line bg-surface">
+      {({isExpanded}) => (
+        <>
+          <AriaButton
+            slot="trigger"
+            className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-start transition outline-none hover:bg-paper/60 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/30"
+          >
+            <span className="text-sm font-bold text-ink">{CODE_EXERCISE_COPY.taskNoteToggle}</span>
+            <ChevronDown
+              className={cn(
+                'size-4 text-ink-soft transition-transform duration-200',
+                isExpanded && 'rotate-180'
+              )}
+            />
+          </AriaButton>
+          <DisclosurePanel className="border-t border-line px-5 py-4">
+            <TaskNoteEditor
+              task={task}
+              id={`code-exercise-note-${task.id}`}
+              label={CODE_EXERCISE_COPY.taskNoteToggle}
+              placeholder={CODE_EXERCISE_COPY.taskNotePlaceholder}
+              rows={4}
+            />
+          </DisclosurePanel>
+        </>
+      )}
+    </Disclosure>
+  );
+}
+
+function CodeExerciseTaskBody({
+  task,
+  exercise,
+  onGenerate,
+  isGenerating,
+  generateError
+}: {
+  task: TaskDetail;
+  exercise: CodeExercise;
+  onGenerate: () => void;
+  isGenerating: boolean;
+  generateError: ApiError | null;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <CodeExerciseView
+        exercise={exercise}
+        onGenerate={onGenerate}
+        isGenerating={isGenerating}
+        generateError={generateError}
+      />
+      <CollapsibleTaskNote task={task} />
+    </div>
+  );
+}
+
 function RecapTaskBody({task}: {task: TaskDetail}) {
   return (
     <div className="flex flex-col gap-5">
@@ -350,6 +415,7 @@ function TaskPage() {
   const {taskId} = Route.useParams();
   const {annotationId} = Route.useSearch();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const lessonTarget = useMemo<ReadingTarget>(() => ({kind: 'lesson', taskId}), [taskId]);
 
@@ -364,6 +430,52 @@ function TaskPage() {
   });
 
   const task = taskQuery.data?.status === 200 ? taskQuery.data.data : undefined;
+
+  const isExerciseTask = task?.kind === 'exercise';
+
+  const taskExerciseQuery = useGetTaskExercise(task?.id ?? '', {
+    query: {
+      enabled: Boolean(task && isExerciseTask),
+      retry: (count, error) => error.status !== 404 && count < 2,
+      refetchInterval: (query) => {
+        const res = query.state.data;
+        if (res?.status !== 200) return false;
+        return res.data.status === 'pending' ? 3000 : false;
+      }
+    }
+  });
+
+  const taskExercise = taskExerciseQuery.data?.status === 200 ? taskExerciseQuery.data.data : undefined;
+
+  const generateTaskExercise = useGenerateTaskExercise({
+    mutation: {
+      onSuccess: (res) => {
+        if (res.status === 202 && task) {
+          queryClient.setQueryData(getGetTaskExerciseQueryKey(task.id), {
+            status: 200 as const,
+            data: res.data,
+            headers: res.headers
+          });
+        }
+      }
+    }
+  });
+
+  const triggeredExerciseRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!task || !isExerciseTask) return;
+    if (taskExercise?.status !== 'none') return;
+    if (triggeredExerciseRef.current === task.id) return;
+    triggeredExerciseRef.current = task.id;
+    generateTaskExercise.mutate({taskId: task.id});
+  }, [generateTaskExercise, isExerciseTask, task, taskExercise?.status]);
+
+  const isFullWidthCodeExercise = Boolean(
+    task && isExerciseTask && taskExercise && taskExercise.status === 'ready'
+  );
+  const showCodeExerciseState = Boolean(
+    task && isExerciseTask && taskExercise && taskExercise.status !== 'not_applicable'
+  );
 
   const planQuery = useGetPlan(task?.projectId ?? '', {
     query: {
@@ -543,16 +655,12 @@ function TaskPage() {
     <div className={cn('min-h-dvh bg-paper', hasReadingSurface && 'pb-20 lg:pb-0')}>
       <AppBar
         containerClassName="max-w-[1500px] lg:px-10"
-        back={
-          <Link
-            to="/"
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-          >
-            <ArrowRight className="size-4" />
-            امروز
-          </Link>
+        back={<HeaderBackLink to="/" label="بازگشت به امروز" />}
+        title={
+          task ? (
+            <HeaderBreadcrumb parent={task.projectTitle} current={task.title} isCurrentBidi />
+          ) : undefined
         }
-        title={task ? <BidiText>{task.title}</BidiText> : undefined}
         actions={
           task && kindMeta ? (
             <div className="hidden items-center gap-2 md:flex">
@@ -679,14 +787,45 @@ function TaskPage() {
           />
         )}
 
-        {!taskQuery.isPending && task && !hasReadingSurface && (
+        {!taskQuery.isPending && task && !hasReadingSurface && isFullWidthCodeExercise && taskExercise && (
+          <main className="flex w-full min-w-0 flex-col gap-8">
+            {taskHeaderBlock}
+
+            <CodeExerciseTaskBody
+              key={task.id}
+              task={task}
+              exercise={taskExercise}
+              onGenerate={() => generateTaskExercise.mutate({taskId: task.id})}
+              isGenerating={generateTaskExercise.isPending}
+              generateError={generateTaskExercise.error}
+            />
+
+            {taskFooterBlock}
+          </main>
+        )}
+
+        {!taskQuery.isPending && task && !hasReadingSurface && !isFullWidthCodeExercise && (
           <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-12">
             <main className="flex w-full min-w-0 flex-col gap-8">
               {taskHeaderBlock}
 
               {task.kind === 'read' && <ReadTaskMissingDocBody task={task} />}
               {task.kind === 'lesson' && <LessonTaskBody task={task} />}
-              {task.kind === 'exercise' && <ExerciseTaskBody key={task.id} task={task} />}
+              {task.kind === 'exercise' &&
+                (showCodeExerciseState && taskExercise ? (
+                  <CodeExerciseTaskBody
+                    key={task.id}
+                    task={task}
+                    exercise={taskExercise}
+                    onGenerate={() => generateTaskExercise.mutate({taskId: task.id})}
+                    isGenerating={generateTaskExercise.isPending}
+                    generateError={generateTaskExercise.error}
+                  />
+                ) : taskExerciseQuery.isPending ? (
+                  <Card className="h-64 animate-pulse bg-surface/70" />
+                ) : (
+                  <ExerciseTaskBody key={task.id} task={task} />
+                ))}
               {task.kind === 'recap' && <RecapTaskBody key={task.id} task={task} />}
 
               {taskFooterBlock}

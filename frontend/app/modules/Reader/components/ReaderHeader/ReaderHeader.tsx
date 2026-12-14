@@ -1,9 +1,8 @@
 import {Link} from '@tanstack/react-router';
-import {ArrowRight} from 'lucide-react';
 import type {ReactNode} from 'react';
 
 import {BidiText} from '@components/ui/BidiText';
-import {AppBar} from '@components/widget/AppBar';
+import {AppBar, HeaderBackLink} from '@components/widget/AppBar';
 
 export type ReaderHeaderProps = {
   projectId: string;
@@ -17,23 +16,9 @@ export const ReaderHeader = ({projectId, taskId, title, actions}: ReaderHeaderPr
     containerClassName="max-w-[1500px] lg:px-10"
     back={
       taskId ? (
-        <Link
-          to="/tasks/$taskId"
-          params={{taskId}}
-          className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-        >
-          <ArrowRight className="size-4" />
-          بازگشت به کار
-        </Link>
+        <HeaderBackLink to="/tasks/$taskId" params={{taskId}} label="بازگشت به کار" />
       ) : (
-        <Link
-          to="/projects/$projectId"
-          params={{projectId}}
-          className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-        >
-          <ArrowRight className="size-4" />
-          بازگشت به پروژه
-        </Link>
+        <HeaderBackLink to="/projects/$projectId" params={{projectId}} label="بازگشت به پروژه" />
       )
     }
     title={title ? <BidiText>{title}</BidiText> : undefined}

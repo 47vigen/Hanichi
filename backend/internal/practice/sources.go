@@ -132,32 +132,36 @@ func LoadCardMaterial(ctx context.Context, q *sqlc.Queries, userID, projectID uu
 		if len(*input.ConceptKeys) == 0 || len(*input.ConceptKeys) > 20 {
 			return m, InvalidInput("دست‌کم یک مفهوم برای ساخت کارت انتخاب کنید.")
 		}
-		concepts, err := loadConcepts(ctx, q, userID, projectID)
+		concepts, ids, err := loadConceptSet(ctx, q, userID, projectID)
 		if err != nil {
 			return m, err
 		}
 		if len(concepts) == 0 {
 			return m, InvalidInput("ابتدا ارزیابی پروژه را کامل کنید.")
 		}
-		ids, err := conceptIDs(ctx, q, userID, projectID)
-		if err != nil {
-			return m, err
-		}
-		for _, key := range *input.ConceptKeys {
-			// The API exposes concepts by UUID; internal keys (c1, c2, …) are accepted too.
-			i, ok := assess.ParseKey(key)
-			if id, err := uuid.Parse(key); err == nil {
-				i, ok = slices.Index(ids, id), slices.Contains(ids, id)
-			}
-			if !ok || i >= len(concepts) {
-				return m, pgx.ErrNoRows
-			}
-			if !slices.ContainsFunc(m.grounding.Concepts, func(c planning.Concept) bool { return c.Key == concepts[i].Key }) {
-				m.grounding.Concepts = append(m.grounding.Concepts, concepts[i])
-			}
-		}
+		m.grounding.Concepts, err = selectConcepts(*input.ConceptKeys, concepts, ids)
+		return m, err
 	}
 	return m, nil
+}
+
+// selectConcepts accepts assessment UUIDs and the corresponding internal keys (c1, c2, …).
+func selectConcepts(keys []string, concepts []planning.Concept, ids []uuid.UUID) ([]planning.Concept, error) {
+	var selected []planning.Concept
+	for _, key := range keys {
+		i, ok := assess.ParseKey(key)
+		if id, err := uuid.Parse(key); err == nil {
+			i = slices.Index(ids, id)
+			ok = i >= 0
+		}
+		if !ok || i >= len(concepts) {
+			return nil, pgx.ErrNoRows
+		}
+		if !slices.ContainsFunc(selected, func(c planning.Concept) bool { return c.Key == concepts[i].Key }) {
+			selected = append(selected, concepts[i])
+		}
+	}
+	return selected, nil
 }
 
 func selectedExcerpt(title, content string, sel *api.TextSelector) (excerpt, error) {
@@ -204,41 +208,29 @@ func clipContext(context, quote string, budget int) string {
 	return clip(context, budget)
 }
 
-// conceptIDs returns the completed assessment's concept IDs in the same order as loadConcepts.
-func conceptIDs(ctx context.Context, q *sqlc.Queries, userID, projectID uuid.UUID) ([]uuid.UUID, error) {
-	row, err := q.GetAssessmentByProject(ctx, sqlc.GetAssessmentByProjectParams{UserID: userID, ProjectID: projectID})
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && row.Status != "completed") {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	rows, err := q.ListAssessmentConcepts(ctx, sqlc.ListAssessmentConceptsParams{UserID: userID, AssessmentID: row.ID})
-	if err != nil {
-		return nil, err
-	}
-	ids := make([]uuid.UUID, len(rows))
-	for i, r := range rows {
-		ids[i] = r.ID
-	}
-	return ids, nil
+func loadConcepts(ctx context.Context, q *sqlc.Queries, userID, projectID uuid.UUID) ([]planning.Concept, error) {
+	concepts, _, err := loadConceptSet(ctx, q, userID, projectID)
+	return concepts, err
 }
 
-func loadConcepts(ctx context.Context, q *sqlc.Queries, userID, projectID uuid.UUID) ([]planning.Concept, error) {
+// loadConceptSet builds the prompt concepts and their corresponding UUIDs from the same assessment rows.
+func loadConceptSet(ctx context.Context, q *sqlc.Queries, userID, projectID uuid.UUID) ([]planning.Concept, []uuid.UUID, error) {
 	row, err := q.GetAssessmentByProject(ctx, sqlc.GetAssessmentByProjectParams{UserID: userID, ProjectID: projectID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && row.Status != "completed") {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	rows, err := q.ListAssessmentConcepts(ctx, sqlc.ListAssessmentConceptsParams{UserID: userID, AssessmentID: row.ID})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	keys := make(map[uuid.UUID]string, len(rows))
+	ids := make([]uuid.UUID, len(rows))
 	for i, r := range rows {
 		keys[r.ID] = assess.Key(i)
+		ids[i] = r.ID
 	}
 	out := make([]planning.Concept, 0, len(rows))
 	for _, r := range rows {
@@ -251,7 +243,7 @@ func loadConcepts(ctx context.Context, q *sqlc.Queries, userID, projectID uuid.U
 		}
 		out = append(out, c)
 	}
-	return out, nil
+	return out, ids, nil
 }
 
 func conceptTitles(concepts []planning.Concept) map[string]string {

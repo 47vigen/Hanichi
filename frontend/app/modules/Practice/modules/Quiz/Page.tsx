@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {createFileRoute, Link} from '@tanstack/react-router';
-import {AlertCircle, ArrowLeft, ArrowRight, ClipboardCheck, Layers, RefreshCw, Sparkles} from 'lucide-react';
+import {AlertCircle, ArrowLeft, ClipboardCheck, Layers, RefreshCw, Sparkles} from 'lucide-react';
 import {useCallback, useMemo, useState} from 'react';
 
 import {
@@ -19,7 +19,7 @@ import {QUIZ_COPY} from '@Practice/constants';
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
-import {AppBar} from '@components/widget/AppBar';
+import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
 import {getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
@@ -163,24 +163,9 @@ function QuizPage() {
       <AppBar
         containerClassName="max-w-6xl lg:px-10"
         back={
-          <Link
-            to="/projects/$projectId"
-            params={{projectId}}
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-          >
-            <ArrowRight className="size-4" />
-            {QUIZ_COPY.backToProject}
-          </Link>
+          <HeaderBackLink to="/projects/$projectId" params={{projectId}} label={QUIZ_COPY.backToProject} />
         }
-        title={
-          projectTitle ? (
-            <span>
-              {QUIZ_COPY.pageTitle} · <BidiText>{projectTitle}</BidiText>
-            </span>
-          ) : (
-            QUIZ_COPY.pageTitle
-          )
-        }
+        title={<HeaderBreadcrumb parent={projectTitle} current={QUIZ_COPY.pageTitle} />}
       />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-10 lg:px-10">

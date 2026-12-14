@@ -1,17 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {
-  AlertCircle,
-  ArrowRight,
-  Check,
-  Compass,
-  Loader2,
-  MoreVertical,
-  Pencil,
-  RefreshCw,
-  Trash2,
-  X
-} from 'lucide-react';
+import {AlertCircle, Check, Compass, Loader2, MoreVertical, Pencil, RefreshCw, Trash2, X} from 'lucide-react';
 import {type FormEvent, useEffect, useRef, useState} from 'react';
 
 import {getGetPlanQueryKey, useCreatePlan} from '@API/Proxy/endpoints/plan/plan';
@@ -27,6 +16,7 @@ import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Dialog} from '@components/ui/Dialog';
+import {PageTitle} from '@components/ui/PageTitle';
 import {ApiError} from '@libs/Http';
 
 export type ProjectHeaderProps = {
@@ -157,152 +147,145 @@ export const ProjectHeader = ({
     }
   };
 
-  return (
-    <header className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-        >
-          <ArrowRight className="size-4" />
-          امروز
-        </Link>
+  const menuButton = (
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setIsMenuOpen((prev) => !prev)}
+        aria-label="منوی پروژه"
+        aria-expanded={isMenuOpen}
+        className="grid size-9 cursor-pointer place-items-center rounded-full text-ink-soft transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+      >
+        <MoreVertical className="size-5" />
+      </button>
 
-        <div ref={menuRef} className="relative">
+      {isMenuOpen && (
+        <div
+          role="menu"
+          className="absolute end-0 top-11 z-20 min-w-52 rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
+        >
           <button
             type="button"
-            onClick={() => setIsMenuOpen((prev) => !prev)}
-            aria-label="منوی پروژه"
-            aria-expanded={isMenuOpen}
-            className="grid size-9 cursor-pointer place-items-center rounded-full text-ink-soft transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+            role="menuitem"
+            onClick={startEditing}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
           >
-            <MoreVertical className="size-5" />
+            <Pencil className="size-4 text-ink-soft" />
+            تغییر نام
           </button>
 
-          {isMenuOpen && (
-            <div
-              role="menu"
-              className="absolute end-0 top-11 z-20 min-w-52 rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
+          {hasCompletedAssessment && (
+            <Link
+              to="/projects/$projectId/assessment"
+              params={{projectId: project.id}}
+              role="menuitem"
+              onClick={() => setIsMenuOpen(false)}
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
             >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={startEditing}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
-              >
-                <Pencil className="size-4 text-ink-soft" />
-                تغییر نام
-              </button>
-
-              {hasCompletedAssessment && (
-                <Link
-                  to="/projects/$projectId/assessment"
-                  params={{projectId: project.id}}
-                  role="menuitem"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
-                >
-                  <Compass className="size-4 text-ink-soft" />
-                  نتیجه‌ی تعیین سطح
-                </Link>
-              )}
-
-              {canRebuildPlan && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    rebuildPlan.reset();
-                    setIsRebuildOpen(true);
-                  }}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
-                >
-                  <RefreshCw className="size-4 text-ink-soft" />
-                  ساختن دوباره‌ی برنامه
-                </button>
-              )}
-
-              <div className="my-1 border-t border-line/70" />
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setIsMenuOpen(false);
-                  setDeleteError(null);
-                  setIsDeleteOpen(true);
-                }}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-danger transition hover:bg-red-50"
-              >
-                <Trash2 className="size-4" />
-                حذف پروژه
-              </button>
-            </div>
+              <Compass className="size-4 text-ink-soft" />
+              نتیجه‌ی تعیین سطح
+            </Link>
           )}
-        </div>
-      </div>
 
-      <div className="flex flex-col gap-2">
-        {isEditingTitle ? (
-          <form onSubmit={handleRenameSubmit} className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={inputRef}
-                type="text"
-                value={titleDraft}
-                maxLength={120}
-                dir="rtl"
-                disabled={updateProject.isPending}
-                onChange={(event) => setTitleDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') cancelEditing();
-                }}
-                aria-label="عنوان پروژه"
-                className="min-w-0 flex-1 rounded-2xl border-2 border-ink bg-surface px-4 py-2 text-xl font-black text-ink outline-none sm:text-2xl"
-              />
-              <Button type="submit" size="sm" isDisabled={updateProject.isPending}>
-                {updateProject.isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Check className="size-4" />
-                )}
-                ذخیره
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                isDisabled={updateProject.isPending}
-                onPress={cancelEditing}
-              >
-                <X className="size-4" />
-                انصراف
-              </Button>
-            </div>
-            {renameError && <p className="text-sm text-danger">{renameError}</p>}
-          </form>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-3xl font-black tracking-tight text-ink sm:text-4xl">
-              <BidiText>{project.title}</BidiText>
-            </h1>
+          {canRebuildPlan && (
             <button
               type="button"
-              onClick={startEditing}
-              aria-label="ویرایش عنوان پروژه"
-              title="ویرایش عنوان"
-              className="grid size-8 cursor-pointer place-items-center rounded-full text-ink-soft/70 transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+              role="menuitem"
+              onClick={() => {
+                setIsMenuOpen(false);
+                rebuildPlan.reset();
+                setIsRebuildOpen(true);
+              }}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
             >
-              <Pencil className="size-4" />
+              <RefreshCw className="size-4 text-ink-soft" />
+              ساختن دوباره‌ی برنامه
             </button>
-          </div>
-        )}
+          )}
 
-        <p className="max-w-prose text-base leading-relaxed text-ink-soft">
-          <BidiText>{project.goal}</BidiText>
-        </p>
-      </div>
+          <div className="my-1 border-t border-line/70" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setIsMenuOpen(false);
+              setDeleteError(null);
+              setIsDeleteOpen(true);
+            }}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-danger transition hover:bg-red-50"
+          >
+            <Trash2 className="size-4" />
+            حذف پروژه
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      <PageTitle
+        title={<BidiText>{project.title}</BidiText>}
+        customTitle={
+          isEditingTitle ? (
+            <form onSubmit={handleRenameSubmit} className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={titleDraft}
+                  maxLength={120}
+                  dir="rtl"
+                  disabled={updateProject.isPending}
+                  onChange={(event) => setTitleDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') cancelEditing();
+                  }}
+                  aria-label="عنوان پروژه"
+                  className="min-w-0 flex-1 rounded-2xl border-2 border-ink bg-surface px-4 py-2 text-xl font-black text-ink outline-none sm:text-2xl"
+                />
+                <Button type="submit" size="sm" isDisabled={updateProject.isPending}>
+                  {updateProject.isPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Check className="size-4" />
+                  )}
+                  ذخیره
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={updateProject.isPending}
+                  onPress={cancelEditing}
+                >
+                  <X className="size-4" />
+                  انصراف
+                </Button>
+              </div>
+              {renameError && <p className="text-sm text-danger">{renameError}</p>}
+            </form>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-3xl font-black tracking-tight text-ink sm:text-4xl">
+                <BidiText>{project.title}</BidiText>
+              </h1>
+              <button
+                type="button"
+                onClick={startEditing}
+                aria-label="ویرایش عنوان پروژه"
+                title="ویرایش عنوان"
+                className="grid size-8 cursor-pointer place-items-center rounded-full text-ink-soft/70 transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+              >
+                <Pencil className="size-4" />
+              </button>
+            </div>
+          )
+        }
+        subtitle={<BidiText>{project.goal}</BidiText>}
+        actions={menuButton}
+      />
 
       {/* Confirm rebuild plan dialog */}
       <Dialog
@@ -373,6 +356,6 @@ export const ProjectHeader = ({
           </Button>
         </div>
       </Dialog>
-    </header>
+    </>
   );
 };

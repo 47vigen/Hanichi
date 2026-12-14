@@ -157,6 +157,44 @@ type Chunk struct {
 	CreatedAt   time.Time
 }
 
+type CodeExercise struct {
+	ID                 uuid.UUID
+	UserID             uuid.UUID
+	ProjectID          uuid.UUID
+	TaskID             pgtype.UUID
+	Input              []byte
+	Status             string
+	Title              pgtype.Text
+	Prompt             pgtype.Text
+	Language           pgtype.Text
+	StarterCode        pgtype.Text
+	Tests              []byte
+	Hints              []byte
+	Solution           pgtype.Text
+	SolutionRevealedAt *time.Time
+	ConceptKey         pgtype.Text
+	ConceptTitle       pgtype.Text
+	Error              pgtype.Text
+	LastCardDate       *time.Time
+	AttemptAt          time.Time
+	CreatedAt          time.Time
+}
+
+type CodeSubmission struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	ExerciseID uuid.UUID
+	Code       string
+	Language   string
+	Run        []byte
+	Status     string
+	Score      pgtype.Float8
+	Review     pgtype.Text
+	Error      pgtype.Text
+	AttemptAt  time.Time
+	CreatedAt  time.Time
+}
+
 type DocQuestion struct {
 	ID              uuid.UUID
 	UserID          uuid.UUID
