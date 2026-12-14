@@ -422,7 +422,8 @@ export const ChatThread = ({conversationId, className}: ChatThreadProps) => {
                   )}
                 >
                   {!msg.mine && isGroup && (
-                    <div className="w-7 shrink-0">
+                    // Others sit on the end (left in RTL) side, so their avatar goes on the outer edge.
+                    <div className="order-last w-7 shrink-0">
                       {showSenderMeta && (
                         <UserAvatar
                           avatarKey={msg.sender.avatarKey}
@@ -451,7 +452,7 @@ export const ChatThread = ({conversationId, className}: ChatThreadProps) => {
                           'rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs transition-opacity duration-200',
                           msg.mine
                             ? 'rounded-ts-sm bg-ink text-paper'
-                            : 'rounded-te-sm border border-line bg-surface text-ink',
+                            : 'rounded-ee-sm border border-line bg-surface text-ink',
                           isSending && 'opacity-70',
                           isFailed && 'ring-2 ring-danger'
                         )}
