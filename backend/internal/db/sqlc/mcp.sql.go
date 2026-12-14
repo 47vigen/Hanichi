@@ -568,7 +568,7 @@ func (q *Queries) LockAgentJob(ctx context.Context, arg LockAgentJobParams) (Loc
 const lockMCPLessons = `-- name: LockMCPLessons :many
 SELECT id, lesson_status FROM plan_tasks
 WHERE user_id = $1 AND plan_id = $2 AND id = ANY($3::uuid[])
-  AND kind = 'lesson' AND done_at IS NULL
+  AND kind = 'lesson' AND done_at IS NULL AND team_task_id IS NULL
 ORDER BY id FOR UPDATE
 `
 

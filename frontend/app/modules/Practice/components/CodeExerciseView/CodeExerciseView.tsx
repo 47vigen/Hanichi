@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Circle,
+  Clock,
   Code2,
   Eye,
   Lightbulb,
@@ -41,8 +42,11 @@ import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Dialog} from '@components/ui/Dialog';
-import type {ApiError} from '@libs/Http';
+import {ApiError} from '@libs/Http';
 import {toFaNumber} from '@utils/number';
+
+const GROUP_CONTENT_PENDING_MESSAGE =
+  'سازندهٔ گروه هنوز این بخش را نساخته است؛ به‌محض ساخته شدن، برای تو هم نمایش داده می‌شود.';
 
 import {CodeOutputPanel} from './CodeOutputPanel';
 import {clearCodeDraft, loadCodeDraft, saveCodeDraft} from './draft';
@@ -54,6 +58,8 @@ export type CodeExerciseViewProps = {
   onGenerate?: () => void;
   isGenerating?: boolean;
   generateError?: ApiError | null;
+  /** True when the exercise belongs to a linked group task whose creator hasn't generated it yet. */
+  isGroupPending?: boolean;
   /** Show the exercise title inside the prompt column (useful in standalone view). */
   showTitle?: boolean;
   /** Optional className on the outer wrapper. */
@@ -76,11 +82,34 @@ export const CodeExerciseView = ({
   onGenerate,
   isGenerating = false,
   generateError = null,
+  isGroupPending = false,
   showTitle = false,
   className
 }: CodeExerciseViewProps) => {
   if (exercise.status === 'not_applicable') {
     return null;
+  }
+
+  const groupContentPending =
+    isGroupPending ||
+    (generateError instanceof ApiError &&
+      generateError.status === 409 &&
+      generateError.code === 'group_content_pending');
+
+  if ((exercise.status === 'none' || exercise.status === 'failed') && groupContentPending) {
+    return (
+      <div className={cn('flex flex-col gap-4', className)}>
+        <Card className="motion-fade flex items-start gap-3 border-line bg-surface p-6">
+          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-paper text-ink-soft">
+            <Clock className="size-5" aria-hidden="true" />
+          </span>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-bold text-ink">در انتظار آماده‌سازی توسط سازندهٔ گروه</p>
+            <p className="text-sm leading-relaxed text-ink-soft">{GROUP_CONTENT_PENDING_MESSAGE}</p>
+          </div>
+        </Card>
+      </div>
+    );
   }
 
   if (exercise.status === 'none') {

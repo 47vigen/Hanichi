@@ -137,7 +137,7 @@ ORDER BY u.position, t.position;
 -- name: LockMCPLessons :many
 SELECT id, lesson_status FROM plan_tasks
 WHERE user_id = $1 AND plan_id = $2 AND id = ANY(sqlc.arg(task_ids)::uuid[])
-  AND kind = 'lesson' AND done_at IS NULL
+  AND kind = 'lesson' AND done_at IS NULL AND team_task_id IS NULL
 ORDER BY id FOR UPDATE;
 
 -- name: GetSubmittedAgentOutput :one

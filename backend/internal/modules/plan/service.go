@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi "github.com/oapi-codegen/runtime/types"
+	"github.com/riverqueue/river"
 
 	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
@@ -53,6 +54,7 @@ var (
 type Enqueuer interface {
 	EnqueuePlan(context.Context, pgx.Tx, jobs.PlanGenerateArgs) error
 	EnqueueLesson(context.Context, pgx.Tx, jobs.LessonGenerateArgs) error
+	EnqueuePractice(context.Context, pgx.Tx, river.JobArgs) error
 }
 
 type Preflighter interface {
@@ -367,6 +369,9 @@ func (s *Service) GenerateLesson(ctx context.Context, userID, taskID uuid.UUID) 
 		}
 		if !needsGeneration {
 			out, err = taskDetail(ctx, q, row)
+		} else if row.PlanTask.TeamTaskID.Valid {
+			// A member's copy of a group task: the group's creator generates and shares the lesson.
+			return errGroupPending
 		}
 		return err
 	})

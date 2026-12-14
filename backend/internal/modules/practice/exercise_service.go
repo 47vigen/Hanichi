@@ -16,6 +16,10 @@ import (
 )
 
 const wrongTaskKind = practice.InvalidInput("فقط برای فعالیت‌های تمرینی می‌توانید تمرین کدنویسی بسازید.")
+
+// errGroupPending: a member's copy of a group task never generates its own exercise; the group's creator does.
+var errGroupPending = errors.New("group exercise pending")
+
 const exerciseNotReady = practice.InvalidInput("تمرین کدنویسی هنوز آماده نیست.")
 
 func exerciseWithLatest(ctx context.Context, q *sqlc.Queries, row sqlc.CodeExercise) (api.CodeExercise, error) {
@@ -70,6 +74,13 @@ func (s *Service) GenerateTaskExercise(ctx context.Context, userID, taskID uuid.
 	current, err := s.TaskExercise(ctx, userID, taskID)
 	if err != nil || !canStartExercise(current.Status) {
 		return current, err
+	}
+	link, err := s.q.GetTaskGroupLink(ctx, sqlc.GetTaskGroupLinkParams{ID: taskID, UserID: userID})
+	if err != nil {
+		return api.CodeExercise{}, err
+	}
+	if link {
+		return api.CodeExercise{}, errGroupPending
 	}
 	if err := s.ai.Preflight(ctx, userID, ai.Medium); err != nil {
 		existing, readErr := s.TaskExercise(ctx, userID, taskID)

@@ -57,8 +57,31 @@ import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
 import {useStudyActivity} from '@libs/Activity';
-import type {ApiError} from '@libs/Http';
+import {ApiError} from '@libs/Http';
 import {toFaNumber} from '@utils/number';
+
+const GROUP_CONTENT_PENDING_MESSAGE =
+  'سازندهٔ گروه هنوز این بخش را نساخته است؛ به‌محض ساخته شدن، برای تو هم نمایش داده می‌شود.';
+
+const isGroupContentPendingError = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 409 && error.code === 'group_content_pending';
+
+const groupPendingLessonTaskIds = new Set<string>();
+const groupPendingExerciseTaskIds = new Set<string>();
+
+function GroupContentPendingCard() {
+  return (
+    <Card className="motion-fade flex items-start gap-3 border-line bg-surface p-6">
+      <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-paper text-ink-soft">
+        <Clock className="size-5" aria-hidden="true" />
+      </span>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-bold text-ink">در انتظار آماده‌سازی توسط سازندهٔ گروه</p>
+        <p className="text-sm leading-relaxed text-ink-soft">{GROUP_CONTENT_PENDING_MESSAGE}</p>
+      </div>
+    </Card>
+  );
+}
 
 const taskSearchSchema = z.object({
   annotationId: z.string().optional(),
@@ -184,22 +207,36 @@ function LessonTaskBody({task}: {task: TaskDetail}) {
     mutation: {
       onSuccess: (res) => {
         if (res.status === 202) {
+          groupPendingLessonTaskIds.delete(task.id);
           queryClient.setQueryData(getGetTaskQueryKey(task.id), {
             status: 200 as const,
             data: res.data,
             headers: res.headers
           });
         }
+      },
+      onError: (err) => {
+        if (isGroupContentPendingError(err)) {
+          groupPendingLessonTaskIds.add(task.id);
+        }
       }
     }
   });
 
   useEffect(() => {
-    if (task.lessonStatus !== 'none') return;
+    if (task.lessonStatus !== 'none') {
+      groupPendingLessonTaskIds.delete(task.id);
+      return;
+    }
+    if (groupPendingLessonTaskIds.has(task.id)) return;
     if (triggeredTaskRef.current === task.id) return;
     triggeredTaskRef.current = task.id;
     generateLesson.mutate({taskId: task.id});
   }, [generateLesson, task.id, task.lessonStatus]);
+
+  const isGroupPending =
+    isGroupContentPendingError(generateLesson.error) ||
+    (task.lessonStatus === 'none' && groupPendingLessonTaskIds.has(task.id));
 
   return (
     <div className="flex flex-col gap-6">
@@ -212,16 +249,22 @@ function LessonTaskBody({task}: {task: TaskDetail}) {
         </div>
       )}
 
-      {generateLesson.error && <PlanErrorAlert error={generateLesson.error} projectId={task.projectId} />}
+      {isGroupPending && <GroupContentPendingCard />}
 
-      {(task.lessonStatus === 'none' || task.lessonStatus === 'generating') && !generateLesson.error && (
-        <WaitingPanel
-          title="در حال نوشتن درس تو"
-          messages={LESSON_WAITING_MESSAGES}
-          fallbackMessage="بر اساس سطحت، یه درس کوتاه و شخصی برات می‌نویسیم…"
-          hint="به‌محض آماده شدن، متن درس خودکار نمایش داده می‌شود."
-        />
+      {generateLesson.error && !isGroupPending && (
+        <PlanErrorAlert error={generateLesson.error} projectId={task.projectId} />
       )}
+
+      {(task.lessonStatus === 'none' || task.lessonStatus === 'generating') &&
+        !generateLesson.error &&
+        !isGroupPending && (
+          <WaitingPanel
+            title="در حال نوشتن درس تو"
+            messages={LESSON_WAITING_MESSAGES}
+            fallbackMessage="بر اساس سطحت، یه درس کوتاه و شخصی برات می‌نویسیم…"
+            hint="به‌محض آماده شدن، متن درس خودکار نمایش داده می‌شود."
+          />
+        )}
 
       {task.lessonStatus === 'failed' && (
         <Card className="flex flex-col items-start gap-4 border-danger/30 p-6">
@@ -375,13 +418,15 @@ function CodeExerciseTaskBody({
   exercise,
   onGenerate,
   isGenerating,
-  generateError
+  generateError,
+  isGroupPending
 }: {
   task: TaskDetail;
   exercise: CodeExercise;
   onGenerate: () => void;
   isGenerating: boolean;
   generateError: ApiError | null;
+  isGroupPending?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6">
@@ -390,6 +435,7 @@ function CodeExerciseTaskBody({
         onGenerate={onGenerate}
         isGenerating={isGenerating}
         generateError={generateError}
+        isGroupPending={isGroupPending}
       />
       <CollapsibleTaskNote task={task} />
     </div>
@@ -470,11 +516,17 @@ function TaskPage() {
     mutation: {
       onSuccess: (res) => {
         if (res.status === 202 && task) {
+          groupPendingExerciseTaskIds.delete(task.id);
           queryClient.setQueryData(getGetTaskExerciseQueryKey(task.id), {
             status: 200 as const,
             data: res.data,
             headers: res.headers
           });
+        }
+      },
+      onError: (err, variables) => {
+        if (isGroupContentPendingError(err)) {
+          groupPendingExerciseTaskIds.add(variables.taskId);
         }
       }
     }
@@ -483,11 +535,22 @@ function TaskPage() {
   const triggeredExerciseRef = useRef<string | null>(null);
   useEffect(() => {
     if (!task || !isExerciseTask) return;
+    if (taskExercise?.status && taskExercise.status !== 'none') {
+      groupPendingExerciseTaskIds.delete(task.id);
+      return;
+    }
     if (taskExercise?.status !== 'none') return;
+    if (groupPendingExerciseTaskIds.has(task.id)) return;
     if (triggeredExerciseRef.current === task.id) return;
     triggeredExerciseRef.current = task.id;
     generateTaskExercise.mutate({taskId: task.id});
   }, [generateTaskExercise, isExerciseTask, task, taskExercise?.status]);
+
+  const isExerciseGroupPending = Boolean(
+    task &&
+    (isGroupContentPendingError(generateTaskExercise.error) ||
+      (taskExercise?.status === 'none' && groupPendingExerciseTaskIds.has(task.id)))
+  );
 
   const isFullWidthCodeExercise = Boolean(
     task && isExerciseTask && taskExercise && taskExercise.status === 'ready'
@@ -850,6 +913,7 @@ function TaskPage() {
               onGenerate={() => generateTaskExercise.mutate({taskId: task.id})}
               isGenerating={generateTaskExercise.isPending}
               generateError={generateTaskExercise.error}
+              isGroupPending={isExerciseGroupPending}
             />
 
             {taskFooterBlock}
@@ -862,7 +926,7 @@ function TaskPage() {
               {taskHeaderBlock}
 
               {task.kind === 'read' && <ReadTaskMissingDocBody task={task} />}
-              {task.kind === 'lesson' && <LessonTaskBody task={task} />}
+              {task.kind === 'lesson' && <LessonTaskBody key={task.id} task={task} />}
               {task.kind === 'exercise' &&
                 (showCodeExerciseState && taskExercise ? (
                   <CodeExerciseTaskBody
@@ -872,6 +936,7 @@ function TaskPage() {
                     onGenerate={() => generateTaskExercise.mutate({taskId: task.id})}
                     isGenerating={generateTaskExercise.isPending}
                     generateError={generateTaskExercise.error}
+                    isGroupPending={isExerciseGroupPending}
                   />
                 ) : taskExerciseQuery.isPending ? (
                   <Card className="h-64 animate-pulse bg-surface/70" />

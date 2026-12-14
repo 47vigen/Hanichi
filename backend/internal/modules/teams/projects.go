@@ -11,11 +11,13 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/plan"
 )
 
 var (
-	errPlanNotReady  = &teamError{409, "plan_not_ready", "پروژه باید برنامه‌ی آماده داشته باشد."}
-	errProjectShared = &teamError{409, "already_shared", "این پروژه قبلاً با تیم به اشتراک گذاشته شده است."}
+	errPlanNotReady    = &teamError{409, "plan_not_ready", "پروژه باید برنامه‌ی آماده داشته باشد."}
+	errContentNotReady = &teamError{409, "content_not_ready", "همهٔ درس‌ها و تمرین‌های این پروژه باید اول با AI ساخته شوند."}
+	errProjectShared   = &teamError{409, "already_shared", "این پروژه قبلاً با تیم به اشتراک گذاشته شده است."}
 )
 
 func (s *Service) AddProject(ctx context.Context, teamID, userID, projectID uuid.UUID) (api.TeamProject, error) {
@@ -41,6 +43,13 @@ func (s *Service) shareProject(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, 
 	}
 	if err != nil {
 		return api.TeamProject{}, err
+	}
+	readiness, err := plan.ShareReadiness(ctx, q, userID, projectID)
+	if err != nil {
+		return api.TeamProject{}, err
+	}
+	if !readiness.Ready {
+		return api.TeamProject{}, errContentNotReady
 	}
 	shared, err := q.InsertTeamProject(ctx, sqlc.InsertTeamProjectParams{
 		TeamID: teamID, ManagerID: userID, ManagerProjectID: projectID, SourcePlanID: source.ID,
@@ -106,6 +115,15 @@ func (s *Service) copyProject(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, s
 	}); err != nil {
 		return uuid.Nil, err
 	}
+	// Generated content is shared: members copy the creator's lessons and exercises instead of generating their own.
+	if err := q.CopyTeamLessonContent(ctx, sqlc.CopyTeamLessonContentParams{PlanID: planID, SourcePlanID: shared.SourcePlanID}); err != nil {
+		return uuid.Nil, err
+	}
+	if err := q.CopyTeamExercises(ctx, sqlc.CopyTeamExercisesParams{
+		UserID: userID, ProjectID: projectID, PlanID: planID, SourcePlanID: shared.SourcePlanID,
+	}); err != nil {
+		return uuid.Nil, err
+	}
 	if linked {
 		if err := q.InsertTeamProjectCopy(ctx, sqlc.InsertTeamProjectCopyParams{
 			TeamProjectID: shared.ID, TeamID: shared.TeamID, UserID: userID, ProjectID: projectID,
@@ -113,7 +131,7 @@ func (s *Service) copyProject(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, s
 			return uuid.Nil, err
 		}
 	}
-	if s.jobs != nil {
+	if s.jobs != nil && !linked {
 		if err := jobs.PrefetchLessons(ctx, tx, q, s.jobs, sqlc.LockUpcomingLessonsParams{
 			PlanID: planID, UserID: userID, FirstStepOnly: true,
 		}); err != nil {

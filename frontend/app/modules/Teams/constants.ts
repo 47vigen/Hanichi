@@ -45,5 +45,6 @@ export const INVITE_ERROR_MESSAGES: Record<string, string> = {
 
 export const TEAM_PROJECT_ERROR_MESSAGES: Record<string, string> = {
   plan_not_ready: 'برنامه‌ی این پروژه هنوز آماده نیست. ابتدا تست سطح را کامل کنید و برنامه را بسازید.',
+  content_not_ready: 'اول همهٔ درس‌ها و تمرین‌های پروژه باید ساخته شده باشند.',
   already_shared: 'این پروژه قبلاً با این گروه به اشتراک گذاشته شده است.'
 };

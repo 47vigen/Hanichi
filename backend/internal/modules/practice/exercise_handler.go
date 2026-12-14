@@ -46,6 +46,8 @@ func (h *PracticeHandler) GenerateTaskExercise(ctx context.Context, req api.Gene
 		return api.GenerateTaskExercise400JSONResponse{BadRequestJSONResponse: exerciseBadRequest(invalid)}, nil
 	case errors.Is(err, ai.ErrNotConfigured):
 		return api.GenerateTaskExercise409JSONResponse(notConfigured), nil
+	case errors.Is(err, errGroupPending):
+		return api.GenerateTaskExercise409JSONResponse(api.Error{Code: "group_content_pending", Message: "این تمرین را سازندهٔ گروه هنوز نساخته است."}), nil
 	case errors.Is(err, ai.ErrQuotaExceeded):
 		return api.GenerateTaskExercise429JSONResponse{QuotaExceededJSONResponse: quotaExceeded}, nil
 	case err != nil:

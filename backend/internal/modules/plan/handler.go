@@ -160,7 +160,7 @@ func (h *PlanHandler) GenerateLesson(ctx context.Context, req api.GenerateLesson
 	if body, ok := errorBody(err, errTask); ok {
 		return api.GenerateLesson404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
 	}
-	if body, ok := errorBody(err, errNotLesson, errMediumKey); ok {
+	if body, ok := errorBody(err, errNotLesson, errMediumKey, errGroupPending); ok {
 		return api.GenerateLesson409JSONResponse(body), nil
 	}
 	if errors.Is(err, ai.ErrQuotaExceeded) {
@@ -189,4 +189,40 @@ func (h *PlanHandler) GetToday(ctx context.Context, req api.GetTodayRequestObjec
 		return nil, err
 	}
 	return api.GetToday200JSONResponse(today), nil
+}
+
+func (h *PlanHandler) GetShareReadiness(ctx context.Context, req api.GetShareReadinessRequestObject) (api.GetShareReadinessResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.GetShareReadiness401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	out, err := h.svc.ShareReadiness(ctx, u.ID, req.ProjectId)
+	if body, ok := errorBody(err, errProject); ok {
+		return api.GetShareReadiness404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.GetShareReadiness200JSONResponse(out), nil
+}
+
+func (h *PlanHandler) GenerateAllContent(ctx context.Context, req api.GenerateAllContentRequestObject) (api.GenerateAllContentResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.GenerateAllContent401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	out, err := h.svc.GenerateAllContent(ctx, u.ID, req.ProjectId)
+	if body, ok := errorBody(err, errProject); ok {
+		return api.GenerateAllContent404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if body, ok := errorBody(err, errManualNotReady, errMediumKey); ok {
+		return api.GenerateAllContent409JSONResponse(body), nil
+	}
+	if errors.Is(err, ai.ErrQuotaExceeded) {
+		return api.GenerateAllContent429JSONResponse{QuotaExceededJSONResponse: mediumQuota}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.GenerateAllContent202JSONResponse(out), nil
 }

@@ -113,7 +113,7 @@ SELECT t.id, t.lesson_status
 FROM plan_tasks t
 JOIN plan_steps s ON s.id = t.step_id AND s.user_id = t.user_id
 WHERE t.plan_id = sqlc.arg(plan_id) AND t.user_id = sqlc.arg(user_id)
-  AND t.kind = 'lesson' AND t.done_at IS NULL
+  AND t.kind = 'lesson' AND t.done_at IS NULL AND t.team_task_id IS NULL
   AND (NOT sqlc.arg(first_step_only)::boolean OR s.id = (
     SELECT first_step.id FROM plan_steps first_step
     WHERE first_step.plan_id = t.plan_id AND first_step.user_id = t.user_id

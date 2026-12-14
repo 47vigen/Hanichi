@@ -174,7 +174,7 @@ func TestTeamsAPI(t *testing.T) {
 	exec(`INSERT INTO plan_tasks (plan_id, step_id, user_id, position, kind, title, minutes, document_id, note)
 		VALUES ($1, $2, $3, 1, 'read', 'خواندن', 8, $4, 'private task note')`, sourcePlan, first, managerID, doc)
 	exec(`INSERT INTO plan_tasks (plan_id, step_id, user_id, position, kind, title, minutes, lesson_status, lesson_content)
-		VALUES ($1, $2, $3, 1, 'lesson', 'درس', 10, 'ready', 'private lesson content'),
+		VALUES ($1, $2, $3, 1, 'lesson', 'درس', 10, 'ready', 'shared lesson content'),
 		       ($1, $2, $3, 2, 'recap', 'مرور', 5, 'none', NULL)`, sourcePlan, second, managerID)
 
 	var shared api.TeamProject
@@ -211,8 +211,12 @@ func TestTeamsAPI(t *testing.T) {
 		t.Fatalf("copy goal, priority and document = %s", got)
 	}
 	if got := lookup(`SELECT count(*)::text FROM plan_tasks t JOIN plans p ON p.id = t.plan_id WHERE p.project_id = $1
-		AND t.team_task_id IS NOT NULL AND t.note IS NULL AND t.lesson_content IS NULL`, memberCopy); got != "3" {
+		AND t.team_task_id IS NOT NULL AND t.note IS NULL`, memberCopy); got != "3" {
 		t.Fatalf("copied task links or private data = %s", got)
+	}
+	if got := lookup(`SELECT lesson_status || '/' || lesson_content FROM plan_tasks t JOIN plans p ON p.id = t.plan_id
+		WHERE p.project_id = $1 AND t.kind = 'lesson'`, memberCopy); got != "ready/shared lesson content" {
+		t.Fatalf("copied lesson = %s", got)
 	}
 	if got := lookup(`SELECT count(*)::text FROM sources WHERE project_id = $1 AND file_path IS NULL`, memberCopy); got != "1" {
 		t.Fatalf("source retained original file path")
@@ -222,7 +226,7 @@ func TestTeamsAPI(t *testing.T) {
 	}
 
 	check(member, "PUT", "/api/tasks/"+copiedFirst.Tasks[0].Id.String()+"/done", map[string]bool{"done": true}, 200, "", nil)
-	if got := lookup(`SELECT lesson_status FROM plan_tasks WHERE id = $1`, copiedSecond.Tasks[0].Id); got != "generating" {
+	if got := lookup(`SELECT lesson_status FROM plan_tasks WHERE id = $1`, copiedSecond.Tasks[0].Id); got != "ready" {
 		t.Fatalf("member lesson prefetch status = %s", got)
 	}
 	check(member, "PUT", "/api/tasks/"+copiedSecond.Tasks[0].Id.String()+"/done", map[string]bool{"done": true}, 200, "", nil)
