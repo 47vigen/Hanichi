@@ -170,6 +170,7 @@ function ProjectDetailPage() {
           ) : (
             <ProjectNextAction
               projectId={project.id}
+              projectGoal={project.goal}
               sources={project.sources}
               hasProcessingSources={hasProcessingSources}
               assessment={assessment}
@@ -184,6 +185,7 @@ function ProjectDetailPage() {
           <ProjectPracticePanel projectId={project.id} />
           <SourcesSidePanel
             projectId={project.id}
+            projectGoal={project.goal}
             sources={project.sources}
             hasProcessingSources={hasProcessingSources}
           />

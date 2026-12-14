@@ -1,14 +1,30 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {useNavigate} from '@tanstack/react-router';
-import {AlertCircle, ArrowLeft, FileText, Link2, Loader2, Paperclip, Sparkles, Upload, X} from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Compass,
+  FileText,
+  Link2,
+  Loader2,
+  Paperclip,
+  RefreshCw,
+  Sparkles,
+  Upload,
+  X
+} from 'lucide-react';
 import {type DragEvent, type FormEvent, type KeyboardEvent, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import {
   getListProjectsQueryKey,
+  useAddSource,
   useCreateProject,
+  useDiscoverSources,
   useUploadPdfSource
 } from '@API/Proxy/endpoints/projects/projects';
+import type {SuggestedSource} from '@API/Proxy/types';
+import {normalizeHttpUrl, SuggestedSourcesList} from '@Projects/components/SuggestedSources';
 import {GOAL_EXAMPLES} from '@Projects/constants';
 import {formatFileSizeFa, isSingleHttpUrl, stripPdfExtension, validatePdfFile} from '@Projects/utils/helpers';
 
@@ -17,7 +33,9 @@ import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Chip} from '@components/ui/Chip';
+import {ProgressBar} from '@components/ui/ProgressBar';
 import {ApiError} from '@libs/Http';
+import {toFaNumber} from '@utils/number';
 
 export type GoalIntakeProps = {
   /** Optional heading override; defaults to «چی می‌خوای یاد بگیری؟». */
@@ -27,6 +45,8 @@ export type GoalIntakeProps = {
   className?: string;
 };
 
+type SubmitStage = 'idle' | 'creating' | 'uploadingPdf' | 'addingSources';
+
 export const GoalIntake = ({
   heading = 'چی می‌خوای یاد بگیری؟',
   subtitle = 'یک موضوع، یک جمله یا لینک مستندات بنویس — یا فایل PDF خودت را بکش و اینجا رها کن.',
@@ -35,19 +55,107 @@ export const GoalIntake = ({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const discoverRequestIdRef = useRef(0);
+  const uploadedPdfRef = useRef(false);
+  const addedSourceUrlsRef = useRef<Set<string>>(new Set());
 
   const [goal, setGoal] = useState('');
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [createdProjectId, setCreatedProjectId] = useState<string | null>(null);
+  const [submitStage, setSubmitStage] = useState<SubmitStage>('idle');
+
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [suggestions, setSuggestions] = useState<SuggestedSource[]>([]);
+  const [selectedUrls, setSelectedUrls] = useState<Set<string>>(() => new Set());
+  const [discoveredForGoal, setDiscoveredForGoal] = useState<string | null>(null);
+  const [discoverError, setDiscoverError] = useState<string | null>(null);
+  const [isDiscovering, setIsDiscovering] = useState(false);
 
   const createProject = useCreateProject();
   const uploadPdf = useUploadPdfSource();
+  const addSource = useAddSource();
+  const discoverSources = useDiscoverSources();
 
   const isUrl = isSingleHttpUrl(goal);
-  const isPending = createProject.isPending || uploadPdf.isPending;
+  const isPending =
+    submitStage !== 'idle' || createProject.isPending || uploadPdf.isPending || addSource.isPending;
   const canSubmit = !isPending && (goal.trim().length > 0 || pdfFile !== null);
+  const canDiscover = goal.trim().length > 0 && !isPending && !isDiscovering;
+  const hasStaleSuggestions =
+    discoveredForGoal !== null && goal.trim().length > 0 && goal.trim() !== discoveredForGoal;
+
+  const resetDiscovery = () => {
+    discoverRequestIdRef.current += 1;
+    setShowSuggestions(false);
+    setSuggestions([]);
+    setSelectedUrls(new Set());
+    setDiscoveredForGoal(null);
+    setDiscoverError(null);
+    setIsDiscovering(false);
+  };
+
+  const handleDiscover = async () => {
+    const trimmed = goal.trim();
+    if (!trimmed || isPending || isDiscovering) return;
+
+    const requestId = ++discoverRequestIdRef.current;
+    setShowSuggestions(true);
+    setIsDiscovering(true);
+    setDiscoverError(null);
+
+    try {
+      const res = await discoverSources.mutateAsync({data: {query: trimmed}});
+      if (requestId !== discoverRequestIdRef.current) return;
+
+      if (res.status !== 200) {
+        setDiscoverError('پیدا کردن منابع پیشنهادی انجام نشد. دوباره تلاش کن.');
+        return;
+      }
+
+      const nextSuggestions = res.data.suggestions ?? [];
+      setSuggestions(nextSuggestions);
+      setDiscoveredForGoal(trimmed);
+      setSelectedUrls((prev) => {
+        const available = new Set(nextSuggestions.map((item) => item.url));
+        const next = new Set<string>();
+        for (const url of prev) {
+          if (available.has(url)) next.add(url);
+        }
+        return next;
+      });
+    } catch (err) {
+      if (requestId !== discoverRequestIdRef.current) return;
+      setDiscoverError(
+        err instanceof ApiError ? err.message : 'جست‌وجوی منابع با خطا روبه‌رو شد. دوباره تلاش کن.'
+      );
+    } finally {
+      if (requestId === discoverRequestIdRef.current) {
+        setIsDiscovering(false);
+      }
+    }
+  };
+
+  const handleToggleSuggestion = (source: SuggestedSource) => {
+    setSelectedUrls((prev) => {
+      const next = new Set(prev);
+      if (next.has(source.url)) {
+        next.delete(source.url);
+      } else {
+        next.add(source.url);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectAllSuggestions = () => {
+    setSelectedUrls(new Set(suggestions.filter((item) => !item.alreadyAdded).map((item) => item.url)));
+  };
+
+  const handleClearSuggestionSelection = () => {
+    setSelectedUrls(new Set());
+  };
 
   const handleSelectFile = (file: File | undefined) => {
     if (!file) return;
@@ -57,6 +165,7 @@ export const GoalIntake = ({
       return;
     }
     setErrorMessage(null);
+    uploadedPdfRef.current = false;
     setPdfFile(file);
   };
 
@@ -93,6 +202,7 @@ export const GoalIntake = ({
       let projectId = createdProjectId;
 
       if (!projectId) {
+        setSubmitStage('creating');
         const created = await createProject.mutateAsync({data: {goal: effectiveGoal}});
         if (created.status !== 201) {
           setErrorMessage('ساخت پروژه انجام نشد. دوباره تلاش کن.');
@@ -102,14 +212,42 @@ export const GoalIntake = ({
         setCreatedProjectId(projectId);
       }
 
-      if (pdfFile) {
+      if (pdfFile && !uploadedPdfRef.current) {
+        setSubmitStage('uploadingPdf');
         await uploadPdf.mutateAsync({projectId, data: {file: pdfFile}});
+        uploadedPdfRef.current = true;
+      }
+
+      const normalizedGoalUrl = isSingleHttpUrl(trimmed) ? normalizeHttpUrl(trimmed) : null;
+      const selectedSuggestions = suggestions.filter((item) => {
+        if (!selectedUrls.has(item.url)) return false;
+        if (addedSourceUrlsRef.current.has(item.url)) return false;
+        if (normalizedGoalUrl && normalizeHttpUrl(item.url) === normalizedGoalUrl) return false;
+        return true;
+      });
+
+      if (selectedSuggestions.length > 0) {
+        setSubmitStage('addingSources');
+        for (const source of selectedSuggestions) {
+          await addSource.mutateAsync({
+            projectId,
+            data: {
+              kind: 'url',
+              url: source.url,
+              title: source.title,
+              crawl: source.crawl
+            }
+          });
+          addedSourceUrlsRef.current.add(source.url);
+        }
       }
 
       await queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()});
       await navigate({to: '/projects/$projectId', params: {projectId}});
     } catch (err) {
       setErrorMessage(err instanceof ApiError ? err.message : 'مشکلی پیش آمد. دوباره تلاش کن.');
+    } finally {
+      setSubmitStage('idle');
     }
   };
 
@@ -124,6 +262,13 @@ export const GoalIntake = ({
       void submitGoal();
     }
   };
+
+  const pendingLabel =
+    submitStage === 'uploadingPdf'
+      ? 'در حال بارگذاری PDF…'
+      : submitStage === 'addingSources'
+        ? 'در حال افزودن منابع انتخاب‌شده…'
+        : 'در حال ساخت پروژه…';
 
   return (
     <div className={cn('flex flex-col gap-6', className)}>
@@ -149,8 +294,12 @@ export const GoalIntake = ({
             <textarea
               value={goal}
               onChange={(event) => {
-                setGoal(event.target.value);
+                const nextValue = event.target.value;
+                setGoal(nextValue);
                 if (errorMessage) setErrorMessage(null);
+                if (!nextValue.trim() && (showSuggestions || suggestions.length > 0)) {
+                  resetDiscovery();
+                }
               }}
               onKeyDown={handleTextareaKeyDown}
               disabled={isPending}
@@ -245,22 +394,40 @@ export const GoalIntake = ({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              isDisabled={isPending}
-              onPress={() => fileInputRef.current?.click()}
-            >
-              <Paperclip className="size-4" />
-              پیوست PDF
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                isDisabled={isPending}
+                onPress={() => fileInputRef.current?.click()}
+              >
+                <Paperclip className="size-4" />
+                پیوست PDF
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                isDisabled={!canDiscover}
+                onPress={() => void handleDiscover()}
+              >
+                {isDiscovering ? <Loader2 className="size-4 animate-spin" /> : <Compass className="size-4" />}
+                پیشنهاد منابع
+                {selectedUrls.size > 0 && (
+                  <Badge variant="accent" className="mr-0.5">
+                    {toFaNumber(selectedUrls.size)}
+                  </Badge>
+                )}
+              </Button>
+            </div>
 
             <Button type="submit" size="lg" isDisabled={!canSubmit}>
               {isPending ? (
                 <>
                   <Loader2 className="size-5 animate-spin" />
-                  {uploadPdf.isPending ? 'در حال بارگذاری PDF…' : 'در حال ساخت پروژه…'}
+                  {pendingLabel}
                 </>
               ) : (
                 <>
@@ -271,6 +438,99 @@ export const GoalIntake = ({
             </Button>
           </div>
         </form>
+
+        {showSuggestions && (
+          <div className="flex flex-col gap-4 border-t border-line pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-ink">
+                  <Sparkles className="size-4 text-accent" />
+                  منابع پیشنهادی
+                </span>
+                {selectedUrls.size > 0 && (
+                  <Badge variant="accent">{toFaNumber(selectedUrls.size)} منبع انتخاب‌شده</Badge>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {hasStaleSuggestions && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    isDisabled={!canDiscover}
+                    onPress={() => void handleDiscover()}
+                  >
+                    <RefreshCw className="size-3.5" />
+                    به‌روزرسانی پیشنهادها
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={isPending}
+                  onPress={() => setShowSuggestions(false)}
+                >
+                  <X className="size-3.5" />
+                  بستن
+                </Button>
+              </div>
+            </div>
+
+            {isDiscovering ? (
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-line bg-paper/50 px-5 py-7 text-center">
+                <span className="grid size-10 place-items-center rounded-2xl bg-accent-soft text-accent">
+                  <Sparkles className="size-5 animate-pulse" />
+                </span>
+                <p className="text-sm font-bold text-ink">در حال جست‌وجو و بررسی منابع معتبر…</p>
+                <ProgressBar
+                  isIndeterminate
+                  size="xs"
+                  tone="accent"
+                  aria-label="در حال جست‌وجو و بررسی منابع معتبر"
+                  className="w-full max-w-xs"
+                />
+              </div>
+            ) : discoverError ? (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/20 bg-red-50 px-4 py-3 text-sm text-danger"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <span>{discoverError}</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  isDisabled={!canDiscover}
+                  onPress={() => void handleDiscover()}
+                >
+                  <RefreshCw className="size-3.5" />
+                  تلاش دوباره
+                </Button>
+              </div>
+            ) : suggestions.length === 0 ? (
+              <div className="flex flex-col items-center gap-1.5 rounded-2xl border border-line bg-paper/50 px-5 py-6 text-center">
+                <p className="text-sm font-bold text-ink">منبع پیشنهادی تازه‌ای پیدا نشد</p>
+                <p className="text-xs text-ink-soft">
+                  می‌توانی موضوع را کمی دقیق‌تر بنویسی و دوباره روی «پیشنهاد منابع» کلیک کنی.
+                </p>
+              </div>
+            ) : (
+              <SuggestedSourcesList
+                suggestions={suggestions}
+                selectedUrls={selectedUrls}
+                isDisabled={isPending}
+                onToggleSelect={handleToggleSuggestion}
+                onSelectAll={handleSelectAllSuggestions}
+                onClearSelection={handleClearSuggestionSelection}
+              />
+            )}
+          </div>
+        )}
       </Card>
 
       {GOAL_EXAMPLES.length > 0 && (
@@ -285,6 +545,9 @@ export const GoalIntake = ({
                   variant={isSelected ? 'selected' : 'subtle'}
                   isDisabled={isPending}
                   onPress={() => {
+                    if (goal.trim() !== example.goal) {
+                      resetDiscovery();
+                    }
                     setGoal(example.goal);
                     setErrorMessage(null);
                   }}

@@ -39,15 +39,21 @@ func invalid(code, msg string) error { return &ValidationError{Code: code, Messa
 // Service holds the project logic. Every method takes the signed-in user's id and
 // only ever touches that user's rows.
 type Service struct {
-	pool    *pgxpool.Pool
-	q       *sqlc.Queries
-	jobs    jobs.Enqueuer
-	uploads filestore.Store
-	log     *slog.Logger
+	pool      *pgxpool.Pool
+	q         *sqlc.Queries
+	jobs      jobs.Enqueuer
+	uploads   filestore.Store
+	log       *slog.Logger
+	discovery sourceDiscovery
 }
 
-func NewService(pool *pgxpool.Pool, enq jobs.Enqueuer, store filestore.Store, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: sqlc.New(pool), jobs: enq, uploads: store, log: log}
+func NewService(pool *pgxpool.Pool, enq jobs.Enqueuer, store filestore.Store, log *slog.Logger, options ...func(*Service)) *Service {
+	s := &Service{pool: pool, q: sqlc.New(pool), jobs: enq, uploads: store, log: log}
+	for _, option := range options {
+		option(s)
+	}
+	s.discovery.setDefaults()
+	return s
 }
 
 func (s *Service) inTx(ctx context.Context, fn func(q *sqlc.Queries, tx pgx.Tx) error) error {

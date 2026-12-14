@@ -10,6 +10,7 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  Sparkles,
   Trash2
 } from 'lucide-react';
 import {useState} from 'react';
@@ -23,6 +24,7 @@ import {
   useRetrySource
 } from '@API/Proxy/endpoints/projects/projects';
 import type {Source, SourceKind} from '@API/Proxy/types';
+import {DiscoverSourcesDialog} from '@Projects/components/SuggestedSources';
 import {SOURCE_STATUS_META} from '@Projects/utils/statusMeta';
 
 import {Badge} from '@components/ui/Badge';
@@ -43,6 +45,7 @@ const KIND_ICON: Record<SourceKind, typeof Link2> = {
 
 export type SourcesSidePanelProps = {
   projectId: string;
+  projectGoal?: string;
   sources: Source[];
   hasProcessingSources: boolean;
 };
@@ -51,9 +54,15 @@ export type SourcesSidePanelProps = {
  * Secondary, collapsed-by-default side panel listing the project's sources
  * and tucking the add-source form inside a disclosure.
  */
-export const SourcesSidePanel = ({projectId, sources, hasProcessingSources}: SourcesSidePanelProps) => {
+export const SourcesSidePanel = ({
+  projectId,
+  projectGoal,
+  sources,
+  hasProcessingSources
+}: SourcesSidePanelProps) => {
   const queryClient = useQueryClient();
   const [sourceToDelete, setSourceToDelete] = useState<Source | null>(null);
+  const [discoverOpen, setDiscoverOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [retryingId, setRetryingId] = useState<string | null>(null);
 
@@ -225,13 +234,24 @@ export const SourcesSidePanel = ({projectId, sources, hasProcessingSources}: Sou
                 <Disclosure className="border-t border-line pt-3">
                   {({isExpanded: addOpen}) => (
                     <>
-                      <AriaButton
-                        slot="trigger"
-                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line bg-paper/70 px-4 py-2 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
-                      >
-                        <Plus className={cn('size-3.5 transition-transform', addOpen && 'rotate-45')} />
-                        {addOpen ? 'بستن فرم افزودن' : 'افزودن منبع تازه'}
-                      </AriaButton>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <AriaButton
+                          slot="trigger"
+                          className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line bg-paper/70 px-3.5 py-2 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
+                        >
+                          <Plus className={cn('size-3.5 transition-transform', addOpen && 'rotate-45')} />
+                          {addOpen ? 'بستن فرم افزودن' : 'افزودن منبع تازه'}
+                        </AriaButton>
+
+                        <button
+                          type="button"
+                          onClick={() => setDiscoverOpen(true)}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft/40 px-3.5 py-2 text-xs font-bold text-accent transition outline-none hover:border-accent hover:bg-accent-soft/70 focus-visible:ring-4 focus-visible:ring-accent/30"
+                        >
+                          <Sparkles className="size-3.5" />
+                          پیشنهاد منابع
+                        </button>
+                      </div>
                       <DisclosurePanel className="mt-3">
                         <AddSource projectId={projectId} flat />
                       </DisclosurePanel>
@@ -286,6 +306,12 @@ export const SourcesSidePanel = ({projectId, sources, hasProcessingSources}: Sou
           </Button>
         </div>
       </Dialog>
+      <DiscoverSourcesDialog
+        projectId={projectId}
+        projectGoal={projectGoal}
+        isOpen={discoverOpen}
+        onOpenChange={setDiscoverOpen}
+      />
     </aside>
   );
 };

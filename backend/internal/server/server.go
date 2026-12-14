@@ -76,7 +76,8 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 	if err != nil {
 		return nil, err
 	}
-	projectsSvc := projects.NewService(pool, inserter, filestore.Store{Dir: cfg.UploadDir}, log)
+	projectsSvc := projects.NewService(pool, inserter, filestore.Store{Dir: cfg.UploadDir}, log,
+		projects.WithDiscovery(aiSvc, nil, ""))
 
 	impl := handlers{
 		HealthHandler:     health.NewHandler(pool),

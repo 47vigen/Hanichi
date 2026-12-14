@@ -118,6 +118,27 @@ func (h *ProjectsHandler) DeleteProject(ctx context.Context, req api.DeleteProje
 	return api.DeleteProject204Response{}, nil
 }
 
+func (h *ProjectsHandler) DiscoverSources(ctx context.Context, req api.DiscoverSourcesRequestObject) (api.DiscoverSourcesResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.DiscoverSources401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	in := api.DiscoverSourcesInput{}
+	if req.Body != nil {
+		in = *req.Body
+	}
+	result, err := h.svc.DiscoverSources(ctx, u.ID, in)
+	switch {
+	case isValidation(err):
+		return api.DiscoverSources400JSONResponse{BadRequestJSONResponse: badRequest(err)}, nil
+	case errors.Is(err, ErrNotFound):
+		return api.DiscoverSources404JSONResponse{NotFoundJSONResponse: noProject}, nil
+	case err != nil:
+		return nil, err
+	}
+	return api.DiscoverSources200JSONResponse(result), nil
+}
+
 func (h *ProjectsHandler) AddSource(ctx context.Context, req api.AddSourceRequestObject) (api.AddSourceResponseObject, error) {
 	u, ok := auth.CurrentUser(ctx)
 	if !ok {
