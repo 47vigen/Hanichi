@@ -47,7 +47,7 @@ export const ToggleCard = ({label, hint, emoji, multi, className, ...props}: Tog
           className={cn(
             'grid size-6 shrink-0 place-items-center border-2 transition',
             multi ? 'rounded-lg' : 'rounded-full',
-            isSelected ? 'border-accent bg-accent text-white' : 'border-line bg-paper'
+            isSelected ? 'border-accent bg-accent text-on-accent' : 'border-line bg-paper'
           )}
         >
           {isSelected && <Check className="size-3.5 stroke-[3]" />}

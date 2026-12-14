@@ -230,7 +230,7 @@ export const ReaderAskTab = ({
       {displayError && (
         <div
           role="alert"
-          className="flex flex-col gap-2 rounded-2xl border border-danger/30 bg-red-50/90 px-3.5 py-2.5 text-xs text-danger"
+          className="flex flex-col gap-2 rounded-2xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs text-danger"
         >
           <div className="flex items-start gap-2">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -315,7 +315,7 @@ export const ReaderAskTab = ({
                 )}
 
                 {q.status === 'failed' && (
-                  <div className="flex flex-col items-start gap-2 rounded-xl border border-danger/25 bg-red-50/80 p-3 text-xs text-danger">
+                  <div className="flex flex-col items-start gap-2 rounded-xl border border-danger/25 bg-danger-soft p-3 text-xs text-danger">
                     <p>
                       {q.error?.trim() ? (
                         <BidiText>{q.error.trim()}</BidiText>
@@ -327,7 +327,7 @@ export const ReaderAskTab = ({
                       type="button"
                       disabled={askMutation.isPending}
                       onClick={() => void handleRetry(q)}
-                      className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-danger/30 bg-white px-3 text-xs font-bold text-danger transition hover:bg-red-50 disabled:opacity-50"
+                      className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-danger/30 bg-surface px-3 text-xs font-bold text-danger transition hover:bg-danger-soft disabled:opacity-50"
                     >
                       <RefreshCw className={cn('size-3', askMutation.isPending && 'animate-spin')} />
                       تلاش دوباره
@@ -336,7 +336,7 @@ export const ReaderAskTab = ({
                 )}
 
                 {q.status === 'ready' && q.answer && (
-                  <div className="border-t border-[var(--reader-line)]/80 pt-2.5 text-sm [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_li]:text-sm [&_p]:my-2 [&_p]:text-sm [&_p]:leading-relaxed">
+                  <div className="border-t border-[var(--reader-line)]/80 pt-2.5 text-sm [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_li]:text-sm [&_p]:my-2 [&_p]:text-sm">
                     <MarkdownContent content={q.answer} readerMode />
                   </div>
                 )}

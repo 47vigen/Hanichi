@@ -1,5 +1,6 @@
 import {createFileRoute, Outlet, redirect} from '@tanstack/react-router';
 
+import {AppearanceProvider} from '@libs/Appearance';
 import {fetchCurrentUser} from '@libs/Authentication';
 
 export const Route = createFileRoute('/_protected')({
@@ -14,5 +15,9 @@ export const Route = createFileRoute('/_protected')({
 
     return {user};
   },
-  component: () => <Outlet />
+  component: () => (
+    <AppearanceProvider>
+      <Outlet />
+    </AppearanceProvider>
+  )
 });

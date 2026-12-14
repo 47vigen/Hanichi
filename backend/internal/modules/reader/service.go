@@ -1,4 +1,4 @@
-// Package reader implements reading preferences, annotations and document questions.
+// Package reader implements reading preferences, annotations, document questions and translations.
 package reader
 
 import (
@@ -25,6 +25,7 @@ type Service struct {
 	q    *sqlc.Queries
 	jobs interface {
 		EnqueueDocQuestion(context.Context, pgx.Tx, jobs.DocQuestionArgs) error
+		EnqueueDocTranslation(context.Context, pgx.Tx, jobs.DocTranslationArgs) error
 	}
 	ai interface {
 		Preflight(context.Context, uuid.UUID, ai.Tier) error

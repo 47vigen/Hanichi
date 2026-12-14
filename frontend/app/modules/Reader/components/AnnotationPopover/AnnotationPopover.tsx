@@ -106,7 +106,7 @@ export const AnnotationPopover = ({anchor, onUpdate, onDelete, onClose}: Annotat
               onClose();
             }}
             aria-label="حذف"
-            className="grid size-7 cursor-pointer place-items-center rounded-full text-ink-soft transition hover:bg-red-50 hover:text-danger"
+            className="grid size-7 cursor-pointer place-items-center rounded-full text-ink-soft transition hover:bg-danger-soft hover:text-danger"
           >
             <Trash2 className="size-3.5" />
           </button>

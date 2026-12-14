@@ -57,7 +57,7 @@ export const Chip = ({
           onPress={onRemove}
           isDisabled={isDisabled}
           aria-label={removeLabel}
-          className="-me-1 grid size-5 cursor-pointer place-items-center rounded-full opacity-75 transition outline-none hover:bg-black/10 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-accent/50"
+          className="-me-1 grid size-5 cursor-pointer place-items-center rounded-full opacity-75 transition outline-none hover:bg-ink/10 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           <X className="size-3.5" />
         </AriaButton>

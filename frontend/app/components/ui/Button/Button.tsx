@@ -8,7 +8,7 @@ const buttonVariants = tv({
   variants: {
     variant: {
       primary: 'bg-ink text-paper hover:bg-ink/90 pressed:scale-[0.98]',
-      accent: 'bg-accent text-white hover:bg-accent/90 pressed:scale-[0.98]',
+      accent: 'bg-accent text-on-accent hover:bg-accent/90 pressed:scale-[0.98]',
       outline: 'border-2 border-ink text-ink hover:bg-ink/5',
       ghost: 'text-ink-soft hover:text-ink hover:bg-ink/5'
     },

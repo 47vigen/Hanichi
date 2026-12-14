@@ -3,6 +3,7 @@ import {CalendarCheck, LogOut, Plus, Settings} from 'lucide-react';
 import {cn} from 'tailwind-variants';
 
 import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
+import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
 
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
@@ -77,9 +78,12 @@ export const Sidebar = ({userName, onLogout, isLoggingOut, className}: SidebarPr
         <span className="truncate px-3 text-sm text-ink-soft">
           <BidiText>{userName}</BidiText>
         </span>
-        <Button variant="ghost" size="sm" onPress={onLogout} isDisabled={isLoggingOut} aria-label="خروج">
-          <LogOut className="size-4" />
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          <ReaderSettingsPopover placement="top start" triggerClassName="h-8 px-2.5 text-xs" />
+          <Button variant="ghost" size="sm" onPress={onLogout} isDisabled={isLoggingOut} aria-label="خروج">
+            <LogOut className="size-4" />
+          </Button>
+        </div>
       </div>
     </aside>
   );

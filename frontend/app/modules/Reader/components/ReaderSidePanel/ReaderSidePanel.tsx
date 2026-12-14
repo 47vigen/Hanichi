@@ -34,6 +34,8 @@ export type ReaderSidePanelProps = {
   onMobileOpenChange: (open: boolean) => void;
   annotations: Annotation[];
   annotationsPending: boolean;
+  isTranslatedView?: boolean;
+  onSwitchToOriginal?: () => void;
   questionsCount: number;
   onJumpToAnnotation: (annotationId: string) => void;
   onUpdateAnnotation: (annotationId: string, data: AnnotationUpdate) => void;
@@ -60,6 +62,8 @@ export const ReaderSidePanel = ({
   onMobileOpenChange,
   annotations,
   annotationsPending,
+  isTranslatedView,
+  onSwitchToOriginal,
   questionsCount,
   onJumpToAnnotation,
   onUpdateAnnotation,
@@ -165,6 +169,8 @@ export const ReaderSidePanel = ({
         <ReaderNotesTab
           annotations={annotations}
           isPending={annotationsPending}
+          isTranslatedView={isTranslatedView}
+          onSwitchToOriginal={onSwitchToOriginal}
           onJumpTo={handleJump}
           onUpdate={onUpdateAnnotation}
           onDelete={onDeleteAnnotation}
@@ -192,7 +198,7 @@ export const ReaderSidePanel = ({
   return (
     <>
       {/* Desktop sticky side panel */}
-      <aside className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] w-80 shrink-0 flex-col self-start overflow-hidden rounded-card border border-[var(--reader-line)] bg-[var(--reader-surface)] text-[var(--reader-text)] lg:flex xl:w-88">
+      <aside className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] w-full flex-col self-start overflow-hidden rounded-card border border-[var(--reader-line)] bg-[var(--reader-surface)] text-[var(--reader-text)] lg:flex">
         {tabContent}
       </aside>
 
@@ -235,7 +241,7 @@ export const ReaderSidePanel = ({
 
           {task &&
             (task.doneAt ? (
-              <span className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-emerald-100 px-3 text-xs font-bold text-emerald-800">
+              <span className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-success-soft px-3 text-xs font-bold text-success">
                 <CheckCircle2 className="size-3.5" />
                 خوانده شد
               </span>

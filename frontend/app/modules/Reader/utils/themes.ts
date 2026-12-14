@@ -11,140 +11,25 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   width: 'medium'
 };
 
-export type ReaderPalette = {
+export const APPEARANCE_STORAGE_KEY = 'hanichishi:appearance-settings';
+
+export type ThemeSwatch = {
   bg: string;
-  bgTranslucent: string;
-  surface: string;
   text: string;
-  muted: string;
-  line: string;
   accent: string;
-  accentSoft: string;
   swatchRing: string;
-  highlights: Record<HighlightColor, string>;
-  weakBg: string;
-  weakUnderline: string;
-  rereadBg: string;
-  rereadUnderline: string;
-  isDark: boolean;
 };
 
-export const READER_PALETTES: Record<ReaderTheme, ReaderPalette> = {
-  light: {
-    bg: '#f8f5ef',
-    bgTranslucent: 'rgba(248, 245, 239, 0.92)',
-    surface: '#fffdf9',
-    text: '#1d1b22',
-    muted: '#5e5a66',
-    line: '#e6dfd3',
-    accent: '#e8590c',
-    accentSoft: '#fde7d8',
-    swatchRing: '#d5cbb9',
-    highlights: {
-      yellow: 'rgba(250, 204, 21, 0.34)',
-      green: 'rgba(74, 222, 128, 0.28)',
-      blue: 'rgba(96, 165, 250, 0.28)',
-      pink: 'rgba(244, 114, 182, 0.26)',
-      orange: 'rgba(251, 146, 60, 0.30)'
-    },
-    weakBg: 'rgba(220, 38, 38, 0.09)',
-    weakUnderline: 'rgba(220, 38, 38, 0.65)',
-    rereadBg: 'rgba(37, 99, 235, 0.09)',
-    rereadUnderline: 'rgba(37, 99, 235, 0.65)',
-    isDark: false
-  },
-  sepia: {
-    bg: '#f3ebd8',
-    bgTranslucent: 'rgba(243, 235, 216, 0.92)',
-    surface: '#faf4e6',
-    text: '#382c1e',
-    muted: '#73614a',
-    line: '#dfd2b8',
-    accent: '#b85214',
-    accentSoft: '#f2dcc4',
-    swatchRing: '#cbb996',
-    highlights: {
-      yellow: 'rgba(234, 179, 8, 0.34)',
-      green: 'rgba(34, 197, 94, 0.24)',
-      blue: 'rgba(59, 130, 246, 0.24)',
-      pink: 'rgba(236, 72, 153, 0.22)',
-      orange: 'rgba(234, 88, 12, 0.26)'
-    },
-    weakBg: 'rgba(185, 28, 28, 0.10)',
-    weakUnderline: 'rgba(185, 28, 28, 0.68)',
-    rereadBg: 'rgba(29, 78, 216, 0.09)',
-    rereadUnderline: 'rgba(29, 78, 216, 0.65)',
-    isDark: false
-  },
-  night: {
-    bg: '#16181d',
-    bgTranslucent: 'rgba(22, 24, 29, 0.92)',
-    surface: '#1f222a',
-    text: '#e6e8ee',
-    muted: '#9ba2b0',
-    line: '#2e333e',
-    accent: '#f28749',
-    accentSoft: 'rgba(242, 135, 73, 0.18)',
-    swatchRing: '#444b5a',
-    highlights: {
-      yellow: 'rgba(250, 204, 21, 0.26)',
-      green: 'rgba(74, 222, 128, 0.22)',
-      blue: 'rgba(96, 165, 250, 0.25)',
-      pink: 'rgba(244, 114, 182, 0.24)',
-      orange: 'rgba(251, 146, 60, 0.26)'
-    },
-    weakBg: 'rgba(248, 113, 113, 0.16)',
-    weakUnderline: 'rgba(248, 113, 113, 0.78)',
-    rereadBg: 'rgba(96, 165, 250, 0.16)',
-    rereadUnderline: 'rgba(96, 165, 250, 0.78)',
-    isDark: true
-  },
-  contrast: {
-    bg: '#ffffff',
-    bgTranslucent: 'rgba(255, 255, 255, 0.96)',
-    surface: '#f5f5f5',
-    text: '#000000',
-    muted: '#2e2e2e',
-    line: '#262626',
-    accent: '#a83600',
-    accentSoft: '#ffe4d6',
-    swatchRing: '#000000',
-    highlights: {
-      yellow: 'rgba(250, 204, 21, 0.50)',
-      green: 'rgba(74, 222, 128, 0.42)',
-      blue: 'rgba(96, 165, 250, 0.40)',
-      pink: 'rgba(244, 114, 182, 0.38)',
-      orange: 'rgba(251, 146, 60, 0.44)'
-    },
-    weakBg: 'rgba(185, 28, 28, 0.15)',
-    weakUnderline: '#b91c1c',
-    rereadBg: 'rgba(29, 78, 216, 0.14)',
-    rereadUnderline: '#1d4ed8',
-    isDark: false
-  },
-  green: {
-    bg: '#e7f0e6',
-    bgTranslucent: 'rgba(231, 240, 230, 0.92)',
-    surface: '#f2f7f1',
-    text: '#1c2b20',
-    muted: '#48604e',
-    line: '#cdddc9',
-    accent: '#236b3e',
-    accentSoft: '#d3ebd9',
-    swatchRing: '#a9c5a4',
-    highlights: {
-      yellow: 'rgba(234, 179, 8, 0.34)',
-      green: 'rgba(34, 197, 94, 0.28)',
-      blue: 'rgba(59, 130, 246, 0.25)',
-      pink: 'rgba(236, 72, 153, 0.24)',
-      orange: 'rgba(234, 88, 12, 0.26)'
-    },
-    weakBg: 'rgba(185, 28, 28, 0.10)',
-    weakUnderline: 'rgba(185, 28, 28, 0.68)',
-    rereadBg: 'rgba(29, 78, 216, 0.10)',
-    rereadUnderline: 'rgba(29, 78, 216, 0.68)',
-    isDark: false
-  }
+/**
+ * Preview swatch colours for the theme picker buttons.
+ * Actual theme palettes live once in `app/app.css` under `@theme` and `html[data-theme="..."]`.
+ */
+export const THEME_SWATCHES: Record<ReaderTheme, ThemeSwatch> = {
+  light: {bg: '#f6f2ea', text: '#1d1b22', accent: '#e8590c', swatchRing: '#d5cbb9'},
+  sepia: {bg: '#f3ebd8', text: '#382c1e', accent: '#b85214', swatchRing: '#cbb996'},
+  night: {bg: '#16181d', text: '#e6e8ee', accent: '#f28749', swatchRing: '#444b5a'},
+  contrast: {bg: '#ffffff', text: '#000000', accent: '#a83600', swatchRing: '#000000'},
+  green: {bg: '#e7f0e6', text: '#1c2b20', accent: '#236b3e', swatchRing: '#a9c5a4'}
 };
 
 export const HIGHLIGHT_DOT_COLORS: Record<HighlightColor, string> = {
@@ -157,14 +42,32 @@ export const HIGHLIGHT_DOT_COLORS: Record<HighlightColor, string> = {
 
 export const HIGHLIGHT_COLORS: HighlightColor[] = ['yellow', 'green', 'blue', 'pink', 'orange'];
 
-export const READER_WIDTH_CH: Record<ReaderSettings['width'], string> = {
-  narrow: '60ch',
-  medium: '70ch',
-  wide: '85ch'
+export const WIDTH_MAP: Record<ReaderSettings['width'], string> = {
+  narrow: '68ch',
+  medium: '80ch',
+  wide: '100%'
 };
 
+export const READER_WIDTH_CH = WIDTH_MAP;
+
+const VALID_THEMES = new Set<ReaderTheme>(['light', 'sepia', 'night', 'contrast', 'green']);
+const VALID_FA_FONTS = new Set<ReaderSettings['faFont']>(['pelak', 'vazirmatn']);
+const VALID_LATIN_FONTS = new Set<ReaderSettings['latinFont']>(['inter', 'literata', 'system']);
+const VALID_WIDTHS = new Set<ReaderSettings['width']>(['narrow', 'medium', 'wide']);
+
 /**
- * Builds the reading font stack: Latin font first so Latin glyphs use Inter/Literata
+ * Maps fontSize (14–28px) to a safe root `html` font-size percentage (87.5%–125%)
+ * so UI chrome scales harmoniously without breaking layouts.
+ */
+export function computeRootFontSizePercent(fontSize: number): string {
+  const clamped = Math.min(28, Math.max(14, fontSize));
+  const ratio = (clamped - 14) / (28 - 14);
+  const percent = 87.5 + ratio * (125 - 87.5);
+  return `${Math.round(percent * 100) / 100}%`;
+}
+
+/**
+ * Builds the app & reading font stack: Latin font first so Latin glyphs use Inter/Literata
  * while Persian glyphs fall through to Pelak or Vazirmatn.
  * When `latinFont === 'system'`, the Persian font comes first so system Arabic fonts do not override it.
  */
@@ -184,32 +87,102 @@ export function buildReaderFontStack(
   return `${faStack}, ui-sans-serif, system-ui, sans-serif`;
 }
 
+/**
+ * Reader-scoped CSS variables derived from global theme tokens (single source of truth in `app.css`)
+ * plus the user's typography and reading-column settings.
+ */
 export function buildReaderStyleVars(settings: ReaderSettings): CSSProperties {
-  const palette = READER_PALETTES[settings.theme] ?? READER_PALETTES.light;
   const fontStack = buildReaderFontStack(settings.faFont, settings.latinFont);
-  const maxWidth = READER_WIDTH_CH[settings.width] ?? READER_WIDTH_CH.medium;
+  const maxWidth = WIDTH_MAP[settings.width] ?? WIDTH_MAP.medium;
 
   return {
-    '--reader-bg': palette.bg,
-    '--reader-bg-translucent': palette.bgTranslucent,
-    '--reader-surface': palette.surface,
-    '--reader-text': palette.text,
-    '--reader-muted': palette.muted,
-    '--reader-line': palette.line,
-    '--reader-accent': palette.accent,
-    '--reader-accent-soft': palette.accentSoft,
+    '--reader-bg': 'var(--color-paper)',
+    '--reader-bg-translucent': 'color-mix(in srgb, var(--color-paper) 92%, transparent)',
+    '--reader-surface': 'var(--color-surface)',
+    '--reader-text': 'var(--color-ink)',
+    '--reader-muted': 'var(--color-ink-soft)',
+    '--reader-line': 'var(--color-line)',
+    '--reader-accent': 'var(--color-accent)',
+    '--reader-accent-soft': 'var(--color-accent-soft)',
     '--reader-font': fontStack,
     '--reader-font-size': `${settings.fontSize}px`,
     '--reader-line-height': String(settings.lineHeight),
-    '--reader-max-width': maxWidth,
-    '--reader-hl-yellow': palette.highlights.yellow,
-    '--reader-hl-green': palette.highlights.green,
-    '--reader-hl-blue': palette.highlights.blue,
-    '--reader-hl-pink': palette.highlights.pink,
-    '--reader-hl-orange': palette.highlights.orange,
-    '--reader-weak-bg': palette.weakBg,
-    '--reader-weak-underline': palette.weakUnderline,
-    '--reader-reread-bg': palette.rereadBg,
-    '--reader-reread-underline': palette.rereadUnderline
+    '--reader-max-width': maxWidth
   } as CSSProperties;
+}
+
+/** Applies theme, fonts, root UI scale, and reading CSS variables to `<html>`. */
+export function applyAppearanceToDocument(settings: ReaderSettings): void {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  const fontStack = buildReaderFontStack(settings.faFont, settings.latinFont);
+  const maxWidth = WIDTH_MAP[settings.width] ?? WIDTH_MAP.medium;
+
+  root.dataset.theme = settings.theme;
+  root.style.fontSize = computeRootFontSizePercent(settings.fontSize);
+  root.style.setProperty('--font-sans', fontStack);
+  root.style.setProperty('--reader-font', fontStack);
+  root.style.setProperty('--reader-font-size', `${settings.fontSize}px`);
+  root.style.setProperty('--reader-line-height', String(settings.lineHeight));
+  root.style.setProperty('--reader-max-width', maxWidth);
+}
+
+/** Reads the last-saved appearance settings from localStorage (validated against defaults). */
+export function readStoredAppearance(): ReaderSettings | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ReaderSettings>;
+    if (!parsed || typeof parsed !== 'object') return null;
+
+    return {
+      theme: parsed.theme && VALID_THEMES.has(parsed.theme) ? parsed.theme : DEFAULT_READER_SETTINGS.theme,
+      faFont:
+        parsed.faFont && VALID_FA_FONTS.has(parsed.faFont) ? parsed.faFont : DEFAULT_READER_SETTINGS.faFont,
+      latinFont:
+        parsed.latinFont && VALID_LATIN_FONTS.has(parsed.latinFont)
+          ? parsed.latinFont
+          : DEFAULT_READER_SETTINGS.latinFont,
+      fontSize:
+        typeof parsed.fontSize === 'number' && Number.isFinite(parsed.fontSize)
+          ? Math.min(28, Math.max(14, Math.round(parsed.fontSize)))
+          : DEFAULT_READER_SETTINGS.fontSize,
+      lineHeight:
+        typeof parsed.lineHeight === 'number' && Number.isFinite(parsed.lineHeight)
+          ? Math.round(Math.min(2.4, Math.max(1.4, parsed.lineHeight)) * 10) / 10
+          : DEFAULT_READER_SETTINGS.lineHeight,
+      width: parsed.width && VALID_WIDTHS.has(parsed.width) ? parsed.width : DEFAULT_READER_SETTINGS.width
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function writeStoredAppearance(settings: ReaderSettings): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore quota or private-browsing storage errors.
+  }
+}
+
+let latinFontsLoaded = false;
+
+/** Lazily loads Inter and Literata variable fonts once needed. */
+export function loadReaderLatinFonts(): void {
+  if (latinFontsLoaded) return;
+  latinFontsLoaded = true;
+  void Promise.all([import('@fontsource-variable/inter'), import('@fontsource-variable/literata')]);
+}
+
+/** Synchronously applies cached appearance before React mounts to prevent theme flash. */
+export function applyStoredAppearance(): void {
+  const stored = readStoredAppearance();
+  if (!stored) return;
+  applyAppearanceToDocument(stored);
+  if (stored.latinFont === 'inter' || stored.latinFont === 'literata') {
+    loadReaderLatinFonts();
+  }
 }

@@ -19,7 +19,7 @@ export type ReaderHeaderProps = {
 
 export const ReaderHeader = ({projectId, taskId, settings, onUpdateSettings, actions}: ReaderHeaderProps) => (
   <header className="sticky top-0 z-20 border-b border-[var(--reader-line)] bg-[var(--reader-bg-translucent)] backdrop-blur">
-    <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+    <div className="mx-auto flex h-14 w-full max-w-[1500px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
       <div className="flex min-w-0 items-center gap-2.5">
         <Link
           to="/"

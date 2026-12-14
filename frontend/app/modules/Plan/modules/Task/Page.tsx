@@ -35,6 +35,7 @@ import {WaitingPanel} from '@Plan/components/WaitingPanel';
 import {LESSON_WAITING_MESSAGES, TASK_KIND_META} from '@Plan/constants';
 import {useToggleTaskDone} from '@Plan/hooks';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
+import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
@@ -241,8 +242,8 @@ function LessonTaskBody({task}: {task: TaskDetail}) {
       )}
 
       {task.lessonStatus === 'ready' && task.lessonContent && (
-        <article>
-          <MarkdownContent content={task.lessonContent} />
+        <article className="w-full max-w-[var(--reader-max-width)]">
+          <MarkdownContent content={task.lessonContent} readerMode />
         </article>
       )}
     </div>
@@ -411,7 +412,7 @@ function TaskPage() {
   return (
     <div className="min-h-dvh bg-paper">
       <header className="sticky top-0 z-10 border-b border-line/80 bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-14 w-full max-w-[1500px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               to="/"
@@ -430,22 +431,25 @@ function TaskPage() {
             </Link>
           </div>
 
-          {task && kindMeta && (
-            <div className="flex shrink-0 items-center gap-2">
-              <Badge variant={kindMeta.tone}>
-                <TaskKindIcon kind={task.kind} className="size-3.5" />
-                {kindMeta.label}
-              </Badge>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-soft">
-                <Clock className="size-3.5" />
-                {toFaNumber(task.minutes)} دقیقه
-              </span>
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-2.5">
+            {task && kindMeta && (
+              <>
+                <Badge variant={kindMeta.tone}>
+                  <TaskKindIcon kind={task.kind} className="size-3.5" />
+                  {kindMeta.label}
+                </Badge>
+                <span className="hidden items-center gap-1 text-xs font-semibold text-ink-soft sm:inline-flex">
+                  <Clock className="size-3.5" />
+                  {toFaNumber(task.minutes)} دقیقه
+                </span>
+              </>
+            )}
+            <ReaderSettingsPopover />
+          </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
+      <div className="mx-auto w-full max-w-[1500px] px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
         {taskQuery.isPending && (
           <div className="mx-auto flex max-w-[70ch] flex-col gap-5">
             <div className="h-4 w-56 animate-pulse rounded-full bg-line/60" />
@@ -481,8 +485,8 @@ function TaskPage() {
         )}
 
         {!taskQuery.isPending && task && (
-          <div className="grid items-start gap-10 justify-center lg:grid-cols-[minmax(0,48rem)_20rem] xl:grid-cols-[minmax(0,52rem)_22rem] xl:gap-12">
-            <main className="mx-auto flex w-full min-w-0 lg:max-w-none flex-col gap-8 lg:mx-0">
+          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-12">
+            <main className="flex w-full min-w-0 flex-col gap-8">
               <div className="flex flex-col gap-3">
                 <nav
                   aria-label="مسیر"
@@ -518,7 +522,7 @@ function TaskPage() {
               {toggleError && (
                 <div
                   role="alert"
-                  className="flex items-center gap-2 rounded-2xl border border-danger/25 bg-red-50 px-4 py-3 text-sm text-danger"
+                  className="flex items-center gap-2 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger"
                 >
                   <AlertCircle className="size-4 shrink-0" />
                   <span>{toggleError}</span>
@@ -551,7 +555,7 @@ function TaskPage() {
 
                 {isDone ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-100 px-5 text-sm font-bold text-emerald-800">
+                    <span className="inline-flex h-11 items-center gap-2 rounded-full bg-success-soft px-5 text-sm font-bold text-success">
                       <CheckCircle2 className="size-4" />
                       انجام شده
                     </span>

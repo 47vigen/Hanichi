@@ -66,7 +66,7 @@ export const ReaderTaskPanel = ({task, step}: ReaderTaskPanelProps) => {
       <div className="mt-auto border-t border-[var(--reader-line)] pt-4">
         {isDone ? (
           <div className="flex flex-col gap-2">
-            <span className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-emerald-100 px-4 text-sm font-bold text-emerald-800">
+            <span className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-success-soft px-4 text-sm font-bold text-success">
               <CheckCircle2 className="size-4" />
               خوانده شد
             </span>

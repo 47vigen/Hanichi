@@ -2,6 +2,8 @@ import {Link} from '@tanstack/react-router';
 import {LogOut, Settings} from 'lucide-react';
 import {cn} from 'tailwind-variants';
 
+import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
+
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Logo} from '@components/ui/Logo';
@@ -21,6 +23,7 @@ export const AppBar = ({userName, onLogout, isLoggingOut, className}: AppBarProp
         <span className="hidden max-w-36 truncate text-sm text-ink-soft sm:inline">
           <BidiText>{userName}</BidiText>
         </span>
+        <ReaderSettingsPopover placement="bottom end" triggerClassName="h-8 px-2.5 text-xs" />
         <Link
           to="/settings/models"
           aria-label="تنظیمات مدل‌های هوش مصنوعی"

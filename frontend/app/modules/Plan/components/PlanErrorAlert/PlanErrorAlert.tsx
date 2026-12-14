@@ -20,7 +20,7 @@ export const PlanErrorAlert = ({error, projectId, className}: PlanErrorAlertProp
     <div
       role="alert"
       className={cn(
-        'flex items-start gap-2.5 rounded-2xl border border-danger/25 bg-red-50/80 px-4 py-3 text-sm text-danger',
+        'flex items-start gap-2.5 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger',
         className
       )}
     >

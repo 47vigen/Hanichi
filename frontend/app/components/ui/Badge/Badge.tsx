@@ -8,8 +8,8 @@ const badgeVariants = tv({
       neutral: 'bg-paper text-ink-soft border border-line',
       ink: 'bg-ink text-paper',
       accent: 'bg-accent-soft text-accent',
-      success: 'bg-emerald-100 text-emerald-800',
-      danger: 'bg-red-100 text-danger'
+      success: 'bg-success-soft text-success',
+      danger: 'bg-danger-soft text-danger'
     }
   },
   defaultVariants: {variant: 'neutral'}

@@ -1,4 +1,4 @@
-import {AlertTriangle, Bookmark, CheckCircle2, StickyNote, Trash2} from 'lucide-react';
+import {AlertTriangle, Bookmark, CheckCircle2, Info, StickyNote, Trash2} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
@@ -23,6 +23,8 @@ const FILTER_OPTIONS: {value: FilterValue; label: string}[] = [
 export type ReaderNotesTabProps = {
   annotations: Annotation[];
   isPending: boolean;
+  isTranslatedView?: boolean;
+  onSwitchToOriginal?: () => void;
   onJumpTo: (annotationId: string) => void;
   onUpdate: (annotationId: string, data: AnnotationUpdate) => void;
   onDelete: (annotationId: string) => void;
@@ -32,6 +34,8 @@ export type ReaderNotesTabProps = {
 export const ReaderNotesTab = ({
   annotations,
   isPending,
+  isTranslatedView = false,
+  onSwitchToOriginal,
   onJumpTo,
   onUpdate,
   onDelete
@@ -56,6 +60,24 @@ export const ReaderNotesTab = ({
 
   return (
     <div className="flex flex-col gap-4">
+      {isTranslatedView && (
+        <div className="flex items-start gap-2 rounded-2xl border border-[var(--reader-line)] bg-[var(--reader-bg)]/70 px-3 py-2.5 text-xs leading-relaxed text-[var(--reader-muted)]">
+          <Info className="mt-0.5 size-3.5 shrink-0 text-[var(--reader-accent)]" />
+          <div className="flex flex-col items-start gap-1">
+            <span>یادداشت‌ها و هایلایت‌ها به متن اصلی متصل هستند.</span>
+            {onSwitchToOriginal && (
+              <button
+                type="button"
+                onClick={onSwitchToOriginal}
+                className="cursor-pointer font-bold text-[var(--reader-accent)] underline underline-offset-4 hover:opacity-80"
+              >
+                مشاهده‌ی متن اصلی
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {annotations.length > 0 && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="فیلتر نوع یادداشت">
           {FILTER_OPTIONS.map((option) => {

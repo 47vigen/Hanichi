@@ -20,14 +20,15 @@ import (
 func TestReaderAPI(t *testing.T) {
 	ctx := context.Background()
 	pool := dbtest.New(t)
-	srv, err := server.New(config.Config{
+	cfg := config.Config{
 		AIMasterKey: base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))),
 		UploadDir:   t.TempDir(), SessionTTL: time.Hour,
 		AI: ai.Config{
 			Defaults:    map[ai.Tier]ai.Default{ai.Medium: {Kind: ai.OpenAI, APIKey: "test-key", Model: "test-medium"}},
 			DailyLimits: map[ai.Tier]int{ai.Medium: 0},
 		},
-	}, pool, slog.New(slog.DiscardHandler))
+	}
+	srv, err := server.New(cfg, pool, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,6 +90,91 @@ VALUES ($1,$2,$3,'سند',1,'متن برای آزمون',14) RETURNING id::text`
 	}
 
 	docPath := "/api/documents/" + docID
+	{
+		path := docPath + "/translation"
+		fa, en := map[string]string{"lang": "fa"}, map[string]string{"lang": "en"}
+		check(anon, "GET", path+"?lang=fa", nil, 401, "unauthorized")
+		check(alice, "GET", path+"?lang=de", nil, 400, "invalid_request")
+		check(alice, "GET", path, nil, 400, "")
+		check(alice, "POST", path, map[string]string{"lang": "de"}, 400, "invalid_request")
+		check(alice, "POST", path, map[string]string{}, 400, "invalid_request")
+		check(bob, "GET", path+"?lang=fa", nil, 404, "document_not_found")
+		check(bob, "POST", path, fa, 404, "document_not_found")
+		none := map[string]any{"documentId": docID, "lang": "fa", "status": "none"}
+		if got := check(alice, "GET", path+"?lang=fa", nil, 200, ""); !reflect.DeepEqual(got, none) {
+			t.Fatalf("new translation = %v", got)
+		}
+		check(alice, "POST", path, fa, 409, "ai_not_configured")
+
+		quotaCfg := cfg
+		quotaCfg.AI = ai.Config{
+			Defaults:    map[ai.Tier]ai.Default{ai.Weak: {Kind: ai.OpenAI, APIKey: "test-key", Model: "test-weak"}},
+			DailyLimits: map[ai.Tier]int{ai.Weak: 0},
+		}
+		quotaServer, err := server.New(quotaCfg, pool, slog.New(slog.DiscardHandler))
+		if err != nil {
+			t.Fatal(err)
+		}
+		quotaClient := &client{t: t, h: quotaServer.Handler, cookie: alice.cookie}
+		check(quotaClient, "POST", path, fa, 429, "quota_exceeded")
+
+		const weak = "/api/settings/ai/weak"
+		weakSettings := map[string]string{"provider": "openai", "model": "test", "apiKey": "placeholder"}
+		check(alice, "PUT", weak, weakSettings, 200, "")
+		pending := check(alice, "POST", path, fa, 202, "")
+		if pending["status"] != "pending" || pending["progress"] != float64(0) {
+			t.Fatalf("pending translation = %v", pending)
+		}
+		check(alice, "DELETE", weak, nil, 204, "")
+		if got := check(alice, "POST", path, fa, 202, ""); !reflect.DeepEqual(got, pending) {
+			t.Fatalf("repeated pending translation = %v", got)
+		}
+		if got := check(alice, "GET", path+"?lang=fa", nil, 200, ""); !reflect.DeepEqual(got, pending) {
+			t.Fatalf("polled pending translation = %v", got)
+		}
+		check(alice, "POST", path, en, 409, "ai_not_configured")
+
+		if _, err := pool.Exec(ctx, "UPDATE doc_translations SET status = 'ready', content = 'ترجمه', progress = 100 WHERE user_id = $1 AND document_id = $2 AND lang = 'fa'", owner.ID, docID); err != nil {
+			t.Fatal(err)
+		}
+		ready := check(alice, "POST", path, fa, 202, "")
+		if ready["status"] != "ready" || ready["content"] != "ترجمه" || ready["progress"] != nil {
+			t.Fatalf("ready translation = %v", ready)
+		}
+
+		assertJobs := func(want int) {
+			t.Helper()
+			var n int
+			err := pool.QueryRow(ctx, `SELECT count(*) FROM river_job
+				WHERE kind = 'doc_translate' AND args->>'user_id' = $1 AND queue = 'ai'`, owner.ID.String()).Scan(&n)
+			if err != nil || n != want {
+				t.Fatalf("translation jobs = %d, want %d, error = %v", n, want, err)
+			}
+		}
+		assertJobs(1)
+		if _, err := pool.Exec(ctx, "UPDATE doc_translations SET status = 'failed', content = NULL, error = 'خطا' WHERE user_id = $1 AND document_id = $2 AND lang = 'fa'", owner.ID, docID); err != nil {
+			t.Fatal(err)
+		}
+		check(alice, "PUT", weak, weakSettings, 200, "")
+		type result struct {
+			status int
+			body   map[string]any
+		}
+		retries := make(chan result, 2)
+		for range 2 {
+			go func() {
+				rec, body := alice.json("POST", path, fa)
+				retries <- result{rec.Code, body}
+			}()
+		}
+		retry, repeated := <-retries, <-retries
+		if retry.status != 202 || !reflect.DeepEqual(retry, repeated) || retry.body["status"] != "pending" ||
+			retry.body["progress"] != float64(0) || retry.body["content"] != nil || retry.body["error"] != nil {
+			t.Fatalf("retried translation = %v and %v", retry, repeated)
+		}
+		assertJobs(2)
+		check(alice, "DELETE", weak, nil, 204, "")
+	}
 	annotations := docPath + "/annotations"
 	notebook := projectPath + "/annotations"
 	questions := docPath + "/questions"

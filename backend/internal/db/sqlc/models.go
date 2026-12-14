@@ -126,6 +126,20 @@ type DocQuestion struct {
 	AttemptAt   *time.Time
 }
 
+type DocTranslation struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	DocumentID uuid.UUID
+	Lang       string
+	Status     string
+	Content    pgtype.Text
+	Error      pgtype.Text
+	Progress   int32
+	AttemptAt  *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Document struct {
 	ID        uuid.UUID
 	SourceID  uuid.UUID

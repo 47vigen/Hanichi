@@ -50,6 +50,7 @@ func NewWorkerClient(pool *pgxpool.Pool, cfg WorkerConfig, log *slog.Logger) (*r
 	river.AddWorker(workers, &PlanGenerateWorker{R: planningRunner})
 	river.AddWorker(workers, &LessonGenerateWorker{R: planningRunner})
 	river.AddWorker(workers, &DocQuestionWorker{Queries: q, AI: cfg.AI})
+	river.AddWorker(workers, &DocTranslationWorker{Queries: q, AI: cfg.AI})
 
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Queues: map[string]river.QueueConfig{
@@ -58,7 +59,7 @@ func NewWorkerClient(pool *pgxpool.Pool, cfg WorkerConfig, log *slog.Logger) (*r
 		},
 		Workers: workers,
 		Logger:  log,
-		// Longer than the ingest timeout, so a job is only "stuck" after its worker died.
+		// Longer than the ingest and translation timeouts.
 		RescueStuckJobsAfter: ingestTimeout + 10*time.Minute,
 	})
 	if err != nil {
