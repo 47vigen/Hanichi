@@ -34,7 +34,10 @@ import type {
   CardCreate,
   CardGenerateInput,
   CardUpdate,
+  CodeExercise,
+  CodeSubmission,
   Error,
+  ExerciseCreate,
   GetReviewQueueParams,
   GetTodayQuizParams,
   ListCardsParams,
@@ -47,6 +50,7 @@ import type {
   ReviewInput,
   ReviewQueue,
   StartTodayQuizParams,
+  SubmissionCreate,
   UnauthorizedResponse
 } from '../../types';
 
@@ -1383,3 +1387,1170 @@ export const useAnswerQuizItem = <TError = ErrorType<BadRequestResponse | Unauth
       > => {
       return useMutation(getAnswerQuizItemMutationOptions(options), queryClient);
     }
+    export type getTaskExerciseResponse200 = {
+  data: CodeExercise
+  status: 200
+}
+
+export type getTaskExerciseResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getTaskExerciseResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getTaskExerciseResponseSuccess = (getTaskExerciseResponse200) & {
+  headers: Headers;
+};
+export type getTaskExerciseResponseError = (getTaskExerciseResponse401 | getTaskExerciseResponse404) & {
+  headers: Headers;
+};
+
+export type getTaskExerciseResponse = (getTaskExerciseResponseSuccess | getTaskExerciseResponseError)
+
+export const getGetTaskExerciseUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/exercise`
+}
+
+/**
+ * @summary The code exercise of an exercise-kind task (status none until generated)
+ */
+export const getTaskExercise = async (taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<getTaskExerciseResponse> => {
+
+  return customFetch<getTaskExerciseResponse>(getGetTaskExerciseUrl(taskId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTaskExerciseQueryKey = (taskId: string,) => {
+    const queryKey = [
+    `/api/tasks/${taskId}/exercise`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getTaskExercise>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getGetTaskExerciseQueryOptions = <TData = Awaited<ReturnType<typeof getTaskExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTaskExercise>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTaskExerciseQueryKey(taskId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTaskExercise>>> = ({ signal }) => getTaskExercise(taskId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: taskId !== null && taskId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTaskExercise>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTaskExercise>>, TError> }
+}
+
+export type GetTaskExerciseQueryResult = NonNullable<Awaited<ReturnType<typeof getTaskExercise>>>
+export type GetTaskExerciseQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary The code exercise of an exercise-kind task (status none until generated) */
+export function useGetTaskExercise<TData = Awaited<ReturnType<typeof getTaskExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTaskExercise>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTaskExercise>>,
+          TError,
+          Awaited<ReturnType<typeof getTaskExercise>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTaskExercise>>, TError> }
+/** @summary The code exercise of an exercise-kind task (status none until generated) */
+export function useGetTaskExercise<TData = Awaited<ReturnType<typeof getTaskExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTaskExercise>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTaskExercise>>,
+          TError,
+          Awaited<ReturnType<typeof getTaskExercise>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTaskExercise>>, TError> }
+/** @summary The code exercise of an exercise-kind task (status none until generated) */
+export function useGetTaskExercise<TData = Awaited<ReturnType<typeof getTaskExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTaskExercise>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTaskExercise>>, TError> }
+/** @summary The code exercise of an exercise-kind task (status none until generated) */
+export function useGetTaskExercise<TData = Awaited<ReturnType<typeof getTaskExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTaskExercise>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTaskExercise>>, TError> } {
+
+  const queryOptions = getGetTaskExerciseQueryOptions(taskId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTaskExercise>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type generateTaskExerciseResponse202 = {
+  data: CodeExercise
+  status: 202
+}
+
+export type generateTaskExerciseResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type generateTaskExerciseResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type generateTaskExerciseResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type generateTaskExerciseResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type generateTaskExerciseResponse429 = {
+  data: QuotaExceededResponse
+  status: 429
+}
+
+export type generateTaskExerciseResponseSuccess = (generateTaskExerciseResponse202) & {
+  headers: Headers;
+};
+export type generateTaskExerciseResponseError = (generateTaskExerciseResponse400 | generateTaskExerciseResponse401 | generateTaskExerciseResponse404 | generateTaskExerciseResponse409 | generateTaskExerciseResponse429) & {
+  headers: Headers;
+};
+
+export type generateTaskExerciseResponse = (generateTaskExerciseResponseSuccess | generateTaskExerciseResponseError)
+
+export const getGenerateTaskExerciseUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/exercise`
+}
+
+/**
+ * When the task is not about programming the result is `not_applicable` and the task keeps its plain instructions.
+ * @summary Write a code exercise for this task (medium tier, background); idempotent, retries a failed one
+ */
+export const generateTaskExercise = async (taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<generateTaskExerciseResponse> => {
+
+  return customFetch<generateTaskExerciseResponse>(getGenerateTaskExerciseUrl(taskId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getGenerateTaskExerciseMutationKey = () => ['generateTaskExercise'] as const;
+
+export const getGenerateTaskExerciseMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateTaskExercise>>, TError,GenerateTaskExerciseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateTaskExercise>>, TError,GenerateTaskExerciseMutationVariables, TContext> => {
+
+const mutationKey = getGenerateTaskExerciseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateTaskExercise>>, GenerateTaskExerciseMutationVariables> = (props) => {
+          const {taskId} = props ?? {};
+
+          return  generateTaskExercise(taskId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateTaskExerciseMutationResult = NonNullable<Awaited<ReturnType<typeof generateTaskExercise>>>
+
+    export type GenerateTaskExerciseMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>
+    export type GenerateTaskExerciseMutationVariables = {taskId: string}
+
+    /**
+ * When the task is not about programming the result is `not_applicable` and the task keeps its plain instructions.
+ * @summary Write a code exercise for this task (medium tier, background); idempotent, retries a failed one
+ */
+export const useGenerateTaskExercise = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateTaskExercise>>, TError,GenerateTaskExerciseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof generateTaskExercise>>,
+        TError,
+        GenerateTaskExerciseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGenerateTaskExerciseMutationOptions(options), queryClient);
+    }
+    export type listExercisesResponse200 = {
+  data: CodeExercise[]
+  status: 200
+}
+
+export type listExercisesResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listExercisesResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type listExercisesResponseSuccess = (listExercisesResponse200) & {
+  headers: Headers;
+};
+export type listExercisesResponseError = (listExercisesResponse401 | listExercisesResponse404) & {
+  headers: Headers;
+};
+
+export type listExercisesResponse = (listExercisesResponseSuccess | listExercisesResponseError)
+
+export const getListExercisesUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/exercises`
+}
+
+/**
+ * @summary The project's code exercises, newest first
+ */
+export const listExercises = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<listExercisesResponse> => {
+
+  return customFetch<listExercisesResponse>(getListExercisesUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListExercisesQueryKey = (projectId: string,) => {
+    const queryKey = [
+    `/api/projects/${projectId}/exercises`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listExercises>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getListExercisesQueryOptions = <TData = Awaited<ReturnType<typeof listExercises>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExercises>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListExercisesQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExercises>>> = ({ signal }) => listExercises(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listExercises>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExercises>>, TError> }
+}
+
+export type ListExercisesQueryResult = NonNullable<Awaited<ReturnType<typeof listExercises>>>
+export type ListExercisesQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary The project's code exercises, newest first */
+export function useListExercises<TData = Awaited<ReturnType<typeof listExercises>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExercises>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExercises>>,
+          TError,
+          Awaited<ReturnType<typeof listExercises>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExercises>>, TError> }
+/** @summary The project's code exercises, newest first */
+export function useListExercises<TData = Awaited<ReturnType<typeof listExercises>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExercises>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExercises>>,
+          TError,
+          Awaited<ReturnType<typeof listExercises>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExercises>>, TError> }
+/** @summary The project's code exercises, newest first */
+export function useListExercises<TData = Awaited<ReturnType<typeof listExercises>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExercises>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExercises>>, TError> }
+/** @summary The project's code exercises, newest first */
+export function useListExercises<TData = Awaited<ReturnType<typeof listExercises>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExercises>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExercises>>, TError> } {
+
+  const queryOptions = getListExercisesQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExercises>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type createExerciseResponse202 = {
+  data: CodeExercise
+  status: 202
+}
+
+export type createExerciseResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type createExerciseResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type createExerciseResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type createExerciseResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type createExerciseResponse429 = {
+  data: QuotaExceededResponse
+  status: 429
+}
+
+export type createExerciseResponseSuccess = (createExerciseResponse202) & {
+  headers: Headers;
+};
+export type createExerciseResponseError = (createExerciseResponse400 | createExerciseResponse401 | createExerciseResponse404 | createExerciseResponse409 | createExerciseResponse429) & {
+  headers: Headers;
+};
+
+export type createExerciseResponse = (createExerciseResponseSuccess | createExerciseResponseError)
+
+export const getCreateExerciseUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/exercises`
+}
+
+/**
+ * @summary Ask for an extra code exercise on concepts or a topic (medium tier, background)
+ */
+export const createExercise = async (projectId: string,
+    exerciseCreate: ExerciseCreate, options?: Parameters<typeof customFetch>[1]): Promise<createExerciseResponse> => {
+
+  return customFetch<createExerciseResponse>(getCreateExerciseUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(exerciseCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateExerciseMutationKey = () => ['createExercise'] as const;
+
+export const getCreateExerciseMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createExercise>>, TError,CreateExerciseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createExercise>>, TError,CreateExerciseMutationVariables, TContext> => {
+
+const mutationKey = getCreateExerciseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createExercise>>, CreateExerciseMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  createExercise(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateExerciseMutationResult = NonNullable<Awaited<ReturnType<typeof createExercise>>>
+    export type CreateExerciseMutationBody = ExerciseCreate
+    export type CreateExerciseMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>
+    export type CreateExerciseMutationVariables = {projectId: string;data: ExerciseCreate}
+
+    /** @summary Ask for an extra code exercise on concepts or a topic (medium tier, background) */
+export const useCreateExercise = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createExercise>>, TError,CreateExerciseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createExercise>>,
+        TError,
+        CreateExerciseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateExerciseMutationOptions(options), queryClient);
+    }
+    export type getExerciseResponse200 = {
+  data: CodeExercise
+  status: 200
+}
+
+export type getExerciseResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getExerciseResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getExerciseResponseSuccess = (getExerciseResponse200) & {
+  headers: Headers;
+};
+export type getExerciseResponseError = (getExerciseResponse401 | getExerciseResponse404) & {
+  headers: Headers;
+};
+
+export type getExerciseResponse = (getExerciseResponseSuccess | getExerciseResponseError)
+
+export const getGetExerciseUrl = (exerciseId: string,) => {
+
+
+
+
+  return `/api/exercises/${exerciseId}`
+}
+
+/**
+ * @summary One exercise with its latest submission
+ */
+export const getExercise = async (exerciseId: string, options?: Parameters<typeof customFetch>[1]): Promise<getExerciseResponse> => {
+
+  return customFetch<getExerciseResponse>(getGetExerciseUrl(exerciseId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetExerciseQueryKey = (exerciseId: string,) => {
+    const queryKey = [
+    `/api/exercises/${exerciseId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getExercise>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getGetExerciseQueryOptions = <TData = Awaited<ReturnType<typeof getExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(exerciseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExercise>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetExerciseQueryKey(exerciseId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExercise>>> = ({ signal }) => getExercise(exerciseId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: exerciseId !== null && exerciseId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExercise>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExercise>>, TError> }
+}
+
+export type GetExerciseQueryResult = NonNullable<Awaited<ReturnType<typeof getExercise>>>
+export type GetExerciseQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary One exercise with its latest submission */
+export function useGetExercise<TData = Awaited<ReturnType<typeof getExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ exerciseId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExercise>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExercise>>,
+          TError,
+          Awaited<ReturnType<typeof getExercise>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExercise>>, TError> }
+/** @summary One exercise with its latest submission */
+export function useGetExercise<TData = Awaited<ReturnType<typeof getExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ exerciseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExercise>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExercise>>,
+          TError,
+          Awaited<ReturnType<typeof getExercise>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExercise>>, TError> }
+/** @summary One exercise with its latest submission */
+export function useGetExercise<TData = Awaited<ReturnType<typeof getExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ exerciseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExercise>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExercise>>, TError> }
+/** @summary One exercise with its latest submission */
+export function useGetExercise<TData = Awaited<ReturnType<typeof getExercise>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ exerciseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExercise>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExercise>>, TError> } {
+
+  const queryOptions = getGetExerciseQueryOptions(exerciseId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getExercise>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type deleteExerciseResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteExerciseResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type deleteExerciseResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type deleteExerciseResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type deleteExerciseResponseSuccess = (deleteExerciseResponse204) & {
+  headers: Headers;
+};
+export type deleteExerciseResponseError = (deleteExerciseResponse400 | deleteExerciseResponse401 | deleteExerciseResponse404) & {
+  headers: Headers;
+};
+
+export type deleteExerciseResponse = (deleteExerciseResponseSuccess | deleteExerciseResponseError)
+
+export const getDeleteExerciseUrl = (exerciseId: string,) => {
+
+
+
+
+  return `/api/exercises/${exerciseId}`
+}
+
+/**
+ * @summary Delete a standalone exercise (task exercises cannot be deleted)
+ */
+export const deleteExercise = async (exerciseId: string, options?: Parameters<typeof customFetch>[1]): Promise<deleteExerciseResponse> => {
+
+  return customFetch<deleteExerciseResponse>(getDeleteExerciseUrl(exerciseId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteExerciseMutationKey = () => ['deleteExercise'] as const;
+
+export const getDeleteExerciseMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteExercise>>, TError,DeleteExerciseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteExercise>>, TError,DeleteExerciseMutationVariables, TContext> => {
+
+const mutationKey = getDeleteExerciseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteExercise>>, DeleteExerciseMutationVariables> = (props) => {
+          const {exerciseId} = props ?? {};
+
+          return  deleteExercise(exerciseId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteExerciseMutationResult = NonNullable<Awaited<ReturnType<typeof deleteExercise>>>
+
+    export type DeleteExerciseMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type DeleteExerciseMutationVariables = {exerciseId: string}
+
+    /** @summary Delete a standalone exercise (task exercises cannot be deleted) */
+export const useDeleteExercise = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteExercise>>, TError,DeleteExerciseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteExercise>>,
+        TError,
+        DeleteExerciseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteExerciseMutationOptions(options), queryClient);
+    }
+    export type revealSolutionResponse200 = {
+  data: CodeExercise
+  status: 200
+}
+
+export type revealSolutionResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type revealSolutionResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type revealSolutionResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type revealSolutionResponseSuccess = (revealSolutionResponse200) & {
+  headers: Headers;
+};
+export type revealSolutionResponseError = (revealSolutionResponse400 | revealSolutionResponse401 | revealSolutionResponse404) & {
+  headers: Headers;
+};
+
+export type revealSolutionResponse = (revealSolutionResponseSuccess | revealSolutionResponseError)
+
+export const getRevealSolutionUrl = (exerciseId: string,) => {
+
+
+
+
+  return `/api/exercises/${exerciseId}/solution`
+}
+
+/**
+ * @summary Reveal the reference solution (recorded; the learner model treats it as help)
+ */
+export const revealSolution = async (exerciseId: string, options?: Parameters<typeof customFetch>[1]): Promise<revealSolutionResponse> => {
+
+  return customFetch<revealSolutionResponse>(getRevealSolutionUrl(exerciseId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevealSolutionMutationKey = () => ['revealSolution'] as const;
+
+export const getRevealSolutionMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revealSolution>>, TError,RevealSolutionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revealSolution>>, TError,RevealSolutionMutationVariables, TContext> => {
+
+const mutationKey = getRevealSolutionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revealSolution>>, RevealSolutionMutationVariables> = (props) => {
+          const {exerciseId} = props ?? {};
+
+          return  revealSolution(exerciseId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevealSolutionMutationResult = NonNullable<Awaited<ReturnType<typeof revealSolution>>>
+
+    export type RevealSolutionMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type RevealSolutionMutationVariables = {exerciseId: string}
+
+    /** @summary Reveal the reference solution (recorded; the learner model treats it as help) */
+export const useRevealSolution = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revealSolution>>, TError,RevealSolutionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revealSolution>>,
+        TError,
+        RevealSolutionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevealSolutionMutationOptions(options), queryClient);
+    }
+    export type listSubmissionsResponse200 = {
+  data: CodeSubmission[]
+  status: 200
+}
+
+export type listSubmissionsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listSubmissionsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type listSubmissionsResponseSuccess = (listSubmissionsResponse200) & {
+  headers: Headers;
+};
+export type listSubmissionsResponseError = (listSubmissionsResponse401 | listSubmissionsResponse404) & {
+  headers: Headers;
+};
+
+export type listSubmissionsResponse = (listSubmissionsResponseSuccess | listSubmissionsResponseError)
+
+export const getListSubmissionsUrl = (exerciseId: string,) => {
+
+
+
+
+  return `/api/exercises/${exerciseId}/submissions`
+}
+
+/**
+ * @summary Submissions of this exercise, newest first
+ */
+export const listSubmissions = async (exerciseId: string, options?: Parameters<typeof customFetch>[1]): Promise<listSubmissionsResponse> => {
+
+  return customFetch<listSubmissionsResponse>(getListSubmissionsUrl(exerciseId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSubmissionsQueryKey = (exerciseId: string,) => {
+    const queryKey = [
+    `/api/exercises/${exerciseId}/submissions`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listSubmissions>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getListSubmissionsQueryOptions = <TData = Awaited<ReturnType<typeof listSubmissions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(exerciseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubmissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSubmissionsQueryKey(exerciseId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSubmissions>>> = ({ signal }) => listSubmissions(exerciseId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: exerciseId !== null && exerciseId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSubmissions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubmissions>>, TError> }
+}
+
+export type ListSubmissionsQueryResult = NonNullable<Awaited<ReturnType<typeof listSubmissions>>>
+export type ListSubmissionsQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary Submissions of this exercise, newest first */
+export function useListSubmissions<TData = Awaited<ReturnType<typeof listSubmissions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ exerciseId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubmissions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof listSubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubmissions>>, TError> }
+/** @summary Submissions of this exercise, newest first */
+export function useListSubmissions<TData = Awaited<ReturnType<typeof listSubmissions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ exerciseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubmissions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSubmissions>>,
+          TError,
+          Awaited<ReturnType<typeof listSubmissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubmissions>>, TError> }
+/** @summary Submissions of this exercise, newest first */
+export function useListSubmissions<TData = Awaited<ReturnType<typeof listSubmissions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ exerciseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubmissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubmissions>>, TError> }
+/** @summary Submissions of this exercise, newest first */
+export function useListSubmissions<TData = Awaited<ReturnType<typeof listSubmissions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ exerciseId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSubmissions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubmissions>>, TError> } {
+
+  const queryOptions = getListSubmissionsQueryOptions(exerciseId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listSubmissions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type submitCodeResponse202 = {
+  data: CodeSubmission
+  status: 202
+}
+
+export type submitCodeResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type submitCodeResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type submitCodeResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type submitCodeResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type submitCodeResponse429 = {
+  data: QuotaExceededResponse
+  status: 429
+}
+
+export type submitCodeResponseSuccess = (submitCodeResponse202) & {
+  headers: Headers;
+};
+export type submitCodeResponseError = (submitCodeResponse400 | submitCodeResponse401 | submitCodeResponse404 | submitCodeResponse409 | submitCodeResponse429) & {
+  headers: Headers;
+};
+
+export type submitCodeResponse = (submitCodeResponseSuccess | submitCodeResponseError)
+
+export const getSubmitCodeUrl = (exerciseId: string,) => {
+
+
+
+
+  return `/api/exercises/${exerciseId}/submissions`
+}
+
+/**
+ * Code runs only in the learner's browser (Web Worker; Pyodide for Python). The server never executes it;
+ * the run result is the client's report and the review treats it as such.
+ * @summary Submit code with its in-browser test run; the AI reviews it in the background (strong tier)
+ */
+export const submitCode = async (exerciseId: string,
+    submissionCreate: SubmissionCreate, options?: Parameters<typeof customFetch>[1]): Promise<submitCodeResponse> => {
+
+  return customFetch<submitCodeResponse>(getSubmitCodeUrl(exerciseId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(submissionCreate)
+  }
+);}
+
+
+
+
+
+export const getSubmitCodeMutationKey = () => ['submitCode'] as const;
+
+export const getSubmitCodeMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitCode>>, TError,SubmitCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitCode>>, TError,SubmitCodeMutationVariables, TContext> => {
+
+const mutationKey = getSubmitCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitCode>>, SubmitCodeMutationVariables> = (props) => {
+          const {exerciseId,data} = props ?? {};
+
+          return  submitCode(exerciseId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitCodeMutationResult = NonNullable<Awaited<ReturnType<typeof submitCode>>>
+    export type SubmitCodeMutationBody = SubmissionCreate
+    export type SubmitCodeMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>
+    export type SubmitCodeMutationVariables = {exerciseId: string;data: SubmissionCreate}
+
+    /**
+ * Code runs only in the learner's browser (Web Worker; Pyodide for Python). The server never executes it;
+ * the run result is the client's report and the review treats it as such.
+ * @summary Submit code with its in-browser test run; the AI reviews it in the background (strong tier)
+ */
+export const useSubmitCode = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitCode>>, TError,SubmitCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitCode>>,
+        TError,
+        SubmitCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitCodeMutationOptions(options), queryClient);
+    }
+    export type getSubmissionResponse200 = {
+  data: CodeSubmission
+  status: 200
+}
+
+export type getSubmissionResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getSubmissionResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getSubmissionResponseSuccess = (getSubmissionResponse200) & {
+  headers: Headers;
+};
+export type getSubmissionResponseError = (getSubmissionResponse401 | getSubmissionResponse404) & {
+  headers: Headers;
+};
+
+export type getSubmissionResponse = (getSubmissionResponseSuccess | getSubmissionResponseError)
+
+export const getGetSubmissionUrl = (submissionId: string,) => {
+
+
+
+
+  return `/api/submissions/${submissionId}`
+}
+
+/**
+ * @summary One submission with its review
+ */
+export const getSubmission = async (submissionId: string, options?: Parameters<typeof customFetch>[1]): Promise<getSubmissionResponse> => {
+
+  return customFetch<getSubmissionResponse>(getGetSubmissionUrl(submissionId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSubmissionQueryKey = (submissionId: string,) => {
+    const queryKey = [
+    `/api/submissions/${submissionId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSubmission>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getGetSubmissionQueryOptions = <TData = Awaited<ReturnType<typeof getSubmission>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(submissionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubmission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSubmissionQueryKey(submissionId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSubmission>>> = ({ signal }) => getSubmission(submissionId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: submissionId !== null && submissionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSubmission>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSubmission>>, TError> }
+}
+
+export type GetSubmissionQueryResult = NonNullable<Awaited<ReturnType<typeof getSubmission>>>
+export type GetSubmissionQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary One submission with its review */
+export function useGetSubmission<TData = Awaited<ReturnType<typeof getSubmission>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ submissionId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubmission>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubmission>>,
+          TError,
+          Awaited<ReturnType<typeof getSubmission>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSubmission>>, TError> }
+/** @summary One submission with its review */
+export function useGetSubmission<TData = Awaited<ReturnType<typeof getSubmission>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ submissionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubmission>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubmission>>,
+          TError,
+          Awaited<ReturnType<typeof getSubmission>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSubmission>>, TError> }
+/** @summary One submission with its review */
+export function useGetSubmission<TData = Awaited<ReturnType<typeof getSubmission>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ submissionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubmission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSubmission>>, TError> }
+/** @summary One submission with its review */
+export function useGetSubmission<TData = Awaited<ReturnType<typeof getSubmission>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ submissionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubmission>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSubmission>>, TError> } {
+
+  const queryOptions = getGetSubmissionQueryOptions(submissionId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSubmission>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

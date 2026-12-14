@@ -23,28 +23,41 @@ import type {
   CardCreate,
   CardGenerateInput,
   CardUpdate,
+  CodeExercise,
+  CodeSubmission,
+  ExerciseCreate,
   Quiz,
   QuizAnswerInput,
   QuizItem,
   ReviewCard,
   ReviewInput,
-  ReviewQueue
+  ReviewQueue,
+  SubmissionCreate
 } from '../../types';
 
 import {
   getAnswerQuizItemResponseMock,
   getCreateCardResponseMock,
+  getCreateExerciseResponseMock,
   getGenerateCardsResponseMock,
+  getGenerateTaskExerciseResponseMock,
   getGetCardBatchResponseMock,
+  getGetExerciseResponseMock,
   getGetReviewQueueResponseMock,
+  getGetSubmissionResponseMock,
+  getGetTaskExerciseResponseMock,
   getGetTodayQuizResponseMock,
   getListCardsResponseMock,
+  getListExercisesResponseMock,
+  getListSubmissionsResponseMock,
+  getRevealSolutionResponseMock,
   getReviewCardResponseMock,
   getStartTodayQuizResponseMock,
+  getSubmitCodeResponseMock,
   getUpdateCardResponseMock
 } from './practice.faker';
 
-export { getListCardsResponseMock, getCreateCardResponseMock, getGenerateCardsResponseMock, getGetCardBatchResponseMock, getUpdateCardResponseMock, getReviewCardResponseMock, getGetReviewQueueResponseMock, getGetTodayQuizResponseMock, getStartTodayQuizResponseMock, getAnswerQuizItemResponseMock } from './practice.faker';
+export { getListCardsResponseMock, getCreateCardResponseMock, getGenerateCardsResponseMock, getGetCardBatchResponseMock, getUpdateCardResponseMock, getReviewCardResponseMock, getGetReviewQueueResponseMock, getGetTodayQuizResponseMock, getStartTodayQuizResponseMock, getAnswerQuizItemResponseMock, getGetTaskExerciseResponseMock, getGenerateTaskExerciseResponseMock, getListExercisesResponseMock, getCreateExerciseResponseMock, getGetExerciseResponseMock, getRevealSolutionResponseMock, getListSubmissionsResponseMock, getSubmitCodeResponseMock, getGetSubmissionResponseMock } from './practice.faker';
 
 
 export const getListCardsMockHandler = (overrideResponse?: Card[] | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<Card[]> | Card[]), options?: RequestHandlerOptions) => {
@@ -176,6 +189,124 @@ export const getAnswerQuizItemMockHandler = (overrideResponse?: QuizItem | ((inf
       })
   }, options)
 }
+
+export const getGetTaskExerciseMockHandler = (overrideResponse?: CodeExercise | ((info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => Promise<CodeExercise> | CodeExercise), options?: RequestHandlerOptions) => {
+  return http.get<{ taskId: string }>('*/tasks/:taskId/exercise', async (info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetTaskExerciseResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGenerateTaskExerciseMockHandler = (overrideResponse?: CodeExercise | ((info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => Promise<CodeExercise> | CodeExercise), options?: RequestHandlerOptions) => {
+  return http.post<{ taskId: string }>('*/tasks/:taskId/exercise', async (info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGenerateTaskExerciseResponseMock(),
+      { status: 202
+      })
+  }, options)
+}
+
+export const getListExercisesMockHandler = (overrideResponse?: CodeExercise[] | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<CodeExercise[]> | CodeExercise[]), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/projects/:projectId/exercises', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListExercisesResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCreateExerciseMockHandler = (overrideResponse?: CodeExercise | ((info: Parameters<HttpResponseResolver<{ projectId: string }, ExerciseCreate>>[0]) => Promise<CodeExercise> | CodeExercise), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, ExerciseCreate>('*/projects/:projectId/exercises', async (info: Parameters<HttpResponseResolver<{ projectId: string }, ExerciseCreate>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateExerciseResponseMock(),
+      { status: 202
+      })
+  }, options)
+}
+
+export const getGetExerciseMockHandler = (overrideResponse?: CodeExercise | ((info: Parameters<HttpResponseResolver<{ exerciseId: string }>>[0]) => Promise<CodeExercise> | CodeExercise), options?: RequestHandlerOptions) => {
+  return http.get<{ exerciseId: string }>('*/exercises/:exerciseId', async (info: Parameters<HttpResponseResolver<{ exerciseId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetExerciseResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDeleteExerciseMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ exerciseId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ exerciseId: string }>('*/exercises/:exerciseId', async (info: Parameters<HttpResponseResolver<{ exerciseId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getRevealSolutionMockHandler = (overrideResponse?: CodeExercise | ((info: Parameters<HttpResponseResolver<{ exerciseId: string }>>[0]) => Promise<CodeExercise> | CodeExercise), options?: RequestHandlerOptions) => {
+  return http.post<{ exerciseId: string }>('*/exercises/:exerciseId/solution', async (info: Parameters<HttpResponseResolver<{ exerciseId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRevealSolutionResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListSubmissionsMockHandler = (overrideResponse?: CodeSubmission[] | ((info: Parameters<HttpResponseResolver<{ exerciseId: string }>>[0]) => Promise<CodeSubmission[]> | CodeSubmission[]), options?: RequestHandlerOptions) => {
+  return http.get<{ exerciseId: string }>('*/exercises/:exerciseId/submissions', async (info: Parameters<HttpResponseResolver<{ exerciseId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListSubmissionsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getSubmitCodeMockHandler = (overrideResponse?: CodeSubmission | ((info: Parameters<HttpResponseResolver<{ exerciseId: string }, SubmissionCreate>>[0]) => Promise<CodeSubmission> | CodeSubmission), options?: RequestHandlerOptions) => {
+  return http.post<{ exerciseId: string }, SubmissionCreate>('*/exercises/:exerciseId/submissions', async (info: Parameters<HttpResponseResolver<{ exerciseId: string }, SubmissionCreate>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSubmitCodeResponseMock(),
+      { status: 202
+      })
+  }, options)
+}
+
+export const getGetSubmissionMockHandler = (overrideResponse?: CodeSubmission | ((info: Parameters<HttpResponseResolver<{ submissionId: string }>>[0]) => Promise<CodeSubmission> | CodeSubmission), options?: RequestHandlerOptions) => {
+  return http.get<{ submissionId: string }>('*/submissions/:submissionId', async (info: Parameters<HttpResponseResolver<{ submissionId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetSubmissionResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getPracticeMock = () => [
   getListCardsMockHandler(),
   getCreateCardMockHandler(),
@@ -187,5 +318,15 @@ export const getPracticeMock = () => [
   getGetReviewQueueMockHandler(),
   getGetTodayQuizMockHandler(),
   getStartTodayQuizMockHandler(),
-  getAnswerQuizItemMockHandler()
+  getAnswerQuizItemMockHandler(),
+  getGetTaskExerciseMockHandler(),
+  getGenerateTaskExerciseMockHandler(),
+  getListExercisesMockHandler(),
+  getCreateExerciseMockHandler(),
+  getGetExerciseMockHandler(),
+  getDeleteExerciseMockHandler(),
+  getRevealSolutionMockHandler(),
+  getListSubmissionsMockHandler(),
+  getSubmitCodeMockHandler(),
+  getGetSubmissionMockHandler()
 ]

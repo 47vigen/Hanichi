@@ -299,6 +299,27 @@ func (e CardState) Valid() bool {
 	}
 }
 
+// Defines values for CodeLanguage.
+const (
+	Javascript CodeLanguage = "javascript"
+	Python     CodeLanguage = "python"
+	Typescript CodeLanguage = "typescript"
+)
+
+// Valid indicates whether the value is a known member of the CodeLanguage enum.
+func (e CodeLanguage) Valid() bool {
+	switch e {
+	case Javascript:
+		return true
+	case Python:
+		return true
+	case Typescript:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentFormat.
 const (
 	Markdown DocumentFormat = "markdown"
@@ -308,6 +329,33 @@ const (
 func (e DocumentFormat) Valid() bool {
 	switch e {
 	case Markdown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExerciseStatus.
+const (
+	ExerciseStatusFailed        ExerciseStatus = "failed"
+	ExerciseStatusNone          ExerciseStatus = "none"
+	ExerciseStatusNotApplicable ExerciseStatus = "not_applicable"
+	ExerciseStatusPending       ExerciseStatus = "pending"
+	ExerciseStatusReady         ExerciseStatus = "ready"
+)
+
+// Valid indicates whether the value is a known member of the ExerciseStatus enum.
+func (e ExerciseStatus) Valid() bool {
+	switch e {
+	case ExerciseStatusFailed:
+		return true
+	case ExerciseStatusNone:
+		return true
+	case ExerciseStatusNotApplicable:
+		return true
+	case ExerciseStatusPending:
+		return true
+	case ExerciseStatusReady:
 		return true
 	default:
 		return false
@@ -1010,6 +1058,27 @@ func (e StudyTime) Valid() bool {
 	}
 }
 
+// Defines values for SubmissionStatus.
+const (
+	SubmissionStatusFailed  SubmissionStatus = "failed"
+	SubmissionStatusPending SubmissionStatus = "pending"
+	SubmissionStatusReady   SubmissionStatus = "ready"
+)
+
+// Valid indicates whether the value is a known member of the SubmissionStatus enum.
+func (e SubmissionStatus) Valid() bool {
+	switch e {
+	case SubmissionStatusFailed:
+		return true
+	case SubmissionStatusPending:
+		return true
+	case SubmissionStatusReady:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TaskKind.
 const (
 	TaskKindExercise TaskKind = "exercise"
@@ -1392,6 +1461,85 @@ type CardUpdate struct {
 	Suspended *bool   `json:"suspended,omitempty"`
 }
 
+// CodeExercise defines model for CodeExercise.
+type CodeExercise struct {
+	ConceptKey   *string   `json:"conceptKey"`
+	ConceptTitle *string   `json:"conceptTitle"`
+	CreatedAt    time.Time `json:"createdAt"`
+
+	// Error Persian, when failed
+	Error *string `json:"error"`
+
+	// Hints Persian, from gentle to concrete
+	Hints            *[]string          `json:"hints,omitempty"`
+	Id               openapi_types.UUID `json:"id"`
+	Language         *CodeLanguage      `json:"language"`
+	LatestSubmission *CodeSubmission    `json:"latestSubmission"`
+	ProjectId        openapi_types.UUID `json:"projectId"`
+
+	// Prompt Persian Markdown task description
+	Prompt *string `json:"prompt"`
+
+	// Solution Only after revealSolution
+	Solution         *string             `json:"solution"`
+	SolutionRevealed *bool               `json:"solutionRevealed,omitempty"`
+	StarterCode      *string             `json:"starterCode"`
+	Status           ExerciseStatus      `json:"status"`
+	TaskId           *openapi_types.UUID `json:"taskId"`
+	Tests            *[]CodeTest         `json:"tests,omitempty"`
+	Title            *string             `json:"title"`
+}
+
+// CodeLanguage Languages that run in the browser sandbox
+type CodeLanguage string
+
+// CodeRunResult defines model for CodeRunResult.
+type CodeRunResult struct {
+	DurationMs int `json:"durationMs"`
+
+	// Error Uncaught error or timeout
+	Error   *string          `json:"error,omitempty"`
+	Passed  int              `json:"passed"`
+	Results []CodeTestResult `json:"results"`
+	Stdout  *string          `json:"stdout,omitempty"`
+	Total   int              `json:"total"`
+}
+
+// CodeSubmission defines model for CodeSubmission.
+type CodeSubmission struct {
+	Code       string             `json:"code"`
+	CreatedAt  time.Time          `json:"createdAt"`
+	Error      *string            `json:"error"`
+	ExerciseId openapi_types.UUID `json:"exerciseId"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// Language Languages that run in the browser sandbox
+	Language CodeLanguage `json:"language"`
+
+	// Review Persian Markdown code review (correctness, style, idioms, next step)
+	Review *string          `json:"review"`
+	Run    CodeRunResult    `json:"run"`
+	Score  *float32         `json:"score"`
+	Status SubmissionStatus `json:"status"`
+}
+
+// CodeTest defines model for CodeTest.
+type CodeTest struct {
+	// Code Runs after the learner's code in the same scope. JS/TS: uses `assert(cond, message)` and
+	// `assertEqual(actual, expected, message)` provided by the runner. Python: plain `assert` statements.
+	Code string `json:"code"`
+
+	// Name Persian, short
+	Name string `json:"name"`
+}
+
+// CodeTestResult defines model for CodeTestResult.
+type CodeTestResult struct {
+	Message *string `json:"message,omitempty"`
+	Name    string  `json:"name"`
+	Passed  bool    `json:"passed"`
+}
+
 // Concept defines model for Concept.
 type Concept struct {
 	// Analogy Persian comparison to something the learner already knows (from their profile), e.g. «شبیه workspaceهای Turborepo…»
@@ -1507,6 +1655,21 @@ type Error struct {
 	// Message Human-readable message (Persian)
 	Message string `json:"message"`
 }
+
+// ExerciseCreate defines model for ExerciseCreate.
+type ExerciseCreate struct {
+	// ConceptKeys Concept ids (UUID) from the assessment, or internal keys
+	ConceptKeys *[]string `json:"conceptKeys,omitempty"`
+
+	// Language Languages that run in the browser sandbox
+	Language *CodeLanguage `json:"language,omitempty"`
+
+	// Topic Free text, e.g. «فیلتر کردن لیست با useQuery»
+	Topic *string `json:"topic,omitempty"`
+}
+
+// ExerciseStatus defines model for ExerciseStatus.
+type ExerciseStatus string
 
 // GradingStatus defines model for GradingStatus.
 type GradingStatus string
@@ -2053,6 +2216,18 @@ type StudyHabit string
 // StudyTime defines model for StudyTime.
 type StudyTime string
 
+// SubmissionCreate defines model for SubmissionCreate.
+type SubmissionCreate struct {
+	Code string `json:"code"`
+
+	// Language Languages that run in the browser sandbox
+	Language CodeLanguage  `json:"language"`
+	Run      CodeRunResult `json:"run"`
+}
+
+// SubmissionStatus defines model for SubmissionStatus.
+type SubmissionStatus string
+
 // TaskDetail defines model for TaskDetail.
 type TaskDetail struct {
 	// DocumentId Set for `read` tasks
@@ -2227,6 +2402,9 @@ type CardId = openapi_types.UUID
 // DocumentId defines model for DocumentId.
 type DocumentId = openapi_types.UUID
 
+// ExerciseId defines model for ExerciseId.
+type ExerciseId = openapi_types.UUID
+
 // ProjectId defines model for ProjectId.
 type ProjectId = openapi_types.UUID
 
@@ -2238,6 +2416,9 @@ type QuizItemId = openapi_types.UUID
 
 // SourceId defines model for SourceId.
 type SourceId = openapi_types.UUID
+
+// SubmissionId defines model for SubmissionId.
+type SubmissionId = openapi_types.UUID
 
 // TaskId defines model for TaskId.
 type TaskId = openapi_types.UUID
@@ -2330,6 +2511,9 @@ type AskDocumentJSONRequestBody = QuestionCreate
 // TranslateDocumentJSONRequestBody defines body for TranslateDocument for application/json ContentType.
 type TranslateDocumentJSONRequestBody = TranslationCreate
 
+// SubmitCodeJSONRequestBody defines body for SubmitCode for application/json ContentType.
+type SubmitCodeJSONRequestBody = SubmissionCreate
+
 // PutProfileJSONRequestBody defines body for PutProfile for application/json ContentType.
 type PutProfileJSONRequestBody = LearnerProfileInput
 
@@ -2353,6 +2537,9 @@ type CreateCardJSONRequestBody = CardCreate
 
 // GenerateCardsJSONRequestBody defines body for GenerateCards for application/json ContentType.
 type GenerateCardsJSONRequestBody = CardGenerateInput
+
+// CreateExerciseJSONRequestBody defines body for CreateExercise for application/json ContentType.
+type CreateExerciseJSONRequestBody = ExerciseCreate
 
 // AddSourceJSONRequestBody defines body for AddSource for application/json ContentType.
 type AddSourceJSONRequestBody = SourceCreate
@@ -2431,6 +2618,21 @@ type ServerInterface interface {
 	// TranslateDocument Translate the whole document in the background (weak tier); poll getDocumentTranslation
 	// (POST /documents/{documentId}/translation)
 	TranslateDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// DeleteExercise Delete a standalone exercise (task exercises cannot be deleted)
+	// (DELETE /exercises/{exerciseId})
+	DeleteExercise(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId)
+	// GetExercise One exercise with its latest submission
+	// (GET /exercises/{exerciseId})
+	GetExercise(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId)
+	// RevealSolution Reveal the reference solution (recorded; the learner model treats it as help)
+	// (POST /exercises/{exerciseId}/solution)
+	RevealSolution(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId)
+	// ListSubmissions Submissions of this exercise, newest first
+	// (GET /exercises/{exerciseId}/submissions)
+	ListSubmissions(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId)
+	// SubmitCode Submit code with its in-browser test run; the AI reviews it in the background (strong tier)
+	// (POST /exercises/{exerciseId}/submissions)
+	SubmitCode(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId)
 	// GetHealth Liveness and database check
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
@@ -2494,6 +2696,12 @@ type ServerInterface interface {
 	// ListDocuments Readable documents of a project (pages of a crawled site, page ranges of a PDF, pasted texts) in reading order
 	// (GET /projects/{projectId}/documents)
 	ListDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// ListExercises The project's code exercises, newest first
+	// (GET /projects/{projectId}/exercises)
+	ListExercises(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// CreateExercise Ask for an extra code exercise on concepts or a topic (medium tier, background)
+	// (POST /projects/{projectId}/exercises)
+	CreateExercise(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// GetPlan The project's learning plan (ordered steps of tasks) with progress
 	// (GET /projects/{projectId}/plan)
 	GetPlan(w http.ResponseWriter, r *http.Request, projectId ProjectId)
@@ -2545,6 +2753,9 @@ type ServerInterface interface {
 	// TestAiTier Send a tiny prompt through the tier's effective setting and report the result
 	// (POST /settings/ai/{tier}/test)
 	TestAiTier(w http.ResponseWriter, r *http.Request, tier Tier)
+	// GetSubmission One submission with its review
+	// (GET /submissions/{submissionId})
+	GetSubmission(w http.ResponseWriter, r *http.Request, submissionId SubmissionId)
 	// GetTask One task with everything needed to do it (lesson content, exercise hint and solution)
 	// (GET /tasks/{taskId})
 	GetTask(w http.ResponseWriter, r *http.Request, taskId TaskId)
@@ -2557,6 +2768,12 @@ type ServerInterface interface {
 	// SetTaskDone Mark a task done or not done
 	// (PUT /tasks/{taskId}/done)
 	SetTaskDone(w http.ResponseWriter, r *http.Request, taskId TaskId)
+	// GetTaskExercise The code exercise of an exercise-kind task (status none until generated)
+	// (GET /tasks/{taskId}/exercise)
+	GetTaskExercise(w http.ResponseWriter, r *http.Request, taskId TaskId)
+	// GenerateTaskExercise Write a code exercise for this task (medium tier, background); idempotent, retries a failed one
+	// (POST /tasks/{taskId}/exercise)
+	GenerateTaskExercise(w http.ResponseWriter, r *http.Request, taskId TaskId)
 	// GenerateLesson Write the lesson of a `lesson` task (medium tier, in the background); poll getTask until it is ready
 	// (POST /tasks/{taskId}/lesson)
 	GenerateLesson(w http.ResponseWriter, r *http.Request, taskId TaskId)
@@ -2675,6 +2892,36 @@ func (_ Unimplemented) GetDocumentTranslation(w http.ResponseWriter, r *http.Req
 // TranslateDocument Translate the whole document in the background (weak tier); poll getDocumentTranslation
 // (POST /documents/{documentId}/translation)
 func (_ Unimplemented) TranslateDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteExercise Delete a standalone exercise (task exercises cannot be deleted)
+// (DELETE /exercises/{exerciseId})
+func (_ Unimplemented) DeleteExercise(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetExercise One exercise with its latest submission
+// (GET /exercises/{exerciseId})
+func (_ Unimplemented) GetExercise(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevealSolution Reveal the reference solution (recorded; the learner model treats it as help)
+// (POST /exercises/{exerciseId}/solution)
+func (_ Unimplemented) RevealSolution(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSubmissions Submissions of this exercise, newest first
+// (GET /exercises/{exerciseId}/submissions)
+func (_ Unimplemented) ListSubmissions(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SubmitCode Submit code with its in-browser test run; the AI reviews it in the background (strong tier)
+// (POST /exercises/{exerciseId}/submissions)
+func (_ Unimplemented) SubmitCode(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2804,6 +3051,18 @@ func (_ Unimplemented) ListDocuments(w http.ResponseWriter, r *http.Request, pro
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListExercises The project's code exercises, newest first
+// (GET /projects/{projectId}/exercises)
+func (_ Unimplemented) ListExercises(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateExercise Ask for an extra code exercise on concepts or a topic (medium tier, background)
+// (POST /projects/{projectId}/exercises)
+func (_ Unimplemented) CreateExercise(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetPlan The project's learning plan (ordered steps of tasks) with progress
 // (GET /projects/{projectId}/plan)
 func (_ Unimplemented) GetPlan(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
@@ -2904,6 +3163,12 @@ func (_ Unimplemented) TestAiTier(w http.ResponseWriter, r *http.Request, tier T
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetSubmission One submission with its review
+// (GET /submissions/{submissionId})
+func (_ Unimplemented) GetSubmission(w http.ResponseWriter, r *http.Request, submissionId SubmissionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetTask One task with everything needed to do it (lesson content, exercise hint and solution)
 // (GET /tasks/{taskId})
 func (_ Unimplemented) GetTask(w http.ResponseWriter, r *http.Request, taskId TaskId) {
@@ -2925,6 +3190,18 @@ func (_ Unimplemented) CreateTaskAnnotation(w http.ResponseWriter, r *http.Reque
 // SetTaskDone Mark a task done or not done
 // (PUT /tasks/{taskId}/done)
 func (_ Unimplemented) SetTaskDone(w http.ResponseWriter, r *http.Request, taskId TaskId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetTaskExercise The code exercise of an exercise-kind task (status none until generated)
+// (GET /tasks/{taskId}/exercise)
+func (_ Unimplemented) GetTaskExercise(w http.ResponseWriter, r *http.Request, taskId TaskId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GenerateTaskExercise Write a code exercise for this task (medium tier, background); idempotent, retries a failed one
+// (POST /tasks/{taskId}/exercise)
+func (_ Unimplemented) GenerateTaskExercise(w http.ResponseWriter, r *http.Request, taskId TaskId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3368,6 +3645,136 @@ func (siw *ServerInterfaceWrapper) TranslateDocument(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TranslateDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteExercise operation middleware
+func (siw *ServerInterfaceWrapper) DeleteExercise(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "exerciseId" -------------
+	var exerciseId ExerciseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "exerciseId", chi.URLParam(r, "exerciseId"), &exerciseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "exerciseId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteExercise(w, r, exerciseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetExercise operation middleware
+func (siw *ServerInterfaceWrapper) GetExercise(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "exerciseId" -------------
+	var exerciseId ExerciseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "exerciseId", chi.URLParam(r, "exerciseId"), &exerciseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "exerciseId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetExercise(w, r, exerciseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevealSolution operation middleware
+func (siw *ServerInterfaceWrapper) RevealSolution(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "exerciseId" -------------
+	var exerciseId ExerciseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "exerciseId", chi.URLParam(r, "exerciseId"), &exerciseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "exerciseId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevealSolution(w, r, exerciseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSubmissions operation middleware
+func (siw *ServerInterfaceWrapper) ListSubmissions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "exerciseId" -------------
+	var exerciseId ExerciseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "exerciseId", chi.URLParam(r, "exerciseId"), &exerciseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "exerciseId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSubmissions(w, r, exerciseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SubmitCode operation middleware
+func (siw *ServerInterfaceWrapper) SubmitCode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "exerciseId" -------------
+	var exerciseId ExerciseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "exerciseId", chi.URLParam(r, "exerciseId"), &exerciseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "exerciseId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SubmitCode(w, r, exerciseId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3850,6 +4257,58 @@ func (siw *ServerInterfaceWrapper) ListDocuments(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListDocuments(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListExercises operation middleware
+func (siw *ServerInterfaceWrapper) ListExercises(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListExercises(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateExercise operation middleware
+func (siw *ServerInterfaceWrapper) CreateExercise(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateExercise(w, r, projectId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4372,6 +4831,32 @@ func (siw *ServerInterfaceWrapper) TestAiTier(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// GetSubmission operation middleware
+func (siw *ServerInterfaceWrapper) GetSubmission(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "submissionId" -------------
+	var submissionId SubmissionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "submissionId", chi.URLParam(r, "submissionId"), &submissionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "submissionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSubmission(w, r, submissionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetTask operation middleware
 func (siw *ServerInterfaceWrapper) GetTask(w http.ResponseWriter, r *http.Request) {
 
@@ -4467,6 +4952,58 @@ func (siw *ServerInterfaceWrapper) SetTaskDone(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetTaskDone(w, r, taskId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTaskExercise operation middleware
+func (siw *ServerInterfaceWrapper) GetTaskExercise(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "taskId" -------------
+	var taskId TaskId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskId", chi.URLParam(r, "taskId"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taskId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTaskExercise(w, r, taskId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GenerateTaskExercise operation middleware
+func (siw *ServerInterfaceWrapper) GenerateTaskExercise(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "taskId" -------------
+	var taskId TaskId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskId", chi.URLParam(r, "taskId"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taskId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GenerateTaskExercise(w, r, taskId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4918,6 +5455,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/quiz-items/{quizItemId}/answer", wrapper.AnswerQuizItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/tasks/{taskId}/exercise", wrapper.GetTaskExercise)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/tasks/{taskId}/exercise", wrapper.GenerateTaskExercise)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/projects/{projectId}/exercises", wrapper.ListExercises)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/projects/{projectId}/exercises", wrapper.CreateExercise)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/exercises/{exerciseId}", wrapper.DeleteExercise)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/exercises/{exerciseId}", wrapper.GetExercise)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/exercises/{exerciseId}/solution", wrapper.RevealSolution)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/exercises/{exerciseId}/submissions", wrapper.ListSubmissions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/exercises/{exerciseId}/submissions", wrapper.SubmitCode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/submissions/{submissionId}", wrapper.GetSubmission)
 	})
 
 	return r
@@ -5915,6 +6482,321 @@ func (response TranslateDocument409JSONResponse) VisitTranslateDocumentResponse(
 type TranslateDocument429JSONResponse struct{ QuotaExceededJSONResponse }
 
 func (response TranslateDocument429JSONResponse) VisitTranslateDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExerciseRequestObject struct {
+	ExerciseId ExerciseId `json:"exerciseId"`
+}
+
+type DeleteExerciseResponseObject interface {
+	VisitDeleteExerciseResponse(w http.ResponseWriter) error
+}
+
+type DeleteExercise204Response struct {
+}
+
+func (response DeleteExercise204Response) VisitDeleteExerciseResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteExercise400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DeleteExercise400JSONResponse) VisitDeleteExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExercise401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteExercise401JSONResponse) VisitDeleteExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExercise404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteExercise404JSONResponse) VisitDeleteExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExerciseRequestObject struct {
+	ExerciseId ExerciseId `json:"exerciseId"`
+}
+
+type GetExerciseResponseObject interface {
+	VisitGetExerciseResponse(w http.ResponseWriter) error
+}
+
+type GetExercise200JSONResponse CodeExercise
+
+func (response GetExercise200JSONResponse) VisitGetExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExercise401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetExercise401JSONResponse) VisitGetExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExercise404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetExercise404JSONResponse) VisitGetExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealSolutionRequestObject struct {
+	ExerciseId ExerciseId `json:"exerciseId"`
+}
+
+type RevealSolutionResponseObject interface {
+	VisitRevealSolutionResponse(w http.ResponseWriter) error
+}
+
+type RevealSolution200JSONResponse CodeExercise
+
+func (response RevealSolution200JSONResponse) VisitRevealSolutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealSolution400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response RevealSolution400JSONResponse) VisitRevealSolutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealSolution401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RevealSolution401JSONResponse) VisitRevealSolutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealSolution404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RevealSolution404JSONResponse) VisitRevealSolutionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubmissionsRequestObject struct {
+	ExerciseId ExerciseId `json:"exerciseId"`
+}
+
+type ListSubmissionsResponseObject interface {
+	VisitListSubmissionsResponse(w http.ResponseWriter) error
+}
+
+type ListSubmissions200JSONResponse []CodeSubmission
+
+func (response ListSubmissions200JSONResponse) VisitListSubmissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubmissions401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListSubmissions401JSONResponse) VisitListSubmissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListSubmissions404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListSubmissions404JSONResponse) VisitListSubmissionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitCodeRequestObject struct {
+	ExerciseId ExerciseId `json:"exerciseId"`
+	Body       *SubmitCodeJSONRequestBody
+}
+
+type SubmitCodeResponseObject interface {
+	VisitSubmitCodeResponse(w http.ResponseWriter) error
+}
+
+type SubmitCode202JSONResponse CodeSubmission
+
+func (response SubmitCode202JSONResponse) VisitSubmitCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitCode400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SubmitCode400JSONResponse) VisitSubmitCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitCode401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SubmitCode401JSONResponse) VisitSubmitCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitCode404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SubmitCode404JSONResponse) VisitSubmitCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitCode409JSONResponse Error
+
+func (response SubmitCode409JSONResponse) VisitSubmitCodeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitCode429JSONResponse struct{ QuotaExceededJSONResponse }
+
+func (response SubmitCode429JSONResponse) VisitSubmitCodeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
@@ -7112,6 +7994,149 @@ func (response ListDocuments404JSONResponse) VisitListDocumentsResponse(w http.R
 	return err
 }
 
+type ListExercisesRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type ListExercisesResponseObject interface {
+	VisitListExercisesResponse(w http.ResponseWriter) error
+}
+
+type ListExercises200JSONResponse []CodeExercise
+
+func (response ListExercises200JSONResponse) VisitListExercisesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExercises401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListExercises401JSONResponse) VisitListExercisesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExercises404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListExercises404JSONResponse) VisitListExercisesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExerciseRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *CreateExerciseJSONRequestBody
+}
+
+type CreateExerciseResponseObject interface {
+	VisitCreateExerciseResponse(w http.ResponseWriter) error
+}
+
+type CreateExercise202JSONResponse CodeExercise
+
+func (response CreateExercise202JSONResponse) VisitCreateExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExercise400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateExercise400JSONResponse) VisitCreateExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExercise401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateExercise401JSONResponse) VisitCreateExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExercise404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateExercise404JSONResponse) VisitCreateExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExercise409JSONResponse Error
+
+func (response CreateExercise409JSONResponse) VisitCreateExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExercise429JSONResponse struct{ QuotaExceededJSONResponse }
+
+func (response CreateExercise429JSONResponse) VisitCreateExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPlanRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 }
@@ -8119,6 +9144,56 @@ func (response TestAiTier429JSONResponse) VisitTestAiTierResponse(w http.Respons
 	return err
 }
 
+type GetSubmissionRequestObject struct {
+	SubmissionId SubmissionId `json:"submissionId"`
+}
+
+type GetSubmissionResponseObject interface {
+	VisitGetSubmissionResponse(w http.ResponseWriter) error
+}
+
+type GetSubmission200JSONResponse CodeSubmission
+
+func (response GetSubmission200JSONResponse) VisitGetSubmissionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubmission401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetSubmission401JSONResponse) VisitGetSubmissionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSubmission404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetSubmission404JSONResponse) VisitGetSubmissionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTaskRequestObject struct {
 	TaskId TaskId `json:"taskId"`
 }
@@ -8331,6 +9406,148 @@ func (response SetTaskDone404JSONResponse) VisitSetTaskDoneResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaskExerciseRequestObject struct {
+	TaskId TaskId `json:"taskId"`
+}
+
+type GetTaskExerciseResponseObject interface {
+	VisitGetTaskExerciseResponse(w http.ResponseWriter) error
+}
+
+type GetTaskExercise200JSONResponse CodeExercise
+
+func (response GetTaskExercise200JSONResponse) VisitGetTaskExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaskExercise401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetTaskExercise401JSONResponse) VisitGetTaskExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaskExercise404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetTaskExercise404JSONResponse) VisitGetTaskExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateTaskExerciseRequestObject struct {
+	TaskId TaskId `json:"taskId"`
+}
+
+type GenerateTaskExerciseResponseObject interface {
+	VisitGenerateTaskExerciseResponse(w http.ResponseWriter) error
+}
+
+type GenerateTaskExercise202JSONResponse CodeExercise
+
+func (response GenerateTaskExercise202JSONResponse) VisitGenerateTaskExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateTaskExercise400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GenerateTaskExercise400JSONResponse) VisitGenerateTaskExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateTaskExercise401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GenerateTaskExercise401JSONResponse) VisitGenerateTaskExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateTaskExercise404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GenerateTaskExercise404JSONResponse) VisitGenerateTaskExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateTaskExercise409JSONResponse Error
+
+func (response GenerateTaskExercise409JSONResponse) VisitGenerateTaskExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GenerateTaskExercise429JSONResponse struct{ QuotaExceededJSONResponse }
+
+func (response GenerateTaskExercise429JSONResponse) VisitGenerateTaskExerciseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -8724,6 +9941,21 @@ type StrictServerInterface interface {
 	// TranslateDocument Translate the whole document in the background (weak tier); poll getDocumentTranslation
 	// (POST /documents/{documentId}/translation)
 	TranslateDocument(ctx context.Context, request TranslateDocumentRequestObject) (TranslateDocumentResponseObject, error)
+	// DeleteExercise Delete a standalone exercise (task exercises cannot be deleted)
+	// (DELETE /exercises/{exerciseId})
+	DeleteExercise(ctx context.Context, request DeleteExerciseRequestObject) (DeleteExerciseResponseObject, error)
+	// GetExercise One exercise with its latest submission
+	// (GET /exercises/{exerciseId})
+	GetExercise(ctx context.Context, request GetExerciseRequestObject) (GetExerciseResponseObject, error)
+	// RevealSolution Reveal the reference solution (recorded; the learner model treats it as help)
+	// (POST /exercises/{exerciseId}/solution)
+	RevealSolution(ctx context.Context, request RevealSolutionRequestObject) (RevealSolutionResponseObject, error)
+	// ListSubmissions Submissions of this exercise, newest first
+	// (GET /exercises/{exerciseId}/submissions)
+	ListSubmissions(ctx context.Context, request ListSubmissionsRequestObject) (ListSubmissionsResponseObject, error)
+	// SubmitCode Submit code with its in-browser test run; the AI reviews it in the background (strong tier)
+	// (POST /exercises/{exerciseId}/submissions)
+	SubmitCode(ctx context.Context, request SubmitCodeRequestObject) (SubmitCodeResponseObject, error)
 	// GetHealth Liveness and database check
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
@@ -8787,6 +10019,12 @@ type StrictServerInterface interface {
 	// ListDocuments Readable documents of a project (pages of a crawled site, page ranges of a PDF, pasted texts) in reading order
 	// (GET /projects/{projectId}/documents)
 	ListDocuments(ctx context.Context, request ListDocumentsRequestObject) (ListDocumentsResponseObject, error)
+	// ListExercises The project's code exercises, newest first
+	// (GET /projects/{projectId}/exercises)
+	ListExercises(ctx context.Context, request ListExercisesRequestObject) (ListExercisesResponseObject, error)
+	// CreateExercise Ask for an extra code exercise on concepts or a topic (medium tier, background)
+	// (POST /projects/{projectId}/exercises)
+	CreateExercise(ctx context.Context, request CreateExerciseRequestObject) (CreateExerciseResponseObject, error)
 	// GetPlan The project's learning plan (ordered steps of tasks) with progress
 	// (GET /projects/{projectId}/plan)
 	GetPlan(ctx context.Context, request GetPlanRequestObject) (GetPlanResponseObject, error)
@@ -8838,6 +10076,9 @@ type StrictServerInterface interface {
 	// TestAiTier Send a tiny prompt through the tier's effective setting and report the result
 	// (POST /settings/ai/{tier}/test)
 	TestAiTier(ctx context.Context, request TestAiTierRequestObject) (TestAiTierResponseObject, error)
+	// GetSubmission One submission with its review
+	// (GET /submissions/{submissionId})
+	GetSubmission(ctx context.Context, request GetSubmissionRequestObject) (GetSubmissionResponseObject, error)
 	// GetTask One task with everything needed to do it (lesson content, exercise hint and solution)
 	// (GET /tasks/{taskId})
 	GetTask(ctx context.Context, request GetTaskRequestObject) (GetTaskResponseObject, error)
@@ -8850,6 +10091,12 @@ type StrictServerInterface interface {
 	// SetTaskDone Mark a task done or not done
 	// (PUT /tasks/{taskId}/done)
 	SetTaskDone(ctx context.Context, request SetTaskDoneRequestObject) (SetTaskDoneResponseObject, error)
+	// GetTaskExercise The code exercise of an exercise-kind task (status none until generated)
+	// (GET /tasks/{taskId}/exercise)
+	GetTaskExercise(ctx context.Context, request GetTaskExerciseRequestObject) (GetTaskExerciseResponseObject, error)
+	// GenerateTaskExercise Write a code exercise for this task (medium tier, background); idempotent, retries a failed one
+	// (POST /tasks/{taskId}/exercise)
+	GenerateTaskExercise(ctx context.Context, request GenerateTaskExerciseRequestObject) (GenerateTaskExerciseResponseObject, error)
 	// GenerateLesson Write the lesson of a `lesson` task (medium tier, in the background); poll getTask until it is ready
 	// (POST /tasks/{taskId}/lesson)
 	GenerateLesson(ctx context.Context, request GenerateLessonRequestObject) (GenerateLessonResponseObject, error)
@@ -9393,6 +10640,143 @@ func (sh *strictHandler) TranslateDocument(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(TranslateDocumentResponseObject); ok {
 		if err := validResponse.VisitTranslateDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteExercise operation middleware
+func (sh *strictHandler) DeleteExercise(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
+	var request DeleteExerciseRequestObject
+
+	request.ExerciseId = exerciseId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteExercise(ctx, request.(DeleteExerciseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteExercise")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteExerciseResponseObject); ok {
+		if err := validResponse.VisitDeleteExerciseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetExercise operation middleware
+func (sh *strictHandler) GetExercise(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
+	var request GetExerciseRequestObject
+
+	request.ExerciseId = exerciseId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetExercise(ctx, request.(GetExerciseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetExercise")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetExerciseResponseObject); ok {
+		if err := validResponse.VisitGetExerciseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevealSolution operation middleware
+func (sh *strictHandler) RevealSolution(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
+	var request RevealSolutionRequestObject
+
+	request.ExerciseId = exerciseId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevealSolution(ctx, request.(RevealSolutionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevealSolution")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevealSolutionResponseObject); ok {
+		if err := validResponse.VisitRevealSolutionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSubmissions operation middleware
+func (sh *strictHandler) ListSubmissions(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
+	var request ListSubmissionsRequestObject
+
+	request.ExerciseId = exerciseId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSubmissions(ctx, request.(ListSubmissionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSubmissions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSubmissionsResponseObject); ok {
+		if err := validResponse.VisitListSubmissionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SubmitCode operation middleware
+func (sh *strictHandler) SubmitCode(w http.ResponseWriter, r *http.Request, exerciseId ExerciseId) {
+	var request SubmitCodeRequestObject
+
+	request.ExerciseId = exerciseId
+
+	var body SubmitCodeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SubmitCode(ctx, request.(SubmitCodeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SubmitCode")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SubmitCodeResponseObject); ok {
+		if err := validResponse.VisitSubmitCodeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -9988,6 +11372,65 @@ func (sh *strictHandler) ListDocuments(w http.ResponseWriter, r *http.Request, p
 	}
 }
 
+// ListExercises operation middleware
+func (sh *strictHandler) ListExercises(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request ListExercisesRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListExercises(ctx, request.(ListExercisesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListExercises")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListExercisesResponseObject); ok {
+		if err := validResponse.VisitListExercisesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateExercise operation middleware
+func (sh *strictHandler) CreateExercise(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request CreateExerciseRequestObject
+
+	request.ProjectId = projectId
+
+	var body CreateExerciseJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateExercise(ctx, request.(CreateExerciseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateExercise")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateExerciseResponseObject); ok {
+		if err := validResponse.VisitCreateExerciseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetPlan operation middleware
 func (sh *strictHandler) GetPlan(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
 	var request GetPlanRequestObject
@@ -10460,6 +11903,32 @@ func (sh *strictHandler) TestAiTier(w http.ResponseWriter, r *http.Request, tier
 	}
 }
 
+// GetSubmission operation middleware
+func (sh *strictHandler) GetSubmission(w http.ResponseWriter, r *http.Request, submissionId SubmissionId) {
+	var request GetSubmissionRequestObject
+
+	request.SubmissionId = submissionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSubmission(ctx, request.(GetSubmissionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSubmission")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSubmissionResponseObject); ok {
+		if err := validResponse.VisitGetSubmissionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetTask operation middleware
 func (sh *strictHandler) GetTask(w http.ResponseWriter, r *http.Request, taskId TaskId) {
 	var request GetTaskRequestObject
@@ -10571,6 +12040,58 @@ func (sh *strictHandler) SetTaskDone(w http.ResponseWriter, r *http.Request, tas
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetTaskDoneResponseObject); ok {
 		if err := validResponse.VisitSetTaskDoneResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTaskExercise operation middleware
+func (sh *strictHandler) GetTaskExercise(w http.ResponseWriter, r *http.Request, taskId TaskId) {
+	var request GetTaskExerciseRequestObject
+
+	request.TaskId = taskId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTaskExercise(ctx, request.(GetTaskExerciseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTaskExercise")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTaskExerciseResponseObject); ok {
+		if err := validResponse.VisitGetTaskExerciseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GenerateTaskExercise operation middleware
+func (sh *strictHandler) GenerateTaskExercise(w http.ResponseWriter, r *http.Request, taskId TaskId) {
+	var request GenerateTaskExerciseRequestObject
+
+	request.TaskId = taskId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GenerateTaskExercise(ctx, request.(GenerateTaskExerciseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GenerateTaskExercise")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GenerateTaskExerciseResponseObject); ok {
+		if err := validResponse.VisitGenerateTaskExerciseResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -10727,233 +12248,257 @@ func (sh *strictHandler) GetToday(w http.ResponseWriter, r *http.Request, params
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"m2dv/v8A",
+	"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",
+	"bdx5lT840qkN7jTPty/e/p8BAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

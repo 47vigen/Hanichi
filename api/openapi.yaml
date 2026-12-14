@@ -1532,6 +1532,231 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
 
+  /tasks/{taskId}/exercise:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [practice]
+      operationId: getTaskExercise
+      summary: The code exercise of an exercise-kind task (status none until generated)
+      responses:
+        '200':
+          description: Exercise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeExercise'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [practice]
+      operationId: generateTaskExercise
+      summary: Write a code exercise for this task (medium tier, background); idempotent, retries a failed one
+      description: |
+        When the task is not about programming the result is `not_applicable` and the task keeps its plain instructions.
+      responses:
+        '202':
+          description: Accepted, or the existing exercise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeExercise'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /projects/{projectId}/exercises:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [practice]
+      operationId: listExercises
+      summary: The project's code exercises, newest first
+      responses:
+        '200':
+          description: Exercises
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CodeExercise'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [practice]
+      operationId: createExercise
+      summary: Ask for an extra code exercise on concepts or a topic (medium tier, background)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseCreate'
+      responses:
+        '202':
+          description: Accepted; poll getExercise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeExercise'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /exercises/{exerciseId}:
+    parameters:
+      - $ref: '#/components/parameters/ExerciseId'
+    get:
+      tags: [practice]
+      operationId: getExercise
+      summary: One exercise with its latest submission
+      responses:
+        '200':
+          description: Exercise
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeExercise'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [practice]
+      operationId: deleteExercise
+      summary: Delete a standalone exercise (task exercises cannot be deleted)
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /exercises/{exerciseId}/solution:
+    parameters:
+      - $ref: '#/components/parameters/ExerciseId'
+    post:
+      tags: [practice]
+      operationId: revealSolution
+      summary: Reveal the reference solution (recorded; the learner model treats it as help)
+      responses:
+        '200':
+          description: The exercise including its solution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeExercise'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /exercises/{exerciseId}/submissions:
+    parameters:
+      - $ref: '#/components/parameters/ExerciseId'
+    get:
+      tags: [practice]
+      operationId: listSubmissions
+      summary: Submissions of this exercise, newest first
+      responses:
+        '200':
+          description: Submissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CodeSubmission'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [practice]
+      operationId: submitCode
+      summary: Submit code with its in-browser test run; the AI reviews it in the background (strong tier)
+      description: |
+        Code runs only in the learner's browser (Web Worker; Pyodide for Python). The server never executes it;
+        the run result is the client's report and the review treats it as such.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmissionCreate'
+      responses:
+        '202':
+          description: Accepted; poll getSubmission
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeSubmission'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /submissions/{submissionId}:
+    parameters:
+      - $ref: '#/components/parameters/SubmissionId'
+    get:
+      tags: [practice]
+      operationId: getSubmission
+      summary: One submission with its review
+      responses:
+        '200':
+          description: Submission
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeSubmission'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -1597,6 +1822,20 @@ components:
         format: uuid
     QuizItemId:
       name: quizItemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ExerciseId:
+      name: exerciseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SubmissionId:
+      name: submissionId
       in: path
       required: true
       schema:
@@ -3309,6 +3548,196 @@ components:
           description: New cards available today within the limit
         quizStatus:
           $ref: '#/components/schemas/QuizStatus'
+
+    CodeLanguage:
+      type: string
+      enum: [javascript, typescript, python]
+      description: Languages that run in the browser sandbox
+
+    ExerciseStatus:
+      type: string
+      enum: [none, pending, ready, failed, not_applicable]
+
+    CodeTest:
+      type: object
+      required: [name, code]
+      properties:
+        name:
+          type: string
+          description: Persian, short
+        code:
+          type: string
+          description: |
+            Runs after the learner's code in the same scope. JS/TS: uses `assert(cond, message)` and
+            `assertEqual(actual, expected, message)` provided by the runner. Python: plain `assert` statements.
+
+    CodeExercise:
+      type: object
+      required: [id, projectId, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          $ref: '#/components/schemas/ExerciseStatus'
+        title:
+          type: string
+          nullable: true
+        prompt:
+          type: string
+          nullable: true
+          description: Persian Markdown task description
+        language:
+          allOf:
+            - $ref: '#/components/schemas/CodeLanguage'
+          nullable: true
+        starterCode:
+          type: string
+          nullable: true
+        tests:
+          type: array
+          items:
+            $ref: '#/components/schemas/CodeTest'
+        hints:
+          type: array
+          items:
+            type: string
+          description: Persian, from gentle to concrete
+        solution:
+          type: string
+          nullable: true
+          description: Only after revealSolution
+        solutionRevealed:
+          type: boolean
+        conceptKey:
+          type: string
+          nullable: true
+        conceptTitle:
+          type: string
+          nullable: true
+        error:
+          type: string
+          nullable: true
+          description: Persian, when failed
+        latestSubmission:
+          allOf:
+            - $ref: '#/components/schemas/CodeSubmission'
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    ExerciseCreate:
+      type: object
+      properties:
+        conceptKeys:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+          description: Concept ids (UUID) from the assessment, or internal keys
+        topic:
+          type: string
+          maxLength: 300
+          description: Free text, e.g. «فیلتر کردن لیست با useQuery»
+        language:
+          $ref: '#/components/schemas/CodeLanguage'
+
+    CodeTestResult:
+      type: object
+      required: [name, passed]
+      properties:
+        name:
+          type: string
+        passed:
+          type: boolean
+        message:
+          type: string
+          maxLength: 2000
+
+    CodeRunResult:
+      type: object
+      required: [total, passed, results, durationMs]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        passed:
+          type: integer
+          minimum: 0
+        results:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/CodeTestResult'
+        stdout:
+          type: string
+          maxLength: 20000
+        error:
+          type: string
+          maxLength: 4000
+          description: Uncaught error or timeout
+        durationMs:
+          type: integer
+          minimum: 0
+
+    SubmissionStatus:
+      type: string
+      enum: [pending, ready, failed]
+
+    SubmissionCreate:
+      type: object
+      required: [code, language, run]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50000
+        language:
+          $ref: '#/components/schemas/CodeLanguage'
+        run:
+          $ref: '#/components/schemas/CodeRunResult'
+
+    CodeSubmission:
+      type: object
+      required: [id, exerciseId, code, language, run, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        exerciseId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        language:
+          $ref: '#/components/schemas/CodeLanguage'
+        run:
+          $ref: '#/components/schemas/CodeRunResult'
+        status:
+          $ref: '#/components/schemas/SubmissionStatus'
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+        review:
+          type: string
+          nullable: true
+          description: Persian Markdown code review (correctness, style, idioms, next step)
+        error:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
 
     RereadItem:
       type: object

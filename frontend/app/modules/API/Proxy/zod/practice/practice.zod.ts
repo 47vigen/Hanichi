@@ -518,3 +518,641 @@ export const AnswerQuizItemResponse = zod.object({
   "feedback": zod.string().nullish().describe('Persian Markdown, after grading')
 })
 
+/**
+ * @summary The code exercise of an exercise-kind task (status none until generated)
+ */
+export const GetTaskExerciseParams = zod.object({
+  "taskId": zod.uuid()
+})
+
+export const getTaskExerciseResponseLatestSubmissionOneRunTotalMin = 0;
+
+export const getTaskExerciseResponseLatestSubmissionOneRunPassedMin = 0;
+
+export const getTaskExerciseResponseLatestSubmissionOneRunResultsItemMessageMax = 2000;
+
+export const getTaskExerciseResponseLatestSubmissionOneRunResultsMax = 50;
+
+export const getTaskExerciseResponseLatestSubmissionOneRunStdoutMax = 20000;
+
+export const getTaskExerciseResponseLatestSubmissionOneRunErrorMax = 4000;
+
+export const getTaskExerciseResponseLatestSubmissionOneRunDurationMsMin = 0;
+
+export const getTaskExerciseResponseLatestSubmissionOneScoreMin = 0;
+export const getTaskExerciseResponseLatestSubmissionOneScoreMax = 1;
+
+
+
+export const GetTaskExerciseResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "taskId": zod.uuid().nullish(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'not_applicable']),
+  "title": zod.string().nullish(),
+  "prompt": zod.string().nullish().describe('Persian Markdown task description'),
+  "language": zod.union([zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),zod.null()]).optional(),
+  "starterCode": zod.string().nullish(),
+  "tests": zod.array(zod.object({
+  "name": zod.string().describe('Persian, short'),
+  "code": zod.string().describe('Runs after the learner\'s code in the same scope. JS/TS: uses `assert(cond, message)` and\n`assertEqual(actual, expected, message)` provided by the runner. Python: plain `assert` statements.\n')
+})).optional(),
+  "hints": zod.array(zod.string()).optional().describe('Persian, from gentle to concrete'),
+  "solution": zod.string().nullish().describe('Only after revealSolution'),
+  "solutionRevealed": zod.boolean().optional(),
+  "conceptKey": zod.string().nullish(),
+  "conceptTitle": zod.string().nullish(),
+  "error": zod.string().nullish().describe('Persian, when failed'),
+  "latestSubmission": zod.union([zod.object({
+  "id": zod.uuid(),
+  "exerciseId": zod.uuid(),
+  "code": zod.string(),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(getTaskExerciseResponseLatestSubmissionOneRunTotalMin),
+  "passed": zod.int().min(getTaskExerciseResponseLatestSubmissionOneRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(getTaskExerciseResponseLatestSubmissionOneRunResultsItemMessageMax).optional()
+})).max(getTaskExerciseResponseLatestSubmissionOneRunResultsMax),
+  "stdout": zod.string().max(getTaskExerciseResponseLatestSubmissionOneRunStdoutMax).optional(),
+  "error": zod.string().max(getTaskExerciseResponseLatestSubmissionOneRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(getTaskExerciseResponseLatestSubmissionOneRunDurationMsMin)
+}),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "score": zod.number().min(getTaskExerciseResponseLatestSubmissionOneScoreMin).max(getTaskExerciseResponseLatestSubmissionOneScoreMax).nullish(),
+  "review": zod.string().nullish().describe('Persian Markdown code review (correctness, style, idioms, next step)'),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional(),
+  "createdAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * When the task is not about programming the result is `not_applicable` and the task keeps its plain instructions.
+ * @summary Write a code exercise for this task (medium tier, background); idempotent, retries a failed one
+ */
+export const GenerateTaskExerciseParams = zod.object({
+  "taskId": zod.uuid()
+})
+
+export const generateTaskExerciseResponseLatestSubmissionOneRunTotalMin = 0;
+
+export const generateTaskExerciseResponseLatestSubmissionOneRunPassedMin = 0;
+
+export const generateTaskExerciseResponseLatestSubmissionOneRunResultsItemMessageMax = 2000;
+
+export const generateTaskExerciseResponseLatestSubmissionOneRunResultsMax = 50;
+
+export const generateTaskExerciseResponseLatestSubmissionOneRunStdoutMax = 20000;
+
+export const generateTaskExerciseResponseLatestSubmissionOneRunErrorMax = 4000;
+
+export const generateTaskExerciseResponseLatestSubmissionOneRunDurationMsMin = 0;
+
+export const generateTaskExerciseResponseLatestSubmissionOneScoreMin = 0;
+export const generateTaskExerciseResponseLatestSubmissionOneScoreMax = 1;
+
+
+
+export const GenerateTaskExerciseResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "taskId": zod.uuid().nullish(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'not_applicable']),
+  "title": zod.string().nullish(),
+  "prompt": zod.string().nullish().describe('Persian Markdown task description'),
+  "language": zod.union([zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),zod.null()]).optional(),
+  "starterCode": zod.string().nullish(),
+  "tests": zod.array(zod.object({
+  "name": zod.string().describe('Persian, short'),
+  "code": zod.string().describe('Runs after the learner\'s code in the same scope. JS/TS: uses `assert(cond, message)` and\n`assertEqual(actual, expected, message)` provided by the runner. Python: plain `assert` statements.\n')
+})).optional(),
+  "hints": zod.array(zod.string()).optional().describe('Persian, from gentle to concrete'),
+  "solution": zod.string().nullish().describe('Only after revealSolution'),
+  "solutionRevealed": zod.boolean().optional(),
+  "conceptKey": zod.string().nullish(),
+  "conceptTitle": zod.string().nullish(),
+  "error": zod.string().nullish().describe('Persian, when failed'),
+  "latestSubmission": zod.union([zod.object({
+  "id": zod.uuid(),
+  "exerciseId": zod.uuid(),
+  "code": zod.string(),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(generateTaskExerciseResponseLatestSubmissionOneRunTotalMin),
+  "passed": zod.int().min(generateTaskExerciseResponseLatestSubmissionOneRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(generateTaskExerciseResponseLatestSubmissionOneRunResultsItemMessageMax).optional()
+})).max(generateTaskExerciseResponseLatestSubmissionOneRunResultsMax),
+  "stdout": zod.string().max(generateTaskExerciseResponseLatestSubmissionOneRunStdoutMax).optional(),
+  "error": zod.string().max(generateTaskExerciseResponseLatestSubmissionOneRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(generateTaskExerciseResponseLatestSubmissionOneRunDurationMsMin)
+}),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "score": zod.number().min(generateTaskExerciseResponseLatestSubmissionOneScoreMin).max(generateTaskExerciseResponseLatestSubmissionOneScoreMax).nullish(),
+  "review": zod.string().nullish().describe('Persian Markdown code review (correctness, style, idioms, next step)'),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional(),
+  "createdAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary The project's code exercises, newest first
+ */
+export const ListExercisesParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const listExercisesResponseLatestSubmissionOneRunTotalMin = 0;
+
+export const listExercisesResponseLatestSubmissionOneRunPassedMin = 0;
+
+export const listExercisesResponseLatestSubmissionOneRunResultsItemMessageMax = 2000;
+
+export const listExercisesResponseLatestSubmissionOneRunResultsMax = 50;
+
+export const listExercisesResponseLatestSubmissionOneRunStdoutMax = 20000;
+
+export const listExercisesResponseLatestSubmissionOneRunErrorMax = 4000;
+
+export const listExercisesResponseLatestSubmissionOneRunDurationMsMin = 0;
+
+export const listExercisesResponseLatestSubmissionOneScoreMin = 0;
+export const listExercisesResponseLatestSubmissionOneScoreMax = 1;
+
+
+
+export const ListExercisesResponseItem = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "taskId": zod.uuid().nullish(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'not_applicable']),
+  "title": zod.string().nullish(),
+  "prompt": zod.string().nullish().describe('Persian Markdown task description'),
+  "language": zod.union([zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),zod.null()]).optional(),
+  "starterCode": zod.string().nullish(),
+  "tests": zod.array(zod.object({
+  "name": zod.string().describe('Persian, short'),
+  "code": zod.string().describe('Runs after the learner\'s code in the same scope. JS/TS: uses `assert(cond, message)` and\n`assertEqual(actual, expected, message)` provided by the runner. Python: plain `assert` statements.\n')
+})).optional(),
+  "hints": zod.array(zod.string()).optional().describe('Persian, from gentle to concrete'),
+  "solution": zod.string().nullish().describe('Only after revealSolution'),
+  "solutionRevealed": zod.boolean().optional(),
+  "conceptKey": zod.string().nullish(),
+  "conceptTitle": zod.string().nullish(),
+  "error": zod.string().nullish().describe('Persian, when failed'),
+  "latestSubmission": zod.union([zod.object({
+  "id": zod.uuid(),
+  "exerciseId": zod.uuid(),
+  "code": zod.string(),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(listExercisesResponseLatestSubmissionOneRunTotalMin),
+  "passed": zod.int().min(listExercisesResponseLatestSubmissionOneRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(listExercisesResponseLatestSubmissionOneRunResultsItemMessageMax).optional()
+})).max(listExercisesResponseLatestSubmissionOneRunResultsMax),
+  "stdout": zod.string().max(listExercisesResponseLatestSubmissionOneRunStdoutMax).optional(),
+  "error": zod.string().max(listExercisesResponseLatestSubmissionOneRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(listExercisesResponseLatestSubmissionOneRunDurationMsMin)
+}),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "score": zod.number().min(listExercisesResponseLatestSubmissionOneScoreMin).max(listExercisesResponseLatestSubmissionOneScoreMax).nullish(),
+  "review": zod.string().nullish().describe('Persian Markdown code review (correctness, style, idioms, next step)'),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional(),
+  "createdAt": zod.iso.datetime({"offset":true})
+})
+export const ListExercisesResponse = zod.array(ListExercisesResponseItem)
+
+/**
+ * @summary Ask for an extra code exercise on concepts or a topic (medium tier, background)
+ */
+export const CreateExerciseParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const createExerciseBodyConceptKeysMax = 5;
+
+export const createExerciseBodyTopicMax = 300;
+
+
+
+export const CreateExerciseBody = zod.object({
+  "conceptKeys": zod.array(zod.string()).max(createExerciseBodyConceptKeysMax).optional().describe('Concept ids (UUID) from the assessment, or internal keys'),
+  "topic": zod.string().max(createExerciseBodyTopicMax).optional().describe('Free text, e.g. «فیلتر کردن لیست با useQuery»'),
+  "language": zod.enum(['javascript', 'typescript', 'python']).optional().describe('Languages that run in the browser sandbox')
+})
+
+export const createExerciseResponseLatestSubmissionOneRunTotalMin = 0;
+
+export const createExerciseResponseLatestSubmissionOneRunPassedMin = 0;
+
+export const createExerciseResponseLatestSubmissionOneRunResultsItemMessageMax = 2000;
+
+export const createExerciseResponseLatestSubmissionOneRunResultsMax = 50;
+
+export const createExerciseResponseLatestSubmissionOneRunStdoutMax = 20000;
+
+export const createExerciseResponseLatestSubmissionOneRunErrorMax = 4000;
+
+export const createExerciseResponseLatestSubmissionOneRunDurationMsMin = 0;
+
+export const createExerciseResponseLatestSubmissionOneScoreMin = 0;
+export const createExerciseResponseLatestSubmissionOneScoreMax = 1;
+
+
+
+export const CreateExerciseResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "taskId": zod.uuid().nullish(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'not_applicable']),
+  "title": zod.string().nullish(),
+  "prompt": zod.string().nullish().describe('Persian Markdown task description'),
+  "language": zod.union([zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),zod.null()]).optional(),
+  "starterCode": zod.string().nullish(),
+  "tests": zod.array(zod.object({
+  "name": zod.string().describe('Persian, short'),
+  "code": zod.string().describe('Runs after the learner\'s code in the same scope. JS/TS: uses `assert(cond, message)` and\n`assertEqual(actual, expected, message)` provided by the runner. Python: plain `assert` statements.\n')
+})).optional(),
+  "hints": zod.array(zod.string()).optional().describe('Persian, from gentle to concrete'),
+  "solution": zod.string().nullish().describe('Only after revealSolution'),
+  "solutionRevealed": zod.boolean().optional(),
+  "conceptKey": zod.string().nullish(),
+  "conceptTitle": zod.string().nullish(),
+  "error": zod.string().nullish().describe('Persian, when failed'),
+  "latestSubmission": zod.union([zod.object({
+  "id": zod.uuid(),
+  "exerciseId": zod.uuid(),
+  "code": zod.string(),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(createExerciseResponseLatestSubmissionOneRunTotalMin),
+  "passed": zod.int().min(createExerciseResponseLatestSubmissionOneRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(createExerciseResponseLatestSubmissionOneRunResultsItemMessageMax).optional()
+})).max(createExerciseResponseLatestSubmissionOneRunResultsMax),
+  "stdout": zod.string().max(createExerciseResponseLatestSubmissionOneRunStdoutMax).optional(),
+  "error": zod.string().max(createExerciseResponseLatestSubmissionOneRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(createExerciseResponseLatestSubmissionOneRunDurationMsMin)
+}),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "score": zod.number().min(createExerciseResponseLatestSubmissionOneScoreMin).max(createExerciseResponseLatestSubmissionOneScoreMax).nullish(),
+  "review": zod.string().nullish().describe('Persian Markdown code review (correctness, style, idioms, next step)'),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional(),
+  "createdAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary One exercise with its latest submission
+ */
+export const GetExerciseParams = zod.object({
+  "exerciseId": zod.uuid()
+})
+
+export const getExerciseResponseLatestSubmissionOneRunTotalMin = 0;
+
+export const getExerciseResponseLatestSubmissionOneRunPassedMin = 0;
+
+export const getExerciseResponseLatestSubmissionOneRunResultsItemMessageMax = 2000;
+
+export const getExerciseResponseLatestSubmissionOneRunResultsMax = 50;
+
+export const getExerciseResponseLatestSubmissionOneRunStdoutMax = 20000;
+
+export const getExerciseResponseLatestSubmissionOneRunErrorMax = 4000;
+
+export const getExerciseResponseLatestSubmissionOneRunDurationMsMin = 0;
+
+export const getExerciseResponseLatestSubmissionOneScoreMin = 0;
+export const getExerciseResponseLatestSubmissionOneScoreMax = 1;
+
+
+
+export const GetExerciseResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "taskId": zod.uuid().nullish(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'not_applicable']),
+  "title": zod.string().nullish(),
+  "prompt": zod.string().nullish().describe('Persian Markdown task description'),
+  "language": zod.union([zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),zod.null()]).optional(),
+  "starterCode": zod.string().nullish(),
+  "tests": zod.array(zod.object({
+  "name": zod.string().describe('Persian, short'),
+  "code": zod.string().describe('Runs after the learner\'s code in the same scope. JS/TS: uses `assert(cond, message)` and\n`assertEqual(actual, expected, message)` provided by the runner. Python: plain `assert` statements.\n')
+})).optional(),
+  "hints": zod.array(zod.string()).optional().describe('Persian, from gentle to concrete'),
+  "solution": zod.string().nullish().describe('Only after revealSolution'),
+  "solutionRevealed": zod.boolean().optional(),
+  "conceptKey": zod.string().nullish(),
+  "conceptTitle": zod.string().nullish(),
+  "error": zod.string().nullish().describe('Persian, when failed'),
+  "latestSubmission": zod.union([zod.object({
+  "id": zod.uuid(),
+  "exerciseId": zod.uuid(),
+  "code": zod.string(),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(getExerciseResponseLatestSubmissionOneRunTotalMin),
+  "passed": zod.int().min(getExerciseResponseLatestSubmissionOneRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(getExerciseResponseLatestSubmissionOneRunResultsItemMessageMax).optional()
+})).max(getExerciseResponseLatestSubmissionOneRunResultsMax),
+  "stdout": zod.string().max(getExerciseResponseLatestSubmissionOneRunStdoutMax).optional(),
+  "error": zod.string().max(getExerciseResponseLatestSubmissionOneRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(getExerciseResponseLatestSubmissionOneRunDurationMsMin)
+}),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "score": zod.number().min(getExerciseResponseLatestSubmissionOneScoreMin).max(getExerciseResponseLatestSubmissionOneScoreMax).nullish(),
+  "review": zod.string().nullish().describe('Persian Markdown code review (correctness, style, idioms, next step)'),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional(),
+  "createdAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary Delete a standalone exercise (task exercises cannot be deleted)
+ */
+export const DeleteExerciseParams = zod.object({
+  "exerciseId": zod.uuid()
+})
+
+export const DeleteExerciseResponse = zod.void()
+
+/**
+ * @summary Reveal the reference solution (recorded; the learner model treats it as help)
+ */
+export const RevealSolutionParams = zod.object({
+  "exerciseId": zod.uuid()
+})
+
+export const revealSolutionResponseLatestSubmissionOneRunTotalMin = 0;
+
+export const revealSolutionResponseLatestSubmissionOneRunPassedMin = 0;
+
+export const revealSolutionResponseLatestSubmissionOneRunResultsItemMessageMax = 2000;
+
+export const revealSolutionResponseLatestSubmissionOneRunResultsMax = 50;
+
+export const revealSolutionResponseLatestSubmissionOneRunStdoutMax = 20000;
+
+export const revealSolutionResponseLatestSubmissionOneRunErrorMax = 4000;
+
+export const revealSolutionResponseLatestSubmissionOneRunDurationMsMin = 0;
+
+export const revealSolutionResponseLatestSubmissionOneScoreMin = 0;
+export const revealSolutionResponseLatestSubmissionOneScoreMax = 1;
+
+
+
+export const RevealSolutionResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "taskId": zod.uuid().nullish(),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed', 'not_applicable']),
+  "title": zod.string().nullish(),
+  "prompt": zod.string().nullish().describe('Persian Markdown task description'),
+  "language": zod.union([zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),zod.null()]).optional(),
+  "starterCode": zod.string().nullish(),
+  "tests": zod.array(zod.object({
+  "name": zod.string().describe('Persian, short'),
+  "code": zod.string().describe('Runs after the learner\'s code in the same scope. JS/TS: uses `assert(cond, message)` and\n`assertEqual(actual, expected, message)` provided by the runner. Python: plain `assert` statements.\n')
+})).optional(),
+  "hints": zod.array(zod.string()).optional().describe('Persian, from gentle to concrete'),
+  "solution": zod.string().nullish().describe('Only after revealSolution'),
+  "solutionRevealed": zod.boolean().optional(),
+  "conceptKey": zod.string().nullish(),
+  "conceptTitle": zod.string().nullish(),
+  "error": zod.string().nullish().describe('Persian, when failed'),
+  "latestSubmission": zod.union([zod.object({
+  "id": zod.uuid(),
+  "exerciseId": zod.uuid(),
+  "code": zod.string(),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(revealSolutionResponseLatestSubmissionOneRunTotalMin),
+  "passed": zod.int().min(revealSolutionResponseLatestSubmissionOneRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(revealSolutionResponseLatestSubmissionOneRunResultsItemMessageMax).optional()
+})).max(revealSolutionResponseLatestSubmissionOneRunResultsMax),
+  "stdout": zod.string().max(revealSolutionResponseLatestSubmissionOneRunStdoutMax).optional(),
+  "error": zod.string().max(revealSolutionResponseLatestSubmissionOneRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(revealSolutionResponseLatestSubmissionOneRunDurationMsMin)
+}),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "score": zod.number().min(revealSolutionResponseLatestSubmissionOneScoreMin).max(revealSolutionResponseLatestSubmissionOneScoreMax).nullish(),
+  "review": zod.string().nullish().describe('Persian Markdown code review (correctness, style, idioms, next step)'),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional(),
+  "createdAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary Submissions of this exercise, newest first
+ */
+export const ListSubmissionsParams = zod.object({
+  "exerciseId": zod.uuid()
+})
+
+export const listSubmissionsResponseRunTotalMin = 0;
+
+export const listSubmissionsResponseRunPassedMin = 0;
+
+export const listSubmissionsResponseRunResultsItemMessageMax = 2000;
+
+export const listSubmissionsResponseRunResultsMax = 50;
+
+export const listSubmissionsResponseRunStdoutMax = 20000;
+
+export const listSubmissionsResponseRunErrorMax = 4000;
+
+export const listSubmissionsResponseRunDurationMsMin = 0;
+
+export const listSubmissionsResponseScoreMin = 0;
+export const listSubmissionsResponseScoreMax = 1;
+
+
+
+export const ListSubmissionsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "exerciseId": zod.uuid(),
+  "code": zod.string(),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(listSubmissionsResponseRunTotalMin),
+  "passed": zod.int().min(listSubmissionsResponseRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(listSubmissionsResponseRunResultsItemMessageMax).optional()
+})).max(listSubmissionsResponseRunResultsMax),
+  "stdout": zod.string().max(listSubmissionsResponseRunStdoutMax).optional(),
+  "error": zod.string().max(listSubmissionsResponseRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(listSubmissionsResponseRunDurationMsMin)
+}),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "score": zod.number().min(listSubmissionsResponseScoreMin).max(listSubmissionsResponseScoreMax).nullish(),
+  "review": zod.string().nullish().describe('Persian Markdown code review (correctness, style, idioms, next step)'),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+})
+export const ListSubmissionsResponse = zod.array(ListSubmissionsResponseItem)
+
+/**
+ * Code runs only in the learner's browser (Web Worker; Pyodide for Python). The server never executes it;
+ * the run result is the client's report and the review treats it as such.
+ * @summary Submit code with its in-browser test run; the AI reviews it in the background (strong tier)
+ */
+export const SubmitCodeParams = zod.object({
+  "exerciseId": zod.uuid()
+})
+
+export const submitCodeBodyCodeMin = 1;
+export const submitCodeBodyCodeMax = 50000;
+
+export const submitCodeBodyRunTotalMin = 0;
+
+export const submitCodeBodyRunPassedMin = 0;
+
+export const submitCodeBodyRunResultsItemMessageMax = 2000;
+
+export const submitCodeBodyRunResultsMax = 50;
+
+export const submitCodeBodyRunStdoutMax = 20000;
+
+export const submitCodeBodyRunErrorMax = 4000;
+
+export const submitCodeBodyRunDurationMsMin = 0;
+
+
+
+export const SubmitCodeBody = zod.object({
+  "code": zod.string().min(submitCodeBodyCodeMin).max(submitCodeBodyCodeMax),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(submitCodeBodyRunTotalMin),
+  "passed": zod.int().min(submitCodeBodyRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(submitCodeBodyRunResultsItemMessageMax).optional()
+})).max(submitCodeBodyRunResultsMax),
+  "stdout": zod.string().max(submitCodeBodyRunStdoutMax).optional(),
+  "error": zod.string().max(submitCodeBodyRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(submitCodeBodyRunDurationMsMin)
+})
+})
+
+export const submitCodeResponseRunTotalMin = 0;
+
+export const submitCodeResponseRunPassedMin = 0;
+
+export const submitCodeResponseRunResultsItemMessageMax = 2000;
+
+export const submitCodeResponseRunResultsMax = 50;
+
+export const submitCodeResponseRunStdoutMax = 20000;
+
+export const submitCodeResponseRunErrorMax = 4000;
+
+export const submitCodeResponseRunDurationMsMin = 0;
+
+export const submitCodeResponseScoreMin = 0;
+export const submitCodeResponseScoreMax = 1;
+
+
+
+export const SubmitCodeResponse = zod.object({
+  "id": zod.uuid(),
+  "exerciseId": zod.uuid(),
+  "code": zod.string(),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(submitCodeResponseRunTotalMin),
+  "passed": zod.int().min(submitCodeResponseRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(submitCodeResponseRunResultsItemMessageMax).optional()
+})).max(submitCodeResponseRunResultsMax),
+  "stdout": zod.string().max(submitCodeResponseRunStdoutMax).optional(),
+  "error": zod.string().max(submitCodeResponseRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(submitCodeResponseRunDurationMsMin)
+}),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "score": zod.number().min(submitCodeResponseScoreMin).max(submitCodeResponseScoreMax).nullish(),
+  "review": zod.string().nullish().describe('Persian Markdown code review (correctness, style, idioms, next step)'),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary One submission with its review
+ */
+export const GetSubmissionParams = zod.object({
+  "submissionId": zod.uuid()
+})
+
+export const getSubmissionResponseRunTotalMin = 0;
+
+export const getSubmissionResponseRunPassedMin = 0;
+
+export const getSubmissionResponseRunResultsItemMessageMax = 2000;
+
+export const getSubmissionResponseRunResultsMax = 50;
+
+export const getSubmissionResponseRunStdoutMax = 20000;
+
+export const getSubmissionResponseRunErrorMax = 4000;
+
+export const getSubmissionResponseRunDurationMsMin = 0;
+
+export const getSubmissionResponseScoreMin = 0;
+export const getSubmissionResponseScoreMax = 1;
+
+
+
+export const GetSubmissionResponse = zod.object({
+  "id": zod.uuid(),
+  "exerciseId": zod.uuid(),
+  "code": zod.string(),
+  "language": zod.enum(['javascript', 'typescript', 'python']).describe('Languages that run in the browser sandbox'),
+  "run": zod.object({
+  "total": zod.int().min(getSubmissionResponseRunTotalMin),
+  "passed": zod.int().min(getSubmissionResponseRunPassedMin),
+  "results": zod.array(zod.object({
+  "name": zod.string(),
+  "passed": zod.boolean(),
+  "message": zod.string().max(getSubmissionResponseRunResultsItemMessageMax).optional()
+})).max(getSubmissionResponseRunResultsMax),
+  "stdout": zod.string().max(getSubmissionResponseRunStdoutMax).optional(),
+  "error": zod.string().max(getSubmissionResponseRunErrorMax).optional().describe('Uncaught error or timeout'),
+  "durationMs": zod.int().min(getSubmissionResponseRunDurationMsMin)
+}),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "score": zod.number().min(getSubmissionResponseScoreMin).max(getSubmissionResponseScoreMax).nullish(),
+  "review": zod.string().nullish().describe('Persian Markdown code review (correctness, style, idioms, next step)'),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+})
+
