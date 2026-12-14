@@ -204,7 +204,7 @@ backend/
 | routing | **TanStack Router** با *virtual file routes*: یک `app/routes.ts` صریح که به `Page.tsx`ِ هر ماژول اشاره می‌کند؛ همان حس پروژه‌ی مرجع، به‌علاوه‌ی search param و loaderهای type-safe |
 | server state | **TanStack Query** با hookهای orval؛ `queryClient.ensureQueryData` در loaderهای router |
 | app state | Jotai (تنظیمات Reader، تم) |
-| UI | Tailwind v4 + react-aria-components + `class-variance-authority` + `tailwind-merge` + lucide |
+| UI | Tailwind v4 + react-aria-components + `tailwind-variants` (`tv` + `cn`) + lucide |
 | فرم | react-hook-form + zod (zod از orval) |
 | تاریخ | date-fns + date-fns-jalali |
 | ادیتور کد | Monaco + Web Worker |
@@ -344,7 +344,7 @@ events                (raw learning events for the AI loop)
 | فاز | خروجی | قابل تست وقتی… |
 |---|---|---|
 | **M0 پایه** ✅ (بخش اول) | Docker compose، اسکلت Go + فرانت، `openapi.yaml` اولیه و pipeline `make gen` (oapi-codegen + orval)، RTL + پلاک، design tokens و تم‌ها، Auth، DB، تنظیمات سه سطح AI با کلید رمزشده | کاربر لاگین می‌کند و کلید API می‌گذارد و «تست اتصال» سبز می‌شود |
-| **M1 آشنایی و هدف** | onboarding، باکس هدف (لینک/موضوع/PDF)، ingestion، تعیین سطح | با لینک TanStack Query پروژه ساخته می‌شود و آزمون تعیین سطح اجرا می‌شود |
+| **M1 آشنایی و هدف** (M1a ✅: پروژه، منابع، ingestion و Reader ساده؛ M1b: تعیین سطح) | onboarding، باکس هدف (لینک/موضوع/PDF)، ingestion، تعیین سطح | با لینک TanStack Query پروژه ساخته می‌شود و آزمون تعیین سطح اجرا می‌شود |
 | **M2 نقشه و برنامه** | گراف مفاهیم، overview پیش‌نیاز/پس‌نیاز، مقایسه با مفاهیم آشنا، برنامه‌ی روزانه، صفحه‌ی «امروز» | صفحه‌ی امروز تسک‌های واقعی دارد |
 | **M3 Reader** | تنظیمات خواندن، هایلایت، یادداشت، علامت ضعیف/بازخوانی، «بپرس»، ویرایش شخصی | PDF یک کتاب خوانده و حاشیه‌نویسی می‌شود |
 | **M4 تمرین** | فلش‌کارت FSRS، آزمون روزانه، cloze، تمرین کد با اجرا و review | آزمون روزانه موارد ضعیف را بیشتر می‌پرسد |

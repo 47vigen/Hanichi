@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/pgvector/pgvector-go"
 )
 
 type AiSetting struct {
@@ -32,6 +33,33 @@ type AiUsage struct {
 	TokensOut int64
 }
 
+type Chunk struct {
+	ID          uuid.UUID
+	DocumentID  uuid.UUID
+	ProjectID   uuid.UUID
+	UserID      uuid.UUID
+	Ord         int32
+	HeadingPath string
+	Content     string
+	Tsv         interface{}
+	Embedding   pgvector.Vector
+	CreatedAt   time.Time
+}
+
+type Document struct {
+	ID        uuid.UUID
+	SourceID  uuid.UUID
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+	Title     string
+	Url       pgtype.Text
+	Position  int32
+	Content   string
+	CharCount int32
+	Lang      pgtype.Text
+	CreatedAt time.Time
+}
+
 type LearnerProfile struct {
 	UserID         uuid.UUID
 	StudyHabit     string
@@ -45,11 +73,39 @@ type LearnerProfile struct {
 	UpdatedAt      time.Time
 }
 
+type Project struct {
+	ID             uuid.UUID
+	UserID         uuid.UUID
+	Title          string
+	Goal           string
+	Status         string
+	TitleGenerated bool
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    uuid.UUID
 	ExpiresAt time.Time
 	CreatedAt time.Time
+}
+
+type Source struct {
+	ID        uuid.UUID
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+	Kind      string
+	Title     string
+	Url       pgtype.Text
+	Crawl     bool
+	FilePath  pgtype.Text
+	RawText   pgtype.Text
+	Status    string
+	Error     pgtype.Text
+	Progress  pgtype.Text
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type User struct {

@@ -1,25 +1,21 @@
-import {cva, type VariantProps} from 'class-variance-authority';
 import {X} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {Button as AriaButton} from 'react-aria-components';
+import {tv, type VariantProps} from 'tailwind-variants';
 
-import {cn} from '@utils/style';
-
-const chipVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-full border text-sm font-semibold transition outline-none',
-  {
-    variants: {
-      variant: {
-        solid: 'border-ink bg-ink text-paper px-3.5 py-1.5',
-        subtle:
-          'border-line bg-surface text-ink px-3.5 py-1.5 hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30',
-        selected:
-          'border-accent bg-accent-soft text-accent px-3.5 py-1.5 focus-visible:ring-4 focus-visible:ring-accent/30'
-      }
-    },
-    defaultVariants: {variant: 'subtle'}
-  }
-);
+const chipVariants = tv({
+  base: 'inline-flex items-center gap-1.5 rounded-full border text-sm font-semibold transition outline-none',
+  variants: {
+    variant: {
+      solid: 'border-ink bg-ink text-paper px-3.5 py-1.5',
+      subtle:
+        'border-line bg-surface text-ink px-3.5 py-1.5 hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30',
+      selected:
+        'border-accent bg-accent-soft text-accent px-3.5 py-1.5 focus-visible:ring-4 focus-visible:ring-accent/30'
+    }
+  },
+  defaultVariants: {variant: 'subtle'}
+});
 
 export type ChipProps = VariantProps<typeof chipVariants> & {
   children: ReactNode;
@@ -45,7 +41,7 @@ export const Chip = ({
         type="button"
         onPress={onPress}
         isDisabled={isDisabled}
-        className={cn(chipVariants({variant}), 'cursor-pointer disabled:opacity-50', className)}
+        className={chipVariants({variant, class: ['cursor-pointer disabled:opacity-50', className]})}
       >
         {children}
       </AriaButton>
@@ -53,7 +49,7 @@ export const Chip = ({
   }
 
   return (
-    <span className={cn(chipVariants({variant}), className)}>
+    <span className={chipVariants({variant, class: className})}>
       <span>{children}</span>
       {onRemove && (
         <AriaButton

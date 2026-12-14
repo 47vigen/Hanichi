@@ -2,6 +2,7 @@ package ai
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/option"
@@ -14,8 +15,11 @@ type openAIProvider struct {
 	kind   Kind
 }
 
-func newOpenAI(s Setting) Provider {
+func newOpenAI(s Setting, httpClient *http.Client) Provider {
 	opts := []option.RequestOption{option.WithAPIKey(s.APIKey), option.WithMaxRetries(1)}
+	if httpClient != nil {
+		opts = append(opts, option.WithHTTPClient(httpClient))
+	}
 	switch s.Kind {
 	case OpenRouter:
 		opts = append(opts, option.WithBaseURL(openRouterBaseURL))

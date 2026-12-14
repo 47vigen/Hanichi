@@ -7,8 +7,7 @@ import {
   Modal,
   ModalOverlay
 } from 'react-aria-components';
-
-import {cn} from '@utils/style';
+import {cn} from 'tailwind-variants';
 
 export type DialogProps = {
   isOpen: boolean;

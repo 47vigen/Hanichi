@@ -65,13 +65,19 @@ type Provider interface {
 	Complete(ctx context.Context, req Request) (Response, error)
 }
 
-// NewProvider builds the SDK client for a setting.
+// NewProvider builds the SDK client for a setting. Custom endpoints may not reach private addresses.
 func NewProvider(ctx context.Context, s Setting) (Provider, error) {
+	return newProvider(ctx, s, false)
+}
+
+func newProvider(ctx context.Context, s Setting, allowPrivate bool) (Provider, error) {
 	switch s.Kind {
 	case Anthropic:
 		return newAnthropic(s), nil
-	case OpenAI, OpenRouter, OpenAICompatible:
-		return newOpenAI(s), nil
+	case OpenAI, OpenRouter:
+		return newOpenAI(s, nil), nil
+	case OpenAICompatible:
+		return newOpenAI(s, endpointClient(s.BaseURL, allowPrivate)), nil
 	case Google:
 		return newGoogle(ctx, s)
 	}

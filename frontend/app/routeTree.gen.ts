@@ -18,7 +18,10 @@ import { Route as modulesLayoutsModulesPageLayoutRouteImport } from './modules/L
 import { Route as modulesOnboardingPageRouteImport } from './modules/Onboarding/Page'
 import { Route as modulesHomePageRouteImport } from './modules/Home/Page'
 import { Route as modulesSettingsPageRouteImport } from './modules/Settings/Page'
+import { Route as modulesProjectsModulesDetailPageRouteImport } from './modules/Projects/modules/Detail/Page'
+import { Route as modulesProjectsModulesNewPageRouteImport } from './modules/Projects/modules/New/Page'
 import { Route as modulesSettingsModulesModelsPageRouteImport } from './modules/Settings/modules/Models/Page'
+import { Route as modulesReaderPageRouteImport } from './modules/Reader/Page'
 
 const modulesLoginLayoutRoute = modulesLoginLayoutRouteImport.update({
   id: '/_auth',
@@ -65,12 +68,29 @@ const modulesSettingsPageRoute = modulesSettingsPageRouteImport.update({
   path: '/settings',
   getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
 } as any)
+const modulesProjectsModulesDetailPageRoute =
+  modulesProjectsModulesDetailPageRouteImport.update({
+    id: '/projects/$projectId',
+    path: '/projects/$projectId',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+  } as any)
+const modulesProjectsModulesNewPageRoute =
+  modulesProjectsModulesNewPageRouteImport.update({
+    id: '/projects/new',
+    path: '/projects/new',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+  } as any)
 const modulesSettingsModulesModelsPageRoute =
   modulesSettingsModulesModelsPageRouteImport.update({
     id: '/settings/models',
     path: '/settings/models',
     getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
   } as any)
+const modulesReaderPageRoute = modulesReaderPageRouteImport.update({
+  id: '/projects/$projectId/documents/$documentId',
+  path: '/projects/$projectId/documents/$documentId',
+  getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof modulesHomePageRoute
@@ -78,7 +98,10 @@ export interface FileRoutesByFullPath {
   '/register': typeof modulesLoginModulesRegisterPageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/settings': typeof modulesSettingsPageRoute
+  '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
+  '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
+  '/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof modulesHomePageRoute
@@ -86,7 +109,10 @@ export interface FileRoutesByTo {
   '/register': typeof modulesLoginModulesRegisterPageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/settings': typeof modulesSettingsPageRoute
+  '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
+  '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
+  '/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -99,7 +125,10 @@ export interface FileRoutesById {
   '/_protected/_page/': typeof modulesHomePageRoute
   '/_protected/_focus/onboarding': typeof modulesOnboardingPageRoute
   '/_protected/_page/settings': typeof modulesSettingsPageRoute
+  '/_protected/_page/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
+  '/_protected/_page/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/_protected/_page/settings/models': typeof modulesSettingsModulesModelsPageRoute
+  '/_protected/_focus/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -109,7 +138,10 @@ export interface FileRouteTypes {
     | '/register'
     | '/onboarding'
     | '/settings'
+    | '/projects/$projectId'
+    | '/projects/new'
     | '/settings/models'
+    | '/projects/$projectId/documents/$documentId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -117,7 +149,10 @@ export interface FileRouteTypes {
     | '/register'
     | '/onboarding'
     | '/settings'
+    | '/projects/$projectId'
+    | '/projects/new'
     | '/settings/models'
+    | '/projects/$projectId/documents/$documentId'
   id:
     | '__root__'
     | '/_auth'
@@ -129,7 +164,10 @@ export interface FileRouteTypes {
     | '/_protected/_page/'
     | '/_protected/_focus/onboarding'
     | '/_protected/_page/settings'
+    | '/_protected/_page/projects/$projectId'
+    | '/_protected/_page/projects/new'
     | '/_protected/_page/settings/models'
+    | '/_protected/_focus/projects/$projectId/documents/$documentId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -202,12 +240,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesSettingsPageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
+    '/_protected/_page/projects/$projectId': {
+      id: '/_protected/_page/projects/$projectId'
+      path: '/projects/$projectId'
+      fullPath: '/projects/$projectId'
+      preLoaderRoute: typeof modulesProjectsModulesDetailPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_page/projects/new': {
+      id: '/_protected/_page/projects/new'
+      path: '/projects/new'
+      fullPath: '/projects/new'
+      preLoaderRoute: typeof modulesProjectsModulesNewPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
     '/_protected/_page/settings/models': {
       id: '/_protected/_page/settings/models'
       path: '/settings/models'
       fullPath: '/settings/models'
       preLoaderRoute: typeof modulesSettingsModulesModelsPageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_focus/projects/$projectId/documents/$documentId': {
+      id: '/_protected/_focus/projects/$projectId/documents/$documentId'
+      path: '/projects/$projectId/documents/$documentId'
+      fullPath: '/projects/$projectId/documents/$documentId'
+      preLoaderRoute: typeof modulesReaderPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
     }
   }
 }
@@ -227,11 +286,13 @@ const modulesLoginLayoutRouteWithChildren =
 
 interface modulesLayoutsModulesFocusLayoutRouteChildren {
   modulesOnboardingPageRoute: typeof modulesOnboardingPageRoute
+  modulesReaderPageRoute: typeof modulesReaderPageRoute
 }
 
 const modulesLayoutsModulesFocusLayoutRouteChildren: modulesLayoutsModulesFocusLayoutRouteChildren =
   {
     modulesOnboardingPageRoute: modulesOnboardingPageRoute,
+    modulesReaderPageRoute: modulesReaderPageRoute,
   }
 
 const modulesLayoutsModulesFocusLayoutRouteWithChildren =
@@ -242,6 +303,8 @@ const modulesLayoutsModulesFocusLayoutRouteWithChildren =
 interface modulesLayoutsModulesPageLayoutRouteChildren {
   modulesHomePageRoute: typeof modulesHomePageRoute
   modulesSettingsPageRoute: typeof modulesSettingsPageRoute
+  modulesProjectsModulesDetailPageRoute: typeof modulesProjectsModulesDetailPageRoute
+  modulesProjectsModulesNewPageRoute: typeof modulesProjectsModulesNewPageRoute
   modulesSettingsModulesModelsPageRoute: typeof modulesSettingsModulesModelsPageRoute
 }
 
@@ -249,6 +312,9 @@ const modulesLayoutsModulesPageLayoutRouteChildren: modulesLayoutsModulesPageLay
   {
     modulesHomePageRoute: modulesHomePageRoute,
     modulesSettingsPageRoute: modulesSettingsPageRoute,
+    modulesProjectsModulesDetailPageRoute:
+      modulesProjectsModulesDetailPageRoute,
+    modulesProjectsModulesNewPageRoute: modulesProjectsModulesNewPageRoute,
     modulesSettingsModulesModelsPageRoute:
       modulesSettingsModulesModelsPageRoute,
   }

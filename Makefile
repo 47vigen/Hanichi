@@ -6,7 +6,7 @@ SQLC_IMAGE := sqlc/sqlc:1.31.1
 DEV_COMPOSE := docker compose -f deploy/docker-compose.dev.yml
 PROD_COMPOSE := docker compose -f deploy/docker-compose.yml --env-file .env
 
-.PHONY: help setup gen gen-go gen-sql gen-web db-up db-down dev dev-backend dev-frontend fonts check test up down logs
+.PHONY: help setup gen gen-go gen-sql gen-web db-up db-down dev dev-backend dev-worker dev-frontend fonts check test up down logs
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-14s\033[0m %s\n", $$1, $$2}'
@@ -34,11 +34,15 @@ db-up: ## Start the dev Postgres
 db-down: ## Stop the dev Postgres
 	$(DEV_COMPOSE) down
 
-dev: db-up ## Run backend + frontend locally (http://localhost:5173)
-	$(MAKE) -j2 dev-backend dev-frontend
+dev: db-up ## Run backend + worker + frontend locally (http://localhost:5173)
+	$(MAKE) -j3 dev-backend dev-worker dev-frontend
 
 dev-backend:
 	set -a; source .env; set +a; cd backend && go run ./cmd/server
+
+# Background jobs: source ingestion (needs pdftotext for PDFs: brew install poppler) and project titles.
+dev-worker:
+	set -a; source .env; set +a; cd backend && go run ./cmd/worker
 
 dev-frontend:
 	cd frontend && pnpm dev

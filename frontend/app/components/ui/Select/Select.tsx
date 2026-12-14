@@ -10,8 +10,7 @@ import {
   SelectValue,
   type Key
 } from 'react-aria-components';
-
-import {cn} from '@utils/style';
+import {cn} from 'tailwind-variants';
 
 export type SelectOption = {
   id: string;

@@ -19,10 +19,13 @@ import (
 	"github.com/mahtifarahani/hanichishi/backend/internal/config"
 	"github.com/mahtifarahani/hanichishi/backend/internal/crypto"
 	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichishi/backend/internal/filestore"
+	"github.com/mahtifarahani/hanichishi/backend/internal/jobs"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/aisettings"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/health"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/profile"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/projects"
 )
 
 // handlers composes every module's handler into api.StrictServerInterface.
@@ -32,6 +35,7 @@ type handlers struct {
 	*auth.AuthHandler
 	*profile.ProfileHandler
 	*aisettings.AISettingsHandler
+	*projects.ProjectsHandler
 }
 
 var _ api.StrictServerInterface = handlers{}
@@ -58,11 +62,18 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		return nil, err
 	}
 
+	inserter, err := jobs.NewInserter(pool, log)
+	if err != nil {
+		return nil, err
+	}
+	projectsSvc := projects.NewService(pool, inserter, filestore.Store{Dir: cfg.UploadDir}, log)
+
 	impl := handlers{
 		HealthHandler:     health.NewHandler(pool),
 		AuthHandler:       auth.NewHandler(authSvc, auth.Cookies{Secure: cfg.CookieSecure, TTL: cfg.SessionTTL}),
 		ProfileHandler:    profile.NewHandler(profile.NewService(q)),
 		AISettingsHandler: aisettings.NewHandler(aiSvc, log),
+		ProjectsHandler:   projects.NewHandler(projectsSvc),
 	}
 
 	strict := api.NewStrictHandlerWithOptions(impl, nil, api.StrictHTTPServerOptions{
@@ -83,7 +94,11 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 	// Routes under /api: validated against the spec, then dispatched to the strict handlers.
 	apiRouter := chi.NewRouter()
 	apiRouter.Use(auth.Middleware(authSvc))
+	apiRouter.Use(limitUploadBody)
 	apiRouter.Use(oapimw.OapiRequestValidatorWithOptions(spec, &oapimw.Options{
+		// The validator would parse the whole multipart body in memory. The upload handler
+		// streams and validates the file itself; path parameters are still checked by the router.
+		Skipper: projects.IsPDFUpload,
 		Options: openapi3filter.Options{
 			// Sessions are resolved by auth.Middleware; handlers enforce them.
 			AuthenticationFunc: func(context.Context, *openapi3filter.AuthenticationInput) error { return nil },
@@ -109,6 +124,16 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 	root.Mount("/api", apiRouter)
 
 	return &Server{Handler: root, Auth: authSvc}, nil
+}
+
+// limitUploadBody caps the size of a PDF upload request before anything reads it.
+func limitUploadBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if projects.IsPDFUpload(r) {
+			r.Body = http.MaxBytesReader(w, r.Body, projects.MaxUploadBody)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func writeError(w http.ResponseWriter, status int, code, message string) {

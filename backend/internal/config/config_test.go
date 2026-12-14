@@ -29,6 +29,21 @@ func TestLoad(t *testing.T) {
 				t.Fatal("unexpected default")
 			}
 		}},
+		{"ingest defaults", map[string]string{"AI_MASTER_KEY": goodKey}, false, func(t *testing.T, c Config) {
+			if c.UploadDir != "./uploads" || c.IngestMaxPages != 40 || c.IngestWorkers != 2 || c.AI.AllowPrivateBaseURL {
+				t.Fatalf("got %q %d %d %v", c.UploadDir, c.IngestMaxPages, c.IngestWorkers, c.AI.AllowPrivateBaseURL)
+			}
+		}},
+		{"ingest overrides", map[string]string{
+			"AI_MASTER_KEY": goodKey, "UPLOAD_DIR": "/data/u", "INGEST_MAX_PAGES": "5", "INGEST_WORKERS": "4", "AI_ALLOW_PRIVATE_BASE_URL": "true",
+		}, false, func(t *testing.T, c Config) {
+			if c.UploadDir != "/data/u" || c.IngestMaxPages != 5 || c.IngestWorkers != 4 || !c.AI.AllowPrivateBaseURL {
+				t.Fatalf("got %q %d %d %v", c.UploadDir, c.IngestMaxPages, c.IngestWorkers, c.AI.AllowPrivateBaseURL)
+			}
+		}},
+		{"bad max pages", map[string]string{"AI_MASTER_KEY": goodKey, "INGEST_MAX_PAGES": "0"}, true, nil},
+		{"bad workers", map[string]string{"AI_MASTER_KEY": goodKey, "INGEST_WORKERS": "x"}, true, nil},
+		{"bad private flag", map[string]string{"AI_MASTER_KEY": goodKey, "AI_ALLOW_PRIVATE_BASE_URL": "maybe"}, true, nil},
 		{"overrides", map[string]string{
 			"AI_MASTER_KEY": goodKey, "AI_FREE_DAILY_REQUESTS_WEAK": "7",
 			"DEFAULT_AI_MEDIUM_PROVIDER": "openai", "DEFAULT_AI_MEDIUM_MODEL": "m", "DEFAULT_AI_MEDIUM_API_KEY": " k ",
@@ -44,7 +59,8 @@ func TestLoad(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, k := range []string{"AI_MASTER_KEY", "AI_FREE_DAILY_REQUESTS_STRONG", "AI_FREE_DAILY_REQUESTS_WEAK",
-				"DEFAULT_AI_MEDIUM_PROVIDER", "DEFAULT_AI_MEDIUM_MODEL", "DEFAULT_AI_MEDIUM_API_KEY"} {
+				"DEFAULT_AI_MEDIUM_PROVIDER", "DEFAULT_AI_MEDIUM_MODEL", "DEFAULT_AI_MEDIUM_API_KEY",
+				"UPLOAD_DIR", "INGEST_MAX_PAGES", "INGEST_WORKERS", "AI_ALLOW_PRIVATE_BASE_URL"} {
 				t.Setenv(k, tt.env[k])
 			}
 			t.Setenv("DATABASE_URL", "postgres://x")

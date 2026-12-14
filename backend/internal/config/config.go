@@ -23,6 +23,13 @@ type Config struct {
 	AIMasterKey string
 	// AI holds the optional server-wide default key per tier and its daily quota.
 	AI ai.Config
+
+	// UploadDir holds uploaded PDFs, one directory per user. API server and worker must share it.
+	UploadDir string
+	// IngestMaxPages caps how many pages one URL source may read.
+	IngestMaxPages int
+	// IngestWorkers is how many sources the worker ingests at the same time.
+	IngestWorkers int
 }
 
 func Load() (Config, error) {
@@ -32,6 +39,7 @@ func Load() (Config, error) {
 		CookieSecure: true,
 		SessionTTL:   30 * 24 * time.Hour,
 		LogLevel:     env("LOG_LEVEL", "info"),
+		UploadDir:    env("UPLOAD_DIR", "./uploads"),
 	}
 	if c.DatabaseURL == "" {
 		return c, fmt.Errorf("DATABASE_URL is required")
@@ -45,6 +53,12 @@ func Load() (Config, error) {
 		return c, err
 	}
 	c.AI = aiCfg
+	if c.IngestMaxPages, err = envInt("INGEST_MAX_PAGES", 40, 1, 500); err != nil {
+		return c, err
+	}
+	if c.IngestWorkers, err = envInt("INGEST_WORKERS", 2, 1, 16); err != nil {
+		return c, err
+	}
 	if v := os.Getenv("COOKIE_SECURE"); v != "" {
 		b, err := strconv.ParseBool(v)
 		if err != nil {
@@ -60,6 +74,18 @@ func Load() (Config, error) {
 		c.SessionTTL = d
 	}
 	return c, nil
+}
+
+func envInt(key string, fallback, lo, hi int) (int, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < lo || n > hi {
+		return 0, fmt.Errorf("%s must be an integer between %d and %d", key, lo, hi)
+	}
+	return n, nil
 }
 
 func env(key, fallback string) string {
@@ -88,6 +114,13 @@ func loadAI() (ai.Config, error) {
 			}
 			cfg.DailyLimits[t] = n
 		}
+	}
+	if v := os.Getenv("AI_ALLOW_PRIVATE_BASE_URL"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return cfg, fmt.Errorf("AI_ALLOW_PRIVATE_BASE_URL: %w", err)
+		}
+		cfg.AllowPrivateBaseURL = b
 	}
 	return cfg, nil
 }

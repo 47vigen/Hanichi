@@ -35,6 +35,8 @@
       "@Login/*": ["./app/modules/Login/*"],
       "@Home/*": ["./app/modules/Home/*"],
       "@Onboarding/*": ["./app/modules/Onboarding/*"],
+      "@Projects/*": ["./app/modules/Projects/*"],
+      "@Reader/*": ["./app/modules/Reader/*"],
       "@Settings/*": ["./app/modules/Settings/*"],
       "@Error/*": ["./app/modules/Error/*"]
     }

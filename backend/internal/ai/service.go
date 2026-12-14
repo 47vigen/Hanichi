@@ -26,6 +26,9 @@ type Default struct {
 type Config struct {
 	Defaults    map[Tier]Default
 	DailyLimits map[Tier]int // requests per user per day through the default key
+	// AllowPrivateBaseURL lets openai_compatible endpoints resolve to private or internal
+	// addresses (a LAN model server). Off by default; localhost is always allowed.
+	AllowPrivateBaseURL bool
 }
 
 // DefaultDailyLimits applies when AI_FREE_DAILY_REQUESTS_<TIER> is unset.
@@ -91,7 +94,10 @@ func NewService(q store, keys *crypto.Keyring, cfg Config) (*Service, error) {
 			}
 		}
 	}
-	return &Service{q: q, keys: keys, cfg: cfg, now: time.Now, connect: NewProvider}, nil
+	connect := func(ctx context.Context, st Setting) (Provider, error) {
+		return newProvider(ctx, st, cfg.AllowPrivateBaseURL)
+	}
+	return &Service{q: q, keys: keys, cfg: cfg, now: time.Now, connect: connect}, nil
 }
 
 func (s *Service) day() time.Time {

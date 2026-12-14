@@ -6,8 +6,7 @@ import {
   Label,
   type TextFieldProps as AriaTextFieldProps
 } from 'react-aria-components';
-
-import {cn} from '@utils/style';
+import {cn} from 'tailwind-variants';
 
 export type TextFieldProps = AriaTextFieldProps & {
   label: string;

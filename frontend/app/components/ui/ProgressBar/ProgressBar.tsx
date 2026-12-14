@@ -1,13 +1,12 @@
-import {cva, type VariantProps} from 'class-variance-authority';
 import {
   ProgressBar as AriaProgressBar,
   Label,
   type ProgressBarProps as AriaProgressBarProps
 } from 'react-aria-components';
+import {cn, tv, type VariantProps} from 'tailwind-variants';
 
-import {cn} from '@utils/style';
-
-const trackVariants = cva('w-full overflow-hidden rounded-full bg-line/80', {
+const trackVariants = tv({
+  base: 'w-full overflow-hidden rounded-full bg-line/80',
   variants: {
     size: {
       xs: 'h-1.5',
@@ -18,7 +17,8 @@ const trackVariants = cva('w-full overflow-hidden rounded-full bg-line/80', {
   defaultVariants: {size: 'sm'}
 });
 
-const fillVariants = cva('h-full rounded-full transition-[width] duration-300 ease-out', {
+const fillVariants = tv({
+  base: 'h-full rounded-full transition-[width] duration-300 ease-out',
   variants: {
     tone: {
       accent: 'bg-accent',
@@ -39,7 +39,7 @@ export type ProgressBarProps = Omit<AriaProgressBarProps, 'className' | 'childre
 
 export const ProgressBar = ({label, valueLabel, size, tone, className, ...props}: ProgressBarProps) => (
   <AriaProgressBar {...props} className={cn('flex w-full flex-col gap-1.5', className)}>
-    {({percentage}) => (
+    {({percentage, isIndeterminate}) => (
       <>
         {(label || valueLabel) && (
           <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-soft">
@@ -47,10 +47,13 @@ export const ProgressBar = ({label, valueLabel, size, tone, className, ...props}
             {valueLabel && <span>{valueLabel}</span>}
           </div>
         )}
-        <div className={trackVariants({size})}>
+        <div dir={isIndeterminate ? 'ltr' : undefined} className={trackVariants({size})}>
           <div
-            className={fillVariants({tone})}
-            style={{width: `${Math.max(0, Math.min(100, percentage ?? 0))}%`}}
+            className={fillVariants({
+              tone,
+              class: isIndeterminate && 'w-1/3 animate-[progress-indeterminate_1.4s_ease-in-out_infinite]'
+            })}
+            style={isIndeterminate ? undefined : {width: `${Math.max(0, Math.min(100, percentage ?? 0))}%`}}
           />
         </div>
       </>
