@@ -433,3 +433,71 @@ export const GetTeamProjectProgressResponse = zod.object({
 }))
 })
 
+/**
+ * @summary Aggregated, anonymous learning insights for a group project (owner/manager): where members get stuck, hardest questions, weak concepts
+ */
+export const GetTeamProjectInsightsParams = zod.object({
+  "teamId": zod.uuid(),
+  "teamProjectId": zod.uuid()
+})
+
+export const GetTeamProjectInsightsResponse = zod.object({
+  "memberCount": zod.int(),
+  "activeMembers": zod.int().describe('Studied in the last 7 days'),
+  "stuckSteps": zod.array(zod.object({
+  "stepId": zod.uuid(),
+  "title": zod.string(),
+  "position": zod.int(),
+  "membersStuck": zod.int().describe('Members whose current step this is for more than 3 days'),
+  "membersDone": zod.int(),
+  "avgDays": zod.number().nullish().describe('Average days members spent on this step')
+})),
+  "hardQuestions": zod.array(zod.object({
+  "text": zod.string(),
+  "attempts": zod.int(),
+  "wrongRate": zod.number().describe('0–1'),
+  "stepTitle": zod.string().nullish()
+})),
+  "weakConcepts": zod.array(zod.object({
+  "concept": zod.string(),
+  "members": zod.int().describe('Members whose memory marks this as a weakness')
+})),
+  "summary": zod.string().nullish().describe('AI-written Persian advice for the manager (markdown)'),
+  "status": zod.enum(['empty', 'ready', 'updating', 'failed']),
+  "generatedAt": zod.iso.datetime({"offset":true}).nullish()
+}).describe('Aggregates only; never lists individual members. Rows backed by fewer than 2 members are hidden.')
+
+/**
+ * @summary Regenerate the AI summary of the insights (background)
+ */
+export const RefreshTeamProjectInsightsParams = zod.object({
+  "teamId": zod.uuid(),
+  "teamProjectId": zod.uuid()
+})
+
+export const RefreshTeamProjectInsightsResponse = zod.object({
+  "memberCount": zod.int(),
+  "activeMembers": zod.int().describe('Studied in the last 7 days'),
+  "stuckSteps": zod.array(zod.object({
+  "stepId": zod.uuid(),
+  "title": zod.string(),
+  "position": zod.int(),
+  "membersStuck": zod.int().describe('Members whose current step this is for more than 3 days'),
+  "membersDone": zod.int(),
+  "avgDays": zod.number().nullish().describe('Average days members spent on this step')
+})),
+  "hardQuestions": zod.array(zod.object({
+  "text": zod.string(),
+  "attempts": zod.int(),
+  "wrongRate": zod.number().describe('0–1'),
+  "stepTitle": zod.string().nullish()
+})),
+  "weakConcepts": zod.array(zod.object({
+  "concept": zod.string(),
+  "members": zod.int().describe('Members whose memory marks this as a weakness')
+})),
+  "summary": zod.string().nullish().describe('AI-written Persian advice for the manager (markdown)'),
+  "status": zod.enum(['empty', 'ready', 'updating', 'failed']),
+  "generatedAt": zod.iso.datetime({"offset":true}).nullish()
+}).describe('Aggregates only; never lists individual members. Rows backed by fewer than 2 members are hidden.')
+

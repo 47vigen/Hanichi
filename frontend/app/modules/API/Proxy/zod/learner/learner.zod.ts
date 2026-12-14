@@ -32,6 +32,7 @@ export const GetLearnerMemoryResponse = zod.object({
   "conceptId": zod.uuid().nullish(),
   "evidence": zod.string().nullish().describe('Short Persian note on why the AI believes this (e.g. «۳ پاسخ غلط در آزمون این هفته»)'),
   "source": zod.enum(['ai', 'user']),
+  "stale": zod.boolean().optional().describe('Not confirmed by recent activity; weighs less in prompts'),
   "pinned": zod.boolean().describe('Pinned items are always injected and never removed by the AI'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -42,6 +43,30 @@ export const GetLearnerMemoryResponse = zod.object({
   "avgSessionMinutes": zod.int(),
   "preferredHours": zod.array(zod.int().min(getLearnerMemoryResponseStudyPatternPreferredHoursItemMin).max(getLearnerMemoryResponseStudyPatternPreferredHoursItemMax)).describe('Local hours with the most active time over the last 30 days, best first (max 3)')
 }),
+  "card": zod.union([zod.object({
+  "goal": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "level": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "style": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "schedule": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "focus": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}).describe('Short, stable portrait always included in AI prompts (each value ≤ 120 chars, Persian)'),zod.null()]).optional(),
+  "consolidatedAt": zod.iso.datetime({"offset":true}).nullish().describe('Last nightly clean-up (merge duplicates, drop contradictions, mark stale)'),
   "refreshedAt": zod.iso.datetime({"offset":true}).nullish(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed')
 })
@@ -67,6 +92,7 @@ export const RefreshLearnerMemoryResponse = zod.object({
   "conceptId": zod.uuid().nullish(),
   "evidence": zod.string().nullish().describe('Short Persian note on why the AI believes this (e.g. «۳ پاسخ غلط در آزمون این هفته»)'),
   "source": zod.enum(['ai', 'user']),
+  "stale": zod.boolean().optional().describe('Not confirmed by recent activity; weighs less in prompts'),
   "pinned": zod.boolean().describe('Pinned items are always injected and never removed by the AI'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -77,6 +103,30 @@ export const RefreshLearnerMemoryResponse = zod.object({
   "avgSessionMinutes": zod.int(),
   "preferredHours": zod.array(zod.int().min(refreshLearnerMemoryResponseStudyPatternPreferredHoursItemMin).max(refreshLearnerMemoryResponseStudyPatternPreferredHoursItemMax)).describe('Local hours with the most active time over the last 30 days, best first (max 3)')
 }),
+  "card": zod.union([zod.object({
+  "goal": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "level": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "style": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "schedule": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "focus": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}).describe('Short, stable portrait always included in AI prompts (each value ≤ 120 chars, Persian)'),zod.null()]).optional(),
+  "consolidatedAt": zod.iso.datetime({"offset":true}).nullish().describe('Last nightly clean-up (merge duplicates, drop contradictions, mark stale)'),
   "refreshedAt": zod.iso.datetime({"offset":true}).nullish(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed')
 })
@@ -104,6 +154,7 @@ export const CreateMemoryItemResponse = zod.object({
   "conceptId": zod.uuid().nullish(),
   "evidence": zod.string().nullish().describe('Short Persian note on why the AI believes this (e.g. «۳ پاسخ غلط در آزمون این هفته»)'),
   "source": zod.enum(['ai', 'user']),
+  "stale": zod.boolean().optional().describe('Not confirmed by recent activity; weighs less in prompts'),
   "pinned": zod.boolean().describe('Pinned items are always injected and never removed by the AI'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -136,6 +187,7 @@ export const UpdateMemoryItemResponse = zod.object({
   "conceptId": zod.uuid().nullish(),
   "evidence": zod.string().nullish().describe('Short Persian note on why the AI believes this (e.g. «۳ پاسخ غلط در آزمون این هفته»)'),
   "source": zod.enum(['ai', 'user']),
+  "stale": zod.boolean().optional().describe('Not confirmed by recent activity; weighs less in prompts'),
   "pinned": zod.boolean().describe('Pinned items are always injected and never removed by the AI'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -524,4 +576,128 @@ export const DeleteExampleParams = zod.object({
 })
 
 export const DeleteExampleResponse = zod.void()
+
+/**
+ * @summary Edit my learner card; edited fields are kept (marked as mine) when the AI rebuilds the card
+ */
+export const updateLearnerCardBodyGoalMax = 120;
+
+export const updateLearnerCardBodyLevelMax = 120;
+
+export const updateLearnerCardBodyStyleMax = 120;
+
+export const updateLearnerCardBodyScheduleMax = 120;
+
+export const updateLearnerCardBodyFocusMax = 120;
+
+
+
+export const UpdateLearnerCardBody = zod.object({
+  "goal": zod.string().max(updateLearnerCardBodyGoalMax).nullish().describe('Empty string clears my override and lets the AI fill it'),
+  "level": zod.string().max(updateLearnerCardBodyLevelMax).nullish().describe('Empty string clears my override and lets the AI fill it'),
+  "style": zod.string().max(updateLearnerCardBodyStyleMax).nullish().describe('Empty string clears my override and lets the AI fill it'),
+  "schedule": zod.string().max(updateLearnerCardBodyScheduleMax).nullish().describe('Empty string clears my override and lets the AI fill it'),
+  "focus": zod.string().max(updateLearnerCardBodyFocusMax).nullish().describe('Empty string clears my override and lets the AI fill it')
+})
+
+export const UpdateLearnerCardResponse = zod.object({
+  "goal": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "level": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "style": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "schedule": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "focus": zod.union([zod.object({
+  "value": zod.string(),
+  "source": zod.enum(['ai', 'user'])
+}),zod.null()]).optional(),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}).describe('Short, stable portrait always included in AI prompts (each value ≤ 120 chars, Persian)')
+
+/**
+ * @summary My recent questions to my memory (latest 20)
+ */
+export const ListMemoryQuestionsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "question": zod.string(),
+  "status": zod.enum(['empty', 'ready', 'updating', 'failed']),
+  "answer": zod.string().nullish().describe('Markdown, Persian'),
+  "evidence": zod.array(zod.object({
+  "kind": zod.enum(['memory_item', 'activity', 'quiz', 'cards', 'exercise', 'reflection', 'assessment']),
+  "text": zod.string().describe('Short Persian line'),
+  "projectId": zod.uuid().nullish()
+})),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "answeredAt": zod.iso.datetime({"offset":true}).nullish()
+})
+export const ListMemoryQuestionsResponse = zod.array(ListMemoryQuestionsResponseItem)
+
+/**
+ * @summary Ask a question about myself («کجا ضعیفم؟»); answered in the background from my memory and real activity — poll getMemoryQuestion
+ */
+export const askMemoryBodyQuestionMin = 3;
+export const askMemoryBodyQuestionMax = 300;
+
+
+
+export const AskMemoryBody = zod.object({
+  "question": zod.string().min(askMemoryBodyQuestionMin).max(askMemoryBodyQuestionMax)
+})
+
+export const AskMemoryResponse = zod.object({
+  "id": zod.uuid(),
+  "question": zod.string(),
+  "status": zod.enum(['empty', 'ready', 'updating', 'failed']),
+  "answer": zod.string().nullish().describe('Markdown, Persian'),
+  "evidence": zod.array(zod.object({
+  "kind": zod.enum(['memory_item', 'activity', 'quiz', 'cards', 'exercise', 'reflection', 'assessment']),
+  "text": zod.string().describe('Short Persian line'),
+  "projectId": zod.uuid().nullish()
+})),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "answeredAt": zod.iso.datetime({"offset":true}).nullish()
+})
+
+/**
+ * @summary One question with its answer
+ */
+export const GetMemoryQuestionParams = zod.object({
+  "questionId": zod.uuid()
+})
+
+export const GetMemoryQuestionResponse = zod.object({
+  "id": zod.uuid(),
+  "question": zod.string(),
+  "status": zod.enum(['empty', 'ready', 'updating', 'failed']),
+  "answer": zod.string().nullish().describe('Markdown, Persian'),
+  "evidence": zod.array(zod.object({
+  "kind": zod.enum(['memory_item', 'activity', 'quiz', 'cards', 'exercise', 'reflection', 'assessment']),
+  "text": zod.string().describe('Short Persian line'),
+  "projectId": zod.uuid().nullish()
+})),
+  "error": zod.string().nullish(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "answeredAt": zod.iso.datetime({"offset":true}).nullish()
+})
+
+/**
+ * @summary Delete a question
+ */
+export const DeleteMemoryQuestionParams = zod.object({
+  "questionId": zod.uuid()
+})
+
+export const DeleteMemoryQuestionResponse = zod.void()
 

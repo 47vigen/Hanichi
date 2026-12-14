@@ -27,6 +27,7 @@ import type {
   TeamMemberUpdate,
   TeamProject,
   TeamProjectCreate,
+  TeamProjectInsights,
   TeamProjectProgress,
   TeamSummary,
   TeamUpdate
@@ -38,14 +39,16 @@ import {
   getCreateTeamInviteResponseMock,
   getCreateTeamResponseMock,
   getGetInviteResponseMock,
+  getGetTeamProjectInsightsResponseMock,
   getGetTeamProjectProgressResponseMock,
   getGetTeamResponseMock,
   getListTeamsResponseMock,
+  getRefreshTeamProjectInsightsResponseMock,
   getUpdateTeamMemberResponseMock,
   getUpdateTeamResponseMock
 } from './teams.faker';
 
-export { getListTeamsResponseMock, getCreateTeamResponseMock, getGetTeamResponseMock, getUpdateTeamResponseMock, getCreateTeamInviteResponseMock, getGetInviteResponseMock, getAcceptInviteResponseMock, getUpdateTeamMemberResponseMock, getAddTeamProjectResponseMock, getGetTeamProjectProgressResponseMock } from './teams.faker';
+export { getListTeamsResponseMock, getCreateTeamResponseMock, getGetTeamResponseMock, getUpdateTeamResponseMock, getCreateTeamInviteResponseMock, getGetInviteResponseMock, getAcceptInviteResponseMock, getUpdateTeamMemberResponseMock, getAddTeamProjectResponseMock, getGetTeamProjectProgressResponseMock, getGetTeamProjectInsightsResponseMock, getRefreshTeamProjectInsightsResponseMock } from './teams.faker';
 
 
 export const getListTeamsMockHandler = (overrideResponse?: TeamSummary[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TeamSummary[]> | TeamSummary[]), options?: RequestHandlerOptions) => {
@@ -207,6 +210,30 @@ export const getGetTeamProjectProgressMockHandler = (overrideResponse?: TeamProj
       })
   }, options)
 }
+
+export const getGetTeamProjectInsightsMockHandler = (overrideResponse?: TeamProjectInsights | ((info: Parameters<HttpResponseResolver<{ teamId: string; teamProjectId: string }>>[0]) => Promise<TeamProjectInsights> | TeamProjectInsights), options?: RequestHandlerOptions) => {
+  return http.get<{ teamId: string; teamProjectId: string }>('*/teams/:teamId/projects/:teamProjectId/insights', async (info: Parameters<HttpResponseResolver<{ teamId: string; teamProjectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetTeamProjectInsightsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getRefreshTeamProjectInsightsMockHandler = (overrideResponse?: TeamProjectInsights | ((info: Parameters<HttpResponseResolver<{ teamId: string; teamProjectId: string }>>[0]) => Promise<TeamProjectInsights> | TeamProjectInsights), options?: RequestHandlerOptions) => {
+  return http.post<{ teamId: string; teamProjectId: string }>('*/teams/:teamId/projects/:teamProjectId/insights/refresh', async (info: Parameters<HttpResponseResolver<{ teamId: string; teamProjectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRefreshTeamProjectInsightsResponseMock(),
+      { status: 202
+      })
+  }, options)
+}
 export const getTeamsMock = () => [
   getListTeamsMockHandler(),
   getCreateTeamMockHandler(),
@@ -221,5 +248,7 @@ export const getTeamsMock = () => [
   getRemoveTeamMemberMockHandler(),
   getAddTeamProjectMockHandler(),
   getRemoveTeamProjectMockHandler(),
-  getGetTeamProjectProgressMockHandler()
+  getGetTeamProjectProgressMockHandler(),
+  getGetTeamProjectInsightsMockHandler(),
+  getRefreshTeamProjectInsightsMockHandler()
 ]

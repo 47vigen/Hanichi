@@ -21,10 +21,14 @@ import type {
 import type {
   ExampleFindInput,
   ExampleSet,
+  LearnerCard,
+  LearnerCardInput,
   LearnerMemory,
   MemoryItem,
   MemoryItemCreate,
   MemoryItemUpdate,
+  MemoryQuestion,
+  MemoryQuestionInput,
   PlanReview,
   PlanReviewApplyInput,
   PlanReviewList,
@@ -35,22 +39,26 @@ import type {
 
 import {
   getApplyPlanReviewResponseMock,
+  getAskMemoryResponseMock,
   getCreateMemoryItemResponseMock,
   getCreatePlanReviewResponseMock,
   getDismissPlanReviewResponseMock,
   getFindTaskExamplesResponseMock,
   getGetLearnerMemoryResponseMock,
+  getGetMemoryQuestionResponseMock,
   getGetPlanReviewResponseMock,
   getGetTaskExamplesResponseMock,
+  getListMemoryQuestionsResponseMock,
   getListPendingPlanReviewsResponseMock,
   getListPlanReviewsResponseMock,
   getListReflectionsResponseMock,
   getRefreshLearnerMemoryResponseMock,
   getSaveReflectionResponseMock,
+  getUpdateLearnerCardResponseMock,
   getUpdateMemoryItemResponseMock
 } from './learner.faker';
 
-export { getGetLearnerMemoryResponseMock, getRefreshLearnerMemoryResponseMock, getCreateMemoryItemResponseMock, getUpdateMemoryItemResponseMock, getListReflectionsResponseMock, getSaveReflectionResponseMock, getListPlanReviewsResponseMock, getCreatePlanReviewResponseMock, getListPendingPlanReviewsResponseMock, getGetPlanReviewResponseMock, getApplyPlanReviewResponseMock, getDismissPlanReviewResponseMock, getGetTaskExamplesResponseMock, getFindTaskExamplesResponseMock } from './learner.faker';
+export { getGetLearnerMemoryResponseMock, getRefreshLearnerMemoryResponseMock, getCreateMemoryItemResponseMock, getUpdateMemoryItemResponseMock, getListReflectionsResponseMock, getSaveReflectionResponseMock, getListPlanReviewsResponseMock, getCreatePlanReviewResponseMock, getListPendingPlanReviewsResponseMock, getGetPlanReviewResponseMock, getApplyPlanReviewResponseMock, getDismissPlanReviewResponseMock, getGetTaskExamplesResponseMock, getFindTaskExamplesResponseMock, getUpdateLearnerCardResponseMock, getListMemoryQuestionsResponseMock, getAskMemoryResponseMock, getGetMemoryQuestionResponseMock } from './learner.faker';
 
 
 export const getGetLearnerMemoryMockHandler = (overrideResponse?: LearnerMemory | ((info: Parameters<HttpResponseResolver>[0]) => Promise<LearnerMemory> | LearnerMemory), options?: RequestHandlerOptions) => {
@@ -240,6 +248,64 @@ export const getDeleteExampleMockHandler = (overrideResponse?: void | ((info: Pa
       })
   }, options)
 }
+
+export const getUpdateLearnerCardMockHandler = (overrideResponse?: LearnerCard | ((info: Parameters<HttpResponseResolver<PathParams, LearnerCardInput>>[0]) => Promise<LearnerCard> | LearnerCard), options?: RequestHandlerOptions) => {
+  return http.put<PathParams, LearnerCardInput>('*/learner/memory/card', async (info: Parameters<HttpResponseResolver<PathParams, LearnerCardInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUpdateLearnerCardResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getListMemoryQuestionsMockHandler = (overrideResponse?: MemoryQuestion[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<MemoryQuestion[]> | MemoryQuestion[]), options?: RequestHandlerOptions) => {
+  return http.get('*/learner/memory/questions', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListMemoryQuestionsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getAskMemoryMockHandler = (overrideResponse?: MemoryQuestion | ((info: Parameters<HttpResponseResolver<PathParams, MemoryQuestionInput>>[0]) => Promise<MemoryQuestion> | MemoryQuestion), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, MemoryQuestionInput>('*/learner/memory/questions', async (info: Parameters<HttpResponseResolver<PathParams, MemoryQuestionInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAskMemoryResponseMock(),
+      { status: 202
+      })
+  }, options)
+}
+
+export const getGetMemoryQuestionMockHandler = (overrideResponse?: MemoryQuestion | ((info: Parameters<HttpResponseResolver<{ questionId: string }>>[0]) => Promise<MemoryQuestion> | MemoryQuestion), options?: RequestHandlerOptions) => {
+  return http.get<{ questionId: string }>('*/learner/memory/questions/:questionId', async (info: Parameters<HttpResponseResolver<{ questionId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetMemoryQuestionResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDeleteMemoryQuestionMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ questionId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ questionId: string }>('*/learner/memory/questions/:questionId', async (info: Parameters<HttpResponseResolver<{ questionId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
 export const getLearnerMock = () => [
   getGetLearnerMemoryMockHandler(),
   getRefreshLearnerMemoryMockHandler(),
@@ -256,5 +322,10 @@ export const getLearnerMock = () => [
   getDismissPlanReviewMockHandler(),
   getGetTaskExamplesMockHandler(),
   getFindTaskExamplesMockHandler(),
-  getDeleteExampleMockHandler()
+  getDeleteExampleMockHandler(),
+  getUpdateLearnerCardMockHandler(),
+  getListMemoryQuestionsMockHandler(),
+  getAskMemoryMockHandler(),
+  getGetMemoryQuestionMockHandler(),
+  getDeleteMemoryQuestionMockHandler()
 ]

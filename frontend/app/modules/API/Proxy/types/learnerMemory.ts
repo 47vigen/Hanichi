@@ -8,6 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { LearnerCard } from './learnerCard';
 import type { MemoryItem } from './memoryItem';
 import type { MemoryStatus } from './memoryStatus';
 import type { StudyPattern } from './studyPattern';
@@ -24,6 +25,12 @@ export interface LearnerMemory {
   /** Pinned first, then by kind */
   items: MemoryItem[];
   studyPattern: StudyPattern;
+  card?: LearnerCard | null;
+  /**
+     * Last nightly clean-up (merge duplicates, drop contradictions, mark stale)
+     * @nullable
+     */
+  consolidatedAt?: string | null;
   /** @nullable */
   refreshedAt?: string | null;
   /**

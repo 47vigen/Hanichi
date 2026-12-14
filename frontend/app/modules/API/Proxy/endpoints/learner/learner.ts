@@ -32,11 +32,15 @@ import type {
   Error,
   ExampleFindInput,
   ExampleSet,
+  LearnerCard,
+  LearnerCardInput,
   LearnerMemory,
   ListReflectionsParams,
   MemoryItem,
   MemoryItemCreate,
   MemoryItemUpdate,
+  MemoryQuestion,
+  MemoryQuestionInput,
   NotFoundResponse,
   PlanReview,
   PlanReviewApplyInput,
@@ -1840,4 +1844,544 @@ export const useDeleteExample = <TError = ErrorType<UnauthorizedResponse | NotFo
         TContext
       > => {
       return useMutation(getDeleteExampleMutationOptions(options), queryClient);
+    }
+    export type updateLearnerCardResponse200 = {
+  data: LearnerCard
+  status: 200
+}
+
+export type updateLearnerCardResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type updateLearnerCardResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type updateLearnerCardResponseSuccess = (updateLearnerCardResponse200) & {
+  headers: Headers;
+};
+export type updateLearnerCardResponseError = (updateLearnerCardResponse400 | updateLearnerCardResponse401) & {
+  headers: Headers;
+};
+
+export type updateLearnerCardResponse = (updateLearnerCardResponseSuccess | updateLearnerCardResponseError)
+
+export const getUpdateLearnerCardUrl = () => {
+
+
+
+
+  return `/api/learner/memory/card`
+}
+
+/**
+ * @summary Edit my learner card; edited fields are kept (marked as mine) when the AI rebuilds the card
+ */
+export const updateLearnerCard = async (learnerCardInput: LearnerCardInput, options?: Parameters<typeof customFetch>[1]): Promise<updateLearnerCardResponse> => {
+
+  return customFetch<updateLearnerCardResponse>(getUpdateLearnerCardUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(learnerCardInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateLearnerCardMutationKey = () => ['updateLearnerCard'] as const;
+
+export const getUpdateLearnerCardMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLearnerCard>>, TError,UpdateLearnerCardMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateLearnerCard>>, TError,UpdateLearnerCardMutationVariables, TContext> => {
+
+const mutationKey = getUpdateLearnerCardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateLearnerCard>>, UpdateLearnerCardMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateLearnerCard(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateLearnerCardMutationResult = NonNullable<Awaited<ReturnType<typeof updateLearnerCard>>>
+    export type UpdateLearnerCardMutationBody = LearnerCardInput
+    export type UpdateLearnerCardMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+    export type UpdateLearnerCardMutationVariables = {data: LearnerCardInput}
+
+    /** @summary Edit my learner card; edited fields are kept (marked as mine) when the AI rebuilds the card */
+export const useUpdateLearnerCard = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLearnerCard>>, TError,UpdateLearnerCardMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateLearnerCard>>,
+        TError,
+        UpdateLearnerCardMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateLearnerCardMutationOptions(options), queryClient);
+    }
+    export type listMemoryQuestionsResponse200 = {
+  data: MemoryQuestion[]
+  status: 200
+}
+
+export type listMemoryQuestionsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listMemoryQuestionsResponseSuccess = (listMemoryQuestionsResponse200) & {
+  headers: Headers;
+};
+export type listMemoryQuestionsResponseError = (listMemoryQuestionsResponse401) & {
+  headers: Headers;
+};
+
+export type listMemoryQuestionsResponse = (listMemoryQuestionsResponseSuccess | listMemoryQuestionsResponseError)
+
+export const getListMemoryQuestionsUrl = () => {
+
+
+
+
+  return `/api/learner/memory/questions`
+}
+
+/**
+ * @summary My recent questions to my memory (latest 20)
+ */
+export const listMemoryQuestions = async ( options?: Parameters<typeof customFetch>[1]): Promise<listMemoryQuestionsResponse> => {
+
+  return customFetch<listMemoryQuestionsResponse>(getListMemoryQuestionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMemoryQuestionsQueryKey = () => {
+    const queryKey = [
+    `/api/learner/memory/questions`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listMemoryQuestions>>, ErrorType<UnauthorizedResponse>>;
+    }
+
+
+export const getListMemoryQuestionsQueryOptions = <TData = Awaited<ReturnType<typeof listMemoryQuestions>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemoryQuestions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMemoryQuestionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMemoryQuestions>>> = ({ signal }) => listMemoryQuestions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMemoryQuestions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMemoryQuestions>>, TError> }
+}
+
+export type ListMemoryQuestionsQueryResult = NonNullable<Awaited<ReturnType<typeof listMemoryQuestions>>>
+export type ListMemoryQuestionsQueryError = ErrorType<UnauthorizedResponse>
+
+
+/** @summary My recent questions to my memory (latest 20) */
+export function useListMemoryQuestions<TData = Awaited<ReturnType<typeof listMemoryQuestions>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemoryQuestions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMemoryQuestions>>,
+          TError,
+          Awaited<ReturnType<typeof listMemoryQuestions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMemoryQuestions>>, TError> }
+/** @summary My recent questions to my memory (latest 20) */
+export function useListMemoryQuestions<TData = Awaited<ReturnType<typeof listMemoryQuestions>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemoryQuestions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMemoryQuestions>>,
+          TError,
+          Awaited<ReturnType<typeof listMemoryQuestions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMemoryQuestions>>, TError> }
+/** @summary My recent questions to my memory (latest 20) */
+export function useListMemoryQuestions<TData = Awaited<ReturnType<typeof listMemoryQuestions>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemoryQuestions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMemoryQuestions>>, TError> }
+/** @summary My recent questions to my memory (latest 20) */
+export function useListMemoryQuestions<TData = Awaited<ReturnType<typeof listMemoryQuestions>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMemoryQuestions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMemoryQuestions>>, TError> } {
+
+  const queryOptions = getListMemoryQuestionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listMemoryQuestions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type askMemoryResponse202 = {
+  data: MemoryQuestion
+  status: 202
+}
+
+export type askMemoryResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type askMemoryResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type askMemoryResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type askMemoryResponse429 = {
+  data: QuotaExceededResponse
+  status: 429
+}
+
+export type askMemoryResponseSuccess = (askMemoryResponse202) & {
+  headers: Headers;
+};
+export type askMemoryResponseError = (askMemoryResponse400 | askMemoryResponse401 | askMemoryResponse409 | askMemoryResponse429) & {
+  headers: Headers;
+};
+
+export type askMemoryResponse = (askMemoryResponseSuccess | askMemoryResponseError)
+
+export const getAskMemoryUrl = () => {
+
+
+
+
+  return `/api/learner/memory/questions`
+}
+
+/**
+ * @summary Ask a question about myself («کجا ضعیفم؟»); answered in the background from my memory and real activity — poll getMemoryQuestion
+ */
+export const askMemory = async (memoryQuestionInput: MemoryQuestionInput, options?: Parameters<typeof customFetch>[1]): Promise<askMemoryResponse> => {
+
+  return customFetch<askMemoryResponse>(getAskMemoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(memoryQuestionInput)
+  }
+);}
+
+
+
+
+
+export const getAskMemoryMutationKey = () => ['askMemory'] as const;
+
+export const getAskMemoryMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askMemory>>, TError,AskMemoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof askMemory>>, TError,AskMemoryMutationVariables, TContext> => {
+
+const mutationKey = getAskMemoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof askMemory>>, AskMemoryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  askMemory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AskMemoryMutationResult = NonNullable<Awaited<ReturnType<typeof askMemory>>>
+    export type AskMemoryMutationBody = MemoryQuestionInput
+    export type AskMemoryMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | Error | QuotaExceededResponse>
+    export type AskMemoryMutationVariables = {data: MemoryQuestionInput}
+
+    /** @summary Ask a question about myself («کجا ضعیفم؟»); answered in the background from my memory and real activity — poll getMemoryQuestion */
+export const useAskMemory = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askMemory>>, TError,AskMemoryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof askMemory>>,
+        TError,
+        AskMemoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAskMemoryMutationOptions(options), queryClient);
+    }
+    export type getMemoryQuestionResponse200 = {
+  data: MemoryQuestion
+  status: 200
+}
+
+export type getMemoryQuestionResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getMemoryQuestionResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getMemoryQuestionResponseSuccess = (getMemoryQuestionResponse200) & {
+  headers: Headers;
+};
+export type getMemoryQuestionResponseError = (getMemoryQuestionResponse401 | getMemoryQuestionResponse404) & {
+  headers: Headers;
+};
+
+export type getMemoryQuestionResponse = (getMemoryQuestionResponseSuccess | getMemoryQuestionResponseError)
+
+export const getGetMemoryQuestionUrl = (questionId: string,) => {
+
+
+
+
+  return `/api/learner/memory/questions/${questionId}`
+}
+
+/**
+ * @summary One question with its answer
+ */
+export const getMemoryQuestion = async (questionId: string, options?: Parameters<typeof customFetch>[1]): Promise<getMemoryQuestionResponse> => {
+
+  return customFetch<getMemoryQuestionResponse>(getGetMemoryQuestionUrl(questionId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMemoryQuestionQueryKey = (questionId: string,) => {
+    const queryKey = [
+    `/api/learner/memory/questions/${questionId}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getMemoryQuestion>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getGetMemoryQuestionQueryOptions = <TData = Awaited<ReturnType<typeof getMemoryQuestion>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(questionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemoryQuestion>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMemoryQuestionQueryKey(questionId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemoryQuestion>>> = ({ signal }) => getMemoryQuestion(questionId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: questionId !== null && questionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemoryQuestion>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMemoryQuestion>>, TError> }
+}
+
+export type GetMemoryQuestionQueryResult = NonNullable<Awaited<ReturnType<typeof getMemoryQuestion>>>
+export type GetMemoryQuestionQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary One question with its answer */
+export function useGetMemoryQuestion<TData = Awaited<ReturnType<typeof getMemoryQuestion>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ questionId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemoryQuestion>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemoryQuestion>>,
+          TError,
+          Awaited<ReturnType<typeof getMemoryQuestion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMemoryQuestion>>, TError> }
+/** @summary One question with its answer */
+export function useGetMemoryQuestion<TData = Awaited<ReturnType<typeof getMemoryQuestion>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ questionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemoryQuestion>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemoryQuestion>>,
+          TError,
+          Awaited<ReturnType<typeof getMemoryQuestion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMemoryQuestion>>, TError> }
+/** @summary One question with its answer */
+export function useGetMemoryQuestion<TData = Awaited<ReturnType<typeof getMemoryQuestion>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ questionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemoryQuestion>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMemoryQuestion>>, TError> }
+/** @summary One question with its answer */
+export function useGetMemoryQuestion<TData = Awaited<ReturnType<typeof getMemoryQuestion>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ questionId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemoryQuestion>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMemoryQuestion>>, TError> } {
+
+  const queryOptions = getGetMemoryQuestionQueryOptions(questionId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMemoryQuestion>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type deleteMemoryQuestionResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteMemoryQuestionResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type deleteMemoryQuestionResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type deleteMemoryQuestionResponseSuccess = (deleteMemoryQuestionResponse204) & {
+  headers: Headers;
+};
+export type deleteMemoryQuestionResponseError = (deleteMemoryQuestionResponse401 | deleteMemoryQuestionResponse404) & {
+  headers: Headers;
+};
+
+export type deleteMemoryQuestionResponse = (deleteMemoryQuestionResponseSuccess | deleteMemoryQuestionResponseError)
+
+export const getDeleteMemoryQuestionUrl = (questionId: string,) => {
+
+
+
+
+  return `/api/learner/memory/questions/${questionId}`
+}
+
+/**
+ * @summary Delete a question
+ */
+export const deleteMemoryQuestion = async (questionId: string, options?: Parameters<typeof customFetch>[1]): Promise<deleteMemoryQuestionResponse> => {
+
+  return customFetch<deleteMemoryQuestionResponse>(getDeleteMemoryQuestionUrl(questionId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMemoryQuestionMutationKey = () => ['deleteMemoryQuestion'] as const;
+
+export const getDeleteMemoryQuestionMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMemoryQuestion>>, TError,DeleteMemoryQuestionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMemoryQuestion>>, TError,DeleteMemoryQuestionMutationVariables, TContext> => {
+
+const mutationKey = getDeleteMemoryQuestionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMemoryQuestion>>, DeleteMemoryQuestionMutationVariables> = (props) => {
+          const {questionId} = props ?? {};
+
+          return  deleteMemoryQuestion(questionId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMemoryQuestionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMemoryQuestion>>>
+
+    export type DeleteMemoryQuestionMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+    export type DeleteMemoryQuestionMutationVariables = {questionId: string}
+
+    /** @summary Delete a question */
+export const useDeleteMemoryQuestion = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMemoryQuestion>>, TError,DeleteMemoryQuestionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMemoryQuestion>>,
+        TError,
+        DeleteMemoryQuestionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteMemoryQuestionMutationOptions(options), queryClient);
     }

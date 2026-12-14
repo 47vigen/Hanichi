@@ -4044,6 +4044,185 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /learner/memory/card:
+    put:
+      tags:
+      - learner
+      operationId: updateLearnerCard
+      summary: Edit my learner card; edited fields are kept (marked as mine) when the AI rebuilds the card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LearnerCardInput'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearnerCard'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /learner/memory/questions:
+    get:
+      tags:
+      - learner
+      operationId: listMemoryQuestions
+      summary: My recent questions to my memory (latest 20)
+      responses:
+        '200':
+          description: Questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MemoryQuestion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - learner
+      operationId: askMemory
+      summary: Ask a question about myself («کجا ضعیفم؟»); answered in the background from my memory and real activity — poll getMemoryQuestion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryQuestionInput'
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryQuestion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /learner/memory/questions/{questionId}:
+    parameters:
+    - name: questionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - learner
+      operationId: getMemoryQuestion
+      summary: One question with its answer
+      responses:
+        '200':
+          description: Question
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryQuestion'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+      - learner
+      operationId: deleteMemoryQuestion
+      summary: Delete a question
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/projects/{teamProjectId}/insights:
+    parameters:
+    - name: teamId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: teamProjectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - teams
+      operationId: getTeamProjectInsights
+      summary: 'Aggregated, anonymous learning insights for a group project (owner/manager): where members get stuck, hardest questions, weak concepts'
+      responses:
+        '200':
+          description: Insights
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamProjectInsights'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/projects/{teamProjectId}/insights/refresh:
+    parameters:
+    - name: teamId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: teamProjectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      tags:
+      - teams
+      operationId: refreshTeamProjectInsights
+      summary: Regenerate the AI summary of the insights (background)
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamProjectInsights'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -6517,6 +6696,9 @@ components:
           description: Short Persian note on why the AI believes this (e.g. «۳ پاسخ غلط در آزمون این هفته»)
         source:
           $ref: '#/components/schemas/MemoryItemSource'
+        stale:
+          type: boolean
+          description: Not confirmed by recent activity; weighs less in prompts
         pinned:
           type: boolean
           description: Pinned items are always injected and never removed by the AI
@@ -6592,6 +6774,15 @@ components:
           description: Pinned first, then by kind
         studyPattern:
           $ref: '#/components/schemas/StudyPattern'
+        card:
+          allOf:
+            - $ref: '#/components/schemas/LearnerCard'
+          nullable: true
+        consolidatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Last nightly clean-up (merge duplicates, drop contradictions, mark stale)
         refreshedAt:
           type: string
           format: date-time
@@ -8491,3 +8682,230 @@ components:
       - lessons
       - exercises
       - missing
+
+    # ----------------------------------------------------------------- M15 learner card, ask memory, consolidation, group insights
+
+    LearnerCardField:
+      type: object
+      properties:
+        value:
+          type: string
+        source:
+          $ref: '#/components/schemas/MemoryItemSource'
+      required:
+      - value
+      - source
+    LearnerCard:
+      type: object
+      properties:
+        goal:
+          allOf:
+          - $ref: '#/components/schemas/LearnerCardField'
+          nullable: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/LearnerCardField'
+          nullable: true
+        style:
+          allOf:
+          - $ref: '#/components/schemas/LearnerCardField'
+          nullable: true
+        schedule:
+          allOf:
+          - $ref: '#/components/schemas/LearnerCardField'
+          nullable: true
+        focus:
+          allOf:
+          - $ref: '#/components/schemas/LearnerCardField'
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - updatedAt
+      description: Short, stable portrait always included in AI prompts (each value ≤ 120 chars, Persian)
+    LearnerCardInput:
+      type: object
+      properties:
+        goal:
+          type: string
+          maxLength: 120
+          description: Empty string clears my override and lets the AI fill it
+          nullable: true
+        level:
+          type: string
+          maxLength: 120
+          description: Empty string clears my override and lets the AI fill it
+          nullable: true
+        style:
+          type: string
+          maxLength: 120
+          description: Empty string clears my override and lets the AI fill it
+          nullable: true
+        schedule:
+          type: string
+          maxLength: 120
+          description: Empty string clears my override and lets the AI fill it
+          nullable: true
+        focus:
+          type: string
+          maxLength: 120
+          description: Empty string clears my override and lets the AI fill it
+          nullable: true
+    MemoryQuestionInput:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 3
+          maxLength: 300
+      required:
+      - question
+    MemoryEvidence:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - memory_item
+          - activity
+          - quiz
+          - cards
+          - exercise
+          - reflection
+          - assessment
+        text:
+          type: string
+          description: Short Persian line
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - kind
+      - text
+    MemoryQuestion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        question:
+          type: string
+        status:
+          $ref: '#/components/schemas/MemoryStatus'
+        answer:
+          type: string
+          description: Markdown, Persian
+          nullable: true
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryEvidence'
+        error:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        answeredAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - question
+      - status
+      - evidence
+      - createdAt
+    InsightStep:
+      type: object
+      properties:
+        stepId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        position:
+          type: integer
+        membersStuck:
+          type: integer
+          description: Members whose current step this is for more than 3 days
+        membersDone:
+          type: integer
+        avgDays:
+          type: number
+          description: Average days members spent on this step
+          nullable: true
+      required:
+      - stepId
+      - title
+      - position
+      - membersStuck
+      - membersDone
+    InsightQuestion:
+      type: object
+      properties:
+        text:
+          type: string
+        attempts:
+          type: integer
+        wrongRate:
+          type: number
+          description: 0–1
+        stepTitle:
+          type: string
+          nullable: true
+      required:
+      - text
+      - attempts
+      - wrongRate
+    InsightConcept:
+      type: object
+      properties:
+        concept:
+          type: string
+        members:
+          type: integer
+          description: Members whose memory marks this as a weakness
+      required:
+      - concept
+      - members
+    TeamProjectInsights:
+      type: object
+      properties:
+        memberCount:
+          type: integer
+        activeMembers:
+          type: integer
+          description: Studied in the last 7 days
+        stuckSteps:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightStep'
+        hardQuestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightQuestion'
+        weakConcepts:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsightConcept'
+        summary:
+          type: string
+          description: AI-written Persian advice for the manager (markdown)
+          nullable: true
+        status:
+          $ref: '#/components/schemas/MemoryStatus'
+        generatedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - memberCount
+      - activeMembers
+      - stuckSteps
+      - hardQuestions
+      - weakConcepts
+      - status
+      description: Aggregates only; never lists individual members. Rows backed by fewer than 2 members are hidden.

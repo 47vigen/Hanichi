@@ -33,6 +33,7 @@ import type {
   ForbiddenResponse,
   InvitePreview,
   NotFoundResponse,
+  QuotaExceededResponse,
   Team,
   TeamCreate,
   TeamInvite,
@@ -40,6 +41,7 @@ import type {
   TeamMemberUpdate,
   TeamProject,
   TeamProjectCreate,
+  TeamProjectInsights,
   TeamProjectProgress,
   TeamSummary,
   TeamUpdate,
@@ -1629,3 +1631,253 @@ export function useGetTeamProjectProgress<TData = Awaited<ReturnType<typeof getT
 
 
 
+export type getTeamProjectInsightsResponse200 = {
+  data: TeamProjectInsights
+  status: 200
+}
+
+export type getTeamProjectInsightsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getTeamProjectInsightsResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type getTeamProjectInsightsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getTeamProjectInsightsResponseSuccess = (getTeamProjectInsightsResponse200) & {
+  headers: Headers;
+};
+export type getTeamProjectInsightsResponseError = (getTeamProjectInsightsResponse401 | getTeamProjectInsightsResponse403 | getTeamProjectInsightsResponse404) & {
+  headers: Headers;
+};
+
+export type getTeamProjectInsightsResponse = (getTeamProjectInsightsResponseSuccess | getTeamProjectInsightsResponseError)
+
+export const getGetTeamProjectInsightsUrl = (teamId: string,
+    teamProjectId: string,) => {
+
+
+
+
+  return `/api/teams/${teamId}/projects/${teamProjectId}/insights`
+}
+
+/**
+ * @summary Aggregated, anonymous learning insights for a group project (owner/manager): where members get stuck, hardest questions, weak concepts
+ */
+export const getTeamProjectInsights = async (teamId: string,
+    teamProjectId: string, options?: Parameters<typeof customFetch>[1]): Promise<getTeamProjectInsightsResponse> => {
+
+  return customFetch<getTeamProjectInsightsResponse>(getGetTeamProjectInsightsUrl(teamId,teamProjectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTeamProjectInsightsQueryKey = (teamId: string,
+    teamProjectId: string,) => {
+    const queryKey = [
+    `/api/teams/${teamId}/projects/${teamProjectId}/insights`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getTeamProjectInsights>>, ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>;
+    }
+
+
+export const getGetTeamProjectInsightsQueryOptions = <TData = Awaited<ReturnType<typeof getTeamProjectInsights>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(teamId: string,
+    teamProjectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeamProjectInsights>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTeamProjectInsightsQueryKey(teamId,teamProjectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTeamProjectInsights>>> = ({ signal }) => getTeamProjectInsights(teamId,teamProjectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: teamId !== null && teamId !== undefined && teamProjectId !== null && teamProjectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTeamProjectInsights>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTeamProjectInsights>>, TError> }
+}
+
+export type GetTeamProjectInsightsQueryResult = NonNullable<Awaited<ReturnType<typeof getTeamProjectInsights>>>
+export type GetTeamProjectInsightsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+/** @summary Aggregated, anonymous learning insights for a group project (owner/manager): where members get stuck, hardest questions, weak concepts */
+export function useGetTeamProjectInsights<TData = Awaited<ReturnType<typeof getTeamProjectInsights>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ teamId: string,
+    teamProjectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeamProjectInsights>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTeamProjectInsights>>,
+          TError,
+          Awaited<ReturnType<typeof getTeamProjectInsights>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTeamProjectInsights>>, TError> }
+/** @summary Aggregated, anonymous learning insights for a group project (owner/manager): where members get stuck, hardest questions, weak concepts */
+export function useGetTeamProjectInsights<TData = Awaited<ReturnType<typeof getTeamProjectInsights>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ teamId: string,
+    teamProjectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeamProjectInsights>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTeamProjectInsights>>,
+          TError,
+          Awaited<ReturnType<typeof getTeamProjectInsights>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTeamProjectInsights>>, TError> }
+/** @summary Aggregated, anonymous learning insights for a group project (owner/manager): where members get stuck, hardest questions, weak concepts */
+export function useGetTeamProjectInsights<TData = Awaited<ReturnType<typeof getTeamProjectInsights>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ teamId: string,
+    teamProjectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeamProjectInsights>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTeamProjectInsights>>, TError> }
+/** @summary Aggregated, anonymous learning insights for a group project (owner/manager): where members get stuck, hardest questions, weak concepts */
+export function useGetTeamProjectInsights<TData = Awaited<ReturnType<typeof getTeamProjectInsights>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ teamId: string,
+    teamProjectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeamProjectInsights>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTeamProjectInsights>>, TError> } {
+
+  const queryOptions = getGetTeamProjectInsightsQueryOptions(teamId,teamProjectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getTeamProjectInsights>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type refreshTeamProjectInsightsResponse202 = {
+  data: TeamProjectInsights
+  status: 202
+}
+
+export type refreshTeamProjectInsightsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type refreshTeamProjectInsightsResponse403 = {
+  data: ForbiddenResponse
+  status: 403
+}
+
+export type refreshTeamProjectInsightsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type refreshTeamProjectInsightsResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type refreshTeamProjectInsightsResponse429 = {
+  data: QuotaExceededResponse
+  status: 429
+}
+
+export type refreshTeamProjectInsightsResponseSuccess = (refreshTeamProjectInsightsResponse202) & {
+  headers: Headers;
+};
+export type refreshTeamProjectInsightsResponseError = (refreshTeamProjectInsightsResponse401 | refreshTeamProjectInsightsResponse403 | refreshTeamProjectInsightsResponse404 | refreshTeamProjectInsightsResponse409 | refreshTeamProjectInsightsResponse429) & {
+  headers: Headers;
+};
+
+export type refreshTeamProjectInsightsResponse = (refreshTeamProjectInsightsResponseSuccess | refreshTeamProjectInsightsResponseError)
+
+export const getRefreshTeamProjectInsightsUrl = (teamId: string,
+    teamProjectId: string,) => {
+
+
+
+
+  return `/api/teams/${teamId}/projects/${teamProjectId}/insights/refresh`
+}
+
+/**
+ * @summary Regenerate the AI summary of the insights (background)
+ */
+export const refreshTeamProjectInsights = async (teamId: string,
+    teamProjectId: string, options?: Parameters<typeof customFetch>[1]): Promise<refreshTeamProjectInsightsResponse> => {
+
+  return customFetch<refreshTeamProjectInsightsResponse>(getRefreshTeamProjectInsightsUrl(teamId,teamProjectId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRefreshTeamProjectInsightsMutationKey = () => ['refreshTeamProjectInsights'] as const;
+
+export const getRefreshTeamProjectInsightsMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshTeamProjectInsights>>, TError,RefreshTeamProjectInsightsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof refreshTeamProjectInsights>>, TError,RefreshTeamProjectInsightsMutationVariables, TContext> => {
+
+const mutationKey = getRefreshTeamProjectInsightsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refreshTeamProjectInsights>>, RefreshTeamProjectInsightsMutationVariables> = (props) => {
+          const {teamId,teamProjectId} = props ?? {};
+
+          return  refreshTeamProjectInsights(teamId,teamProjectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefreshTeamProjectInsightsMutationResult = NonNullable<Awaited<ReturnType<typeof refreshTeamProjectInsights>>>
+
+    export type RefreshTeamProjectInsightsMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error | QuotaExceededResponse>
+    export type RefreshTeamProjectInsightsMutationVariables = {teamId: string;teamProjectId: string}
+
+    /** @summary Regenerate the AI summary of the insights (background) */
+export const useRefreshTeamProjectInsights = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refreshTeamProjectInsights>>, TError,RefreshTeamProjectInsightsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refreshTeamProjectInsights>>,
+        TError,
+        RefreshTeamProjectInsightsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRefreshTeamProjectInsightsMutationOptions(options), queryClient);
+    }

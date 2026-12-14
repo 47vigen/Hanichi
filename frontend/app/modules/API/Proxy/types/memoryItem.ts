@@ -31,6 +31,8 @@ export interface MemoryItem {
      */
   evidence?: string | null;
   source: MemoryItemSource;
+  /** Not confirmed by recent activity; weighs less in prompts */
+  stale?: boolean;
   /** Pinned items are always injected and never removed by the AI */
   pinned: boolean;
   createdAt: string;
