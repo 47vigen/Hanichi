@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	userAgent    = "HanichishiBot/1.0 (personal learning app; +https://github.com/mahtifarahani/hanichishi)"
-	robotsToken  = "HanichishiBot"
+	userAgent    = "HanichiBot/1.0 (personal learning app; +https://github.com/mahtifarahani/hanichi)"
+	robotsToken  = "HanichiBot"
 	maxRobotsLen = 512 << 10
 )
 

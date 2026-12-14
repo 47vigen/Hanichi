@@ -11,11 +11,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/config"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/dbtest"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/server"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/config"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/dbtest"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/server"
 )
 
 func TestPlanAPI(t *testing.T) {

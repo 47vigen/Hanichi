@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/auth"
 )
 
 const (

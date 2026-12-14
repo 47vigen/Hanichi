@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/reading"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/reading"
 )
 
 func TestDocQuestionWorker(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 )
 
 const maxCodeLength = 50000

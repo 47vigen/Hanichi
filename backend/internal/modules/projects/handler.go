@@ -10,9 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/filestore"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/filestore"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/auth"
 )
 
 // ProjectsHandler implements the project, source and document operations of api.StrictServerInterface.

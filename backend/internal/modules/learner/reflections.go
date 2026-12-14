@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
 )
 
 const reflectionFields = "r.id, r.local_date, r.project_id, p.title, r.text, r.created_at, r.updated_at"

@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ingest"
+	"github.com/mahtifarahani/hanichi/backend/internal/ingest"
 )
 
 const (

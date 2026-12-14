@@ -14,10 +14,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/ingest"
-	"github.com/mahtifarahani/hanichishi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/ingest"
+	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
 )
 
 type Search func(context.Context, string) []ingest.VerifiedPage

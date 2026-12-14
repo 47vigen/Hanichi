@@ -21,12 +21,12 @@ import (
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/dbtest"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/filestore"
-	"github.com/mahtifarahani/hanichishi/backend/internal/ingest"
-	"github.com/mahtifarahani/hanichishi/backend/internal/netguard"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/dbtest"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/filestore"
+	"github.com/mahtifarahani/hanichi/backend/internal/ingest"
+	"github.com/mahtifarahani/hanichi/backend/internal/netguard"
 )
 
 var discard = slog.New(slog.DiscardHandler)

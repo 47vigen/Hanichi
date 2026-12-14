@@ -16,11 +16,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/assess"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/assess"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
 )
 
 // StuckAfter is how long a background stage may stay unchanged before the assessment may be restarted.

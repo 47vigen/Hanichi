@@ -12,7 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 )
 
 // Limits the server enforces whatever the model answers.

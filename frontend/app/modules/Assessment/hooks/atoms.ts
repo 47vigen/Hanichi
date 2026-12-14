@@ -32,7 +32,7 @@ export const getSelfCheckDraftAtom = (assessmentId: string) => {
 
   const storage = createJSONStorage<SelfCheckDraft>(() => window.sessionStorage);
   const next = atomWithStorage<SelfCheckDraft>(
-    `hanichishi:assessment:self-check:${assessmentId}`,
+    `hanichi:assessment:self-check:${assessmentId}`,
     INITIAL_SELF_CHECK_DRAFT,
     storage,
     {getOnInit: true}
@@ -48,7 +48,7 @@ export const getAnswersDraftAtom = (assessmentId: string) => {
 
   const storage = createJSONStorage<AnswersDraft>(() => window.sessionStorage);
   const next = atomWithStorage<AnswersDraft>(
-    `hanichishi:assessment:answers:${assessmentId}`,
+    `hanichi:assessment:answers:${assessmentId}`,
     INITIAL_ANSWERS_DRAFT,
     storage,
     {getOnInit: true}

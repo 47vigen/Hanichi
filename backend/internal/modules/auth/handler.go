@@ -6,7 +6,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
 )
 
 // AuthHandler implements the auth operations of api.StrictServerInterface.

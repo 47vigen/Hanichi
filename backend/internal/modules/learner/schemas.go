@@ -3,7 +3,7 @@ package learner
 import (
 	"slices"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 )
 
 var memorySchema = &ai.JSONSchema{Name: "learner_memory", Schema: object(map[string]any{

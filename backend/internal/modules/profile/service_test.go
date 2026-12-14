@@ -8,7 +8,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
 )
 
 func input(mod func(*api.LearnerProfileInput)) api.LearnerProfileInput {

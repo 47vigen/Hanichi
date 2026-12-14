@@ -13,7 +13,7 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   translateTo: 'fa'
 };
 
-export const APPEARANCE_STORAGE_KEY = 'hanichishi:appearance-settings';
+export const APPEARANCE_STORAGE_KEY = 'hanichi:appearance-settings';
 
 export type ThemeSwatch = {
   bg: string;

@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 )
 
 const (

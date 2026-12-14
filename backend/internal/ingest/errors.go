@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/netguard"
+	"github.com/mahtifarahani/hanichi/backend/internal/netguard"
 )
 
 // Sentinel failures. Wrap them with %w; UserMessage turns any error into short Persian text.

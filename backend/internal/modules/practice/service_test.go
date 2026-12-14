@@ -7,9 +7,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/dbtest"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/dbtest"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 )
 
 func practiceService(t *testing.T) (*Service, uuid.UUID) {

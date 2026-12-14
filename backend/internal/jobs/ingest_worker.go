@@ -15,9 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/filestore"
-	"github.com/mahtifarahani/hanichishi/backend/internal/ingest"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/filestore"
+	"github.com/mahtifarahani/hanichi/backend/internal/ingest"
 )
 
 const ingestTimeout = 20 * time.Minute

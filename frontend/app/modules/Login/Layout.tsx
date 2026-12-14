@@ -44,7 +44,7 @@ function AuthLayout() {
             ))}
           </ul>
         </div>
-        <span className="relative text-sm text-paper/50">«هنی‌چیشی» به گویش اراکی یعنی «دیگه چی؟»</span>
+        <span className="relative text-sm text-paper/50">«هنی‌چی» به گویش اراکی یعنی «دیگه چی؟»</span>
       </aside>
 
       <main className="grid place-items-center px-4 py-10 sm:px-8">

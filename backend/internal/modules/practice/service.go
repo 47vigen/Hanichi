@@ -14,11 +14,11 @@ import (
 	openapi "github.com/oapi-codegen/runtime/types"
 	"github.com/riverqueue/river"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/jobs"
-	"github.com/mahtifarahani/hanichishi/backend/internal/practice"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/practice"
 )
 
 type Service struct {

@@ -1,6 +1,6 @@
-# Hanichishi (هنی‌چیشی) — Product and Technical Plan
+# Hanichi (هنی‌چی) — Product and Technical Plan
 
-> "Hanichishi" (هنی‌چیشی) means "what else?" in the Araki dialect — roughly: "What else do you want me to teach you?"
+> "Hanichi" (هنی‌چی) means "what else?" in the Araki dialect — roughly: "What else do you want me to teach you?"
 > A personal learning companion: languages, code, R&D on packages, back-end/front-end, or reading books and texts.
 
 Version: Draft 1 — 24 Azar 1405 (2026-12-14)
@@ -259,7 +259,7 @@ Front-end conventions (from the reference):
 ### 5.4 Repository Root and Docker
 
 ```
-Hanichishi/
+Hanichi/
   api/openapi.yaml
   backend/
   frontend/
@@ -330,7 +330,7 @@ References found on Mobbin:
 
 ### Pelak Font — Licence Warning
 
-Pelak is a commercial font (FontIran) and the `Hanichishi` repo is **public**. Decision: **Pelak stays private and never goes on GitHub.**
+Pelak is a commercial font (FontIran) and the `Hanichi` repo is **public**. Decision: **Pelak stays private and never goes on GitHub.**
 
 - Font files are **not committed** (`frontend/public/webfont/Pelak*` is in `.gitignore`).
 - At build time they are copied from a private path (env/secret or private storage).
@@ -396,7 +396,7 @@ Each task runs in a separate worktree; Opus reviews before merging. Opus builds 
 ## 11. Next Milestones (M7–M10) — Detail
 
 ### M7 — Rename to «هنی‌چی» + profile, avatars and sharing
-- **Rename:** user-facing brand «هنی‌چیشی» → «هنی‌چی» (Latin: HaniChi) in UI copy, `<title>`, manifest, logo text, AI prompts that name the app, README and docs. Internal identifiers (Go module path, DB name, compose project, cookies) and the GitHub repo name change only if the user confirms, because they break existing sessions, volumes and links.
+- **Rename:** user-facing brand «هنی‌چی» → «هنی‌چی» (Latin: HaniChi) in UI copy, `<title>`, manifest, logo text, AI prompts that name the app, README and docs. Internal identifiers (Go module path, DB name, compose project, cookies) and the GitHub repo name change only if the user confirms, because they break existing sessions, volumes and links.
 - **Avatars:** 10 bespoke SVG avatars (gpt-6.3-astra, reasoning low) in `frontend/public/avatars/`, each with a different background hue so they are clearly distinct, matching the badge art style.
 - **Profile:** `users.avatar_key`, `display_name`, `bio` (≤160 chars), `handle` (unique, Latin). Settings → «پروفایل» to choose an avatar, write a bio, and pick which badges to feature.
 - **Sharing:** public page `/u/{handle}` (off by default). A toggle plus per-section switches (badges, streak, heatmap, finished projects). Only what is switched on is exposed; never notes, memory, or AI settings. Copy-link button and OG meta tags.

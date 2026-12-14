@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/crypto"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/crypto"
 )
 
 type Config struct {

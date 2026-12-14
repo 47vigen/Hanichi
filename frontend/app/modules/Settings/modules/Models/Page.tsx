@@ -140,7 +140,7 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
             <div className="flex flex-col gap-1">
               <h2 className="text-lg font-black text-ink">سطح‌های مدل هوش مصنوعی</h2>
               <p className="max-w-prose text-sm text-ink-soft">
-                هنی‌چیشی برای هر نوع کار از یکی از سه سطح مدل استفاده می‌کند. می‌توانی با کلید پیش‌فرض سرور ادامه
+                هنی‌چی برای هر نوع کار از یکی از سه سطح مدل استفاده می‌کند. می‌توانی با کلید پیش‌فرض سرور ادامه
                 دهی یا کلید شخصی خودت را بگذاری.
               </p>
             </div>

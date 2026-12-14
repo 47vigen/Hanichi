@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 )
 
 // RecentFeedback is learner-provided data for generation, with each rating out of five.

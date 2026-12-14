@@ -1,6 +1,6 @@
-# Hanichishi (هنی‌چیشی)
+# Hanichi (هنی‌چی)
 
-> "Hanichishi" (هنی‌چیشی) means "what else?" in the Araki dialect: what else do you want to learn?
+> "Hanichi" (هنی‌چی) means "what else?" in the Araki dialect: what else do you want to learn?
 
 A personal learning companion with AI. Full product and architecture plan: [docs/PLAN.md](docs/PLAN.md)
 

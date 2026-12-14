@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/dbtest"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/dbtest"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 )
 
 func TestCompleteInjectsLearnerMemory(t *testing.T) {

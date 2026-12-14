@@ -77,7 +77,7 @@ const LogoMark = ({className, decorative, label}: LogoMarkProps) => {
   );
 };
 
-/** Hanichishi brand mark and optional live-text wordmark. */
+/** Hanichi brand mark and optional live-text wordmark. */
 export const Logo = ({
   variant = 'full',
   size,

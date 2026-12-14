@@ -5,7 +5,7 @@ import (
 	"net/netip"
 	"net/url"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/netguard"
+	"github.com/mahtifarahani/hanichi/backend/internal/netguard"
 )
 
 // endpointClient returns the HTTP client for a user-supplied openai_compatible endpoint.

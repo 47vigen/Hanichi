@@ -7,9 +7,9 @@ import (
 	"github.com/google/uuid"
 	openapi "github.com/oapi-codegen/runtime/types"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/practice"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/practice"
 )
 
 func (s *Service) Today(ctx context.Context, userID uuid.UUID, zone string) (api.Today, error) {

@@ -11,9 +11,9 @@ import (
 	"time"
 	_ "time/tzdata"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/config"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db"
-	"github.com/mahtifarahani/hanichishi/backend/internal/server"
+	"github.com/mahtifarahani/hanichi/backend/internal/config"
+	"github.com/mahtifarahani/hanichi/backend/internal/db"
+	"github.com/mahtifarahani/hanichi/backend/internal/server"
 )
 
 func main() {

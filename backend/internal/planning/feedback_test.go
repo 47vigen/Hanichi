@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 )
 
 func TestFormatRecentFeedbackAndPrompts(t *testing.T) {

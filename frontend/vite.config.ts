@@ -33,7 +33,7 @@ function pyodideSelfHostPlugin(): Plugin {
   let outDir = 'dist';
 
   return {
-    name: 'hanichishi-pyodide-self-host',
+    name: 'hanichi-pyodide-self-host',
     configResolved(config) {
       outDir = config.build.outDir;
     },

@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/db"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/db"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 )
 
 // New creates a throwaway database on the server named by TEST_DATABASE_URL (or DATABASE_URL),

@@ -1,4 +1,4 @@
-module github.com/mahtifarahani/hanichishi/backend
+module github.com/mahtifarahani/hanichi/backend
 
 go 1.27.2
 

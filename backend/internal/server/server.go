@@ -14,24 +14,24 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	oapimw "github.com/oapi-codegen/nethttp-middleware"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/config"
-	"github.com/mahtifarahani/hanichishi/backend/internal/crypto"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/filestore"
-	"github.com/mahtifarahani/hanichishi/backend/internal/jobs"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/aisettings"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/assessment"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/health"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/learner"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/plan"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/practice"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/profile"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/progress"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/projects"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/reader"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/config"
+	"github.com/mahtifarahani/hanichi/backend/internal/crypto"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/filestore"
+	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/aisettings"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/assessment"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/auth"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/health"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/plan"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/practice"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/profile"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/progress"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/projects"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/reader"
 )
 
 // handlers composes every module's handler into api.StrictServerInterface.
@@ -176,7 +176,7 @@ func requestLogger(log *slog.Logger) func(http.Handler) http.Handler {
 }
 
 const swaggerHTML = `<!doctype html>
-<html><head><meta charset="utf-8"><title>Hanichishi API</title>
+<html><head><meta charset="utf-8"><title>Hanichi API</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css"></head>
 <body><div id="ui"></div>
 <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>

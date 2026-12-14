@@ -5,7 +5,7 @@ import {defineConfig} from 'orval';
 const input = {target: '../api/openapi.yaml'};
 
 export default defineConfig({
-  hanichishi: {
+  hanichi: {
     input,
     output: {
       mode: 'tags-split',
@@ -22,7 +22,7 @@ export default defineConfig({
       }
     }
   },
-  hanichishiZod: {
+  hanichiZod: {
     input,
     output: {
       mode: 'tags-split',

@@ -27,7 +27,7 @@ import {ReadingSurface} from '../ReadingSurface';
 type DocumentViewMode = 'original' | 'translated';
 
 function getViewStorageKey(documentId: string): string {
-  return `hanichishi:reader-view:${documentId}`;
+  return `hanichi:reader-view:${documentId}`;
 }
 
 function readStoredViewMode(documentId: string): DocumentViewMode {

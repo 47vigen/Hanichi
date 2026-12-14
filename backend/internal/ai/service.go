@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/crypto"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/crypto"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 )
 
 // Default is the server's shared key for one tier (from env). Zero Kind means none.

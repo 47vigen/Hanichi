@@ -1,4 +1,4 @@
-# Hanichishi — common tasks. Run `make help`.
+# Hanichi — common tasks. Run `make help`.
 SHELL := /bin/bash
 export CGO_ENABLED := 0
 

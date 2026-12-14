@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/netguard"
+	"github.com/mahtifarahani/hanichi/backend/internal/netguard"
 )
 
 func TestUserMessage(t *testing.T) {

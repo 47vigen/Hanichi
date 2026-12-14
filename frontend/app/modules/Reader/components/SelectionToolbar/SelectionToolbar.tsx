@@ -21,7 +21,7 @@ import {BidiText} from '@components/ui/BidiText';
 import {ANNOTATION_KIND_META, HIGHLIGHT_COLOR_META, QUESTION_MODE_META, SELECTION_TIP} from '../../constants';
 import {HIGHLIGHT_COLORS, HIGHLIGHT_DOT_COLORS} from '../../utils/themes';
 
-const TIP_SEEN_KEY = 'hanichishi:reader-selection-tip-seen';
+const TIP_SEEN_KEY = 'hanichi:reader-selection-tip-seen';
 
 export type SelectionAnchor = {
   selector: TextSelector;

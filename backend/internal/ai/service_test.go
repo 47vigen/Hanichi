@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/crypto"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/crypto"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 )
 
 // fakeStore is an in-memory stand-in for the sqlc queries; ReserveAIRequest mirrors the SQL.

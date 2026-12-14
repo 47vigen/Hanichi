@@ -16,7 +16,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/charset"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ingest"
+	"github.com/mahtifarahani/hanichi/backend/internal/ingest"
 )
 
 const discoveryMaxPage = 2 << 20

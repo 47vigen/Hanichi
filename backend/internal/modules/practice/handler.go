@@ -8,10 +8,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
-	"github.com/mahtifarahani/hanichishi/backend/internal/practice"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/auth"
+	"github.com/mahtifarahani/hanichi/backend/internal/practice"
 )
 
 type PracticeHandler struct{ svc *Service }

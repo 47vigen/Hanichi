@@ -14,14 +14,14 @@ import (
 
 	"github.com/riverqueue/river"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
-	"github.com/mahtifarahani/hanichishi/backend/internal/config"
-	"github.com/mahtifarahani/hanichishi/backend/internal/crypto"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db"
-	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
-	"github.com/mahtifarahani/hanichishi/backend/internal/jobs"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/learner"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/projects"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/config"
+	"github.com/mahtifarahani/hanichi/backend/internal/crypto"
+	"github.com/mahtifarahani/hanichi/backend/internal/db"
+	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/projects"
 )
 
 func main() {

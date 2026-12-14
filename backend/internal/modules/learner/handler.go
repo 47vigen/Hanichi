@@ -3,8 +3,8 @@ package learner
 import (
 	"context"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/api"
-	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/auth"
 )
 
 type LearnerHandler struct{ svc *Service }

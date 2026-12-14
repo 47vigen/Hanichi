@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 )
 
 // A 32-byte test master key, built at runtime so no key-like literal sits in the repo.

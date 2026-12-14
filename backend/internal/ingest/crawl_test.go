@@ -201,7 +201,7 @@ func TestCrawlHonoursRobots(t *testing.T) {
 	s2 := newSite(t, map[string]string{
 		"/docs/intro": page("Intro", "/docs/open"),
 		"/docs/open":  page("Open"),
-	}, "User-agent: HanichishiBot\nDisallow: /\n")
+	}, "User-agent: HanichiBot\nDisallow: /\n")
 	docs, err = crawl(t, s2, "/docs/intro", true, CrawlConfig{})
 	if err != nil || len(docs) != 1 {
 		t.Fatalf("docs=%d err=%v", len(docs), err)
