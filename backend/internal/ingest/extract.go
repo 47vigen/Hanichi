@@ -29,6 +29,7 @@ type Page struct {
 	Title    string
 	Markdown string
 	Links    []*url.URL // absolute http(s) links found anywhere on the page
+	titleTag string     // retained for detecting branding shared across the crawl
 }
 
 // ParsePage extracts the main content of an HTML page as Markdown and collects its links.
@@ -51,6 +52,8 @@ func ParsePage(body []byte, pageURL *url.URL, contentType string) (Page, error) 
 	}
 	links := extractLinks(doc, base)
 	langClasses := codeLanguageClasses(doc)
+	heading := mainHeading(doc)
+	titleTag := findPageTitle(doc)
 
 	// Readability drops class attributes; keeping language-* lets code fences keep their language.
 	p := readability.NewParser()
@@ -72,11 +75,29 @@ func ParsePage(body []byte, pageURL *url.URL, contentType string) (Page, error) 
 		return Page{}, ErrNoContent
 	}
 
-	title := strings.TrimSpace(Clean(article.Title))
-	if title == "" {
-		title = fallbackTitle(pageURL)
+	title := cleanPageTitle(firstTitle(heading, article.Title, titleTag), article.SiteName, pageURL)
+	return Page{Title: title, Markdown: md, Links: links, titleTag: titleTag}, nil
+}
+
+func firstTitle(values ...string) string {
+	for _, value := range values {
+		if strings.TrimSpace(Clean(value)) != "" {
+			return value
+		}
 	}
-	return Page{Title: oneLine(title, 200), Markdown: md, Links: links}, nil
+	return ""
+}
+
+func findPageTitle(n *html.Node) string {
+	if n.Type == html.ElementNode && n.Data == "title" {
+		return nodeTitle(n)
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if title := findPageTitle(c); title != "" {
+			return title
+		}
+	}
+	return ""
 }
 
 func fallbackTitle(u *url.URL) string {

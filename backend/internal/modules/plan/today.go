@@ -39,6 +39,18 @@ func (s *Service) Today(ctx context.Context, userID uuid.UUID, zone string) (api
 			return err
 		}
 		out = selectToday(today, minutes, projects, steps)
+		year, month, day := today.Date()
+		midnight := time.Date(year, month, day, 0, 0, 0, 0, loc)
+		rows, err := q.ListTodayRereads(ctx, sqlc.ListTodayRereadsParams{UserID: userID, Before: midnight})
+		if err != nil {
+			return err
+		}
+		for _, row := range rows {
+			out.Rereads = append(out.Rereads, api.RereadItem{
+				AnnotationId: row.ID, DocumentId: row.DocumentID, DocumentTitle: row.DocumentTitle,
+				ProjectId: row.ProjectID, ProjectTitle: row.ProjectTitle, Quote: row.Quote, CreatedAt: row.CreatedAt,
+			})
+		}
 		return nil
 	})
 	return out, err
@@ -47,7 +59,7 @@ func (s *Service) Today(ctx context.Context, userID uuid.UUID, zone string) (api
 func selectToday(today time.Time, minutes int, projects []sqlc.ListTodayProjectsRow, plans map[uuid.UUID][]api.PlanStep) api.Today {
 	out := api.Today{
 		Date: openapi.Date{Time: today}, DailyMinutes: minutes,
-		Items: []api.TodayItem{}, Attention: []api.TodayAttention{},
+		Items: []api.TodayItem{}, Attention: []api.TodayAttention{}, Rereads: []api.RereadItem{},
 	}
 	add := func(item api.TodayItem) {
 		out.Items = append(out.Items, item)

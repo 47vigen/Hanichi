@@ -1,0 +1,186 @@
+package server_test
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"log/slog"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichishi/backend/internal/config"
+	"github.com/mahtifarahani/hanichishi/backend/internal/db/dbtest"
+	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichishi/backend/internal/server"
+)
+
+func TestReaderAPI(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.New(t)
+	srv, err := server.New(config.Config{
+		AIMasterKey: base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))),
+		UploadDir:   t.TempDir(), SessionTTL: time.Hour,
+		AI: ai.Config{
+			Defaults:    map[ai.Tier]ai.Default{ai.Medium: {Kind: ai.OpenAI, APIKey: "test-key", Model: "test-medium"}},
+			DailyLimits: map[ai.Tier]int{ai.Medium: 0},
+		},
+	}, pool, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, bob, anon := newClient(t, srv.Handler), newClient(t, srv.Handler), newClient(t, srv.Handler)
+	alice.register("alice@example.com")
+	bob.register("bob@example.com")
+	check := func(c *client, method, path string, body any, status int, code string) map[string]any {
+		t.Helper()
+		rec, got := c.json(method, path, body)
+		if rec.Code != status || (code != "" && got["code"] != code) {
+			t.Fatalf("%s %s: got %d %s, want %d %s", method, path, rec.Code, rec.Body, status, code)
+		}
+		return got
+	}
+	list := func(path string) []map[string]any {
+		t.Helper()
+		rec, _ := alice.do("GET", path, "", nil)
+		var out []map[string]any
+		if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &out) != nil || out == nil {
+			t.Fatalf("GET %s: %d %s", path, rec.Code, rec.Body)
+		}
+		return out
+	}
+
+	const settings = "/api/me/reader-settings"
+	check(anon, "GET", settings, nil, 401, "")
+	defaults := map[string]any{"theme": "sepia", "faFont": "pelak", "latinFont": "inter", "fontSize": float64(18), "lineHeight": 1.9, "width": "medium"}
+	if got := check(alice, "GET", settings, nil, 200, ""); !reflect.DeepEqual(got, defaults) {
+		t.Fatalf("settings = %v", got)
+	}
+	preferences := map[string]any{"theme": "night", "faFont": "vazirmatn", "latinFont": "literata", "fontSize": float64(29), "lineHeight": 1.4, "width": "wide"}
+	check(alice, "PUT", settings, preferences, 400, "invalid_request")
+	preferences["fontSize"], preferences["lineHeight"] = float64(14), 2.5
+	check(alice, "PUT", settings, preferences, 400, "invalid_request")
+	preferences["lineHeight"] = 2.4
+	for _, method := range []string{"PUT", "GET"} {
+		got := check(alice, method, settings, preferences, 200, "")
+		if !reflect.DeepEqual(got, preferences) {
+			t.Fatalf("saved settings = %v", got)
+		}
+	}
+	if got := check(bob, "GET", settings, nil, 200, ""); !reflect.DeepEqual(got, defaults) {
+		t.Fatalf("other user's settings = %v", got)
+	}
+
+	project := check(alice, "POST", "/api/projects", map[string]string{"goal": "یادگیری"}, 201, "")
+	projectID := project["id"].(string)
+	projectPath := "/api/projects/" + projectID
+	source := check(alice, "POST", projectPath+"/sources", map[string]string{"kind": "text", "title": "متن", "text": "متن برای آزمون"}, 201, "")
+	owner, err := sqlc.New(pool).GetUserByEmail(ctx, "alice@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var docID string
+	err = pool.QueryRow(ctx, `INSERT INTO documents (user_id, project_id, source_id, title, position, content, char_count)
+VALUES ($1,$2,$3,'سند',1,'متن برای آزمون',14) RETURNING id::text`, owner.ID, projectID, source["id"]).Scan(&docID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	docPath := "/api/documents/" + docID
+	annotations := docPath + "/annotations"
+	notebook := projectPath + "/annotations"
+	questions := docPath + "/questions"
+	sel := func(exact string, start, end int) map[string]any {
+		return map[string]any{"exact": exact, "start": start, "end": end}
+	}
+	passage := sel("متن", 0, 3)
+	for _, path := range []string{annotations, notebook, questions} {
+		check(bob, "GET", path, nil, 404, "")
+		if got := list(path); len(got) != 0 {
+			t.Fatalf("expected empty list for %s", path)
+		}
+	}
+	annotation := func(kind string, selector map[string]any) map[string]any {
+		return map[string]any{"kind": kind, "selector": selector}
+	}
+	check(bob, "POST", annotations, annotation("highlight", passage), 404, "document_not_found")
+	check(alice, "POST", annotations, annotation("highlight", sel("متن", 3, 3)), 400, "")
+	check(alice, "POST", annotations, annotation("highlight", sel(" ", 0, 1)), 400, "")
+	check(alice, "POST", annotations, annotation("note", passage), 400, "")
+	color := annotation("weak", passage)
+	color["color"] = "blue"
+	check(alice, "POST", annotations, color, 400, "")
+	read := check(alice, "POST", annotations, annotation("reread", sel("آزمون", 9, 14)), 201, "")
+	highlight := check(alice, "POST", annotations, annotation("highlight", passage), 201, "")
+	if highlight["color"] != "yellow" || read["color"] != nil {
+		t.Fatalf("annotation colors = %v and %v", highlight["color"], read["color"])
+	}
+	noteInput := annotation("note", passage)
+	noteInput["body"] = "یادداشت"
+	note := check(alice, "POST", annotations, noteInput, 201, "")
+	if got := list(annotations); len(got) != 3 || got[2]["id"] != read["id"] {
+		t.Fatalf("document annotations = %v", got)
+	}
+	if got := list(notebook); len(got) != 3 || got[0]["id"] != note["id"] || got[0]["documentTitle"] != "سند" {
+		t.Fatalf("notebook = %v", got)
+	}
+	if got := list(notebook + "?kind=highlight"); len(got) != 1 || got[0]["id"] != highlight["id"] {
+		t.Fatalf("filtered notebook = %v", got)
+	}
+
+	highlightPath := "/api/annotations/" + highlight["id"].(string)
+	change := map[string]string{"color": "blue", "body": "توضیح"}
+	check(bob, "PATCH", highlightPath, change, 404, "annotation_not_found")
+	check(bob, "DELETE", highlightPath, nil, 404, "annotation_not_found")
+	check(alice, "PATCH", highlightPath, map[string]bool{"resolved": false}, 400, "")
+	if got := check(alice, "PATCH", highlightPath, change, 200, ""); got["color"] != "blue" || got["body"] != "توضیح" {
+		t.Fatalf("updated highlight = %v", got)
+	}
+	if got := check(alice, "PATCH", highlightPath, map[string]any{"body": nil}, 200, ""); got["body"] != nil || got["color"] != "blue" {
+		t.Fatalf("cleared highlight = %v", got)
+	}
+	notePath := "/api/annotations/" + note["id"].(string)
+	if got := check(alice, "PATCH", notePath, map[string]string{"color": "green"}, 200, ""); got["body"] != "یادداشت" || got["color"] != "green" {
+		t.Fatalf("updated note = %v", got)
+	}
+	check(alice, "PATCH", notePath, map[string]any{"body": nil}, 400, "")
+	rereadPath := "/api/annotations/" + read["id"].(string)
+	check(alice, "PATCH", rereadPath, map[string]string{"color": "pink"}, 400, "")
+	for _, resolved := range []bool{true, false} {
+		got := check(alice, "PATCH", rereadPath, map[string]bool{"resolved": resolved}, 200, "")
+		if (got["resolvedAt"] != nil) != resolved {
+			t.Fatalf("resolved=%t, annotation = %v", resolved, got)
+		}
+	}
+	check(alice, "DELETE", highlightPath, nil, 204, "")
+	check(alice, "DELETE", highlightPath, nil, 404, "annotation_not_found")
+
+	check(alice, "POST", questions, map[string]any{"mode": "ask", "question": " "}, 400, "")
+	check(alice, "POST", questions, map[string]any{"mode": "simplify"}, 400, "")
+	check(alice, "POST", questions, map[string]any{"mode": "translate", "selector": sel("متن", 3, 2)}, 400, "")
+	check(alice, "POST", questions, map[string]any{"mode": "translate", "selector": passage}, 409, "ai_not_configured")
+	ask := map[string]any{"mode": "ask", "question": "چرا؟", "selector": nil}
+	check(bob, "POST", questions, ask, 404, "document_not_found")
+	check(alice, "POST", questions, ask, 429, "quota_exceeded")
+	check(alice, "PUT", "/api/settings/ai/medium", map[string]string{"provider": "openai", "model": "test", "apiKey": "placeholder"}, 200, "")
+	question := check(alice, "POST", questions, ask, 202, "")
+	second := check(alice, "POST", questions, map[string]any{"mode": "explain", "selector": passage}, 202, "")
+	if got := list(questions); len(got) != 2 || got[0]["id"] != second["id"] {
+		t.Fatalf("question list = %v", got)
+	}
+	questionPath := "/api/questions/" + question["id"].(string)
+	check(bob, "GET", questionPath, nil, 404, "question_not_found")
+	check(bob, "DELETE", questionPath, nil, 404, "question_not_found")
+	if got := check(alice, "GET", questionPath, nil, 200, ""); got["status"] != "pending" || got["selector"] != nil || got["answer"] != nil {
+		t.Fatalf("pending question = %v", got)
+	}
+	var jobsCount int
+	err = pool.QueryRow(ctx, `SELECT count(*) FROM river_job WHERE kind = 'doc_question' AND args->>'user_id' = $1 AND queue = 'ai'`, owner.ID.String()).Scan(&jobsCount)
+	if err != nil || jobsCount != 2 {
+		t.Fatalf("enqueued jobs = %d, error = %v", jobsCount, err)
+	}
+	check(alice, "DELETE", questionPath, nil, 204, "")
+	check(alice, "GET", questionPath, nil, 404, "question_not_found")
+}

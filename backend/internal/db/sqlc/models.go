@@ -33,6 +33,24 @@ type AiUsage struct {
 	TokensOut int64
 }
 
+type Annotation struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	ProjectID   uuid.UUID
+	DocumentID  uuid.UUID
+	Kind        string
+	Color       pgtype.Text
+	Exact       string
+	Prefix      pgtype.Text
+	Suffix      pgtype.Text
+	StartOffset int64
+	EndOffset   int64
+	Body        pgtype.Text
+	ResolvedAt  *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Assessment struct {
 	ID          uuid.UUID
 	ProjectID   uuid.UUID
@@ -86,6 +104,26 @@ type Chunk struct {
 	Tsv         interface{}
 	Embedding   pgvector.Vector
 	CreatedAt   time.Time
+}
+
+type DocQuestion struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	ProjectID   uuid.UUID
+	DocumentID  uuid.UUID
+	Mode        string
+	Question    pgtype.Text
+	Exact       pgtype.Text
+	Prefix      pgtype.Text
+	Suffix      pgtype.Text
+	StartOffset pgtype.Int8
+	EndOffset   pgtype.Int8
+	TargetLang  pgtype.Text
+	Status      string
+	Answer      pgtype.Text
+	Error       pgtype.Text
+	CreatedAt   time.Time
+	AttemptAt   *time.Time
 }
 
 type Document struct {
@@ -156,6 +194,8 @@ type PlanTask struct {
 	LessonError     pgtype.Text
 	DoneAt          *time.Time
 	LessonUpdatedAt time.Time
+	Note            pgtype.Text
+	NoteUpdatedAt   *time.Time
 }
 
 type Project struct {
@@ -167,6 +207,12 @@ type Project struct {
 	TitleGenerated bool
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+}
+
+type ReaderSetting struct {
+	UserID    uuid.UUID
+	Settings  []byte
+	UpdatedAt time.Time
 }
 
 type Session struct {

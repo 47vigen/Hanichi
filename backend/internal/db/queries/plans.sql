@@ -142,3 +142,8 @@ FROM documents d
 JOIN sources s ON s.id = d.source_id AND s.user_id = d.user_id
 WHERE d.project_id = $1 AND d.user_id = $2
 ORDER BY s.created_at, s.id, d.position;
+
+-- name: PutTaskNote :one
+UPDATE plan_tasks SET note = NULLIF(sqlc.arg(body)::text, ''), note_updated_at = clock_timestamp()
+WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id)
+RETURNING id;

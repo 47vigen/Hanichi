@@ -31,7 +31,7 @@ func (q *Queries) ActivatePlannedProject(ctx context.Context, arg ActivatePlanne
 const beginLesson = `-- name: BeginLesson :one
 UPDATE plan_tasks
 SET lesson_status = 'generating', lesson_error = NULL, lesson_content = NULL, lesson_updated_at = clock_timestamp()
-WHERE id = $1 AND user_id = $2 RETURNING id, step_id, plan_id, user_id, position, kind, title, minutes, document_id, focus, prompt, hint, solution, lesson_status, lesson_content, lesson_error, done_at, lesson_updated_at
+WHERE id = $1 AND user_id = $2 RETURNING id, step_id, plan_id, user_id, position, kind, title, minutes, document_id, focus, prompt, hint, solution, lesson_status, lesson_content, lesson_error, done_at, lesson_updated_at, note, note_updated_at
 `
 
 type BeginLessonParams struct {
@@ -61,6 +61,8 @@ func (q *Queries) BeginLesson(ctx context.Context, arg BeginLessonParams) (PlanT
 		&i.LessonError,
 		&i.DoneAt,
 		&i.LessonUpdatedAt,
+		&i.Note,
+		&i.NoteUpdatedAt,
 	)
 	return i, err
 }
@@ -220,7 +222,7 @@ func (q *Queries) GetPlanByProject(ctx context.Context, arg GetPlanByProjectPara
 }
 
 const getPlanTask = `-- name: GetPlanTask :one
-SELECT plan_tasks.id, plan_tasks.step_id, plan_tasks.plan_id, plan_tasks.user_id, plan_tasks.position, plan_tasks.kind, plan_tasks.title, plan_tasks.minutes, plan_tasks.document_id, plan_tasks.focus, plan_tasks.prompt, plan_tasks.hint, plan_tasks.solution, plan_tasks.lesson_status, plan_tasks.lesson_content, plan_tasks.lesson_error, plan_tasks.done_at, plan_tasks.lesson_updated_at, p.project_id, s.position AS step_position, s.title AS step_title,
+SELECT plan_tasks.id, plan_tasks.step_id, plan_tasks.plan_id, plan_tasks.user_id, plan_tasks.position, plan_tasks.kind, plan_tasks.title, plan_tasks.minutes, plan_tasks.document_id, plan_tasks.focus, plan_tasks.prompt, plan_tasks.hint, plan_tasks.solution, plan_tasks.lesson_status, plan_tasks.lesson_content, plan_tasks.lesson_error, plan_tasks.done_at, plan_tasks.lesson_updated_at, plan_tasks.note, plan_tasks.note_updated_at, p.project_id, s.position AS step_position, s.title AS step_title,
        s.summary AS step_summary, pr.title AS project_title, pr.goal AS project_goal
 FROM plan_tasks
 JOIN plans p ON p.id = plan_tasks.plan_id AND p.user_id = plan_tasks.user_id
@@ -266,6 +268,8 @@ func (q *Queries) GetPlanTask(ctx context.Context, arg GetPlanTaskParams) (GetPl
 		&i.PlanTask.LessonError,
 		&i.PlanTask.DoneAt,
 		&i.PlanTask.LessonUpdatedAt,
+		&i.PlanTask.Note,
+		&i.PlanTask.NoteUpdatedAt,
 		&i.ProjectID,
 		&i.StepPosition,
 		&i.StepTitle,
@@ -620,7 +624,7 @@ func (q *Queries) LockPlan(ctx context.Context, arg LockPlanParams) (Plan, error
 }
 
 const lockPlanTask = `-- name: LockPlanTask :one
-SELECT id, step_id, plan_id, user_id, position, kind, title, minutes, document_id, focus, prompt, hint, solution, lesson_status, lesson_content, lesson_error, done_at, lesson_updated_at FROM plan_tasks WHERE id = $1 AND user_id = $2 FOR UPDATE
+SELECT id, step_id, plan_id, user_id, position, kind, title, minutes, document_id, focus, prompt, hint, solution, lesson_status, lesson_content, lesson_error, done_at, lesson_updated_at, note, note_updated_at FROM plan_tasks WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
 type LockPlanTaskParams struct {
@@ -650,8 +654,29 @@ func (q *Queries) LockPlanTask(ctx context.Context, arg LockPlanTaskParams) (Pla
 		&i.LessonError,
 		&i.DoneAt,
 		&i.LessonUpdatedAt,
+		&i.Note,
+		&i.NoteUpdatedAt,
 	)
 	return i, err
+}
+
+const putTaskNote = `-- name: PutTaskNote :one
+UPDATE plan_tasks SET note = NULLIF($1::text, ''), note_updated_at = clock_timestamp()
+WHERE id = $2 AND user_id = $3
+RETURNING id
+`
+
+type PutTaskNoteParams struct {
+	Body   string
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) PutTaskNote(ctx context.Context, arg PutTaskNoteParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, putTaskNote, arg.Body, arg.ID, arg.UserID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const refreshStepCompletion = `-- name: RefreshStepCompletion :exec
@@ -704,7 +729,7 @@ const setPlanTaskDone = `-- name: SetPlanTaskDone :one
 UPDATE plan_tasks
 SET done_at = CASE WHEN $3::boolean THEN COALESCE(done_at, clock_timestamp()) ELSE NULL END
 WHERE id = $1 AND user_id = $2
-RETURNING id, step_id, plan_id, user_id, position, kind, title, minutes, document_id, focus, prompt, hint, solution, lesson_status, lesson_content, lesson_error, done_at, lesson_updated_at
+RETURNING id, step_id, plan_id, user_id, position, kind, title, minutes, document_id, focus, prompt, hint, solution, lesson_status, lesson_content, lesson_error, done_at, lesson_updated_at, note, note_updated_at
 `
 
 type SetPlanTaskDoneParams struct {
@@ -735,6 +760,8 @@ func (q *Queries) SetPlanTaskDone(ctx context.Context, arg SetPlanTaskDoneParams
 		&i.LessonError,
 		&i.DoneAt,
 		&i.LessonUpdatedAt,
+		&i.Note,
+		&i.NoteUpdatedAt,
 	)
 	return i, err
 }

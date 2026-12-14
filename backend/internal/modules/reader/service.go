@@ -1,0 +1,323 @@
+// Package reader implements reading preferences, annotations and document questions.
+package reader
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"math"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichishi/backend/internal/api"
+	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichishi/backend/internal/jobs"
+)
+
+type Service struct {
+	pool *pgxpool.Pool
+	q    *sqlc.Queries
+	jobs interface {
+		EnqueueDocQuestion(context.Context, pgx.Tx, jobs.DocQuestionArgs) error
+	}
+	ai interface {
+		Preflight(context.Context, uuid.UUID, ai.Tier) error
+	}
+}
+
+func NewService(pool *pgxpool.Pool, enq *jobs.Inserter, pre *ai.Service) *Service {
+	return &Service{pool: pool, q: sqlc.New(pool), jobs: enq, ai: pre}
+}
+
+type invalidInput string
+
+func (e invalidInput) Error() string { return string(e) }
+
+func (s *Service) Settings(ctx context.Context, userID uuid.UUID) (api.ReaderSettings, error) {
+	raw, err := s.q.GetReaderSettings(ctx, userID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return api.ReaderSettings{Theme: api.ReaderThemeSepia, FaFont: api.Pelak, LatinFont: api.Inter, FontSize: 18, LineHeight: 1.9, Width: api.ReaderSettingsWidthMedium}, nil
+	case err != nil:
+		return api.ReaderSettings{}, err
+	}
+	var out api.ReaderSettings
+	err = json.Unmarshal(raw, &out)
+	return out, err
+}
+
+func (s *Service) SaveSettings(ctx context.Context, userID uuid.UUID, settings api.ReaderSettings) error {
+	if settings.FontSize < 14 || settings.FontSize > 28 || settings.LineHeight < 1.4 ||
+		settings.LineHeight > 2.4 || math.IsNaN(float64(settings.LineHeight)) {
+		return invalidInput("اندازهٔ قلم یا فاصلهٔ خطوط خارج از محدوده است.")
+	}
+	raw, err := json.Marshal(settings)
+	if err != nil {
+		return err
+	}
+	return s.q.PutReaderSettings(ctx, sqlc.PutReaderSettingsParams{UserID: userID, Settings: raw})
+}
+
+func validateSelector(sel api.TextSelector) error {
+	if strings.TrimSpace(sel.Exact) == "" || sel.Start < 0 || sel.End <= sel.Start {
+		return invalidInput("متن و محدودهٔ انتخاب‌شده معتبر نیست.")
+	}
+	return nil
+}
+
+func text(s *string) pgtype.Text {
+	if s == nil {
+		return pgtype.Text{}
+	}
+	return pgtype.Text{String: *s, Valid: true}
+}
+
+func pointer(t pgtype.Text) *string {
+	if !t.Valid {
+		return nil
+	}
+	return &t.String
+}
+
+func deleted(n int64, err error) error {
+	if err == nil && n == 0 {
+		return pgx.ErrNoRows
+	}
+	return err
+}
+
+func (s *Service) readSnapshot(ctx context.Context, read func(*sqlc.Queries) error) error {
+	return pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		return read(s.q.WithTx(tx))
+	})
+}
+
+func (s *Service) checkDocument(ctx context.Context, q *sqlc.Queries, userID, id uuid.UUID) error {
+	_, err := q.CheckReaderDocument(ctx, sqlc.CheckReaderDocumentParams{ID: id, UserID: userID})
+	return err
+}
+
+func validateAnnotation(kind api.AnnotationKind, color *api.HighlightColor, body *string, resolved *bool) error {
+	colored := kind == api.AnnotationKindHighlight || kind == api.AnnotationKindNote
+	if color != nil && !colored {
+		return invalidInput("رنگ فقط برای هایلایت و یادداشت قابل انتخاب است.")
+	}
+	if kind == api.AnnotationKindNote && (body == nil || strings.TrimSpace(*body) == "") {
+		return invalidInput("یادداشت باید متن داشته باشد.")
+	}
+	if body != nil && utf8.RuneCountInString(*body) > 20000 {
+		return invalidInput("متن یادداشت بیش از حد طولانی است.")
+	}
+	if resolved != nil && kind != api.AnnotationKindWeak && kind != api.AnnotationKindReread {
+		return invalidInput("فقط علامت‌های مطالعه را می‌توان حل کرد.")
+	}
+	return nil
+}
+
+func (s *Service) CreateAnnotation(ctx context.Context, userID, docID uuid.UUID, input api.AnnotationCreate) (api.Annotation, error) {
+	if err := s.checkDocument(ctx, s.q, userID, docID); err != nil {
+		return api.Annotation{}, err
+	}
+	if err := validateSelector(input.Selector); err != nil {
+		return api.Annotation{}, err
+	}
+	if err := validateAnnotation(input.Kind, input.Color, input.Body, nil); err != nil {
+		return api.Annotation{}, err
+	}
+	var color pgtype.Text
+	if input.Color != nil {
+		color = pgtype.Text{String: string(*input.Color), Valid: true}
+	} else if input.Kind == api.AnnotationKindHighlight || input.Kind == api.AnnotationKindNote {
+		color = pgtype.Text{String: string(api.HighlightColorYellow), Valid: true}
+	}
+	sel := input.Selector
+	row, err := s.q.InsertAnnotation(ctx, sqlc.InsertAnnotationParams{
+		UserID: userID, DocumentID: docID, Kind: string(input.Kind), Color: color, Body: text(input.Body),
+		Exact: sel.Exact, Prefix: text(sel.Prefix), Suffix: text(sel.Suffix), StartOffset: int64(sel.Start), EndOffset: int64(sel.End),
+	})
+	return annotation(row), err
+}
+
+func (s *Service) UpdateAnnotation(ctx context.Context, userID, id uuid.UUID, input api.AnnotationUpdate) (api.Annotation, error) {
+	var out api.Annotation
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		row, err := q.LockAnnotation(ctx, sqlc.LockAnnotationParams{ID: id, UserID: userID})
+		if err != nil {
+			return err
+		}
+		body := pointer(row.Body)
+		if input.Body != nil {
+			body = input.Body
+		}
+		if err := validateAnnotation(api.AnnotationKind(row.Kind), input.Color, body, input.Resolved); err != nil {
+			return err
+		}
+		params := sqlc.UpdateAnnotationParams{ID: id, UserID: userID, UpdateBody: input.Body != nil}
+		if input.Body != nil && *input.Body != "" {
+			params.Body = text(input.Body)
+		}
+		if input.Color != nil {
+			params.Color = pgtype.Text{String: string(*input.Color), Valid: true}
+		}
+		if input.Resolved != nil {
+			params.Resolved = pgtype.Bool{Bool: *input.Resolved, Valid: true}
+		}
+		row, err = q.UpdateAnnotation(ctx, params)
+		out = annotation(row)
+		return err
+	})
+	return out, err
+}
+
+func (s *Service) DeleteAnnotation(ctx context.Context, userID, id uuid.UUID) error {
+	return deleted(s.q.DeleteAnnotation(ctx, sqlc.DeleteAnnotationParams{ID: id, UserID: userID}))
+}
+
+func (s *Service) DocumentAnnotations(ctx context.Context, userID, id uuid.UUID) ([]api.Annotation, error) {
+	var out []api.Annotation
+	err := s.readSnapshot(ctx, func(q *sqlc.Queries) error {
+		if err := s.checkDocument(ctx, q, userID, id); err != nil {
+			return err
+		}
+		rows, err := q.ListDocumentAnnotations(ctx, sqlc.ListDocumentAnnotationsParams{DocumentID: id, UserID: userID})
+		if err != nil {
+			return err
+		}
+		out = make([]api.Annotation, len(rows))
+		for i, row := range rows {
+			out[i] = annotation(row)
+		}
+		return nil
+	})
+	return out, err
+}
+
+func (s *Service) ProjectAnnotations(ctx context.Context, userID, id uuid.UUID, kind *api.AnnotationKind) ([]api.ProjectAnnotation, error) {
+	var out []api.ProjectAnnotation
+	err := s.readSnapshot(ctx, func(q *sqlc.Queries) error {
+		if _, err := q.GetProjectGoal(ctx, sqlc.GetProjectGoalParams{ID: id, UserID: userID}); err != nil {
+			return err
+		}
+		params := sqlc.ListProjectAnnotationsParams{ProjectID: id, UserID: userID}
+		if kind != nil {
+			params.Kind = pgtype.Text{String: string(*kind), Valid: true}
+		}
+		rows, err := q.ListProjectAnnotations(ctx, params)
+		if err != nil {
+			return err
+		}
+		out = make([]api.ProjectAnnotation, len(rows))
+		for i, row := range rows {
+			a := annotation(row.Annotation)
+			out[i] = api.ProjectAnnotation{
+				Id: a.Id, DocumentId: a.DocumentId, ProjectId: a.ProjectId, Kind: a.Kind,
+				Color: a.Color, Body: a.Body, Selector: a.Selector, ResolvedAt: a.ResolvedAt,
+				CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt, DocumentTitle: row.DocumentTitle,
+			}
+		}
+		return nil
+	})
+	return out, err
+}
+
+func annotation(row sqlc.Annotation) api.Annotation {
+	out := api.Annotation{
+		Id: row.ID, ProjectId: row.ProjectID, DocumentId: row.DocumentID, Kind: api.AnnotationKind(row.Kind),
+		Selector: selector(row.Exact, row.Prefix, row.Suffix, row.StartOffset, row.EndOffset),
+		Body:     pointer(row.Body), ResolvedAt: row.ResolvedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+	}
+	if row.Color.Valid {
+		color := api.HighlightColor(row.Color.String)
+		out.Color = &color
+	}
+	return out
+}
+
+func selector(exact string, prefix, suffix pgtype.Text, start, end int64) api.TextSelector {
+	return api.TextSelector{Exact: exact, Prefix: pointer(prefix), Suffix: pointer(suffix), Start: int(start), End: int(end)}
+}
+
+func (s *Service) Ask(ctx context.Context, userID, docID uuid.UUID, input api.QuestionCreate) (api.DocQuestion, error) {
+	if err := s.checkDocument(ctx, s.q, userID, docID); err != nil {
+		return api.DocQuestion{}, err
+	}
+	tier := jobs.DocQuestionTier(string(input.Mode))
+	if input.Mode == api.Ask && (input.Question == nil || strings.TrimSpace(*input.Question) == "") {
+		return api.DocQuestion{}, invalidInput("متن پرسش را وارد کنید.")
+	}
+	if tier == ai.Weak && input.Selector == nil {
+		return api.DocQuestion{}, invalidInput("ابتدا بخشی از متن را انتخاب کنید.")
+	}
+	params := sqlc.InsertDocQuestionParams{
+		UserID: userID, DocumentID: docID, Mode: string(input.Mode), Question: text(input.Question), TargetLang: text(input.TargetLang),
+	}
+	if sel := input.Selector; sel != nil {
+		if err := validateSelector(*sel); err != nil {
+			return api.DocQuestion{}, err
+		}
+		params.Exact = pgtype.Text{String: sel.Exact, Valid: true}
+		params.Prefix, params.Suffix = text(sel.Prefix), text(sel.Suffix)
+		params.StartOffset = pgtype.Int8{Int64: int64(sel.Start), Valid: true}
+		params.EndOffset = pgtype.Int8{Int64: int64(sel.End), Valid: true}
+	}
+	if err := s.ai.Preflight(ctx, userID, tier); err != nil {
+		return api.DocQuestion{}, err
+	}
+	var out api.DocQuestion
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		row, err := s.q.WithTx(tx).InsertDocQuestion(ctx, params)
+		if err != nil {
+			return err
+		}
+		out = question(row)
+		return s.jobs.EnqueueDocQuestion(ctx, tx, jobs.DocQuestionArgs{UserID: userID, QuestionID: row.ID, CreatedAt: row.CreatedAt})
+	})
+	return out, err
+}
+
+func (s *Service) DocumentQuestions(ctx context.Context, userID, id uuid.UUID) ([]api.DocQuestion, error) {
+	var out []api.DocQuestion
+	err := s.readSnapshot(ctx, func(q *sqlc.Queries) error {
+		if err := s.checkDocument(ctx, q, userID, id); err != nil {
+			return err
+		}
+		rows, err := q.ListDocQuestions(ctx, sqlc.ListDocQuestionsParams{DocumentID: id, UserID: userID})
+		if err != nil {
+			return err
+		}
+		out = make([]api.DocQuestion, len(rows))
+		for i, row := range rows {
+			out[i] = question(row)
+		}
+		return nil
+	})
+	return out, err
+}
+
+func (s *Service) Question(ctx context.Context, userID, id uuid.UUID) (api.DocQuestion, error) {
+	row, err := s.q.GetDocQuestion(ctx, sqlc.GetDocQuestionParams{ID: id, UserID: userID})
+	return question(row), err
+}
+
+func (s *Service) DeleteQuestion(ctx context.Context, userID, id uuid.UUID) error {
+	return deleted(s.q.DeleteDocQuestion(ctx, sqlc.DeleteDocQuestionParams{ID: id, UserID: userID}))
+}
+
+func question(row sqlc.DocQuestion) api.DocQuestion {
+	out := api.DocQuestion{
+		Id: row.ID, DocumentId: row.DocumentID, Mode: api.QuestionMode(row.Mode), Status: api.QuestionStatus(row.Status),
+		Question: pointer(row.Question), Answer: pointer(row.Answer), Error: pointer(row.Error), CreatedAt: row.CreatedAt,
+	}
+	if row.Exact.Valid {
+		sel := selector(row.Exact.String, row.Prefix, row.Suffix, row.StartOffset.Int64, row.EndOffset.Int64)
+		out.Selector = &sel
+	}
+	return out
+}

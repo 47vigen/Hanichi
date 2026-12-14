@@ -74,3 +74,77 @@
     transform: translateX(350%);
   }
 }
+
+/* Reader annotation marks & jump-to flash */
+.reader-article mark[data-annotation-id] {
+  color: inherit;
+  border-radius: 0.25rem;
+  padding-inline: 0.08em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+  transition:
+    filter 140ms ease,
+    box-shadow 200ms ease;
+}
+
+.reader-article mark[data-annotation-id]:hover {
+  filter: brightness(0.95);
+}
+
+.reader-article mark[data-annotation-color='yellow'] {
+  background-color: var(--reader-hl-yellow);
+}
+.reader-article mark[data-annotation-color='green'] {
+  background-color: var(--reader-hl-green);
+}
+.reader-article mark[data-annotation-color='blue'] {
+  background-color: var(--reader-hl-blue);
+}
+.reader-article mark[data-annotation-color='pink'] {
+  background-color: var(--reader-hl-pink);
+}
+.reader-article mark[data-annotation-color='orange'] {
+  background-color: var(--reader-hl-orange);
+}
+
+.reader-article mark[data-annotation-kind='note'] {
+  text-decoration: underline dotted var(--reader-accent);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+
+.reader-article mark[data-annotation-kind='weak'] {
+  background-color: var(--reader-weak-bg);
+  text-decoration: underline wavy var(--reader-weak-underline);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+
+.reader-article mark[data-annotation-kind='reread'] {
+  background-color: var(--reader-reread-bg);
+  text-decoration: underline dashed var(--reader-reread-underline);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+
+.reader-article mark[data-annotation-resolved='true'] {
+  opacity: 0.65;
+  text-decoration-style: solid;
+}
+
+@keyframes reader-mark-flash {
+  0% {
+    box-shadow: 0 0 0 0 var(--reader-accent);
+  }
+  30% {
+    box-shadow: 0 0 0 4px var(--reader-accent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.reader-article mark[data-annotation-flash='true'] {
+  animation: reader-mark-flash 1.4s ease-out;
+}

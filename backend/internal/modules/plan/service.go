@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -33,6 +34,7 @@ func (e *apiError) Error() string { return e.message }
 var (
 	errProject         = &apiError{"project_not_found", "پروژه پیدا نشد."}
 	errPlan            = &apiError{"plan_not_found", "هنوز برنامه‌ای برای این پروژه ساخته نشده است."}
+	errNoteLength      = &apiError{"invalid_request", "متن یادداشت بیش از حد طولانی است."}
 	errTask            = &apiError{"task_not_found", "کار پیدا نشد."}
 	errAssessment      = &apiError{"assessment_incomplete", "ابتدا سنجش سطح پروژه را کامل کنید."}
 	errGenerating      = &apiError{"plan_generating", "برنامه در حال ساخت است؛ کمی صبر کنید."}
@@ -208,6 +210,14 @@ func requireCompletedAssessment(ctx context.Context, q *sqlc.Queries, userID, pr
 		return conflict
 	}
 	return err
+}
+
+func (s *Service) PutTaskNote(ctx context.Context, userID, taskID uuid.UUID, body string) error {
+	if utf8.RuneCountInString(body) > 20000 {
+		return errNoteLength
+	}
+	_, err := s.q.PutTaskNote(ctx, sqlc.PutTaskNoteParams{ID: taskID, UserID: userID, Body: body})
+	return missing(err, errTask)
 }
 
 func (s *Service) GetTask(ctx context.Context, userID, taskID uuid.UUID) (api.TaskDetail, error) {
@@ -389,7 +399,7 @@ func taskDetail(ctx context.Context, q *sqlc.Queries, row sqlc.GetPlanTaskRow) (
 		Title: task.Title, Minutes: int(task.Minutes), DocumentId: uuidPointer(task.DocumentID), DoneAt: task.DoneAt,
 		ProjectId: row.ProjectID, ProjectTitle: row.ProjectTitle, StepTitle: row.StepTitle, StepPosition: int(row.StepPosition),
 		TotalSteps: int(nav.TotalSteps), Focus: textPointer(task.Focus), Prompt: textPointer(task.Prompt),
-		Hint: textPointer(task.Hint), Solution: textPointer(task.Solution), LessonStatus: api.LessonStatusNone,
+		Note: textPointer(task.Note), Hint: textPointer(task.Hint), Solution: textPointer(task.Solution), LessonStatus: api.LessonStatusNone,
 	}
 	if nav.PrevID != "" {
 		id := uuid.MustParse(nav.PrevID)

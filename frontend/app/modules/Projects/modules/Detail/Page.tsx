@@ -14,6 +14,7 @@ import {Card} from '@components/ui/Card';
 import {ProjectHeader} from './components/ProjectHeader';
 import {ProjectJourney} from './components/ProjectJourney';
 import {ProjectNextAction} from './components/ProjectNextAction';
+import {ProjectNotebookPanel} from './components/ProjectNotebookPanel';
 import {ProjectPlanView} from './components/ProjectPlanView';
 import {SourcesSidePanel} from './components/SourcesSidePanel';
 
@@ -177,11 +178,14 @@ function ProjectDetailPage() {
           )}
         </div>
 
-        <SourcesSidePanel
-          projectId={project.id}
-          sources={project.sources}
-          hasProcessingSources={hasProcessingSources}
-        />
+        <div className="flex min-w-0 flex-col gap-4">
+          <SourcesSidePanel
+            projectId={project.id}
+            sources={project.sources}
+            hasProcessingSources={hasProcessingSources}
+          />
+          <ProjectNotebookPanel projectId={project.id} />
+        </div>
       </div>
     </section>
   );

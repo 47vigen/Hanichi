@@ -1,0 +1,149 @@
+import {Link} from '@tanstack/react-router';
+import {AlertTriangle, Bookmark, BookOpenText, ChevronDown, StickyNote} from 'lucide-react';
+import {useMemo} from 'react';
+import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-components';
+import {cn} from 'tailwind-variants';
+
+import {useListProjectAnnotations} from '@API/Proxy/endpoints/reader/reader';
+import type {ProjectAnnotation} from '@API/Proxy/types';
+import {ANNOTATION_KIND_META} from '@Reader/constants';
+import {HIGHLIGHT_DOT_COLORS} from '@Reader/utils/themes';
+
+import {toFaNumber} from '@utils/number';
+
+export type ProjectNotebookPanelProps = {
+  projectId: string;
+};
+
+type DocumentGroup = {
+  documentId: string;
+  documentTitle: string;
+  items: ProjectAnnotation[];
+};
+
+/**
+ * Quiet collapsed-by-default notebook disclosure for a project, grouping
+ * highlights, notes, weak and reread marks by document with deep links into the Reader.
+ */
+export const ProjectNotebookPanel = ({projectId}: ProjectNotebookPanelProps) => {
+  const query = useListProjectAnnotations(projectId);
+  const rawAnnotations = query.data?.status === 200 ? query.data.data : undefined;
+  const annotationsCount = rawAnnotations?.length ?? 0;
+
+  const groups = useMemo<DocumentGroup[]>(() => {
+    if (!rawAnnotations) return [];
+    const map = new Map<string, DocumentGroup>();
+    for (const ann of rawAnnotations) {
+      let group = map.get(ann.documentId);
+      if (!group) {
+        group = {documentId: ann.documentId, documentTitle: ann.documentTitle, items: []};
+        map.set(ann.documentId, group);
+      }
+      group.items.push(ann);
+    }
+    return Array.from(map.values());
+  }, [rawAnnotations]);
+
+  return (
+    <section aria-label="دفترچه پروژه" className="min-w-0">
+      <Disclosure className="rounded-card border border-line bg-surface/80">
+        {({isExpanded}) => (
+          <>
+            <AriaButton
+              slot="trigger"
+              className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-start transition outline-none hover:bg-paper/60 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/30"
+            >
+              <div className="flex items-center gap-2">
+                <BookOpenText className="size-4 text-ink-soft" />
+                <h2 className="text-sm font-bold text-ink">
+                  دفترچه{' '}
+                  {!query.isPending && (
+                    <span className="font-semibold text-ink-soft">({toFaNumber(annotationsCount)})</span>
+                  )}
+                </h2>
+              </div>
+              <ChevronDown
+                className={cn(
+                  'size-4 text-ink-soft transition-transform duration-200',
+                  isExpanded && 'rotate-180'
+                )}
+              />
+            </AriaButton>
+
+            <DisclosurePanel className="border-t border-line px-5 py-4">
+              {query.isPending ? (
+                <div className="flex flex-col gap-2.5">
+                  <div className="h-4 w-1/2 animate-pulse rounded-full bg-line/60" />
+                  <div className="h-14 w-full animate-pulse rounded-xl bg-line/40" />
+                </div>
+              ) : groups.length === 0 ? (
+                <p className="text-xs leading-relaxed text-ink-soft">
+                  هنوز یادداشت یا هایلایتی در این پروژه ثبت نکرده‌ای. هنگام خواندن هر سند، بخشی از متن را انتخاب
+                  کن.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {groups.map((group) => (
+                    <div key={group.documentId} className="flex flex-col gap-2">
+                      <Link
+                        to="/projects/$projectId/documents/$documentId"
+                        params={{projectId, documentId: group.documentId}}
+                        dir="auto"
+                        className="truncate text-xs font-bold text-ink transition hover:text-accent"
+                      >
+                        {group.documentTitle}
+                      </Link>
+
+                      <ul className="flex flex-col gap-2">
+                        {group.items.map((ann) => {
+                          const dotColor = ann.color
+                            ? HIGHLIGHT_DOT_COLORS[ann.color]
+                            : HIGHLIGHT_DOT_COLORS.yellow;
+                          const kindLabel = ANNOTATION_KIND_META[ann.kind].label || ann.kind;
+
+                          return (
+                            <li key={ann.id}>
+                              <Link
+                                to="/projects/$projectId/documents/$documentId"
+                                params={{projectId, documentId: ann.documentId}}
+                                search={{annotationId: ann.id}}
+                                className="flex flex-col gap-1.5 rounded-xl border border-line/80 bg-paper/50 p-3 transition outline-none hover:border-ink/30 focus-visible:ring-4 focus-visible:ring-accent/30"
+                              >
+                                <div className="flex items-center gap-1.5 text-[11px] font-bold text-ink-soft">
+                                  {ann.kind === 'highlight' && (
+                                    <span
+                                      className="size-2 shrink-0 rounded-full"
+                                      style={{backgroundColor: dotColor}}
+                                    />
+                                  )}
+                                  {ann.kind === 'note' && <StickyNote className="size-3 text-amber-500" />}
+                                  {ann.kind === 'weak' && <AlertTriangle className="size-3 text-rose-500" />}
+                                  {ann.kind === 'reread' && <Bookmark className="size-3 text-sky-500" />}
+                                  <span>{kindLabel}</span>
+                                </div>
+
+                                <p dir="auto" className="line-clamp-2 text-xs leading-relaxed text-ink-soft">
+                                  {ann.selector.exact}
+                                </p>
+
+                                {ann.body && (
+                                  <p dir="auto" className="line-clamp-2 text-xs font-medium text-ink">
+                                    {ann.body}
+                                  </p>
+                                )}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </DisclosurePanel>
+          </>
+        )}
+      </Disclosure>
+    </section>
+  );
+};

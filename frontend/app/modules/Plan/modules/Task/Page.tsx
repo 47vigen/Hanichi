@@ -20,7 +20,13 @@ import {useEffect, useRef, useState} from 'react';
 import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
-import {getGetTaskQueryKey, useGenerateLesson, useGetPlan, useGetTask} from '@API/Proxy/endpoints/plan/plan';
+import {
+  getGetTaskQueryKey,
+  useGenerateLesson,
+  useGetPlan,
+  useGetTask,
+  usePutTaskNote
+} from '@API/Proxy/endpoints/plan/plan';
 import type {TaskDetail} from '@API/Proxy/types';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 import {StepTasksList} from '@Plan/components/StepTasksList';
@@ -41,7 +47,81 @@ export const Route = createFileRoute('/_protected/_focus/tasks/$taskId')({
   component: TaskPage
 });
 
-const recapStorageKey = (taskId: string) => `hanichishi:recap:${taskId}`;
+function TaskNoteEditor({
+  task,
+  id,
+  label,
+  placeholder,
+  rows = 6
+}: {
+  task: TaskDetail;
+  id: string;
+  label: string;
+  placeholder: string;
+  rows?: number;
+}) {
+  const queryClient = useQueryClient();
+  const [body, setBody] = useState(task.note ?? '');
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const {mutate: saveNote} = usePutTaskNote();
+
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
+
+  const handleChange = (value: string) => {
+    setBody(value);
+    setStatus('saving');
+
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      saveNote(
+        {taskId: task.id, data: {body: value}},
+        {
+          onSuccess: () => {
+            setStatus('saved');
+            queryClient.setQueryData(getGetTaskQueryKey(task.id), (prev) => {
+              if (!prev || prev.status !== 200) return prev;
+              return {...prev, data: {...prev.data, note: value || null}};
+            });
+          },
+          onError: () => {
+            setStatus('error');
+          }
+        }
+      );
+    }, 600);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={id} className="text-sm font-bold text-ink">
+          {label}
+        </label>
+        <span aria-live="polite" className="text-xs font-semibold text-ink-soft">
+          {status === 'saving' && 'در حال ذخیره…'}
+          {status === 'saved' && <span className="text-emerald-700">ذخیره شد</span>}
+          {status === 'error' && <span className="text-danger">ذخیره انجام نشد</span>}
+        </span>
+      </div>
+      <textarea
+        id={id}
+        rows={rows}
+        dir="auto"
+        value={body}
+        onChange={(event) => handleChange(event.target.value)}
+        placeholder={placeholder}
+        className="w-full resize-y rounded-card border-2 border-line bg-surface p-5 text-base leading-relaxed text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink"
+      />
+    </div>
+  );
+}
 
 function ReadTaskBody({task}: {task: TaskDetail}) {
   return (
@@ -232,28 +312,19 @@ function ExerciseTaskBody({task}: {task: TaskDetail}) {
           )}
         </Disclosure>
       )}
+
+      <TaskNoteEditor
+        task={task}
+        id={`exercise-note-${task.id}`}
+        label="یادداشت شخصی (اختیاری)"
+        placeholder="راه‌حل، نکته‌ها یا برداشتت از این تمرین را اینجا بنویس…"
+        rows={4}
+      />
     </div>
   );
 }
 
 function RecapTaskBody({task}: {task: TaskDetail}) {
-  const [note, setNote] = useState(() => {
-    try {
-      return window.sessionStorage.getItem(recapStorageKey(task.id)) ?? '';
-    } catch {
-      return '';
-    }
-  });
-
-  const handleChange = (value: string) => {
-    setNote(value);
-    try {
-      window.sessionStorage.setItem(recapStorageKey(task.id), value);
-    } catch {
-      // Ignore storage quota / private mode errors.
-    }
-  };
-
   return (
     <div className="flex flex-col gap-5">
       {task.prompt && (
@@ -264,23 +335,13 @@ function RecapTaskBody({task}: {task: TaskDetail}) {
         </Card>
       )}
 
-      <div className="flex flex-col gap-2">
-        <label htmlFor="recap-answer" className="text-sm font-bold text-ink">
-          با زبان خودت بنویس
-        </label>
-        <textarea
-          id="recap-answer"
-          rows={7}
-          dir="auto"
-          value={note}
-          onChange={(event) => handleChange(event.target.value)}
-          placeholder="اینجا خلاصه یا توضیح خودت را بنویس تا مطمئن شوی خوب جا افتاده…"
-          className="w-full resize-y rounded-card border-2 border-line bg-surface p-5 text-base leading-relaxed text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink"
-        />
-        <p className="text-xs text-ink-soft">
-          یادداشتت در همین نشست مرورگر نگه داشته می‌شود و فقط برای مرور شخصی توست.
-        </p>
-      </div>
+      <TaskNoteEditor
+        task={task}
+        id={`recap-answer-${task.id}`}
+        label="با زبان خودت بنویس"
+        placeholder="اینجا خلاصه یا توضیح خودت را بنویس تا مطمئن شوی خوب جا افتاده…"
+        rows={7}
+      />
     </div>
   );
 }
@@ -450,7 +511,7 @@ function TaskPage() {
 
               {task.kind === 'read' && <ReadTaskBody task={task} />}
               {task.kind === 'lesson' && <LessonTaskBody task={task} />}
-              {task.kind === 'exercise' && <ExerciseTaskBody task={task} />}
+              {task.kind === 'exercise' && <ExerciseTaskBody key={task.id} task={task} />}
               {task.kind === 'recap' && <RecapTaskBody key={task.id} task={task} />}
 
               {toggleError && (

@@ -100,6 +100,24 @@ func (h *PlanHandler) GetTask(ctx context.Context, req api.GetTaskRequestObject)
 	return api.GetTask200JSONResponse(task), nil
 }
 
+func (h *PlanHandler) PutTaskNote(ctx context.Context, req api.PutTaskNoteRequestObject) (api.PutTaskNoteResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.PutTaskNote401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	err := h.svc.PutTaskNote(ctx, u.ID, req.TaskId, req.Body.Body)
+	if body, ok := errorBody(err, errTask); ok {
+		return api.PutTaskNote404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if body, ok := errorBody(err, errNoteLength); ok {
+		return api.PutTaskNote400JSONResponse{BadRequestJSONResponse: api.BadRequestJSONResponse(body)}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.PutTaskNote200JSONResponse(*req.Body), nil
+}
+
 func (h *PlanHandler) SetTaskDone(ctx context.Context, req api.SetTaskDoneRequestObject) (api.SetTaskDoneResponseObject, error) {
 	u, ok := auth.CurrentUser(ctx)
 	if !ok {

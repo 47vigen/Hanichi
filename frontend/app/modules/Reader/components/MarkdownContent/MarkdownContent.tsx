@@ -1,133 +1,183 @@
+import {memo} from 'react';
 import type {Components} from 'react-markdown';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import {cn} from 'tailwind-variants';
 
-const markdownComponents: Components = {
-  h1: ({children}) => (
-    <h1 dir="auto" className="mt-10 mb-4 text-2xl font-black tracking-tight text-ink sm:text-3xl">
-      {children}
-    </h1>
-  ),
-  h2: ({children}) => (
-    <h2 dir="auto" className="mt-9 mb-3.5 text-xl font-bold tracking-tight text-ink sm:text-2xl">
-      {children}
-    </h2>
-  ),
-  h3: ({children}) => (
-    <h3 dir="auto" className="mt-7 mb-3 text-lg font-bold text-ink sm:text-xl">
-      {children}
-    </h3>
-  ),
-  h4: ({children}) => (
-    <h4 dir="auto" className="mt-6 mb-2.5 text-base font-bold text-ink">
-      {children}
-    </h4>
-  ),
-  h5: ({children}) => (
-    <h5 dir="auto" className="mt-5 mb-2 text-sm font-bold text-ink">
-      {children}
-    </h5>
-  ),
-  h6: ({children}) => (
-    <h6 dir="auto" className="mt-5 mb-2 text-sm font-semibold text-ink-soft">
-      {children}
-    </h6>
-  ),
-  p: ({children}) => (
-    <p dir="auto" className="my-5 text-[1.05rem] leading-[1.9] text-ink">
-      {children}
-    </p>
-  ),
-  ul: ({children}) => (
-    <ul dir="auto" className="my-5 list-disc space-y-2 ps-6 text-[1.05rem] leading-[1.9] text-ink">
-      {children}
-    </ul>
-  ),
-  ol: ({children}) => (
-    <ol dir="auto" className="my-5 list-decimal space-y-2 ps-6 text-[1.05rem] leading-[1.9] text-ink">
-      {children}
-    </ol>
-  ),
-  li: ({children}) => (
-    <li dir="auto" className="leading-[1.9]">
-      {children}
-    </li>
-  ),
-  blockquote: ({children}) => (
-    <blockquote
-      dir="auto"
-      className="my-6 border-s-4 border-accent/60 bg-surface/70 py-2 ps-4 pe-3 text-ink-soft italic [&>p]:my-2"
-    >
-      {children}
-    </blockquote>
-  ),
-  pre: ({children}) => (
-    <pre
-      dir="ltr"
-      className="my-6 overflow-x-auto rounded-2xl border border-line bg-surface p-4 text-left font-mono text-sm leading-relaxed text-ink [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-inherit"
-    >
-      {children}
-    </pre>
-  ),
-  code: ({children, className}) => (
-    <code
-      dir="ltr"
-      className={
-        className
-          ? `font-mono text-sm ${className}`
-          : 'rounded-md bg-line/60 px-1.5 py-0.5 font-mono text-[0.9em] text-ink'
-      }
-    >
-      {children}
-    </code>
-  ),
-  a: ({href, children}) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="font-medium text-accent underline decoration-accent/40 underline-offset-4 transition hover:decoration-accent"
-    >
-      {children}
-    </a>
-  ),
-  hr: () => <hr className="my-8 border-line" />,
-  table: ({children}) => (
-    <div className="my-6 overflow-x-auto rounded-2xl border border-line bg-surface">
-      <table className="w-full border-collapse text-sm">{children}</table>
-    </div>
-  ),
-  thead: ({children}) => <thead className="border-b border-line bg-paper/70">{children}</thead>,
-  tr: ({children}) => <tr className="border-b border-line/60 last:border-b-0">{children}</tr>,
-  th: ({children}) => (
-    <th dir="auto" className="px-4 py-2.5 text-start font-bold text-ink">
-      {children}
-    </th>
-  ),
-  td: ({children}) => (
-    <td dir="auto" className="px-4 py-2.5 leading-relaxed text-ink">
-      {children}
-    </td>
-  ),
-  img: ({src, alt}) => (
-    <img
-      src={src}
-      alt={alt ?? ''}
-      loading="lazy"
-      className="my-6 max-w-full rounded-2xl border border-line"
-    />
-  )
-};
+function createMarkdownComponents(readerMode: boolean): Components {
+  const textColor = readerMode ? 'text-[var(--reader-text)]' : 'text-ink';
+  const mutedColor = readerMode ? 'text-[var(--reader-muted)]' : 'text-ink-soft';
+  const surfaceBg = readerMode ? 'bg-[var(--reader-surface)]' : 'bg-surface';
+  const lineBorder = readerMode ? 'border-[var(--reader-line)]' : 'border-line';
+  const accentText = readerMode ? 'text-[var(--reader-accent)]' : 'text-accent';
+  const accentBorder = readerMode ? 'border-[var(--reader-accent)]/60' : 'border-accent/60';
+  const bodySize = readerMode
+    ? 'text-[length:var(--reader-font-size)] leading-[var(--reader-line-height)]'
+    : 'text-[1.05rem] leading-[1.9]';
+  const listLeading = readerMode ? 'leading-[var(--reader-line-height)]' : 'leading-[1.9]';
+
+  return {
+    h1: ({children}) => (
+      <h1 dir="auto" className={cn('mt-10 mb-4 text-2xl font-black tracking-tight sm:text-3xl', textColor)}>
+        {children}
+      </h1>
+    ),
+    h2: ({children}) => (
+      <h2 dir="auto" className={cn('mt-9 mb-3.5 text-xl font-bold tracking-tight sm:text-2xl', textColor)}>
+        {children}
+      </h2>
+    ),
+    h3: ({children}) => (
+      <h3 dir="auto" className={cn('mt-7 mb-3 text-lg font-bold sm:text-xl', textColor)}>
+        {children}
+      </h3>
+    ),
+    h4: ({children}) => (
+      <h4 dir="auto" className={cn('mt-6 mb-2.5 text-base font-bold', textColor)}>
+        {children}
+      </h4>
+    ),
+    h5: ({children}) => (
+      <h5 dir="auto" className={cn('mt-5 mb-2 text-sm font-bold', textColor)}>
+        {children}
+      </h5>
+    ),
+    h6: ({children}) => (
+      <h6 dir="auto" className={cn('mt-5 mb-2 text-sm font-semibold', mutedColor)}>
+        {children}
+      </h6>
+    ),
+    p: ({children}) => (
+      <p dir="auto" className={cn('my-5', bodySize, textColor)}>
+        {children}
+      </p>
+    ),
+    ul: ({children}) => (
+      <ul dir="auto" className={cn('my-5 list-disc space-y-2 ps-6', bodySize, textColor)}>
+        {children}
+      </ul>
+    ),
+    ol: ({children}) => (
+      <ol dir="auto" className={cn('my-5 list-decimal space-y-2 ps-6', bodySize, textColor)}>
+        {children}
+      </ol>
+    ),
+    li: ({children}) => (
+      <li dir="auto" className={listLeading}>
+        {children}
+      </li>
+    ),
+    blockquote: ({children}) => (
+      <blockquote
+        dir="auto"
+        className={cn(
+          'my-6 border-s-4 py-2 ps-4 pe-3 italic [&>p]:my-2',
+          accentBorder,
+          surfaceBg,
+          mutedColor
+        )}
+      >
+        {children}
+      </blockquote>
+    ),
+    pre: ({children}) => (
+      <pre
+        dir="ltr"
+        className={cn(
+          'my-6 overflow-x-auto rounded-2xl border p-4 text-left font-mono text-sm leading-relaxed [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-inherit',
+          lineBorder,
+          surfaceBg,
+          textColor
+        )}
+      >
+        {children}
+      </pre>
+    ),
+    code: ({children, className}) => (
+      <code
+        dir="ltr"
+        className={
+          className
+            ? `font-mono text-sm ${className}`
+            : cn(
+                'rounded-md px-1.5 py-0.5 font-mono text-[0.9em]',
+                readerMode ? 'bg-[var(--reader-line)]/60' : 'bg-line/60',
+                textColor
+              )
+        }
+      >
+        {children}
+      </code>
+    ),
+    a: ({href, children}) => (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn('font-medium underline underline-offset-4 transition hover:opacity-80', accentText)}
+      >
+        {children}
+      </a>
+    ),
+    hr: () => <hr className={cn('my-8', lineBorder)} />,
+    table: ({children}) => (
+      <div className={cn('my-6 overflow-x-auto rounded-2xl border', lineBorder, surfaceBg)}>
+        <table className="w-full border-collapse text-sm">{children}</table>
+      </div>
+    ),
+    thead: ({children}) => (
+      <thead className={cn('border-b', lineBorder, readerMode ? 'bg-[var(--reader-bg)]/70' : 'bg-paper/70')}>
+        {children}
+      </thead>
+    ),
+    tr: ({children}) => (
+      <tr
+        className={cn(
+          'border-b last:border-b-0',
+          readerMode ? 'border-[var(--reader-line)]/60' : 'border-line/60'
+        )}
+      >
+        {children}
+      </tr>
+    ),
+    th: ({children}) => (
+      <th dir="auto" className={cn('px-4 py-2.5 text-start font-bold', textColor)}>
+        {children}
+      </th>
+    ),
+    td: ({children}) => (
+      <td dir="auto" className={cn('px-4 py-2.5 leading-relaxed', textColor)}>
+        {children}
+      </td>
+    ),
+    img: ({src, alt}) => (
+      <img
+        src={src}
+        alt={alt ?? ''}
+        loading="lazy"
+        className={cn('my-6 max-w-full rounded-2xl border', lineBorder)}
+      />
+    )
+  };
+}
+
+const defaultComponents = createMarkdownComponents(false);
+const readerComponents = createMarkdownComponents(true);
 
 export type MarkdownContentProps = {
   content: string;
+  /** When true, adopts `--reader-*` CSS variables for theme, font size, and line height. */
+  readerMode?: boolean;
 };
 
-/** Renders sanitized Markdown (no raw HTML) with per-block bidi and comfortable reading typography. */
-export const MarkdownContent = ({content}: MarkdownContentProps) => (
+/**
+ * Renders sanitized Markdown (no raw HTML) with per-block bidi and comfortable reading typography.
+ * Memoized so DOM highlight marks injected into the article container stay intact across parent renders.
+ */
+export const MarkdownContent = memo(({content, readerMode = false}: MarkdownContentProps) => (
   <div className="break-words">
-    <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+    <Markdown remarkPlugins={[remarkGfm]} components={readerMode ? readerComponents : defaultComponents}>
       {content}
     </Markdown>
   </div>
-);
+));

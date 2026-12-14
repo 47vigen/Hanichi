@@ -163,6 +163,7 @@ func (c *Crawler) Crawl(ctx context.Context, start *url.URL, crawl bool, onPage 
 		attempts int
 	)
 	maxAttempts := c.cfg.MaxPages * 3
+	titleEdges := map[titleEdge]int{}
 
 	for len(queue) > 0 && len(docs) < c.cfg.MaxPages && attempts < maxAttempts {
 		if err := ctx.Err(); err != nil {
@@ -192,6 +193,7 @@ func (c *Crawler) Crawl(ctx context.Context, start *url.URL, crawl bool, onPage 
 						rules = c.loadRobots(ctx, fetched.final)
 					}
 				}
+				countTitleEdges(titleEdges, page.Title, page.titleTag)
 				docs = append(docs, Document{Title: page.Title, URL: fetched.final.String(), Markdown: page.Markdown})
 				if onPage != nil {
 					onPage(len(docs))
@@ -218,6 +220,7 @@ func (c *Crawler) Crawl(ctx context.Context, start *url.URL, crawl bool, onPage 
 	if len(docs) == 0 {
 		return nil, ErrNoContent
 	}
+	cleanCrawlTitles(docs, titleEdges)
 	return docs, nil
 }
 

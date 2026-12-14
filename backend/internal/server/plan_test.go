@@ -102,6 +102,19 @@ func TestPlanAPI(t *testing.T) {
 	check(bob, "POST", planPath+"/retry", nil, 404, "project_not_found")
 	check(bob, "POST", taskPath+"/lesson", nil, 404, "task_not_found")
 	check(bob, "PUT", taskPath+"/done", done, 404, "task_not_found")
+	notePath := taskPath + "/note"
+	note := "این پاسخ من است."
+	check(bob, "PUT", notePath, map[string]string{"body": note}, 404, "task_not_found")
+	check(alice, "PUT", notePath, map[string]string{"body": strings.Repeat("آ", 20001)}, 400, "invalid_request")
+	check(alice, "PUT", notePath, map[string]string{"body": note}, 200, "")
+	if got := check(alice, "GET", taskPath, nil, 200, ""); got["note"] != note {
+		t.Fatalf("task note = %v", got["note"])
+	}
+	check(alice, "PUT", notePath, map[string]string{"body": ""}, 200, "")
+	if got := check(alice, "GET", taskPath, nil, 200, ""); got["note"] != nil {
+		t.Fatalf("cleared task note = %v", got["note"])
+	}
+
 	check(alice, "POST", "/api/tasks/"+recap+"/lesson", nil, 409, "not_a_lesson")
 	check(alice, "POST", taskPath+"/lesson", nil, 429, "quota_exceeded")
 	check(alice, "PUT", "/api/settings/ai/medium", setting, 200, "")

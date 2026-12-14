@@ -3,6 +3,7 @@ package plan
 import (
 	"context"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -156,5 +157,77 @@ func TestTodayAndEstimatedFinish(t *testing.T) {
 		if err != nil || got.EstimatedFinish != nil {
 			t.Errorf("no estimated finish for plan %s: %+v %v", id, got, err)
 		}
+	}
+}
+
+func TestTodayRereads(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.New(t)
+	svc := NewService(pool, nil, nil)
+	svc.now = func() time.Time { return time.Date(2026, 12, 14, 23, 40, 0, 0, time.UTC) }
+	user := dbtest.User(t, svc.q, "rereads@example.com")
+	other := dbtest.User(t, svc.q, "other@example.com")
+	quote := strings.Repeat("آ", 310)
+	makeDoc := func(owner uuid.UUID) uuid.UUID {
+		t.Helper()
+		p, err := svc.q.CreateProject(ctx, sqlc.CreateProjectParams{UserID: owner, Title: "پروژه", Goal: "یادگیری"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		source, err := svc.q.CreateSource(ctx, sqlc.CreateSourceParams{ProjectID: p.ID, UserID: owner, Kind: "text", Title: "منبع"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := svc.q.InsertDocument(ctx, sqlc.InsertDocumentParams{
+			UserID: owner, ProjectID: p.ID, SourceID: source, Position: 1, Title: "سند", Content: quote, CharCount: 310,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	doc, otherDoc := makeDoc(user), makeDoc(other)
+	insert := func(owner, document uuid.UUID, when time.Time, kind string, resolved bool) uuid.UUID {
+		t.Helper()
+		var id uuid.UUID
+		err := pool.QueryRow(ctx, `INSERT INTO annotations (user_id, project_id, document_id, kind, exact, start_offset, end_offset, created_at, resolved_at)
+SELECT user_id, project_id, id, $3, $4, 0, 310, $5, CASE WHEN $6 THEN now() END
+FROM documents WHERE id = $1 AND user_id = $2 RETURNING id`, document, owner, kind, quote, when, resolved).Scan(&id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	tehranMidnight := time.Date(2026, 12, 14, 20, 30, 0, 0, time.UTC)
+	oldest := insert(user, doc, time.Date(2026, 12, 13, 23, 59, 0, 0, time.UTC), "reread", false)
+	before := insert(user, doc, tehranMidnight.Add(-time.Microsecond), "reread", false)
+	insert(user, doc, tehranMidnight, "reread", false)
+	insert(user, doc, tehranMidnight.Add(-time.Hour), "reread", true)
+	insert(user, doc, tehranMidnight.Add(-time.Hour), "weak", false)
+	insert(other, otherDoc, tehranMidnight.Add(-48*time.Hour), "reread", false)
+
+	for _, tc := range []struct {
+		zone string
+		want []uuid.UUID
+	}{
+		{"UTC", []uuid.UUID{oldest}},
+		{"Asia/Tehran", []uuid.UUID{oldest, before}},
+	} {
+		got, err := svc.Today(ctx, user, tc.zone)
+		if err != nil || len(got.Rereads) != len(tc.want) {
+			t.Fatalf("rereads for %s = %d, error = %v", tc.zone, len(got.Rereads), err)
+		}
+		for i, reread := range got.Rereads {
+			if reread.AnnotationId != tc.want[i] || reread.Quote != strings.Repeat("آ", 300) || reread.DocumentTitle != "سند" || reread.ProjectTitle != "پروژه" {
+				t.Fatalf("reread %d in %s = %+v", i, tc.zone, reread)
+			}
+		}
+	}
+	for i := range 10 {
+		insert(user, doc, tehranMidnight.Add(-time.Duration(i+1)*time.Minute), "reread", false)
+	}
+	got, err := svc.Today(ctx, user, "Asia/Tehran")
+	if err != nil || len(got.Rereads) != 10 || got.Rereads[0].AnnotationId != oldest {
+		t.Fatalf("reread limit = %d, error = %v", len(got.Rereads), err)
 	}
 }

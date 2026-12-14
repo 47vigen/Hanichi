@@ -13,8 +13,8 @@ import (
 
 func input(mod func(*api.LearnerProfileInput)) api.LearnerProfileInput {
 	in := api.LearnerProfileInput{
-		StudyHabit:     api.Moderate,
-		PreferredTimes: []api.StudyTime{api.Morning},
+		StudyHabit:     api.StudyHabitModerate,
+		PreferredTimes: []api.StudyTime{api.StudyTimeMorning},
 		DailyMinutes:   api.LearnerProfileInputDailyMinutesN30,
 		Seriousness:    api.Curious,
 		Structure:      api.Flexible,

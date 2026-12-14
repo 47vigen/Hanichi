@@ -1,20 +1,26 @@
+import {useQueryClient} from '@tanstack/react-query';
 import {createFileRoute, Link} from '@tanstack/react-router';
 import {
   AlertCircle,
   ArrowLeft,
+  Bookmark,
+  BookOpen,
+  Check,
   CheckCircle2,
   Clock,
   FolderKanban,
+  Loader2,
   Plus,
   RefreshCw,
   Sparkles
 } from 'lucide-react';
-import {useMemo} from 'react';
+import {useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
-import {useGetToday} from '@API/Proxy/endpoints/today/today';
-import type {AttentionReason, PlanTask, TodayAttention, TodayItem} from '@API/Proxy/types';
+import {useUpdateAnnotation} from '@API/Proxy/endpoints/reader/reader';
+import {getGetTodayQueryKey, useGetToday} from '@API/Proxy/endpoints/today/today';
+import type {AttentionReason, PlanTask, RereadItem, TodayAttention, TodayItem} from '@API/Proxy/types';
 import {TaskCheckButton} from '@Plan/components/TaskCheckButton';
 import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
 import {ATTENTION_META, TASK_KIND_META, TODAY_DONE_MESSAGES} from '@Plan/constants';
@@ -247,15 +253,108 @@ function AttentionCard({attention}: {attention: TodayAttention}) {
   );
 }
 
+function RereadsSection({
+  rereads,
+  onResolve,
+  resolvingId
+}: {
+  rereads: RereadItem[];
+  onResolve: (annotationId: string) => void;
+  resolvingId: string | null;
+}) {
+  if (rereads.length === 0) return null;
+
+  return (
+    <section aria-label="برای دوباره خواندن" className="flex flex-col gap-3 pt-2">
+      <div className="flex items-center gap-2">
+        <Bookmark className="size-4 text-sky-600" />
+        <h2 className="text-sm font-black text-ink">برای دوباره خواندن</h2>
+        <span className="text-xs font-semibold text-ink-soft">({toFaNumber(rereads.length)})</span>
+      </div>
+
+      <Card className="divide-y divide-line/60 p-0">
+        {rereads.map((item) => {
+          const isResolving = resolvingId === item.annotationId;
+          return (
+            <div key={item.annotationId} className="flex flex-col gap-3 p-5 sm:p-6">
+              <p
+                dir="auto"
+                className="line-clamp-3 border-s-2 border-sky-500/60 ps-3 text-sm leading-relaxed text-ink"
+              >
+                {item.quote}
+              </p>
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-ink-soft">
+                  <span dir="auto" className="truncate font-semibold text-ink">
+                    {item.documentTitle}
+                  </span>
+                  <span aria-hidden="true" className="text-ink-soft/40">
+                    ·
+                  </span>
+                  <span dir="auto" className="truncate">
+                    {item.projectTitle}
+                  </span>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  <Link
+                    to="/projects/$projectId/documents/$documentId"
+                    params={{projectId: item.projectId, documentId: item.documentId}}
+                    search={{annotationId: item.annotationId}}
+                    className="inline-flex h-8.5 items-center gap-1.5 rounded-full border border-line bg-paper/70 px-3.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
+                  >
+                    <BookOpen className="size-3.5" />
+                    باز کردن در متن
+                  </Link>
+
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    isDisabled={isResolving}
+                    onPress={() => onResolve(item.annotationId)}
+                    className="h-8.5 px-3 text-xs"
+                  >
+                    {isResolving ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Check className="size-3.5" />
+                    )}
+                    خوندم
+                  </Button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </Card>
+    </section>
+  );
+}
+
 /** «امروز» — the learner's daily plan across all active projects. */
 function HomePage() {
   const user = useCurrentUser();
+  const queryClient = useQueryClient();
   const tz = useMemo(() => getUserTimeZone(), []);
 
   const todayQuery = useGetToday({tz});
   const projectsQuery = useListProjects();
 
   const {toggle, pendingTaskId} = useToggleTaskDone();
+  const updateAnnotation = useUpdateAnnotation();
+  const [resolvingRereadId, setResolvingRereadId] = useState<string | null>(null);
+
+  const handleResolveReread = async (annotationId: string) => {
+    setResolvingRereadId(annotationId);
+    try {
+      await updateAnnotation.mutateAsync({annotationId, data: {resolved: true}});
+      await queryClient.invalidateQueries({queryKey: getGetTodayQueryKey()});
+    } finally {
+      setResolvingRereadId(null);
+    }
+  };
 
   const today = todayQuery.data?.status === 200 ? todayQuery.data.data : undefined;
   const projects = projectsQuery.data?.status === 200 ? projectsQuery.data.data : [];
@@ -268,7 +367,8 @@ function HomePage() {
     !fetchError &&
     projects.length === 0 &&
     (today?.items.length ?? 0) === 0 &&
-    (today?.attention.length ?? 0) === 0;
+    (today?.attention.length ?? 0) === 0 &&
+    (today?.rereads.length ?? 0) === 0;
 
   const allDoneToday = useMemo(() => {
     if (!today || today.items.length === 0) return false;
@@ -418,6 +518,12 @@ function HomePage() {
                 </Link>
               </Card>
             )}
+
+            <RereadsSection
+              rereads={today.rereads}
+              onResolve={(id) => void handleResolveReread(id)}
+              resolvingId={resolvingRereadId}
+            />
           </div>
 
           {/* Side column: attention cards + compact projects list */}
