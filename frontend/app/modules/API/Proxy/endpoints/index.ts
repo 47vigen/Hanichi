@@ -2,6 +2,7 @@ export * from './ai-settings/ai-settings';
 export * from './assessment/assessment';
 export * from './auth/auth';
 export * from './health/health';
+export * from './learner/learner';
 export * from './plan/plan';
 export * from './practice/practice';
 export * from './profile/profile';

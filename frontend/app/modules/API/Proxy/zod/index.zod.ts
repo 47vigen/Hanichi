@@ -2,6 +2,7 @@ export * from './ai-settings/ai-settings.zod';
 export * from './assessment/assessment.zod';
 export * from './auth/auth.zod';
 export * from './health/health.zod';
+export * from './learner/learner.zod';
 export * from './plan/plan.zod';
 export * from './practice/practice.zod';
 export * from './profile/profile.zod';

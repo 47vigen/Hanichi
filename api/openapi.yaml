@@ -21,6 +21,7 @@ tags:
   - name: reader
   - name: practice
   - name: progress
+  - name: learner
 
 security:
   - sessionCookie: []
@@ -2047,6 +2048,358 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /learner/memory:
+    get:
+      tags: [learner]
+      operationId: getLearnerMemory
+      summary: The learner model — an AI-maintained, user-editable memory injected into every AI prompt
+      responses:
+        '200':
+          description: Memory (status `empty` before the first refresh)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearnerMemory'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /learner/memory/refresh:
+    post:
+      tags: [learner]
+      operationId: refreshLearnerMemory
+      summary: Rebuild the memory now from recent activity (also runs automatically after study sessions and nightly)
+      responses:
+        '202':
+          description: Started; status is `updating`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearnerMemory'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: '`memory_updating` or `ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /learner/memory/items:
+    post:
+      tags: [learner]
+      operationId: createMemoryItem
+      summary: Add a fact the learner wants the AI to remember (source `user`, never removed by the AI)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryItemCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /learner/memory/items/{itemId}:
+    parameters:
+      - $ref: '#/components/parameters/MemoryItemId'
+    patch:
+      tags: [learner]
+      operationId: updateMemoryItem
+      summary: Correct or pin a memory item; an edited AI item becomes source `user`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryItemUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [learner]
+      operationId: deleteMemoryItem
+      summary: Forget a memory item (the AI will not re-add the same fact)
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /reflections:
+    get:
+      tags: [learner]
+      operationId: listReflections
+      summary: «امروز چی یاد گرفتم؟» entries, newest first
+      parameters:
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: projectId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Reflections
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReflectionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [learner]
+      operationId: saveReflection
+      summary: Save today's one-line reflection; upserts per (local date, project)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReflectionInput'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reflection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/plan/reviews:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [learner]
+      operationId: listPlanReviews
+      summary: Weekly AI reviews of this project's plan, newest first
+      responses:
+        '200':
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReviewList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [learner]
+      operationId: createPlanReview
+      summary: Ask the strong tier to review the plan now (also runs weekly for active projects)
+      responses:
+        '202':
+          description: Started; status is `generating`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`plan_not_ready`, `review_generating` or `ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /plan-reviews:
+    get:
+      tags: [learner]
+      operationId: listPendingPlanReviews
+      summary: Reviews across all projects that wait for the learner's decision (status `ready`), for Today and the header
+      responses:
+        '200':
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReviewList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /plan-reviews/{reviewId}:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    get:
+      tags: [learner]
+      operationId: getPlanReview
+      summary: One plan review with its proposed changes
+      responses:
+        '200':
+          description: Review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /plan-reviews/{reviewId}/apply:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    post:
+      tags: [learner]
+      operationId: applyPlanReview
+      summary: Apply the changes the learner approved; the rest are rejected. Done steps and tasks are never touched.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanReviewApplyInput'
+      responses:
+        '200':
+          description: Applied; status is `applied`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`review_not_ready` (not `ready`) or `plan_changed` (the plan was rebuilt since the review)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /plan-reviews/{reviewId}/dismiss:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    post:
+      tags: [learner]
+      operationId: dismissPlanReview
+      summary: Keep the plan as is; status becomes `dismissed`
+      responses:
+        '200':
+          description: Dismissed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`review_not_ready`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /tasks/{taskId}/examples:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [learner]
+      operationId: getTaskExamples
+      summary: Real-world examples for this task's concepts (found on the web or written by the AI)
+      responses:
+        '200':
+          description: Examples (status `idle` before the first request)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExampleSet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [learner]
+      operationId: findTaskExamples
+      summary: Find (more) examples in the background — web search first, verified links only; falls back to AI-written examples
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExampleFindInput'
+      responses:
+        '202':
+          description: Started; status is `generating`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExampleSet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`examples_generating` or `ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /examples/{exampleId}:
+    parameters:
+      - $ref: '#/components/parameters/ExampleId'
+    delete:
+      tags: [learner]
+      operationId: deleteExample
+      summary: Remove an unhelpful example (feeds the learner model as a dislike)
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -2145,6 +2498,27 @@ components:
       schema:
         $ref: '#/components/schemas/AiTier'
 
+    MemoryItemId:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ReviewId:
+      name: reviewId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ExampleId:
+      name: exampleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   responses:
     NotFound:
       description: Resource does not exist
@@ -4444,3 +4818,397 @@ components:
         createdAt:
           type: string
           format: date-time
+
+    # ----------------------------------------------------------------- Learner model (M6)
+
+    MemoryStatus:
+      type: string
+      enum: [empty, ready, updating, failed]
+
+    MemoryItemKind:
+      type: string
+      enum: [strength, weakness, preference, habit, goal, note]
+
+    MemoryItemSource:
+      type: string
+      enum: [ai, user]
+
+    MemoryItem:
+      type: object
+      required: [id, kind, text, source, pinned, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/MemoryItemKind'
+        text:
+          type: string
+          description: One short Persian sentence, e.g. «در closureها و scope هنوز مطمئن نیست»
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set when the fact is about one project; null for general facts
+        projectTitle:
+          type: string
+          nullable: true
+        conceptId:
+          type: string
+          format: uuid
+          nullable: true
+        evidence:
+          type: string
+          nullable: true
+          description: Short Persian note on why the AI believes this (e.g. «۳ پاسخ غلط در آزمون این هفته»)
+        source:
+          $ref: '#/components/schemas/MemoryItemSource'
+        pinned:
+          type: boolean
+          description: Pinned items are always injected and never removed by the AI
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    MemoryItemCreate:
+      type: object
+      required: [kind, text]
+      properties:
+        kind:
+          $ref: '#/components/schemas/MemoryItemKind'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 300
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+
+    MemoryItemUpdate:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/MemoryItemKind'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 300
+        pinned:
+          type: boolean
+
+    StudyPattern:
+      type: object
+      required: [activeMinutes7d, activeDays7d, avgSessionMinutes, preferredHours]
+      properties:
+        activeMinutes7d:
+          type: integer
+        activeDays7d:
+          type: integer
+        avgSessionMinutes:
+          type: integer
+        preferredHours:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 23
+          description: Local hours with the most active time over the last 30 days, best first (max 3)
+
+    LearnerMemory:
+      type: object
+      required: [status, version, items, studyPattern]
+      properties:
+        status:
+          $ref: '#/components/schemas/MemoryStatus'
+        version:
+          type: integer
+          description: Increments on every AI rebuild
+        summary:
+          type: string
+          nullable: true
+          description: Markdown, Persian — a short portrait of the learner written by the AI (how they learn best, what to watch for)
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryItem'
+          description: Pinned first, then by kind
+        studyPattern:
+          $ref: '#/components/schemas/StudyPattern'
+        refreshedAt:
+          type: string
+          format: date-time
+          nullable: true
+        error:
+          type: string
+          nullable: true
+          description: Persian, user-facing; set when status=failed
+
+    Reflection:
+      type: object
+      required: [id, date, text, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+          description: The learner's local date
+        text:
+          type: string
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+        projectTitle:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ReflectionInput:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+        tz:
+          type: string
+          description: IANA time zone for the local date (default Asia/Tehran)
+
+    ReflectionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reflection'
+
+    PlanReviewStatus:
+      type: string
+      enum: [generating, ready, applied, dismissed, failed]
+
+    PlanChangeKind:
+      type: string
+      enum: [add_step, remove_step, move_step, edit_step, add_task, remove_task]
+
+    PlanChangeTask:
+      type: object
+      required: [kind, title, minutes]
+      properties:
+        kind:
+          $ref: '#/components/schemas/TaskKind'
+        title:
+          type: string
+        minutes:
+          type: integer
+          minimum: 1
+
+    PlanChange:
+      type: object
+      required: [id, kind, title, reason, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/PlanChangeKind'
+        title:
+          type: string
+          description: Persian one-liner shown to the learner, e.g. «یک قدم مرور closure قبل از قدم ۸ اضافه شود»
+        reason:
+          type: string
+          description: Persian — why, tied to evidence (mistakes, time, feedback, reflections)
+        status:
+          type: string
+          enum: [proposed, applied, rejected]
+        stepId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Target step (remove_step, move_step, edit_step, add_task, remove_task)
+        taskId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Target task (remove_task)
+        afterStepId:
+          type: string
+          format: uuid
+          nullable: true
+          description: add_step / move_step — insert after this step; null means at the start of the unfinished steps
+        newTitle:
+          type: string
+          nullable: true
+          description: add_step / edit_step
+        newSummary:
+          type: string
+          nullable: true
+          description: add_step / edit_step
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanChangeTask'
+          nullable: true
+          description: add_step (its tasks) / add_task (exactly one)
+
+    PlanReview:
+      type: object
+      required: [id, projectId, projectTitle, status, weekStart, changes, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        projectTitle:
+          type: string
+        status:
+          $ref: '#/components/schemas/PlanReviewStatus'
+        trigger:
+          type: string
+          enum: [weekly, manual]
+        weekStart:
+          type: string
+          format: date
+          description: First day (Saturday) of the reviewed week
+        summary:
+          type: string
+          nullable: true
+          description: Markdown, Persian — how the week went and what the AI suggests overall
+        insights:
+          type: array
+          items:
+            type: string
+          nullable: true
+          description: Short Persian observations (pace vs estimate, weak concepts, feedback themes)
+        paceMinutesPerDay:
+          type: integer
+          nullable: true
+          description: Real average active minutes per day over the reviewed week
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanChange'
+          description: Empty while generating, or when the AI finds the plan fine as is
+        error:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    PlanReviewList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanReview'
+
+    PlanReviewApplyInput:
+      type: object
+      required: [changeIds]
+      properties:
+        changeIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Changes to apply; every other proposed change becomes `rejected`. May be empty.
+
+    ExampleKind:
+      type: string
+      enum: [web, generated]
+
+    Example:
+      type: object
+      required: [id, kind, title, summary, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/ExampleKind'
+        conceptId:
+          type: string
+          format: uuid
+          nullable: true
+        conceptName:
+          type: string
+          nullable: true
+        title:
+          type: string
+        summary:
+          type: string
+          description: Persian — what the example shows and how it connects to the concept
+        url:
+          type: string
+          nullable: true
+          description: Set for `web`; verified to load before being returned
+        sourceName:
+          type: string
+          nullable: true
+          description: Site or project name, e.g. «GitHub — TanStack/query»
+        body:
+          type: string
+          nullable: true
+          description: Markdown — the example itself (code block or worked case); always set for `generated`
+        createdAt:
+          type: string
+          format: date-time
+
+    ExampleSetStatus:
+      type: string
+      enum: [idle, generating, ready, failed]
+
+    ExampleSet:
+      type: object
+      required: [taskId, status, items]
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ExampleSetStatus'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Example'
+        error:
+          type: string
+          nullable: true
+
+    ExampleFindInput:
+      type: object
+      properties:
+        conceptId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Focus on one concept of the task; default all of its concepts
+        hint:
+          type: string
+          maxLength: 300
+          description: Optional learner wish, e.g. «یک مثال واقعی از پروژه‌ی متن‌باز»
