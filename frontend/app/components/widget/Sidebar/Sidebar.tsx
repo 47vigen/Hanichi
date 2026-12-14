@@ -5,7 +5,7 @@ import {cn} from 'tailwind-variants';
 import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
 
 import {Button} from '@components/ui/Button';
-import {APP_NAME} from '@constants/app';
+import {Logo} from '@components/ui/Logo';
 
 type SidebarProps = {userName: string; onLogout: () => void; isLoggingOut?: boolean; className?: string};
 
@@ -22,8 +22,11 @@ export const Sidebar = ({userName, onLogout, isLoggingOut, className}: SidebarPr
     <aside
       className={cn('flex h-dvh flex-col gap-6 border-e border-line bg-surface/60 px-4 py-6', className)}
     >
-      <Link to="/" className="px-3 text-2xl font-black tracking-tight">
-        {APP_NAME}
+      <Link
+        to="/"
+        className="inline-flex w-fit rounded-xl px-3 py-1 transition outline-none hover:opacity-85 focus-visible:ring-4 focus-visible:ring-accent/30"
+      >
+        <Logo variant="full" size="md" />
       </Link>
 
       <Link

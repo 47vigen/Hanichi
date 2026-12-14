@@ -279,3 +279,32 @@ func (s *Service) reserve(ctx context.Context, userID uuid.UUID, t Tier, day tim
 	}
 	return err
 }
+
+// Preflight says whether a call on the tier could be made right now: ErrNotConfigured when
+// nothing serves it, ErrQuotaExceeded when it is the server default and today's quota is used up.
+// It reserves nothing, so a call can still fail later when others use the quota meanwhile.
+func (s *Service) Preflight(ctx context.Context, userID uuid.UUID, t Tier) error {
+	row, err := s.userRow(ctx, userID, t)
+	if err != nil {
+		return err
+	}
+	used := 0
+	if row == nil && s.cfg.Defaults[t] != (Default{}) {
+		usage, err := s.q.ListAIUsageToday(ctx, sqlc.ListAIUsageTodayParams{UserID: userID, Day: s.day()})
+		if err != nil {
+			return err
+		}
+		for _, u := range usage {
+			if Tier(u.Tier) == t {
+				used = int(u.Requests)
+			}
+		}
+	}
+	switch eff := s.resolve(t, row, used); {
+	case eff.Source == SourceNone:
+		return ErrNotConfigured
+	case eff.Source == SourceDefault && eff.Quota.Used >= eff.Quota.Limit:
+		return ErrQuotaExceeded
+	}
+	return nil
+}

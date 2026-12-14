@@ -43,11 +43,13 @@ func (TitleArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{Queue: QueueAI, MaxAttempts: 2}
 }
 
-// Enqueuer is what the API handlers use to schedule work. Both methods insert the job
+// Enqueuer is what the API handlers use to schedule work. Every method inserts the job
 // inside the caller's transaction, so a job never exists without the row it refers to.
 type Enqueuer interface {
 	EnqueueIngest(ctx context.Context, tx pgx.Tx, userID, sourceID uuid.UUID) error
 	EnqueueTitle(ctx context.Context, tx pgx.Tx, userID, projectID uuid.UUID) error
+	// EnqueueAssess schedules one stage of the level test: "mapping", "questioning" or "grading".
+	EnqueueAssess(ctx context.Context, tx pgx.Tx, stage string, userID, assessmentID uuid.UUID) error
 }
 
 // Inserter is an insert-only River client: it never works jobs.
@@ -72,5 +74,21 @@ func (i *Inserter) EnqueueIngest(ctx context.Context, tx pgx.Tx, userID, sourceI
 
 func (i *Inserter) EnqueueTitle(ctx context.Context, tx pgx.Tx, userID, projectID uuid.UUID) error {
 	_, err := i.client.InsertTx(ctx, tx, TitleArgs{ProjectID: projectID, UserID: userID}, nil)
+	return err
+}
+
+func (i *Inserter) EnqueueAssess(ctx context.Context, tx pgx.Tx, stage string, userID, assessmentID uuid.UUID) error {
+	var args river.JobArgs
+	switch stage {
+	case StageMapping:
+		args = AssessMapArgs{AssessmentID: assessmentID, UserID: userID}
+	case StageQuestioning:
+		args = AssessQuestionsArgs{AssessmentID: assessmentID, UserID: userID}
+	case StageGrading:
+		args = AssessGradeArgs{AssessmentID: assessmentID, UserID: userID}
+	default:
+		return fmt.Errorf("unknown assessment stage %q", stage)
+	}
+	_, err := i.client.InsertTx(ctx, tx, args, nil)
 	return err
 }

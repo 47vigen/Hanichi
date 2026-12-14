@@ -39,6 +39,8 @@ type TitleWorker struct {
 	Log     *slog.Logger
 }
 
+const titleMaxTokens = 2048
+
 func (w *TitleWorker) Timeout(*river.Job[TitleArgs]) time.Duration { return time.Minute }
 
 func (w *TitleWorker) Work(ctx context.Context, job *river.Job[TitleArgs]) error {
@@ -51,7 +53,9 @@ func (w *TitleWorker) Work(ctx context.Context, job *river.Job[TitleArgs]) error
 		return err
 	}
 
-	res, err := w.AI.Complete(ctx, a.UserID, ai.Weak, ai.Request{System: titleSystemPrompt, User: g.Goal, MaxTokens: 60})
+	// The title itself is a few words, but reasoning models spend most of the budget thinking first;
+	// a small limit returns an empty answer.
+	res, err := w.AI.Complete(ctx, a.UserID, ai.Weak, ai.Request{System: titleSystemPrompt, User: g.Goal, MaxTokens: titleMaxTokens})
 	if err != nil {
 		var f *ai.Failure
 		if errors.Is(err, ai.ErrNotConfigured) || errors.Is(err, ai.ErrQuotaExceeded) || errors.As(err, &f) {

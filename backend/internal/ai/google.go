@@ -2,6 +2,8 @@ package ai
 
 import (
 	"context"
+	"errors"
+	"net/http"
 
 	"google.golang.org/genai"
 )
@@ -24,11 +26,24 @@ func (p *googleProvider) Complete(ctx context.Context, req Request) (Response, e
 	if req.System != "" {
 		cfg.SystemInstruction = genai.NewContentFromText(req.System, genai.RoleUser)
 	}
+	if req.JSON != nil {
+		cfg.ResponseMIMEType = "application/json"
+		cfg.ResponseJsonSchema = req.JSON.Schema
+	}
 	res, err := p.client.Models.GenerateContent(ctx, p.model, genai.Text(req.User), cfg)
+	var apiErr genai.APIError
+	if err != nil && req.JSON != nil && errors.As(err, &apiErr) && apiErr.Code == http.StatusBadRequest {
+		// The schema was refused (Gemini supports only part of JSON Schema): keep JSON mode, drop the schema.
+		cfg.ResponseJsonSchema = nil
+		res, err = p.client.Models.GenerateContent(ctx, p.model, genai.Text(req.User), cfg)
+	}
 	if err != nil {
 		return Response{}, err
 	}
 	out := Response{Text: res.Text()}
+	if len(res.Candidates) > 0 {
+		out.Truncated = res.Candidates[0].FinishReason == genai.FinishReasonMaxTokens
+	}
 	if u := res.UsageMetadata; u != nil {
 		out.InputTokens = int(u.PromptTokenCount)
 		out.OutputTokens = int(u.CandidatesTokenCount + u.ThoughtsTokenCount)

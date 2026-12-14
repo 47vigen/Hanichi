@@ -47,17 +47,34 @@ type Setting struct {
 	APIKey  string
 }
 
+// JSONSchema asks for a JSON object that matches Schema. Name is a short identifier
+// ([A-Za-z0-9_-], at most 64 characters). Providers use their native structured output
+// where they have one; the prompt must still describe the JSON, because some endpoints
+// ignore or reject the schema and the answer is validated by the caller anyway.
+//
+// Keep schemas inside the subset every provider accepts: objects with every property
+// required and "additionalProperties": false, no numeric or length bounds, and no
+// nullable types (use an empty string or -1 as "none").
+type JSONSchema struct {
+	Name   string
+	Schema map[string]any
+}
+
 // Request is a single-turn text completion.
 type Request struct {
 	System    string
 	User      string
 	MaxTokens int
+	// JSON, when set, requests structured output (see JSONSchema).
+	JSON *JSONSchema
 }
 
 type Response struct {
 	Text         string
 	InputTokens  int
 	OutputTokens int
+	// Truncated is true when the model stopped because it hit MaxTokens (the text may be cut off).
+	Truncated bool
 }
 
 // Provider is implemented once per SDK.

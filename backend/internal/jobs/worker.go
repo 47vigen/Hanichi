@@ -24,7 +24,7 @@ type WorkerConfig struct {
 	AI             Completer
 }
 
-// NewWorkerClient builds the River client that works ingest and title jobs.
+// NewWorkerClient builds the River client that works ingest, title and level-test jobs.
 // Web fetches go through a netguard client: no private addresses, ports 80/443 only.
 func NewWorkerClient(pool *pgxpool.Pool, cfg WorkerConfig, log *slog.Logger) (*river.Client[pgx.Tx], error) {
 	q := sqlc.New(pool)
@@ -38,6 +38,10 @@ func NewWorkerClient(pool *pgxpool.Pool, cfg WorkerConfig, log *slog.Logger) (*r
 		PDF:     ingest.PDFReader{}, Uploads: filestore.Store{Dir: cfg.UploadDir}, Log: log,
 	})
 	river.AddWorker(workers, &TitleWorker{Queries: q, AI: cfg.AI, Log: log})
+	assessRunner := &AssessRunner{Pool: pool, Queries: q, AI: cfg.AI, Log: log}
+	river.AddWorker(workers, &AssessMapWorker{R: assessRunner})
+	river.AddWorker(workers, &AssessQuestionsWorker{R: assessRunner})
+	river.AddWorker(workers, &AssessGradeWorker{R: assessRunner})
 
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Queues: map[string]river.QueueConfig{

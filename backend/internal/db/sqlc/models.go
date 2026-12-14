@@ -33,6 +33,48 @@ type AiUsage struct {
 	TokensOut int64
 }
 
+type Assessment struct {
+	ID          uuid.UUID
+	ProjectID   uuid.UUID
+	UserID      uuid.UUID
+	Status      string
+	FailedStage pgtype.Text
+	Error       pgtype.Text
+	Result      []byte
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+type AssessmentConcept struct {
+	ID              uuid.UUID
+	AssessmentID    uuid.UUID
+	UserID          uuid.UUID
+	Position        int32
+	Title           string
+	Summary         string
+	Analogy         pgtype.Text
+	PrerequisiteIds []uuid.UUID
+	SelfRating      pgtype.Text
+	Mastery         pgtype.Text
+	MasteryNote     pgtype.Text
+}
+
+type AssessmentQuestion struct {
+	ID           uuid.UUID
+	AssessmentID uuid.UUID
+	ConceptID    uuid.UUID
+	UserID       uuid.UUID
+	Position     int32
+	Kind         string
+	Prompt       string
+	Options      []string
+	CorrectIndex pgtype.Int4
+	Rubric       pgtype.Text
+	Answer       []byte
+	Score        pgtype.Float8
+	Feedback     pgtype.Text
+}
+
 type Chunk struct {
 	ID          uuid.UUID
 	DocumentID  uuid.UUID

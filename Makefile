@@ -40,7 +40,7 @@ dev: db-up ## Run backend + worker + frontend locally (http://localhost:5173)
 dev-backend:
 	set -a; source .env; set +a; cd backend && go run ./cmd/server
 
-# Background jobs: source ingestion (needs pdftotext for PDFs: brew install poppler) and project titles.
+# Background jobs: source ingestion (needs pdftotext for PDFs: brew install poppler), project titles and the level test.
 dev-worker:
 	set -a; source .env; set +a; cd backend && go run ./cmd/worker
 

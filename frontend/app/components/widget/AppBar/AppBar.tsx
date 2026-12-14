@@ -3,15 +3,18 @@ import {LogOut, Settings} from 'lucide-react';
 import {cn} from 'tailwind-variants';
 
 import {Button} from '@components/ui/Button';
-import {APP_NAME} from '@constants/app';
+import {Logo} from '@components/ui/Logo';
 
 type AppBarProps = {userName: string; onLogout: () => void; isLoggingOut?: boolean; className?: string};
 
 export const AppBar = ({userName, onLogout, isLoggingOut, className}: AppBarProps) => (
   <header className={cn('sticky top-0 z-20 border-b border-line bg-paper/80 backdrop-blur', className)}>
     <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
-      <Link to="/" className="shrink-0 text-xl font-black tracking-tight">
-        {APP_NAME}
+      <Link
+        to="/"
+        className="inline-flex shrink-0 rounded-xl py-1 transition outline-none hover:opacity-85 focus-visible:ring-4 focus-visible:ring-accent/30"
+      >
+        <Logo variant="full" size="sm" />
       </Link>
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
         <span className="hidden max-w-36 truncate text-sm text-ink-soft sm:inline">{userName}</span>

@@ -2,6 +2,8 @@ package ai
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go"
@@ -29,7 +31,17 @@ func (p *anthropicProvider) Complete(ctx context.Context, req Request) (Response
 	if req.System != "" {
 		params.System = []anthropic.TextBlockParam{{Text: req.System}}
 	}
+	if req.JSON != nil {
+		// Native structured output (output_config.format). A model or schema the API
+		// refuses (400) is retried as plain text: the prompt describes the JSON anyway.
+		params.OutputConfig = anthropic.OutputConfigParam{Format: anthropic.JSONOutputFormatParam{Schema: req.JSON.Schema}}
+	}
 	msg, err := p.client.Messages.New(ctx, params)
+	var apiErr *anthropic.Error
+	if err != nil && req.JSON != nil && errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusBadRequest {
+		params.OutputConfig = anthropic.OutputConfigParam{}
+		msg, err = p.client.Messages.New(ctx, params)
+	}
 	if err != nil {
 		return Response{}, err
 	}
@@ -39,5 +51,8 @@ func (p *anthropicProvider) Complete(ctx context.Context, req Request) (Response
 			text.WriteString(b.Text)
 		}
 	}
-	return Response{Text: text.String(), InputTokens: int(msg.Usage.InputTokens), OutputTokens: int(msg.Usage.OutputTokens)}, nil
+	return Response{
+		Text: text.String(), InputTokens: int(msg.Usage.InputTokens), OutputTokens: int(msg.Usage.OutputTokens),
+		Truncated: msg.StopReason == anthropic.StopReasonMaxTokens,
+	}, nil
 }

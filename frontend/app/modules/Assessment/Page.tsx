@@ -9,6 +9,8 @@ import type {Assessment, AssessmentStatus} from '@API/Proxy/types';
 
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
+import {Logo} from '@components/ui/Logo';
+import {APP_NAME} from '@constants/app';
 
 import {AnsweringView} from './components/AnsweringView';
 import {FailedView} from './components/FailedView';
@@ -58,14 +60,24 @@ function AssessmentPage() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
       <header className="mb-8 flex items-center justify-between gap-4">
-        <Link
-          to="/projects/$projectId"
-          params={{projectId}}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 -ms-3 text-sm font-bold text-ink-soft transition hover:bg-ink/5 hover:text-ink"
-        >
-          <ArrowRight className="size-4" />
-          بازگشت به پروژه
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/"
+            aria-label={APP_NAME}
+            className="inline-flex shrink-0 rounded-full p-1 transition outline-none hover:opacity-80 focus-visible:ring-4 focus-visible:ring-accent/30"
+          >
+            <Logo variant="mark" size="sm" aria-hidden="true" />
+          </Link>
+          <span aria-hidden="true" className="h-4 w-px bg-line" />
+          <Link
+            to="/projects/$projectId"
+            params={{projectId}}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-ink-soft transition hover:bg-ink/5 hover:text-ink"
+          >
+            <ArrowRight className="size-4" />
+            بازگشت به پروژه
+          </Link>
+        </div>
 
         {projectTitle && (
           <span dir="auto" className="max-w-[55%] truncate text-xs font-semibold text-ink-soft">

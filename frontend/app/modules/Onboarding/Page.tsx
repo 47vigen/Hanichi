@@ -10,7 +10,9 @@ import type {LearnerProfileInput} from '@API/Proxy/types';
 import {PutProfileBody} from '@API/Proxy/zod/profile/profile.zod';
 
 import {Button} from '@components/ui/Button';
+import {Logo} from '@components/ui/Logo';
 import {ProgressBar} from '@components/ui/ProgressBar';
+import {APP_NAME} from '@constants/app';
 import {meQueryOptions, useCurrentUser} from '@libs/Authentication';
 import {toFaNumber} from '@utils/number';
 
@@ -120,22 +122,36 @@ function OnboardingPage() {
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 py-6 sm:py-10 md:max-w-3xl lg:max-w-4xl">
       <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
-          {step > 0 ? (
-            <Button type="button" variant="ghost" size="sm" onPress={handleBack} className="-ms-2 px-3">
-              <ArrowRight className="size-4" />
-              بازگشت
-            </Button>
-          ) : user.onboardedAt ? (
+          <div className="flex items-center gap-2">
             <Link
               to="/"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-ink-soft transition hover:bg-ink/5 hover:text-ink"
+              aria-label={APP_NAME}
+              className="inline-flex shrink-0 rounded-full p-1 transition outline-none hover:opacity-80 focus-visible:ring-4 focus-visible:ring-accent/30"
             >
-              <ArrowRight className="size-4" />
-              انصراف
+              <Logo variant="mark" size="sm" aria-hidden="true" />
             </Link>
-          ) : (
-            <span className="h-9" />
-          )}
+
+            {step > 0 ? (
+              <>
+                <span aria-hidden="true" className="h-4 w-px bg-line" />
+                <Button type="button" variant="ghost" size="sm" onPress={handleBack} className="px-3">
+                  <ArrowRight className="size-4" />
+                  بازگشت
+                </Button>
+              </>
+            ) : user.onboardedAt ? (
+              <>
+                <span aria-hidden="true" className="h-4 w-px bg-line" />
+                <Link
+                  to="/"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-ink-soft transition hover:bg-ink/5 hover:text-ink"
+                >
+                  <ArrowRight className="size-4" />
+                  انصراف
+                </Link>
+              </>
+            ) : null}
+          </div>
 
           <span className="text-xs font-bold text-ink-soft">{progressText}</span>
         </div>
