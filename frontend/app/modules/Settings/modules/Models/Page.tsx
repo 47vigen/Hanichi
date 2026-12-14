@@ -1,5 +1,5 @@
 import {createFileRoute, Link} from '@tanstack/react-router';
-import {AlertCircle, ArrowLeft, Brain, Cable, Cpu, Headphones, Palette, RefreshCw, User} from 'lucide-react';
+import {AlertCircle, ArrowLeft, Brain, Cable, Cpu, Headphones, Palette, RefreshCw} from 'lucide-react';
 import {useMemo} from 'react';
 import {Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
@@ -16,7 +16,6 @@ import {useAppearance} from '@libs/Appearance';
 
 import {TIER_ORDER} from '../../constants';
 import {McpSection} from '../Mcp/components/McpSection';
-import {ProfileSettingsPanel} from '../Profile/components';
 import {VoiceSettingsSection} from '../Voice/components/VoiceSettingsSection';
 import {PersonaSection} from './components/PersonaSection';
 import {TierCard} from './components/TierCard';
@@ -25,7 +24,7 @@ export const Route = createFileRoute('/_protected/_page/settings/models')({
   component: ModelsSettingsPage
 });
 
-export type SettingsTabKey = 'appearance' | 'models' | 'voice' | 'mcp' | 'profile';
+export type SettingsTabKey = 'appearance' | 'models' | 'voice' | 'mcp';
 
 export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: SettingsTabKey}) {
   const {settings: appearance, updateSettings: updateAppearance} = useAppearance();
@@ -111,19 +110,6 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
           >
             <Cable className="size-4" />
             اتصال MCP
-          </Tab>
-          <Tab
-            id="profile"
-            className={({isSelected, isFocusVisible}) =>
-              cn(
-                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition outline-none',
-                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
-                isFocusVisible && 'ring-4 ring-accent/30'
-              )
-            }
-          >
-            <User className="size-4" />
-            پروفایل
           </Tab>
         </TabList>
 
@@ -233,10 +219,6 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
 
         <TabPanel id="mcp" className="outline-none">
           <McpSection />
-        </TabPanel>
-
-        <TabPanel id="profile" className="outline-none">
-          <ProfileSettingsPanel />
         </TabPanel>
       </Tabs>
     </section>

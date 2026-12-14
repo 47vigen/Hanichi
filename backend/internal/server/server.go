@@ -144,6 +144,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		ErrorHandlerWithOpts: apiValidationError,
 	}))
 	apiRouter.Use(plan.ManualStepPosition)
+	apiRouter.Use(teams.TeamDescriptionField)
 	api.HandlerWithOptions(strict, api.ChiServerOptions{
 		BaseRouter: apiRouter,
 		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {

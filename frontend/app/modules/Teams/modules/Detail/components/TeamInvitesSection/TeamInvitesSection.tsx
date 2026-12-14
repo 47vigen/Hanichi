@@ -131,7 +131,7 @@ export const TeamInvitesSection = ({team}: TeamInvitesSectionProps) => {
             </span>
             <p className="text-sm font-semibold text-ink">هنوز لینک دعوت فعالی نساخته‌اید</p>
             <p className="max-w-sm text-xs leading-relaxed text-ink-soft">
-              یک لینک دعوت بسازید و برای هم‌تیمی‌تان بفرستید تا با یک کلیک عضو تیم شود.
+              یک لینک دعوت بسازید و برای هم‌گروهی‌تان بفرستید تا با یک کلیک عضو گروه شود.
             </p>
           </div>
         ) : (

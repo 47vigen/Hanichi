@@ -12,6 +12,7 @@ import {
   PinOff,
   RefreshCw,
   Trash2,
+  Users,
   X
 } from 'lucide-react';
 import {type FormEvent, useEffect, useRef, useState} from 'react';
@@ -41,6 +42,8 @@ import {Chip} from '@components/ui/Chip';
 import {Dialog} from '@components/ui/Dialog';
 import {PageTitle} from '@components/ui/PageTitle';
 import {ApiError} from '@libs/Http';
+
+import {ConvertProjectToGroupDialog} from './ConvertProjectToGroupDialog';
 
 export type ProjectHeaderProps = {
   project: Project;
@@ -72,6 +75,7 @@ export const ProjectHeader = ({
   const [priorityError, setPriorityError] = useState<string | null>(null);
 
   const [isRebuildOpen, setIsRebuildOpen] = useState(false);
+  const [isConvertOpen, setIsConvertOpen] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -304,6 +308,19 @@ export const ProjectHeader = ({
               ساختن دوباره‌ی برنامه
             </button>
           )}
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setIsMenuOpen(false);
+              setIsConvertOpen(true);
+            }}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
+          >
+            <Users className="size-4 text-ink-soft" />
+            تبدیل به گروه
+          </button>
 
           <div className="my-1 border-t border-line/70" />
 
@@ -548,6 +565,13 @@ export const ProjectHeader = ({
           </Button>
         </div>
       </Dialog>
+
+      <ConvertProjectToGroupDialog
+        isOpen={isConvertOpen}
+        onOpenChange={setIsConvertOpen}
+        projectId={project.id}
+        projectTitle={project.title}
+      />
     </>
   );
 };

@@ -1,11 +1,7 @@
-import {createFileRoute} from '@tanstack/react-router';
-
-import {SettingsContent} from '../Models/Page';
+import {createFileRoute, redirect} from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_protected/_page/settings/profile')({
-  component: ProfileSettingsPage
+  beforeLoad: () => {
+    throw redirect({to: '/profile', replace: true});
+  }
 });
-
-function ProfileSettingsPage() {
-  return <SettingsContent defaultTab="profile" />;
-}

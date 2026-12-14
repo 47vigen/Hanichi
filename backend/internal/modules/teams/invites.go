@@ -128,24 +128,8 @@ func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token stri
 		case invite.Expired:
 			return errInviteExpired
 		}
-		_, err = q.GetTeamMember(ctx, sqlc.GetTeamMemberParams{TeamID: teamID, UserID: userID})
-		if err == nil {
-			return errAlreadyMember
-		}
-		if !errors.Is(err, pgx.ErrNoRows) {
+		if err := s.addMember(ctx, tx, q, teamID, userID, invite.Role); err != nil {
 			return err
-		}
-		if err := q.InsertTeamMember(ctx, sqlc.InsertTeamMemberParams{TeamID: teamID, UserID: userID, Role: invite.Role}); err != nil {
-			return err
-		}
-		projects, err := q.LockTeamSourceProjects(ctx, teamID)
-		if err != nil {
-			return err
-		}
-		for _, row := range projects {
-			if err := s.copyProject(ctx, tx, q, row.TeamProject, userID); err != nil {
-				return err
-			}
 		}
 		if err := q.MarkTeamInviteUsed(ctx, invite.ID); err != nil {
 			return err
@@ -154,4 +138,28 @@ func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token stri
 		return err
 	})
 	return out, err
+}
+
+// addMember is called under the team lock and creates links to all shared projects.
+func (s *Service) addMember(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, teamID, userID uuid.UUID, role string) error {
+	_, err := q.GetTeamMember(ctx, sqlc.GetTeamMemberParams{TeamID: teamID, UserID: userID})
+	if err == nil {
+		return errAlreadyMember
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err := q.InsertTeamMember(ctx, sqlc.InsertTeamMemberParams{TeamID: teamID, UserID: userID, Role: role}); err != nil {
+		return err
+	}
+	projects, err := q.LockTeamSourceProjects(ctx, teamID)
+	if err != nil {
+		return err
+	}
+	for _, row := range projects {
+		if _, err := s.copyProject(ctx, tx, q, row.TeamProject, userID, true); err != nil {
+			return err
+		}
+	}
+	return nil
 }

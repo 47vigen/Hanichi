@@ -2,20 +2,25 @@ import {useQueryClient} from '@tanstack/react-query';
 import {useNavigate} from '@tanstack/react-router';
 import {Check, Trash2} from 'lucide-react';
 import {type FormEvent, useState} from 'react';
-import {Radio, RadioGroup} from 'react-aria-components';
+import {Label, Radio, RadioGroup, TextArea, TextField as AriaTextField} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
+import {getGetGroupQueryKey, getListGroupCategoriesQueryKey} from '@API/Proxy/endpoints/groups/groups';
 import {
   getGetTeamQueryKey,
   getListTeamsQueryKey,
   useDeleteTeam,
   useUpdateTeam
 } from '@API/Proxy/endpoints/teams/teams';
-import type {Team, TeamVisibility} from '@API/Proxy/types';
+import type {GroupAccess, GroupCategory, Team, TeamVisibility} from '@API/Proxy/types';
+import {GroupAccessRadio} from '@Groups/components';
+import {GROUP_CATEGORY_OPTIONS, MAX_GROUP_DESCRIPTION_LENGTH} from '@Groups/constants';
 
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
+import {Select} from '@components/ui/Select';
 import {TextField} from '@components/ui/TextField';
+import {toFaNumber} from '@utils/number';
 
 import {ConfirmActionDialog} from '../../../../components/ConfirmActionDialog';
 import {TEAM_VISIBILITY_META} from '../../../../constants';
@@ -32,13 +37,21 @@ export const TeamSettingsSection = ({team}: TeamSettingsSectionProps) => {
   const navigate = useNavigate();
 
   const [name, setName] = useState(team.name);
+  const [description, setDescription] = useState(team.description ?? '');
+  const [category, setCategory] = useState<GroupCategory>(team.category);
+  const [access, setAccess] = useState<GroupAccess>(team.access);
   const [visibility, setVisibility] = useState<TeamVisibility>(team.visibility);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   const isOwner = team.myRole === 'owner';
-  const isDirty = name.trim() !== team.name || visibility !== team.visibility;
+  const isDirty =
+    name.trim() !== team.name ||
+    description.trim() !== (team.description ?? '').trim() ||
+    category !== team.category ||
+    access !== team.access ||
+    visibility !== team.visibility;
 
   const updateTeam = useUpdateTeam({
     mutation: {
@@ -50,10 +63,18 @@ export const TeamSettingsSection = ({team}: TeamSettingsSectionProps) => {
             headers: res.headers
           });
           setName(res.data.name);
+          setDescription(res.data.description ?? '');
+          setCategory(res.data.category);
+          setAccess(res.data.access);
           setVisibility(res.data.visibility);
         }
         setSaved(true);
-        await queryClient.invalidateQueries({queryKey: getListTeamsQueryKey()});
+        await Promise.all([
+          queryClient.invalidateQueries({queryKey: getListTeamsQueryKey()}),
+          queryClient.invalidateQueries({queryKey: getGetGroupQueryKey(team.id)}),
+          queryClient.invalidateQueries({queryKey: ['/api/groups/explore']}),
+          queryClient.invalidateQueries({queryKey: getListGroupCategoriesQueryKey()})
+        ]);
       }
     }
   });
@@ -62,9 +83,13 @@ export const TeamSettingsSection = ({team}: TeamSettingsSectionProps) => {
     mutation: {
       onSuccess: async () => {
         setIsDeleteOpen(false);
-        await queryClient.invalidateQueries({queryKey: getListTeamsQueryKey()});
+        await Promise.all([
+          queryClient.invalidateQueries({queryKey: getListTeamsQueryKey()}),
+          queryClient.invalidateQueries({queryKey: ['/api/groups/explore']}),
+          queryClient.invalidateQueries({queryKey: getListGroupCategoriesQueryKey()})
+        ]);
         queryClient.removeQueries({queryKey: getGetTeamQueryKey(team.id)});
-        await navigate({to: '/teams'});
+        await navigate({to: '/groups'});
       }
     }
   });
@@ -73,19 +98,23 @@ export const TeamSettingsSection = ({team}: TeamSettingsSectionProps) => {
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setValidationError('نام تیم نمی‌تواند خالی باشد.');
+      setValidationError('نام گروه نمی‌تواند خالی باشد.');
       return;
     }
     if (trimmed.length > 80) {
-      setValidationError('نام تیم حداکثر ۸۰ حرف می‌تواند باشد.');
+      setValidationError('نام گروه حداکثر ۸۰ حرف می‌تواند باشد.');
       return;
     }
     setValidationError(null);
     setSaved(false);
+    const trimmedDesc = description.trim();
     updateTeam.mutate({
       teamId: team.id,
       data: {
         name: trimmed,
+        description: trimmedDesc ? trimmedDesc : null,
+        category,
+        access,
         visibility
       }
     });
@@ -95,9 +124,9 @@ export const TeamSettingsSection = ({team}: TeamSettingsSectionProps) => {
     <div className="flex flex-col gap-6">
       <Card className="p-6">
         <form onSubmit={handleSubmit} className="flex flex-col gap-6" noValidate>
-          <div className="max-w-md">
+          <div className="grid gap-5 md:grid-cols-2">
             <TextField
-              label="نام تیم"
+              label="نام گروه"
               value={name}
               onChange={(val) => {
                 setName(val);
@@ -107,7 +136,47 @@ export const TeamSettingsSection = ({team}: TeamSettingsSectionProps) => {
               maxLength={80}
               errorMessage={validationError ?? undefined}
             />
+
+            <Select
+              label="دسته‌بندی"
+              options={GROUP_CATEGORY_OPTIONS}
+              value={category}
+              onChange={(val) => {
+                setCategory(val as GroupCategory);
+                setSaved(false);
+              }}
+            />
           </div>
+
+          <AriaTextField
+            value={description}
+            onChange={(val) => {
+              setDescription(val);
+              setSaved(false);
+            }}
+            maxLength={MAX_GROUP_DESCRIPTION_LENGTH}
+            className="flex flex-col gap-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <Label className="text-sm font-semibold text-ink-soft">توضیحات گروه</Label>
+              <span className="text-xs font-semibold text-ink-soft">
+                {toFaNumber(description.length)} / {toFaNumber(MAX_GROUP_DESCRIPTION_LENGTH)}
+              </span>
+            </div>
+            <TextArea
+              rows={3}
+              placeholder="توضیح کوتاهی درباره‌ی هدف و موضوع این گروه بنویسید..."
+              className="resize-none rounded-2xl border-2 border-line bg-surface px-4 py-3 text-sm text-ink transition outline-none placeholder:text-ink-soft/60 focus:border-ink"
+            />
+          </AriaTextField>
+
+          <GroupAccessRadio
+            value={access}
+            onChange={(val) => {
+              setAccess(val);
+              setSaved(false);
+            }}
+          />
 
           <RadioGroup
             value={visibility}
@@ -181,9 +250,9 @@ export const TeamSettingsSection = ({team}: TeamSettingsSectionProps) => {
       {isOwner && (
         <Card className="flex flex-col gap-4 border-danger/30 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
-            <h3 className="text-base font-black text-danger">حذف تیم</h3>
+            <h3 className="text-base font-black text-danger">حذف گروه</h3>
             <p className="text-sm text-ink-soft">
-              با حذف تیم، لینک‌های دعوت و ارتباط تیمی پاک می‌شود اما اعضای تیم نسخه‌ی شخصی پروژه‌هایشان را حفظ
+              با حذف گروه، لینک‌های دعوت و ارتباط گروهی پاک می‌شود اما اعضای گروه نسخه‌ی شخصی پروژه‌هایشان را حفظ
               می‌کنند.
             </p>
           </div>
@@ -198,7 +267,7 @@ export const TeamSettingsSection = ({team}: TeamSettingsSectionProps) => {
             className="shrink-0 border-danger text-danger hover:bg-danger-soft"
           >
             <Trash2 className="size-4" aria-hidden="true" />
-            حذف تیم
+            حذف گروه
           </Button>
         </Card>
       )}
@@ -206,17 +275,17 @@ export const TeamSettingsSection = ({team}: TeamSettingsSectionProps) => {
       <ConfirmActionDialog
         isOpen={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
-        title="حذف تیم"
+        title="حذف گروه"
         description={
           <>
-            آیا از حذف دائمی تیم <strong className="text-ink">{team.name}</strong> مطمئن هستید؟ اعضای تیم
+            آیا از حذف دائمی گروه <strong className="text-ink">{team.name}</strong> مطمئن هستید؟ اعضای گروه
             نسخه‌ی شخصی پروژه‌هایشان را نگه می‌دارند.
           </>
         }
-        confirmLabel="حذف دائمی تیم"
+        confirmLabel="حذف دائمی گروه"
         isPending={deleteTeam.isPending}
         errorMessage={
-          deleteTeam.error ? getTeamMutationErrorMessage(deleteTeam.error, 'حذف تیم انجام نشد.') : null
+          deleteTeam.error ? getTeamMutationErrorMessage(deleteTeam.error, 'حذف گروه انجام نشد.') : null
         }
         onConfirm={() => deleteTeam.mutate({teamId: team.id})}
       />

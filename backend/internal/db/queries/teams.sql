@@ -1,12 +1,18 @@
 -- name: InsertTeam :one
-INSERT INTO teams (name) VALUES ($1) RETURNING *;
+INSERT INTO teams (name, description, category, access)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (code) DO NOTHING
+RETURNING *;
 
 -- name: ListUserTeams :many
-SELECT t.id, t.name, m.role,
-       (SELECT count(*) FROM team_members WHERE team_id = t.id)::int AS member_count,
-       (SELECT count(*) FROM team_projects WHERE team_id = t.id)::int AS project_count
-FROM team_members m JOIN teams t ON t.id = m.team_id
-WHERE m.user_id = $1 ORDER BY t.created_at, t.id;
+SELECT sqlc.embed(teams), m.role,
+       COALESCE((SELECT avg(stars) FROM team_ratings WHERE team_id = teams.id), 0)::real AS rating_avg,
+       (SELECT count(*) FROM team_ratings WHERE team_id = teams.id)::int AS rating_count,
+       (SELECT count(*) FROM team_join_requests WHERE team_id = teams.id AND status = 'pending')::int AS pending_count,
+       (SELECT count(*) FROM team_members WHERE team_id = teams.id)::int AS member_count,
+       (SELECT count(*) FROM team_projects WHERE team_id = teams.id)::int AS project_count
+FROM team_members m JOIN teams ON teams.id = m.team_id
+WHERE m.user_id = $1 ORDER BY teams.created_at, teams.id;
 
 -- name: GetTeamMembership :one
 SELECT sqlc.embed(teams), m.role
@@ -17,7 +23,11 @@ WHERE teams.id = $1 AND m.user_id = $2;
 SELECT * FROM teams WHERE id = $1 FOR NO KEY UPDATE;
 
 -- name: UpdateTeamSettings :exec
-UPDATE teams SET name = COALESCE(sqlc.narg(name), name), visibility = COALESCE(sqlc.narg(visibility), visibility)
+UPDATE teams SET name = COALESCE(sqlc.narg(name), name),
+    visibility = COALESCE(sqlc.narg(visibility), visibility),
+    category = COALESCE(sqlc.narg(category), category),
+    access = COALESCE(sqlc.narg(access), access),
+    description = CASE WHEN sqlc.arg(set_description)::boolean THEN sqlc.narg(description) ELSE description END
 WHERE id = sqlc.arg(id);
 
 -- name: DeleteTeam :exec
@@ -109,7 +119,7 @@ INSERT INTO projects (user_id, title, goal, status, title_generated, urgency, im
 SELECT sqlc.arg(user_id), p.title, p.goal, 'planned', false, p.urgency, p.importance
 FROM projects p WHERE p.id = sqlc.arg(source_project_id) RETURNING id;
 
--- name: CloneTeamSources :exec
+-- name: CloneTeamSources :many
 -- The copied source is a snapshot. Upload paths belong to the source owner's private store.
 WITH source_map AS MATERIALIZED (
     SELECT s.*, gen_random_uuid() AS copy_id FROM sources s WHERE s.project_id = sqlc.arg(source_project_id)
@@ -119,15 +129,21 @@ WITH source_map AS MATERIALIZED (
            CASE WHEN s.status = 'ready' THEN 'ready' ELSE 'failed' END,
            CASE WHEN s.status <> 'ready' THEN 'منبع هنگام اشتراک‌گذاری آماده نبود.' END, s.created_at
     FROM source_map s RETURNING id
-), copied_documents AS (
-    INSERT INTO documents (source_id, project_id, user_id, title, url, position, content, char_count, lang, team_document_id)
-    SELECT m.copy_id, sqlc.arg(project_id), sqlc.arg(user_id), d.title, d.url, d.position, d.content, d.char_count, d.lang, d.id
+), document_map AS MATERIALIZED (
+    SELECT d.*, m.copy_id AS copy_source_id, gen_random_uuid() AS copy_id
     FROM documents d JOIN source_map m ON m.id = d.source_id JOIN copied_sources c ON c.id = m.copy_id
-    RETURNING id, project_id, user_id, team_document_id
+), copied_documents AS (
+    INSERT INTO documents (id, source_id, project_id, user_id, title, url, position, content, char_count, lang, team_document_id)
+    SELECT d.copy_id, d.copy_source_id, sqlc.arg(project_id), sqlc.arg(user_id),
+           d.title, d.url, d.position, d.content, d.char_count, d.lang, CASE WHEN sqlc.arg(linked)::boolean THEN d.id END
+    FROM document_map d
+    RETURNING id, project_id, user_id
+), copied_chunks AS (
+    INSERT INTO chunks (document_id, project_id, user_id, ord, heading_path, content, embedding)
+    SELECT d.id, d.project_id, d.user_id, c.ord, c.heading_path, c.content, c.embedding
+    FROM copied_documents d JOIN document_map m ON m.copy_id = d.id JOIN chunks c ON c.document_id = m.id
 )
-INSERT INTO chunks (document_id, project_id, user_id, ord, heading_path, content, embedding)
-SELECT d.id, d.project_id, d.user_id, c.ord, c.heading_path, c.content, c.embedding
-FROM copied_documents d JOIN chunks c ON c.document_id = d.team_document_id;
+SELECT m.id AS source_id, d.id AS copy_id FROM document_map m JOIN copied_documents d ON d.id = m.copy_id;
 
 -- name: CloneTeamPlan :one
 INSERT INTO plans (project_id, user_id, status, overview, initial_daily_goal_minutes)
@@ -159,16 +175,22 @@ INSERT INTO plan_steps (plan_id, user_id, position, title, summary, concept_ids,
 SELECT sqlc.arg(plan_id), sqlc.arg(user_id), s.position, s.title, s.summary,
        ARRAY(SELECT c.id FROM unnest(s.concept_ids) WITH ORDINALITY AS original(id, ord)
              JOIN concept_map m ON m.id = original.id JOIN copied_concepts c ON c.id = m.copy_id
-             ORDER BY original.ord), s.id
+             ORDER BY original.ord), CASE WHEN sqlc.arg(linked)::boolean THEN s.id END
 FROM plan_steps s WHERE s.plan_id = sqlc.arg(source_plan_id);
 
 -- name: CloneTeamTasks :exec
 INSERT INTO plan_tasks (step_id, plan_id, user_id, position, kind, title, minutes, document_id, focus, prompt, hint, solution, team_task_id)
 SELECT s.id, s.plan_id, s.user_id, t.position,
        CASE WHEN t.kind = 'read' AND d.id IS NULL THEN 'lesson' ELSE t.kind END,
-       t.title, t.minutes, d.id, t.focus, t.prompt, t.hint, t.solution, t.id
-FROM plan_steps s JOIN plan_tasks t ON t.step_id = s.team_step_id
-LEFT JOIN documents d ON d.team_document_id = t.document_id AND d.project_id = sqlc.arg(project_id)
+       t.title, t.minutes, d.id, t.focus, t.prompt, t.hint, t.solution, CASE WHEN sqlc.arg(linked)::boolean THEN t.id END
+FROM plan_steps s
+JOIN plan_steps original ON original.plan_id = sqlc.arg(source_plan_id) AND original.position = s.position
+JOIN plan_tasks t ON t.step_id = original.id
+LEFT JOIN unnest(sqlc.arg(source_document_ids)::uuid[]) WITH ORDINALITY AS original_document(id, ord)
+    ON original_document.id = t.document_id
+LEFT JOIN unnest(sqlc.arg(copy_document_ids)::uuid[]) WITH ORDINALITY AS copied_document(id, ord)
+    ON copied_document.ord = original_document.ord
+LEFT JOIN documents d ON d.id = copied_document.id
 WHERE s.plan_id = sqlc.arg(plan_id);
 
 -- name: ListTeamProgress :many

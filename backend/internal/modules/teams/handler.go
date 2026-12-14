@@ -36,6 +36,14 @@ func (r updateTeamMemberConflict) VisitUpdateTeamMemberResponse(w http.ResponseW
 	return json.NewEncoder(w).Encode(api.Error(r))
 }
 
+type listTeamsResponse []TeamSummary
+
+func (r listTeamsResponse) VisitListTeamsResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	return json.NewEncoder(w).Encode(r)
+}
+
 func (h *TeamsHandler) ListTeams(ctx context.Context, req api.ListTeamsRequestObject) (api.ListTeamsResponseObject, error) {
 	u, ok := auth.CurrentUser(ctx)
 	if !ok {
@@ -45,7 +53,7 @@ func (h *TeamsHandler) ListTeams(ctx context.Context, req api.ListTeamsRequestOb
 	if err != nil {
 		return nil, err
 	}
-	return api.ListTeams200JSONResponse(result), nil
+	return listTeamsResponse(result), nil
 }
 
 func (h *TeamsHandler) CreateTeam(ctx context.Context, req api.CreateTeamRequestObject) (api.CreateTeamResponseObject, error) {

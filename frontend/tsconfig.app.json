@@ -42,6 +42,8 @@
       "@Practice/*": ["./app/modules/Practice/*"],
       "@Learner/*": ["./app/modules/Learner/*"],
       "@Settings/*": ["./app/modules/Settings/*"],
+      "@Groups/*": ["./app/modules/Groups/*"],
+      "@Teams/*": ["./app/modules/Teams/*"],
       "@Error/*": ["./app/modules/Error/*"]
     }
   },

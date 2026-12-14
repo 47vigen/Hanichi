@@ -302,6 +302,12 @@ type Document struct {
 	TeamDocumentID pgtype.UUID
 }
 
+type GroupActionEvent struct {
+	UserID    uuid.UUID
+	Action    string
+	CreatedAt time.Time
+}
+
 type HeartbeatState struct {
 	UserID        uuid.UUID
 	SessionID     pgtype.UUID
@@ -593,10 +599,14 @@ type TaskExampleSet struct {
 }
 
 type Team struct {
-	ID         uuid.UUID
-	Name       string
-	Visibility string
-	CreatedAt  time.Time
+	ID          uuid.UUID
+	Name        string
+	Visibility  string
+	CreatedAt   time.Time
+	Description pgtype.Text
+	Category    string
+	Access      string
+	Code        string
 }
 
 type TeamInvite struct {
@@ -609,6 +619,17 @@ type TeamInvite struct {
 	ExpiresAt time.Time
 	UsedAt    *time.Time
 	CreatedAt time.Time
+}
+
+type TeamJoinRequest struct {
+	ID        uuid.UUID
+	TeamID    uuid.UUID
+	UserID    uuid.UUID
+	Message   pgtype.Text
+	Status    string
+	CreatedAt time.Time
+	DecidedAt *time.Time
+	DecidedBy pgtype.UUID
 }
 
 type TeamMember struct {
@@ -632,6 +653,15 @@ type TeamProjectCopy struct {
 	TeamID        uuid.UUID
 	UserID        uuid.UUID
 	ProjectID     uuid.UUID
+}
+
+type TeamRating struct {
+	TeamID    uuid.UUID
+	UserID    uuid.UUID
+	Stars     int32
+	Comment   pgtype.Text
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type User struct {

@@ -17,8 +17,21 @@ func apiValidationError(_ context.Context, err error, w http.ResponseWriter, _ *
 	}
 	if status == http.StatusBadRequest {
 		message, _, _ = strings.Cut(message, "\n")
-		if opts.MatchedRoute != nil && opts.MatchedRoute.Route.Operation.OperationID == "updateMyPublicProfile" {
-			message = "اطلاعات نمایه معتبر نیست."
+		if opts.MatchedRoute != nil {
+			operation := opts.MatchedRoute.Route.Operation
+			switch operation.OperationID {
+			case "updateMyPublicProfile":
+				message = "اطلاعات نمایه معتبر نیست."
+			case "createTeam", "updateTeam":
+				message = "اطلاعات تیم معتبر نیست."
+			default:
+				for _, tag := range operation.Tags {
+					if tag == "groups" {
+						message = "درخواست گروه معتبر نیست."
+						break
+					}
+				}
+			}
 		}
 	}
 	writeError(w, status, "invalid_request", message)

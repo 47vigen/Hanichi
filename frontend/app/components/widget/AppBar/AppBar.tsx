@@ -145,6 +145,15 @@ function UserMenu() {
               </div>
 
               <Link
+                to="/profile"
+                onClick={close}
+                className="flex h-10 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+              >
+                <UserAvatar avatarKey={user.avatarKey} name={user.name} size="xs" />
+                پروفایل من
+              </Link>
+
+              <Link
                 to="/settings"
                 onClick={close}
                 className="flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"

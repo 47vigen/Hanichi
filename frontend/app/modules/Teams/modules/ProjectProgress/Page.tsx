@@ -44,10 +44,10 @@ function TeamProjectProgressPage() {
   return (
     <>
       <PageHeader
-        back={{to: '/teams/$teamId', params: {teamId}, label: team?.name ?? 'تیم'}}
+        back={{to: '/teams/$teamId', params: {teamId}, label: team?.name ?? 'گروه'}}
         title={
           <HeaderBreadcrumb
-            parent={team?.name ?? 'تیم'}
+            parent={team?.name ?? 'گروه'}
             parentLink={{to: '/teams/$teamId', params: {teamId}}}
             current={progress?.title ?? teamProject?.title ?? 'پیشرفت پروژه'}
             isCurrentBidi
@@ -67,7 +67,7 @@ function TeamProjectProgressPage() {
             <AlertCircle className="size-5 shrink-0" aria-hidden="true" />
             <p className="font-bold">
               {progressQuery.error?.status === 404
-                ? 'این پروژه‌ی تیم پیدا نشد'
+                ? 'این پروژه‌ی گروه پیدا نشد'
                 : 'دریافت گزارش پیشرفت انجام نشد'}
             </p>
           </div>
@@ -84,7 +84,7 @@ function TeamProjectProgressPage() {
               params={{teamId}}
               className="inline-flex h-9 items-center justify-center rounded-full bg-ink px-4 text-sm font-bold text-paper"
             >
-              بازگشت به تیم
+              بازگشت به گروه
             </Link>
           </div>
         </Card>
@@ -97,7 +97,7 @@ function TeamProjectProgressPage() {
             >
               <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
               <p>
-                مدیر تیم نمایش پیشرفت را فقط برای مدیران تنظیم کرده است؛ در این صفحه فقط پیشرفت خودتان نمایش
+                مدیر گروه نمایش پیشرفت را فقط برای مدیران تنظیم کرده است؛ در این صفحه فقط پیشرفت خودتان نمایش
                 داده می‌شود.
               </p>
             </div>

@@ -35,7 +35,7 @@ export const TeamSourceEditBanner = () => (
     className="flex items-center gap-2.5 rounded-2xl border border-accent/30 bg-accent-soft/45 px-4 py-3 text-xs font-semibold text-ink"
   >
     <Users className="size-4 shrink-0 text-accent" aria-hidden="true" />
-    <span>تغییرات برای همه‌ی اعضای تیم اعمال می‌شود</span>
+    <span>تغییرات برای همه‌ی اعضای گروه اعمال می‌شود</span>
   </div>
 );
 

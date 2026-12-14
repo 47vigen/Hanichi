@@ -110,40 +110,83 @@ func (s *Service) change(ctx context.Context, teamID, userID uuid.UUID, fn func(
 	})
 }
 
-func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]api.TeamSummary, error) {
+// TeamSummary includes the group fields absent from the generated list model.
+type TeamSummary struct {
+	api.TeamSummary
+	Description         *string  `json:"description"`
+	RatingAvg           *float32 `json:"ratingAvg"`
+	RatingCount         int      `json:"ratingCount"`
+	PendingRequestCount *int     `json:"pendingRequestCount"`
+}
+
+func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]TeamSummary, error) {
 	rows, err := s.q.ListUserTeams(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]api.TeamSummary, len(rows))
+	out := make([]TeamSummary, len(rows))
 	for i, row := range rows {
-		out[i] = api.TeamSummary{Id: row.ID, Name: row.Name, MyRole: api.TeamRole(row.Role),
-			MemberCount: int(row.MemberCount), ProjectCount: int(row.ProjectCount)}
+		team := row.Team
+		out[i] = TeamSummary{
+			TeamSummary: api.TeamSummary{Id: team.ID, Name: team.Name, MyRole: api.TeamRole(row.Role),
+				MemberCount: int(row.MemberCount), ProjectCount: int(row.ProjectCount), Code: team.Code,
+				Category: api.GroupCategory(team.Category), Access: api.GroupAccess(team.Access)},
+			Description: textPtr(team.Description), RatingCount: int(row.RatingCount),
+			RatingAvg: ratingAverage(row.RatingAvg, row.RatingCount),
+		}
+		if hasManagementRole(row.Role) {
+			count := int(row.PendingCount)
+			out[i].PendingRequestCount = &count
+		}
 	}
 	return out, nil
 }
 
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in api.TeamCreate) (api.Team, error) {
-	name, err := cleanName(in.Name)
-	if err != nil {
-		return api.Team{}, err
-	}
 	var out api.Team
-	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		team, err := q.InsertTeam(ctx, name)
+		team, err := createTeam(ctx, q, userID, in)
 		if err != nil {
-			return err
-		}
-		if err := q.InsertTeamMember(ctx, sqlc.InsertTeamMemberParams{
-			TeamID: team.ID, UserID: userID, Role: string(api.Owner),
-		}); err != nil {
 			return err
 		}
 		out, err = loadTeam(ctx, q, team.ID, userID)
 		return err
 	})
 	return out, err
+}
+
+func createTeam(ctx context.Context, q *sqlc.Queries, userID uuid.UUID, in api.TeamCreate) (sqlc.Team, error) {
+	name, err := cleanName(in.Name)
+	if err != nil {
+		return sqlc.Team{}, err
+	}
+	if err := validateGroupSettings(in.Description, in.Category, in.Access); err != nil {
+		return sqlc.Team{}, err
+	}
+	args := sqlc.InsertTeamParams{Name: name, Description: textValue(in.Description),
+		Category: string(api.GroupCategoryOther), Access: string(api.Private)}
+	if in.Category != nil {
+		args.Category = string(*in.Category)
+	}
+	if in.Access != nil {
+		args.Access = string(*in.Access)
+	}
+	var team sqlc.Team
+	// An empty RETURNING result means the generated code collided.
+	for range 5 {
+		team, err = q.InsertTeam(ctx, args)
+		if !errors.Is(err, pgx.ErrNoRows) {
+			break
+		}
+	}
+	if err != nil {
+		return sqlc.Team{}, err
+	}
+	err = q.InsertTeamMember(ctx, sqlc.InsertTeamMemberParams{
+		TeamID: team.ID, UserID: userID, Role: string(api.Owner),
+	})
+	return team, err
 }
 
 func (s *Service) Get(ctx context.Context, teamID, userID uuid.UUID) (api.Team, error) {
@@ -163,7 +206,15 @@ func loadTeam(ctx context.Context, q *sqlc.Queries, teamID, userID uuid.UUID) (a
 	}
 	team := membership.Team
 	out := api.Team{Id: team.ID, Name: team.Name, CreatedAt: team.CreatedAt,
-		Visibility: api.TeamVisibility(team.Visibility), MyRole: api.TeamRole(membership.Role)}
+		Visibility: api.TeamVisibility(team.Visibility), MyRole: api.TeamRole(membership.Role),
+		Code: team.Code, Description: textPtr(team.Description), Category: api.GroupCategory(team.Category),
+		Access: api.GroupAccess(team.Access)}
+	stats, err := q.GetGroupStats(ctx, teamID)
+	if err != nil {
+		return api.Team{}, err
+	}
+	out.RatingAvg = ratingAverage(stats.RatingAvg, stats.RatingCount)
+	out.RatingCount = int(stats.RatingCount)
 	members, err := q.ListTeamMembers(ctx, teamID)
 	if err != nil {
 		return api.Team{}, err
@@ -178,6 +229,8 @@ func loadTeam(ctx context.Context, q *sqlc.Queries, teamID, userID uuid.UUID) (a
 		}
 	}
 	if isManager {
+		count := int(stats.PendingCount)
+		out.PendingRequestCount = &count
 		invites, err := q.ListTeamInvites(ctx, teamID)
 		if err != nil {
 			return api.Team{}, err
@@ -214,7 +267,19 @@ func (s *Service) Update(ctx context.Context, teamID, userID uuid.UUID, in api.T
 		if !hasManagementRole(role) {
 			return errForbidden
 		}
-		args := sqlc.UpdateTeamSettingsParams{ID: teamID}
+		if err := validateGroupSettings(in.Description, in.Category, in.Access); err != nil {
+			return err
+		}
+		hasDescription, _ := ctx.Value(teamDescriptionKey{}).(bool)
+		args := sqlc.UpdateTeamSettingsParams{
+			ID: teamID, SetDescription: hasDescription || in.Description != nil, Description: textValue(in.Description),
+		}
+		if in.Category != nil {
+			args.Category = pgtype.Text{String: string(*in.Category), Valid: true}
+		}
+		if in.Access != nil {
+			args.Access = pgtype.Text{String: string(*in.Access), Valid: true}
+		}
 		if in.Name != nil {
 			name, err := cleanName(*in.Name)
 			if err != nil {

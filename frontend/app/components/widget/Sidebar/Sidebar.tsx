@@ -147,9 +147,9 @@ export const Sidebar = ({className}: SidebarProps) => {
           <Brain className="size-4" />
           حافظه‌ی من
         </Link>
-        <Link to="/teams" activeProps={{className: navItemActive}} className={navItem}>
+        <Link to="/groups" activeProps={{className: navItemActive}} className={navItem}>
           <Users className="size-4" />
-          تیم‌ها
+          گروه‌ها
         </Link>
         <Link to="/settings" activeProps={{className: navItemActive}} className={navItem}>
           <Settings className="size-4" />

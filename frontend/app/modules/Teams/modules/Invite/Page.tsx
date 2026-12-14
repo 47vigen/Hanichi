@@ -78,9 +78,9 @@ function InviteLandingPage() {
               <Users className="size-7" aria-hidden="true" />
             </span>
             <div className="flex flex-col gap-1.5">
-              <h1 className="text-xl font-black text-ink">دعوت به تیم</h1>
+              <h1 className="text-xl font-black text-ink">دعوت به گروه</h1>
               <p className="text-sm leading-relaxed text-ink-soft">
-                برای دیدن جزئیات دعوت و پیوستن به تیم، ابتدا وارد حساب خود شوید یا ثبت‌نام کنید.
+                برای دیدن جزئیات دعوت و پیوستن به گروه، ابتدا وارد حساب خود شوید یا ثبت‌نام کنید.
               </p>
             </div>
             <div className="flex w-full flex-col gap-2.5 pt-2">
@@ -112,10 +112,10 @@ function InviteLandingPage() {
               {getInviteErrorMessage(inviteQuery.error)}
             </p>
             <Link
-              to={currentUser ? '/teams' : '/login'}
+              to={currentUser ? '/groups' : '/login'}
               className="mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
             >
-              {currentUser ? 'رفتن به تیم‌ها' : 'ورود به هنی‌چی'}
+              {currentUser ? 'رفتن به گروه‌ها' : 'ورود به هنی‌چی'}
               <ArrowLeft className="size-4" aria-hidden="true" />
             </Link>
           </div>
@@ -130,7 +130,7 @@ function InviteLandingPage() {
                 نقش: {TEAM_ROLE_META[invite.role].label}
               </Badge>
               <h1 className="text-xl leading-snug font-black text-ink">
-                <BidiText>{invite.inviterName}</BidiText> تو را به تیم{' '}
+                <BidiText>{invite.inviterName}</BidiText> تو را به گروه{' '}
                 <span className="text-accent">
                   <BidiText>{invite.teamName}</BidiText>
                 </span>{' '}
@@ -145,13 +145,13 @@ function InviteLandingPage() {
               <div className="flex w-full flex-col items-center gap-3 rounded-2xl border border-line bg-paper p-4">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-success">
                   <CheckCircle2 className="size-4" aria-hidden="true" />
-                  شما هم‌اکنون عضو این تیم هستید
+                  شما هم‌اکنون عضو این گروه هستید
                 </span>
                 <Link
-                  to="/teams"
+                  to="/groups"
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
                 >
-                  مشاهده‌ی تیم‌ها
+                  مشاهده‌ی گروه‌ها
                   <ArrowLeft className="size-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -173,17 +173,17 @@ function InviteLandingPage() {
                   isPending={acceptInvite.isPending}
                   onPress={() => acceptInvite.mutate({token})}
                 >
-                  پذیرفتن دعوت و پیوستن به تیم
+                  پذیرفتن دعوت و پیوستن به گروه
                 </Button>
 
-                <Link to="/teams" className="text-xs font-semibold text-ink-soft transition hover:text-ink">
-                  بازگشت به تیم‌ها
+                <Link to="/groups" className="text-xs font-semibold text-ink-soft transition hover:text-ink">
+                  بازگشت به گروه‌ها
                 </Link>
               </div>
             ) : (
               <div className="flex w-full flex-col gap-2.5 pt-1">
                 <p className="mb-1 text-xs text-ink-soft">
-                  برای پیوستن به این تیم، وارد حسابتان شوید یا حساب تازه بسازید.
+                  برای پیوستن به این گروه، وارد حسابتان شوید یا حساب تازه بسازید.
                 </p>
                 <Link
                   to="/login"

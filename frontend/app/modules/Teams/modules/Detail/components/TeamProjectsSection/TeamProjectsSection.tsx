@@ -1,10 +1,11 @@
 import {useQueryClient} from '@tanstack/react-query';
-import {Link} from '@tanstack/react-router';
-import {BarChart3, BookOpen, ExternalLink, Plus, Trash2} from 'lucide-react';
+import {Link, useNavigate} from '@tanstack/react-router';
+import {BarChart3, BookOpen, CopyPlus, ExternalLink, Plus, Trash2} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
-import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
+import {useCloneGroupProject} from '@API/Proxy/endpoints/groups/groups';
+import {getListProjectsQueryKey, useListProjects} from '@API/Proxy/endpoints/projects/projects';
 import {
   getGetTeamQueryKey,
   getListTeamsQueryKey,
@@ -12,6 +13,7 @@ import {
   useRemoveTeamProject
 } from '@API/Proxy/endpoints/teams/teams';
 import type {ProjectSummary, Team, TeamProject} from '@API/Proxy/types';
+import {getGroupErrorMessage} from '@Groups/utils';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
@@ -32,10 +34,13 @@ const READY_PROJECT_STATUSES = new Set<ProjectSummary['status']>(['planned', 'ac
 
 export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const isManager = isTeamManagerRole(team.myRole);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [removingProject, setRemovingProject] = useState<TeamProject | null>(null);
+  const [cloningProjectId, setCloningProjectId] = useState<string | null>(null);
+  const [cloneError, setCloneError] = useState<string | null>(null);
 
   const myProjectsQuery = useListProjects({query: {enabled: isManager && isPickerOpen}});
   const myProjects = useMemo(
@@ -78,6 +83,23 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
     }
   });
 
+  const cloneGroupProject = useCloneGroupProject({
+    mutation: {
+      onSuccess: async (res) => {
+        setCloneError(null);
+        setCloningProjectId(null);
+        await queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()});
+        if (res.status === 201) {
+          await navigate({to: '/projects/$projectId', params: {projectId: res.data.projectId}});
+        }
+      },
+      onError: (err) => {
+        setCloningProjectId(null);
+        setCloneError(getGroupErrorMessage(err, 'ساخت کپی مستقل انجام نشد.'));
+      }
+    }
+  });
+
   const handleOpenPicker = () => {
     setSelectedProjectId(null);
     addTeamProject.reset();
@@ -94,7 +116,7 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <h2 className="text-base font-black text-ink">پروژه‌های تیم</h2>
+            <h2 className="text-base font-black text-ink">پروژه‌های گروه</h2>
             <span className="text-xs font-semibold text-ink-soft">
               {toFaNumber(team.projects.length)} پروژه
             </span>
@@ -107,18 +129,29 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
           )}
         </div>
 
+        {cloneError && (
+          <div className="border-b border-line px-6 py-3">
+            <p
+              role="alert"
+              className="rounded-xl bg-danger-soft px-3.5 py-2.5 text-sm font-medium text-danger"
+            >
+              {cloneError}
+            </p>
+          </div>
+        )}
+
         {team.projects.length === 0 ? (
           <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
             <span className="grid size-11 place-items-center rounded-2xl bg-paper text-ink-soft">
               <BookOpen className="size-5" aria-hidden="true" />
             </span>
             <p className="text-sm font-semibold text-ink">
-              هنوز پروژه‌ای با این تیم به اشتراک گذاشته نشده است
+              هنوز پروژه‌ای با این گروه به اشتراک گذاشته نشده است
             </p>
             <p className="max-w-md text-xs leading-relaxed text-ink-soft">
               {isManager
                 ? 'یکی از پروژه‌هایتان را که برنامه‌ی آماده دارد انتخاب کنید تا هر عضو نسخه‌ی شخصی خودش را دریافت کند.'
-                : 'وقتی مدیر تیم پروژه‌ای اضافه کند، نسخه‌ی شخصی آن برای شما ساخته می‌شود و اینجا نمایش داده می‌شود.'}
+                : 'وقتی مدیر گروه پروژه‌ای اضافه کند، نسخه‌ی شخصی آن برای شما ساخته می‌شود و اینجا نمایش داده می‌شود.'}
             </p>
           </div>
         ) : (
@@ -159,6 +192,22 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
                     داشبورد پیشرفت
                   </Link>
 
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    isPending={cloningProjectId === project.id && cloneGroupProject.isPending}
+                    onPress={() => {
+                      setCloneError(null);
+                      setCloningProjectId(project.id);
+                      cloneGroupProject.mutate({teamId: team.id, teamProjectId: project.id});
+                    }}
+                    className="text-xs"
+                  >
+                    <CopyPlus className="size-3.5" aria-hidden="true" />
+                    ساخت کپی مستقل برای خودم
+                  </Button>
+
                   {isManager && (
                     <Button
                       type="button"
@@ -184,7 +233,7 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
       <Dialog
         isOpen={isPickerOpen}
         onOpenChange={setIsPickerOpen}
-        title="افزودن پروژه به تیم"
+        title="افزودن پروژه به گروه"
         description="پروژه‌ای را که برنامه‌ی آن آماده است انتخاب کنید. برای هر عضو یک نسخه‌ی شخصی ساخته می‌شود و تغییرات بعدی شما در قدم‌ها برای همه اعمال می‌شود."
       >
         <div className="flex flex-col gap-4">
@@ -263,7 +312,7 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
               isPending={addTeamProject.isPending}
               onPress={handleConfirmAdd}
             >
-              افزودن به تیم
+              افزودن به گروه
             </Button>
           </div>
         </div>
@@ -277,8 +326,8 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
         title="توقف اشتراک پروژه"
         description={
           <>
-            اشتراک پروژه‌ی <strong className="text-ink">{removingProject?.title}</strong> از این تیم برداشته
-            می‌شود. اعضای تیم نسخه‌ی شخصی خودشان را حفظ می‌کنند.
+            اشتراک پروژه‌ی <strong className="text-ink">{removingProject?.title}</strong> از این گروه برداشته
+            می‌شود. اعضای گروه نسخه‌ی شخصی خودشان را حفظ می‌کنند.
           </>
         }
         confirmLabel="توقف اشتراک"

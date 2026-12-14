@@ -24,82 +24,103 @@ func (s *Service) AddProject(ctx context.Context, teamID, userID, projectID uuid
 		if !hasManagementRole(role) {
 			return errForbidden
 		}
-		if _, err := q.LockProject(ctx, sqlc.LockProjectParams{ID: projectID, UserID: userID}); err != nil {
-			return noRows(err, errProject)
-		}
-		source, err := q.GetPlanByProject(ctx, sqlc.GetPlanByProjectParams{ProjectID: projectID, UserID: userID})
-		if errors.Is(err, pgx.ErrNoRows) || (err == nil && source.Status != "ready") {
-			return errPlanNotReady
-		}
-		if err != nil {
-			return err
-		}
-		shared, err := q.InsertTeamProject(ctx, sqlc.InsertTeamProjectParams{
-			TeamID: teamID, ManagerID: userID, ManagerProjectID: projectID, SourcePlanID: source.ID,
-		})
-		if err != nil {
-			return noRows(err, errProjectShared)
-		}
-		members, err := q.ListTeamMembers(ctx, teamID)
-		if err != nil {
-			return err
-		}
-		for _, member := range members {
-			if member.UserID != userID {
-				if err := s.copyProject(ctx, tx, q, shared, member.UserID); err != nil {
-					return err
-				}
-			}
-		}
-		project, err := q.GetProject(ctx, sqlc.GetProjectParams{ID: projectID, UserID: userID})
-		if err != nil {
-			return err
-		}
-		steps, err := q.ListPlanSteps(ctx, sqlc.ListPlanStepsParams{UserID: userID, PlanIds: []uuid.UUID{source.ID}})
-		if err != nil {
-			return err
-		}
-		out = api.TeamProject{Id: shared.ID, ManagerProjectId: projectID, MyProjectId: &projectID,
-			Title: project.Title, CreatedAt: shared.CreatedAt, TotalSteps: len(steps)}
-		return nil
+		var err error
+		out, err = s.shareProject(ctx, tx, q, teamID, userID, projectID)
+		return err
 	})
 	return out, err
 }
 
-func (s *Service) copyProject(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, shared sqlc.TeamProject, userID uuid.UUID) error {
+func (s *Service) shareProject(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, teamID, userID, projectID uuid.UUID) (api.TeamProject, error) {
+	if _, err := q.LockProject(ctx, sqlc.LockProjectParams{ID: projectID, UserID: userID}); err != nil {
+		return api.TeamProject{}, noRows(err, errProject)
+	}
+	source, err := q.GetPlanByProject(ctx, sqlc.GetPlanByProjectParams{ProjectID: projectID, UserID: userID})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && source.Status != "ready") {
+		return api.TeamProject{}, errPlanNotReady
+	}
+	if err != nil {
+		return api.TeamProject{}, err
+	}
+	shared, err := q.InsertTeamProject(ctx, sqlc.InsertTeamProjectParams{
+		TeamID: teamID, ManagerID: userID, ManagerProjectID: projectID, SourcePlanID: source.ID,
+	})
+	if err != nil {
+		return api.TeamProject{}, noRows(err, errProjectShared)
+	}
+	members, err := q.ListTeamMembers(ctx, teamID)
+	if err != nil {
+		return api.TeamProject{}, err
+	}
+	for _, member := range members {
+		if member.UserID != userID {
+			if _, err := s.copyProject(ctx, tx, q, shared, member.UserID, true); err != nil {
+				return api.TeamProject{}, err
+			}
+		}
+	}
+	project, err := q.GetProject(ctx, sqlc.GetProjectParams{ID: projectID, UserID: userID})
+	if err != nil {
+		return api.TeamProject{}, err
+	}
+	steps, err := q.ListPlanSteps(ctx, sqlc.ListPlanStepsParams{UserID: userID, PlanIds: []uuid.UUID{source.ID}})
+	if err != nil {
+		return api.TeamProject{}, err
+	}
+	return api.TeamProject{Id: shared.ID, ManagerProjectId: projectID, MyProjectId: &projectID,
+		Title: project.Title, CreatedAt: shared.CreatedAt, TotalSteps: len(steps)}, nil
+}
+
+func (s *Service) copyProject(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, shared sqlc.TeamProject, userID uuid.UUID, linked bool) (uuid.UUID, error) {
 	projectID, err := q.CloneTeamProject(ctx, sqlc.CloneTeamProjectParams{
 		UserID: userID, SourceProjectID: shared.ManagerProjectID,
 	})
 	if err != nil {
-		return err
+		return uuid.Nil, err
 	}
-	if err := q.CloneTeamSources(ctx, sqlc.CloneTeamSourcesParams{
-		ProjectID: projectID, UserID: userID, SourceProjectID: shared.ManagerProjectID,
-	}); err != nil {
-		return err
+	documents, err := q.CloneTeamSources(ctx, sqlc.CloneTeamSourcesParams{
+		ProjectID: projectID, UserID: userID, SourceProjectID: shared.ManagerProjectID, Linked: linked,
+	})
+	if err != nil {
+		return uuid.Nil, err
 	}
 	planID, err := q.CloneTeamPlan(ctx, sqlc.CloneTeamPlanParams{
 		ProjectID: projectID, UserID: userID, SourcePlanID: shared.SourcePlanID,
 	})
 	if err != nil {
-		return err
+		return uuid.Nil, err
 	}
 	if err := q.CloneTeamSteps(ctx, sqlc.CloneTeamStepsParams{
-		PlanID: planID, UserID: userID, ProjectID: projectID, SourcePlanID: shared.SourcePlanID,
+		PlanID: planID, UserID: userID, ProjectID: projectID, SourcePlanID: shared.SourcePlanID, Linked: linked,
 	}); err != nil {
-		return err
+		return uuid.Nil, err
 	}
-	if err := q.CloneTeamTasks(ctx, sqlc.CloneTeamTasksParams{PlanID: planID, ProjectID: projectID}); err != nil {
-		return err
+	sourceIDs := make([]uuid.UUID, len(documents))
+	copyIDs := make([]uuid.UUID, len(documents))
+	for i, document := range documents {
+		sourceIDs[i], copyIDs[i] = document.SourceID, document.CopyID
 	}
-	if err := q.InsertTeamProjectCopy(ctx, sqlc.InsertTeamProjectCopyParams{
-		TeamProjectID: shared.ID, TeamID: shared.TeamID, UserID: userID, ProjectID: projectID,
+	if err := q.CloneTeamTasks(ctx, sqlc.CloneTeamTasksParams{
+		PlanID: planID, SourcePlanID: shared.SourcePlanID, Linked: linked,
+		SourceDocumentIds: sourceIDs, CopyDocumentIds: copyIDs,
 	}); err != nil {
-		return err
+		return uuid.Nil, err
 	}
-	return jobs.PrefetchLessons(ctx, tx, q, s.jobs, sqlc.LockUpcomingLessonsParams{
-		PlanID: planID, UserID: userID, FirstStepOnly: true,
-	})
+	if linked {
+		if err := q.InsertTeamProjectCopy(ctx, sqlc.InsertTeamProjectCopyParams{
+			TeamProjectID: shared.ID, TeamID: shared.TeamID, UserID: userID, ProjectID: projectID,
+		}); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	if s.jobs != nil {
+		if err := jobs.PrefetchLessons(ctx, tx, q, s.jobs, sqlc.LockUpcomingLessonsParams{
+			PlanID: planID, UserID: userID, FirstStepOnly: true,
+		}); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	return projectID, nil
 }
 
 func (s *Service) RemoveProject(ctx context.Context, teamID, userID, teamProjectID uuid.UUID) error {

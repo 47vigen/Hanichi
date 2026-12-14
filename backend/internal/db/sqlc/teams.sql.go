@@ -51,7 +51,7 @@ func (q *Queries) CloneTeamProject(ctx context.Context, arg CloneTeamProjectPara
 	return id, err
 }
 
-const cloneTeamSources = `-- name: CloneTeamSources :exec
+const cloneTeamSources = `-- name: CloneTeamSources :many
 WITH source_map AS MATERIALIZED (
     SELECT s.id, s.project_id, s.user_id, s.kind, s.title, s.url, s.crawl, s.file_path, s.raw_text, s.status, s.error, s.progress, s.created_at, s.updated_at, gen_random_uuid() AS copy_id FROM sources s WHERE s.project_id = $1
 ), copied_sources AS (
@@ -60,38 +60,70 @@ WITH source_map AS MATERIALIZED (
            CASE WHEN s.status = 'ready' THEN 'ready' ELSE 'failed' END,
            CASE WHEN s.status <> 'ready' THEN 'منبع هنگام اشتراک‌گذاری آماده نبود.' END, s.created_at
     FROM source_map s RETURNING id
-), copied_documents AS (
-    INSERT INTO documents (source_id, project_id, user_id, title, url, position, content, char_count, lang, team_document_id)
-    SELECT m.copy_id, $2, $3, d.title, d.url, d.position, d.content, d.char_count, d.lang, d.id
+), document_map AS MATERIALIZED (
+    SELECT d.id, d.source_id, d.project_id, d.user_id, d.title, d.url, d.position, d.content, d.char_count, d.lang, d.created_at, d.team_document_id, m.copy_id AS copy_source_id, gen_random_uuid() AS copy_id
     FROM documents d JOIN source_map m ON m.id = d.source_id JOIN copied_sources c ON c.id = m.copy_id
-    RETURNING id, project_id, user_id, team_document_id
+), copied_documents AS (
+    INSERT INTO documents (id, source_id, project_id, user_id, title, url, position, content, char_count, lang, team_document_id)
+    SELECT d.copy_id, d.copy_source_id, $2, $3,
+           d.title, d.url, d.position, d.content, d.char_count, d.lang, CASE WHEN $4::boolean THEN d.id END
+    FROM document_map d
+    RETURNING id, project_id, user_id
+), copied_chunks AS (
+    INSERT INTO chunks (document_id, project_id, user_id, ord, heading_path, content, embedding)
+    SELECT d.id, d.project_id, d.user_id, c.ord, c.heading_path, c.content, c.embedding
+    FROM copied_documents d JOIN document_map m ON m.copy_id = d.id JOIN chunks c ON c.document_id = m.id
 )
-INSERT INTO chunks (document_id, project_id, user_id, ord, heading_path, content, embedding)
-SELECT d.id, d.project_id, d.user_id, c.ord, c.heading_path, c.content, c.embedding
-FROM copied_documents d JOIN chunks c ON c.document_id = d.team_document_id
+SELECT m.id AS source_id, d.id AS copy_id FROM document_map m JOIN copied_documents d ON d.id = m.copy_id
 `
 
 type CloneTeamSourcesParams struct {
 	SourceProjectID uuid.UUID
 	ProjectID       uuid.UUID
 	UserID          uuid.UUID
+	Linked          bool
+}
+
+type CloneTeamSourcesRow struct {
+	SourceID uuid.UUID
+	CopyID   uuid.UUID
 }
 
 // The copied source is a snapshot. Upload paths belong to the source owner's private store.
-func (q *Queries) CloneTeamSources(ctx context.Context, arg CloneTeamSourcesParams) error {
-	_, err := q.db.Exec(ctx, cloneTeamSources, arg.SourceProjectID, arg.ProjectID, arg.UserID)
-	return err
+func (q *Queries) CloneTeamSources(ctx context.Context, arg CloneTeamSourcesParams) ([]CloneTeamSourcesRow, error) {
+	rows, err := q.db.Query(ctx, cloneTeamSources,
+		arg.SourceProjectID,
+		arg.ProjectID,
+		arg.UserID,
+		arg.Linked,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CloneTeamSourcesRow{}
+	for rows.Next() {
+		var i CloneTeamSourcesRow
+		if err := rows.Scan(&i.SourceID, &i.CopyID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const cloneTeamSteps = `-- name: CloneTeamSteps :exec
 WITH original AS (
     SELECT a.id FROM assessments a
     JOIN plans p ON p.project_id = a.project_id
-    WHERE p.id = $3
+    WHERE p.id = $4
     AND EXISTS (SELECT 1 FROM assessment_concepts c WHERE c.assessment_id = a.id)
 ), copied AS (
     INSERT INTO assessments (project_id, user_id, status)
-    SELECT $4, $2, 'self_check' FROM original
+    SELECT $5, $2, 'self_check' FROM original
     RETURNING id
 ), concept_map AS MATERIALIZED (
     SELECT c.id, c.assessment_id, c.user_id, c.position, c.title, c.summary, c.analogy, c.prerequisite_ids, c.self_rating, c.mastery, c.mastery_note, gen_random_uuid() AS copy_id FROM assessment_concepts c JOIN original a ON a.id = c.assessment_id
@@ -106,13 +138,14 @@ INSERT INTO plan_steps (plan_id, user_id, position, title, summary, concept_ids,
 SELECT $1, $2, s.position, s.title, s.summary,
        ARRAY(SELECT c.id FROM unnest(s.concept_ids) WITH ORDINALITY AS original(id, ord)
              JOIN concept_map m ON m.id = original.id JOIN copied_concepts c ON c.id = m.copy_id
-             ORDER BY original.ord), s.id
-FROM plan_steps s WHERE s.plan_id = $3
+             ORDER BY original.ord), CASE WHEN $3::boolean THEN s.id END
+FROM plan_steps s WHERE s.plan_id = $4
 `
 
 type CloneTeamStepsParams struct {
 	PlanID       uuid.UUID
 	UserID       uuid.UUID
+	Linked       bool
 	SourcePlanID uuid.UUID
 	ProjectID    uuid.UUID
 }
@@ -122,6 +155,7 @@ func (q *Queries) CloneTeamSteps(ctx context.Context, arg CloneTeamStepsParams) 
 	_, err := q.db.Exec(ctx, cloneTeamSteps,
 		arg.PlanID,
 		arg.UserID,
+		arg.Linked,
 		arg.SourcePlanID,
 		arg.ProjectID,
 	)
@@ -132,19 +166,34 @@ const cloneTeamTasks = `-- name: CloneTeamTasks :exec
 INSERT INTO plan_tasks (step_id, plan_id, user_id, position, kind, title, minutes, document_id, focus, prompt, hint, solution, team_task_id)
 SELECT s.id, s.plan_id, s.user_id, t.position,
        CASE WHEN t.kind = 'read' AND d.id IS NULL THEN 'lesson' ELSE t.kind END,
-       t.title, t.minutes, d.id, t.focus, t.prompt, t.hint, t.solution, t.id
-FROM plan_steps s JOIN plan_tasks t ON t.step_id = s.team_step_id
-LEFT JOIN documents d ON d.team_document_id = t.document_id AND d.project_id = $1
-WHERE s.plan_id = $2
+       t.title, t.minutes, d.id, t.focus, t.prompt, t.hint, t.solution, CASE WHEN $1::boolean THEN t.id END
+FROM plan_steps s
+JOIN plan_steps original ON original.plan_id = $2 AND original.position = s.position
+JOIN plan_tasks t ON t.step_id = original.id
+LEFT JOIN unnest($3::uuid[]) WITH ORDINALITY AS original_document(id, ord)
+    ON original_document.id = t.document_id
+LEFT JOIN unnest($4::uuid[]) WITH ORDINALITY AS copied_document(id, ord)
+    ON copied_document.ord = original_document.ord
+LEFT JOIN documents d ON d.id = copied_document.id
+WHERE s.plan_id = $5
 `
 
 type CloneTeamTasksParams struct {
-	ProjectID uuid.UUID
-	PlanID    uuid.UUID
+	Linked            bool
+	SourcePlanID      uuid.UUID
+	SourceDocumentIds []uuid.UUID
+	CopyDocumentIds   []uuid.UUID
+	PlanID            uuid.UUID
 }
 
 func (q *Queries) CloneTeamTasks(ctx context.Context, arg CloneTeamTasksParams) error {
-	_, err := q.db.Exec(ctx, cloneTeamTasks, arg.ProjectID, arg.PlanID)
+	_, err := q.db.Exec(ctx, cloneTeamTasks,
+		arg.Linked,
+		arg.SourcePlanID,
+		arg.SourceDocumentIds,
+		arg.CopyDocumentIds,
+		arg.PlanID,
+	)
 	return err
 }
 
@@ -264,7 +313,7 @@ func (q *Queries) GetTeamMember(ctx context.Context, arg GetTeamMemberParams) (T
 }
 
 const getTeamMembership = `-- name: GetTeamMembership :one
-SELECT teams.id, teams.name, teams.visibility, teams.created_at, m.role
+SELECT teams.id, teams.name, teams.visibility, teams.created_at, teams.description, teams.category, teams.access, teams.code, m.role
 FROM teams JOIN team_members m ON m.team_id = teams.id
 WHERE teams.id = $1 AND m.user_id = $2
 `
@@ -287,6 +336,10 @@ func (q *Queries) GetTeamMembership(ctx context.Context, arg GetTeamMembershipPa
 		&i.Team.Name,
 		&i.Team.Visibility,
 		&i.Team.CreatedAt,
+		&i.Team.Description,
+		&i.Team.Category,
+		&i.Team.Access,
+		&i.Team.Code,
 		&i.Role,
 	)
 	return i, err
@@ -310,17 +363,36 @@ func (q *Queries) GetTeamProgressProject(ctx context.Context, arg GetTeamProgres
 }
 
 const insertTeam = `-- name: InsertTeam :one
-INSERT INTO teams (name) VALUES ($1) RETURNING id, name, visibility, created_at
+INSERT INTO teams (name, description, category, access)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (code) DO NOTHING
+RETURNING id, name, visibility, created_at, description, category, access, code
 `
 
-func (q *Queries) InsertTeam(ctx context.Context, name string) (Team, error) {
-	row := q.db.QueryRow(ctx, insertTeam, name)
+type InsertTeamParams struct {
+	Name        string
+	Description pgtype.Text
+	Category    string
+	Access      string
+}
+
+func (q *Queries) InsertTeam(ctx context.Context, arg InsertTeamParams) (Team, error) {
+	row := q.db.QueryRow(ctx, insertTeam,
+		arg.Name,
+		arg.Description,
+		arg.Category,
+		arg.Access,
+	)
 	var i Team
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Visibility,
 		&i.CreatedAt,
+		&i.Description,
+		&i.Category,
+		&i.Access,
+		&i.Code,
 	)
 	return i, err
 }
@@ -713,17 +785,22 @@ func (q *Queries) ListTeamProjects(ctx context.Context, arg ListTeamProjectsPara
 }
 
 const listUserTeams = `-- name: ListUserTeams :many
-SELECT t.id, t.name, m.role,
-       (SELECT count(*) FROM team_members WHERE team_id = t.id)::int AS member_count,
-       (SELECT count(*) FROM team_projects WHERE team_id = t.id)::int AS project_count
-FROM team_members m JOIN teams t ON t.id = m.team_id
-WHERE m.user_id = $1 ORDER BY t.created_at, t.id
+SELECT teams.id, teams.name, teams.visibility, teams.created_at, teams.description, teams.category, teams.access, teams.code, m.role,
+       COALESCE((SELECT avg(stars) FROM team_ratings WHERE team_id = teams.id), 0)::real AS rating_avg,
+       (SELECT count(*) FROM team_ratings WHERE team_id = teams.id)::int AS rating_count,
+       (SELECT count(*) FROM team_join_requests WHERE team_id = teams.id AND status = 'pending')::int AS pending_count,
+       (SELECT count(*) FROM team_members WHERE team_id = teams.id)::int AS member_count,
+       (SELECT count(*) FROM team_projects WHERE team_id = teams.id)::int AS project_count
+FROM team_members m JOIN teams ON teams.id = m.team_id
+WHERE m.user_id = $1 ORDER BY teams.created_at, teams.id
 `
 
 type ListUserTeamsRow struct {
-	ID           uuid.UUID
-	Name         string
+	Team         Team
 	Role         string
+	RatingAvg    float32
+	RatingCount  int32
+	PendingCount int32
 	MemberCount  int32
 	ProjectCount int32
 }
@@ -738,9 +815,18 @@ func (q *Queries) ListUserTeams(ctx context.Context, userID uuid.UUID) ([]ListUs
 	for rows.Next() {
 		var i ListUserTeamsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Name,
+			&i.Team.ID,
+			&i.Team.Name,
+			&i.Team.Visibility,
+			&i.Team.CreatedAt,
+			&i.Team.Description,
+			&i.Team.Category,
+			&i.Team.Access,
+			&i.Team.Code,
 			&i.Role,
+			&i.RatingAvg,
+			&i.RatingCount,
+			&i.PendingCount,
 			&i.MemberCount,
 			&i.ProjectCount,
 		); err != nil {
@@ -755,7 +841,7 @@ func (q *Queries) ListUserTeams(ctx context.Context, userID uuid.UUID) ([]ListUs
 }
 
 const lockTeam = `-- name: LockTeam :one
-SELECT id, name, visibility, created_at FROM teams WHERE id = $1 FOR NO KEY UPDATE
+SELECT id, name, visibility, created_at, description, category, access, code FROM teams WHERE id = $1 FOR NO KEY UPDATE
 `
 
 func (q *Queries) LockTeam(ctx context.Context, id uuid.UUID) (Team, error) {
@@ -766,6 +852,10 @@ func (q *Queries) LockTeam(ctx context.Context, id uuid.UUID) (Team, error) {
 		&i.Name,
 		&i.Visibility,
 		&i.CreatedAt,
+		&i.Description,
+		&i.Category,
+		&i.Access,
+		&i.Code,
 	)
 	return i, err
 }
@@ -894,17 +984,33 @@ func (q *Queries) SetTeamMemberRole(ctx context.Context, arg SetTeamMemberRolePa
 }
 
 const updateTeamSettings = `-- name: UpdateTeamSettings :exec
-UPDATE teams SET name = COALESCE($1, name), visibility = COALESCE($2, visibility)
-WHERE id = $3
+UPDATE teams SET name = COALESCE($1, name),
+    visibility = COALESCE($2, visibility),
+    category = COALESCE($3, category),
+    access = COALESCE($4, access),
+    description = CASE WHEN $5::boolean THEN $6 ELSE description END
+WHERE id = $7
 `
 
 type UpdateTeamSettingsParams struct {
-	Name       pgtype.Text
-	Visibility pgtype.Text
-	ID         uuid.UUID
+	Name           pgtype.Text
+	Visibility     pgtype.Text
+	Category       pgtype.Text
+	Access         pgtype.Text
+	SetDescription bool
+	Description    pgtype.Text
+	ID             uuid.UUID
 }
 
 func (q *Queries) UpdateTeamSettings(ctx context.Context, arg UpdateTeamSettingsParams) error {
-	_, err := q.db.Exec(ctx, updateTeamSettings, arg.Name, arg.Visibility, arg.ID)
+	_, err := q.db.Exec(ctx, updateTeamSettings,
+		arg.Name,
+		arg.Visibility,
+		arg.Category,
+		arg.Access,
+		arg.SetDescription,
+		arg.Description,
+		arg.ID,
+	)
 	return err
 }

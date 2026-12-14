@@ -218,13 +218,13 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                     </Link>
 
                     <Link
-                      to="/teams"
+                      to="/groups"
                       onClick={close}
                       className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
                     >
                       <span className="flex items-center gap-2.5">
                         <Users className="size-4 text-ink-soft" aria-hidden="true" />
-                        <span>تیم‌ها</span>
+                        <span>گروه‌ها</span>
                       </span>
                     </Link>
                   </div>
@@ -291,6 +291,15 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                     </span>
                     تنظیمات نمایش
                   </button>
+
+                  <Link
+                    to="/profile"
+                    onClick={close}
+                    className="flex h-10 items-center gap-2.5 rounded-xl px-3 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                  >
+                    <UserAvatar avatarKey={user.avatarKey} name={user.name} size="xs" />
+                    پروفایل من
+                  </Link>
 
                   <Link
                     to="/settings"

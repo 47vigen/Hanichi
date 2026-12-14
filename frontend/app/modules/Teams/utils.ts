@@ -31,7 +31,7 @@ export const getTeamProjectErrorMessage = (error: unknown): string => {
       return TEAM_PROJECT_ERROR_MESSAGES[error.code]!;
     }
     if (error.status === 403) {
-      return 'فقط مدیران تیم می‌توانند پروژه اضافه کنند.';
+      return 'فقط مدیران گروه می‌توانند پروژه اضافه کنند.';
     }
     return error.message;
   }

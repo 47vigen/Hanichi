@@ -75,7 +75,7 @@ export const BadgesSection = ({tz}: BadgesSectionProps) => {
         </div>
 
         <Link
-          to="/settings/profile"
+          to="/profile"
           className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-paper/70 px-3 text-xs font-bold text-ink-soft transition outline-none hover:border-ink/30 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
         >
           <Share2 className="size-3.5 text-accent" aria-hidden="true" />

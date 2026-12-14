@@ -67,7 +67,7 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
         setRemovingMember(null);
         await queryClient.invalidateQueries({queryKey: getListTeamsQueryKey()});
         if (isSelf) {
-          await navigate({to: '/teams'});
+          await navigate({to: '/groups'});
         } else {
           await queryClient.invalidateQueries({queryKey: getGetTeamQueryKey(team.id)});
         }
@@ -98,7 +98,7 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
 
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-line px-6 py-4">
-          <h2 className="text-base font-black text-ink">اعضای تیم</h2>
+          <h2 className="text-base font-black text-ink">اعضای گروه</h2>
           <span className="text-xs font-semibold text-ink-soft">{toFaNumber(team.members.length)} عضو</span>
         </div>
 
@@ -164,7 +164,7 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
                       {isSelf ? (
                         <>
                           <LogOut className="size-3.5" aria-hidden="true" />
-                          خروج از تیم
+                          خروج از گروه
                         </>
                       ) : (
                         <>
@@ -186,24 +186,24 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
         onOpenChange={(open) => {
           if (!open) setRemovingMember(null);
         }}
-        title={isRemovingSelf ? 'خروج از تیم' : 'حذف عضو از تیم'}
+        title={isRemovingSelf ? 'خروج از گروه' : 'حذف عضو از گروه'}
         description={
           isRemovingSelf ? (
-            'مطمئنید می‌خواهید از این تیم خارج شوید؟ نسخه‌ی شخصی پروژه‌های شما همچنان باقی می‌ماند.'
+            'مطمئنید می‌خواهید از این گروه خارج شوید؟ نسخه‌ی شخصی پروژه‌های شما همچنان باقی می‌ماند.'
           ) : (
             <>
-              آیا از حذف <strong className="text-ink">{removingMember?.name}</strong> از تیم مطمئن هستید؟
+              آیا از حذف <strong className="text-ink">{removingMember?.name}</strong> از گروه مطمئن هستید؟
               نسخه‌ی شخصی پروژه‌های او حفظ می‌شود.
             </>
           )
         }
-        confirmLabel={isRemovingSelf ? 'خروج از تیم' : 'حذف عضو'}
+        confirmLabel={isRemovingSelf ? 'خروج از گروه' : 'حذف عضو'}
         isPending={removeMember.isPending}
         errorMessage={
           removeMember.error
             ? getTeamMutationErrorMessage(
                 removeMember.error,
-                isRemovingSelf ? 'خروج از تیم انجام نشد.' : 'حذف عضو انجام نشد.'
+                isRemovingSelf ? 'خروج از گروه انجام نشد.' : 'حذف عضو انجام نشد.'
               )
             : null
         }

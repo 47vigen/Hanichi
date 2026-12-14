@@ -20,12 +20,15 @@ import { Route as modulesPublicProfilePageRouteImport } from './modules/PublicPr
 import { Route as modulesOnboardingPageRouteImport } from './modules/Onboarding/Page'
 import { Route as modulesPracticeModulesReviewPageRouteImport } from './modules/Practice/modules/Review/Page'
 import { Route as modulesHomePageRouteImport } from './modules/Home/Page'
+import { Route as modulesGroupsPageRouteImport } from './modules/Groups/Page'
 import { Route as modulesLearnerPageRouteImport } from './modules/Learner/Page'
+import { Route as modulesProfilePageRouteImport } from './modules/Profile/Page'
 import { Route as modulesProgressPageRouteImport } from './modules/Progress/Page'
 import { Route as modulesSettingsPageRouteImport } from './modules/Settings/Page'
 import { Route as modulesTeamsPageRouteImport } from './modules/Teams/Page'
 import { Route as modulesPracticeModulesExercisePageRouteImport } from './modules/Practice/modules/Exercise/Page'
 import { Route as modulesPlanModulesTaskPageRouteImport } from './modules/Plan/modules/Task/Page'
+import { Route as modulesGroupsModulesDetailPageRouteImport } from './modules/Groups/modules/Detail/Page'
 import { Route as modulesProjectsModulesDetailPageRouteImport } from './modules/Projects/modules/Detail/Page'
 import { Route as modulesProjectsModulesNewPageRouteImport } from './modules/Projects/modules/New/Page'
 import { Route as modulesSettingsModulesMcpPageRouteImport } from './modules/Settings/modules/Mcp/Page'
@@ -99,9 +102,19 @@ const modulesHomePageRoute = modulesHomePageRouteImport.update({
   path: '/',
   getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
 } as any)
+const modulesGroupsPageRoute = modulesGroupsPageRouteImport.update({
+  id: '/groups',
+  path: '/groups',
+  getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+} as any)
 const modulesLearnerPageRoute = modulesLearnerPageRouteImport.update({
   id: '/memory',
   path: '/memory',
+  getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+} as any)
+const modulesProfilePageRoute = modulesProfilePageRouteImport.update({
+  id: '/profile',
+  path: '/profile',
   getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
 } as any)
 const modulesProgressPageRoute = modulesProgressPageRouteImport.update({
@@ -130,6 +143,12 @@ const modulesPlanModulesTaskPageRoute =
     id: '/tasks/$taskId',
     path: '/tasks/$taskId',
     getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
+  } as any)
+const modulesGroupsModulesDetailPageRoute =
+  modulesGroupsModulesDetailPageRouteImport.update({
+    id: '/groups/$teamId',
+    path: '/groups/$teamId',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
   } as any)
 const modulesProjectsModulesDetailPageRoute =
   modulesProjectsModulesDetailPageRouteImport.update({
@@ -222,12 +241,15 @@ export interface FileRoutesByFullPath {
   '/u/$handle': typeof modulesPublicProfilePageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/review': typeof modulesPracticeModulesReviewPageRoute
+  '/groups': typeof modulesGroupsPageRoute
   '/memory': typeof modulesLearnerPageRoute
+  '/profile': typeof modulesProfilePageRoute
   '/progress': typeof modulesProgressPageRoute
   '/settings': typeof modulesSettingsPageRoute
   '/teams': typeof modulesTeamsPageRoute
   '/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
+  '/groups/$teamId': typeof modulesGroupsModulesDetailPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/mcp': typeof modulesSettingsModulesMcpPageRoute
@@ -251,12 +273,15 @@ export interface FileRoutesByTo {
   '/u/$handle': typeof modulesPublicProfilePageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/review': typeof modulesPracticeModulesReviewPageRoute
+  '/groups': typeof modulesGroupsPageRoute
   '/memory': typeof modulesLearnerPageRoute
+  '/profile': typeof modulesProfilePageRoute
   '/progress': typeof modulesProgressPageRoute
   '/settings': typeof modulesSettingsPageRoute
   '/teams': typeof modulesTeamsPageRoute
   '/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
+  '/groups/$teamId': typeof modulesGroupsModulesDetailPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/mcp': typeof modulesSettingsModulesMcpPageRoute
@@ -285,12 +310,15 @@ export interface FileRoutesById {
   '/_protected/_page/': typeof modulesHomePageRoute
   '/_protected/_focus/onboarding': typeof modulesOnboardingPageRoute
   '/_protected/_focus/review': typeof modulesPracticeModulesReviewPageRoute
+  '/_protected/_page/groups': typeof modulesGroupsPageRoute
   '/_protected/_page/memory': typeof modulesLearnerPageRoute
+  '/_protected/_page/profile': typeof modulesProfilePageRoute
   '/_protected/_page/progress': typeof modulesProgressPageRoute
   '/_protected/_page/settings': typeof modulesSettingsPageRoute
   '/_protected/_page/teams': typeof modulesTeamsPageRoute
   '/_protected/_focus/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/_protected/_focus/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
+  '/_protected/_page/groups/$teamId': typeof modulesGroupsModulesDetailPageRoute
   '/_protected/_page/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/_protected/_page/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/_protected/_page/settings/mcp': typeof modulesSettingsModulesMcpPageRoute
@@ -316,12 +344,15 @@ export interface FileRouteTypes {
     | '/u/$handle'
     | '/onboarding'
     | '/review'
+    | '/groups'
     | '/memory'
+    | '/profile'
     | '/progress'
     | '/settings'
     | '/teams'
     | '/exercises/$exerciseId'
     | '/tasks/$taskId'
+    | '/groups/$teamId'
     | '/projects/$projectId'
     | '/projects/new'
     | '/settings/mcp'
@@ -345,12 +376,15 @@ export interface FileRouteTypes {
     | '/u/$handle'
     | '/onboarding'
     | '/review'
+    | '/groups'
     | '/memory'
+    | '/profile'
     | '/progress'
     | '/settings'
     | '/teams'
     | '/exercises/$exerciseId'
     | '/tasks/$taskId'
+    | '/groups/$teamId'
     | '/projects/$projectId'
     | '/projects/new'
     | '/settings/mcp'
@@ -378,12 +412,15 @@ export interface FileRouteTypes {
     | '/_protected/_page/'
     | '/_protected/_focus/onboarding'
     | '/_protected/_focus/review'
+    | '/_protected/_page/groups'
     | '/_protected/_page/memory'
+    | '/_protected/_page/profile'
     | '/_protected/_page/progress'
     | '/_protected/_page/settings'
     | '/_protected/_page/teams'
     | '/_protected/_focus/exercises/$exerciseId'
     | '/_protected/_focus/tasks/$taskId'
+    | '/_protected/_page/groups/$teamId'
     | '/_protected/_page/projects/$projectId'
     | '/_protected/_page/projects/new'
     | '/_protected/_page/settings/mcp'
@@ -486,11 +523,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesHomePageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
+    '/_protected/_page/groups': {
+      id: '/_protected/_page/groups'
+      path: '/groups'
+      fullPath: '/groups'
+      preLoaderRoute: typeof modulesGroupsPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
     '/_protected/_page/memory': {
       id: '/_protected/_page/memory'
       path: '/memory'
       fullPath: '/memory'
       preLoaderRoute: typeof modulesLearnerPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_page/profile': {
+      id: '/_protected/_page/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof modulesProfilePageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
     '/_protected/_page/progress': {
@@ -527,6 +578,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/tasks/$taskId'
       preLoaderRoute: typeof modulesPlanModulesTaskPageRouteImport
       parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
+    }
+    '/_protected/_page/groups/$teamId': {
+      id: '/_protected/_page/groups/$teamId'
+      path: '/groups/$teamId'
+      fullPath: '/groups/$teamId'
+      preLoaderRoute: typeof modulesGroupsModulesDetailPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
     '/_protected/_page/projects/$projectId': {
       id: '/_protected/_page/projects/$projectId'
@@ -672,10 +730,13 @@ const modulesLayoutsModulesFocusLayoutRouteWithChildren =
 
 interface modulesLayoutsModulesPageLayoutRouteChildren {
   modulesHomePageRoute: typeof modulesHomePageRoute
+  modulesGroupsPageRoute: typeof modulesGroupsPageRoute
   modulesLearnerPageRoute: typeof modulesLearnerPageRoute
+  modulesProfilePageRoute: typeof modulesProfilePageRoute
   modulesProgressPageRoute: typeof modulesProgressPageRoute
   modulesSettingsPageRoute: typeof modulesSettingsPageRoute
   modulesTeamsPageRoute: typeof modulesTeamsPageRoute
+  modulesGroupsModulesDetailPageRoute: typeof modulesGroupsModulesDetailPageRoute
   modulesProjectsModulesDetailPageRoute: typeof modulesProjectsModulesDetailPageRoute
   modulesProjectsModulesNewPageRoute: typeof modulesProjectsModulesNewPageRoute
   modulesSettingsModulesMcpPageRoute: typeof modulesSettingsModulesMcpPageRoute
@@ -692,10 +753,13 @@ interface modulesLayoutsModulesPageLayoutRouteChildren {
 const modulesLayoutsModulesPageLayoutRouteChildren: modulesLayoutsModulesPageLayoutRouteChildren =
   {
     modulesHomePageRoute: modulesHomePageRoute,
+    modulesGroupsPageRoute: modulesGroupsPageRoute,
     modulesLearnerPageRoute: modulesLearnerPageRoute,
+    modulesProfilePageRoute: modulesProfilePageRoute,
     modulesProgressPageRoute: modulesProgressPageRoute,
     modulesSettingsPageRoute: modulesSettingsPageRoute,
     modulesTeamsPageRoute: modulesTeamsPageRoute,
+    modulesGroupsModulesDetailPageRoute: modulesGroupsModulesDetailPageRoute,
     modulesProjectsModulesDetailPageRoute:
       modulesProjectsModulesDetailPageRoute,
     modulesProjectsModulesNewPageRoute: modulesProjectsModulesNewPageRoute,
