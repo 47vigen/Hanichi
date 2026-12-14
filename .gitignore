@@ -10,6 +10,7 @@
 # Licensed fonts and local mounts
 deploy/.fonts/
 **/webfont/pelak/
+**/webfont/licensed/
 FontLicense.txt
 
 # User data

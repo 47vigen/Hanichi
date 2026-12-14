@@ -53,7 +53,23 @@ export const WIDTH_MAP: Record<ReaderSettings['width'], string> = {
 export const READER_WIDTH_CH = WIDTH_MAP;
 
 const VALID_THEMES = new Set<ReaderTheme>(['light', 'sepia', 'night', 'contrast', 'green']);
-const VALID_FA_FONTS = new Set<ReaderSettings['faFont']>(['pelak', 'vazirmatn']);
+const VALID_FA_FONTS = new Set<ReaderSettings['faFont']>([
+  'pelak',
+  'vazirmatn',
+  'iranyekanx',
+  'yekanbakh',
+  'peyda',
+  'dana'
+]);
+
+export const FA_FONT_FAMILY: Record<ReaderSettings['faFont'], string> = {
+  pelak: "'PelakFA'",
+  vazirmatn: "'Vazirmatn Variable'",
+  iranyekanx: "'Hanichi IRANYekanX'",
+  yekanbakh: "'Hanichi YekanBakh'",
+  peyda: "'Hanichi Peyda'",
+  dana: "'Hanichi Dana'"
+};
 const VALID_LATIN_FONTS = new Set<ReaderSettings['latinFont']>(['inter', 'literata', 'system']);
 const VALID_WIDTHS = new Set<ReaderSettings['width']>(['narrow', 'medium', 'wide']);
 const VALID_TRANSLATE_TO = new Set<TranslationLang>(['fa', 'en']);
@@ -67,8 +83,10 @@ export function buildReaderFontStack(
   faFont: ReaderSettings['faFont'],
   latinFont: ReaderSettings['latinFont']
 ): string {
-  const faStack =
-    faFont === 'vazirmatn' ? "'Vazirmatn Variable', 'PelakFA'" : "'PelakFA', 'Vazirmatn Variable'";
+  // Licensed fonts may be missing on a self-hosted server; fall back to Pelak, then the bundled Vazirmatn.
+  const faStack = [
+    ...new Set([FA_FONT_FAMILY[faFont] ?? "'PelakFA'", "'PelakFA'", "'Vazirmatn Variable'"])
+  ].join(', ');
 
   if (latinFont === 'inter') {
     return `'Inter Variable', 'Inter', ${faStack}, ui-sans-serif, system-ui, sans-serif`;

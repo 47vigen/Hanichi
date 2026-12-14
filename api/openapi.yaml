@@ -5421,7 +5421,7 @@ components:
           $ref: '#/components/schemas/ReaderTheme'
         faFont:
           type: string
-          enum: [pelak, vazirmatn]
+          enum: [pelak, vazirmatn, iranyekanx, yekanbakh, peyda, dana]
           description: Font for Persian/Arabic script
         latinFont:
           type: string

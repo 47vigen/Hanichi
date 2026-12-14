@@ -18,4 +18,8 @@ export type ReaderSettingsFaFont = typeof ReaderSettingsFaFont[keyof typeof Read
 export const ReaderSettingsFaFont = {
   pelak: 'pelak',
   vazirmatn: 'vazirmatn',
+  iranyekanx: 'iranyekanx',
+  yekanbakh: 'yekanbakh',
+  peyda: 'peyda',
+  dana: 'dana',
 } as const;

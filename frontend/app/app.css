@@ -34,6 +34,171 @@
   font-display: swap;
 }
 
+/* Other licensed Persian fonts (IRANYekanX, Yekan Bakh, Peyda, Dana) are never committed either: they are
+   mounted at /webfont/licensed/<font>/ from LICENSED_FONTS_DIR (`make fonts` copies them for local dev). */
+@font-face {
+  font-family: 'Hanichi IRANYekanX';
+  src: url('/webfont/licensed/iranyekanx/Light.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi IRANYekanX';
+  src: url('/webfont/licensed/iranyekanx/Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi IRANYekanX';
+  src: url('/webfont/licensed/iranyekanx/Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi IRANYekanX';
+  src: url('/webfont/licensed/iranyekanx/SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi IRANYekanX';
+  src: url('/webfont/licensed/iranyekanx/Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi IRANYekanX';
+  src: url('/webfont/licensed/iranyekanx/ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi IRANYekanX';
+  src: url('/webfont/licensed/iranyekanx/Black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi YekanBakh';
+  src: url('/webfont/licensed/yekanbakh/Light.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi YekanBakh';
+  src: url('/webfont/licensed/yekanbakh/Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi YekanBakh';
+  src: url('/webfont/licensed/yekanbakh/SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi YekanBakh';
+  src: url('/webfont/licensed/yekanbakh/Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi YekanBakh';
+  src: url('/webfont/licensed/yekanbakh/ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi YekanBakh';
+  src: url('/webfont/licensed/yekanbakh/Black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Peyda';
+  src: url('/webfont/licensed/peyda/Light.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Peyda';
+  src: url('/webfont/licensed/peyda/Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Peyda';
+  src: url('/webfont/licensed/peyda/Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Peyda';
+  src: url('/webfont/licensed/peyda/SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Peyda';
+  src: url('/webfont/licensed/peyda/Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Peyda';
+  src: url('/webfont/licensed/peyda/ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Peyda';
+  src: url('/webfont/licensed/peyda/Black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Dana';
+  src: url('/webfont/licensed/dana/Light.woff2') format('woff2');
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Dana';
+  src: url('/webfont/licensed/dana/Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Dana';
+  src: url('/webfont/licensed/dana/Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Dana';
+  src: url('/webfont/licensed/dana/SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Dana';
+  src: url('/webfont/licensed/dana/Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Dana';
+  src: url('/webfont/licensed/dana/ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanichi Dana';
+  src: url('/webfont/licensed/dana/Black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+
 @theme {
   --font-sans: 'PelakFA', 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
 

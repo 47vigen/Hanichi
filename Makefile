@@ -51,7 +51,10 @@ fonts: ## Copy licensed Pelak fonts for local dev (PELAK_FONT_DIR in .env)
 	@set -a; source .env; set +a; \
 	test -n "$$PELAK_FONT_DIR" || (echo "set PELAK_FONT_DIR in .env" && exit 1); \
 	mkdir -p frontend/public/webfont/pelak && cp "$$PELAK_FONT_DIR"/PelakFA-*.ttf frontend/public/webfont/pelak/ && \
-	echo "copied Pelak fonts (git-ignored)"
+	echo "copied Pelak fonts (git-ignored)"; \
+	if [ -n "$$LICENSED_FONTS_DIR" ]; then mkdir -p frontend/public/webfont/licensed && \
+	cp -R "$$LICENSED_FONTS_DIR"/. frontend/public/webfont/licensed/ && rm -rf frontend/public/webfont/licensed/pelak && \
+	echo "copied licensed fonts (git-ignored)"; fi
 
 test: ## Run backend tests
 	cd backend && go test ./...

@@ -25,7 +25,7 @@ export const getReaderSettingsResponseTranslateToDefault = `fa`;
 
 export const GetReaderSettingsResponse = zod.object({
   "theme": zod.enum(['light', 'sepia', 'night', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»'),
-  "faFont": zod.enum(['pelak', 'vazirmatn']).describe('Font for Persian/Arabic script'),
+  "faFont": zod.enum(['pelak', 'vazirmatn', 'iranyekanx', 'yekanbakh', 'peyda', 'dana']).describe('Font for Persian/Arabic script'),
   "latinFont": zod.enum(['inter', 'literata', 'system']).describe('Font for Latin script (English documents, terms)'),
   "fontSize": zod.int().min(getReaderSettingsResponseFontSizeMin).max(getReaderSettingsResponseFontSizeMax).describe('CSS pixels'),
   "lineHeight": zod.number().min(getReaderSettingsResponseLineHeightMin).max(getReaderSettingsResponseLineHeightMax),
@@ -48,7 +48,7 @@ export const putReaderSettingsBodyTranslateToDefault = `fa`;
 
 export const PutReaderSettingsBody = zod.object({
   "theme": zod.enum(['light', 'sepia', 'night', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»'),
-  "faFont": zod.enum(['pelak', 'vazirmatn']).describe('Font for Persian/Arabic script'),
+  "faFont": zod.enum(['pelak', 'vazirmatn', 'iranyekanx', 'yekanbakh', 'peyda', 'dana']).describe('Font for Persian/Arabic script'),
   "latinFont": zod.enum(['inter', 'literata', 'system']).describe('Font for Latin script (English documents, terms)'),
   "fontSize": zod.int().min(putReaderSettingsBodyFontSizeMin).max(putReaderSettingsBodyFontSizeMax).describe('CSS pixels'),
   "lineHeight": zod.number().min(putReaderSettingsBodyLineHeightMin).max(putReaderSettingsBodyLineHeightMax),
@@ -68,7 +68,7 @@ export const putReaderSettingsResponseTranslateToDefault = `fa`;
 
 export const PutReaderSettingsResponse = zod.object({
   "theme": zod.enum(['light', 'sepia', 'night', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»'),
-  "faFont": zod.enum(['pelak', 'vazirmatn']).describe('Font for Persian/Arabic script'),
+  "faFont": zod.enum(['pelak', 'vazirmatn', 'iranyekanx', 'yekanbakh', 'peyda', 'dana']).describe('Font for Persian/Arabic script'),
   "latinFont": zod.enum(['inter', 'literata', 'system']).describe('Font for Latin script (English documents, terms)'),
   "fontSize": zod.int().min(putReaderSettingsResponseFontSizeMin).max(putReaderSettingsResponseFontSizeMax).describe('CSS pixels'),
   "lineHeight": zod.number().min(putReaderSettingsResponseLineHeightMin).max(putReaderSettingsResponseLineHeightMax),

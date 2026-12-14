@@ -29,10 +29,17 @@ import {
   TRANSLATE_TO_META,
   WIDTH_META
 } from '../../constants';
-import {THEME_SWATCHES} from '../../utils/themes';
+import {FA_FONT_FAMILY, THEME_SWATCHES} from '../../utils/themes';
 
 const THEMES: ReaderTheme[] = ['light', 'sepia', 'night', 'contrast', 'green'];
-const FA_FONTS: ReaderSettings['faFont'][] = ['pelak', 'vazirmatn'];
+const FA_FONTS: ReaderSettings['faFont'][] = [
+  'pelak',
+  'vazirmatn',
+  'iranyekanx',
+  'yekanbakh',
+  'peyda',
+  'dana'
+];
 const LATIN_FONTS: ReaderSettings['latinFont'][] = ['inter', 'literata', 'system'];
 const WIDTHS: ReaderSettings['width'][] = ['narrow', 'medium', 'wide'];
 const TRANSLATE_LANGS: TranslationLang[] = ['fa', 'en'];
@@ -125,16 +132,18 @@ export const ReaderSettingsControls = ({settings, onUpdate, className}: ReaderSe
         className="flex flex-col gap-2"
       >
         <Label className="text-xs font-bold text-ink-soft">فونت فارسی</Label>
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-paper p-1">
+        <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-paper p-1">
           {FA_FONTS.map((fontKey) => {
             const meta = FA_FONT_META[fontKey];
             return (
               <Radio
                 key={fontKey}
                 value={fontKey}
+                // Preview each option in its own font (falls back to Vazirmatn when the licensed file is absent).
+                style={{fontFamily: `${FA_FONT_FAMILY[fontKey]}, 'Vazirmatn Variable'`}}
                 className={({isSelected, isFocusVisible}) =>
                   cn(
-                    'cursor-pointer rounded-xl px-3 py-2 text-center text-xs font-bold transition outline-none',
+                    'cursor-pointer rounded-xl px-2 py-2 text-center text-xs font-bold transition outline-none',
                     isSelected ? 'bg-surface text-ink shadow-xs' : 'text-ink-soft hover:text-ink',
                     isFocusVisible && 'ring-2 ring-accent/40'
                   )

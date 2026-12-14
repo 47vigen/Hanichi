@@ -20,7 +20,11 @@ export const THEME_META: ThemeMetaMap = {
 /** How each Persian font choice is shown in the settings panel. */
 export const FA_FONT_META: FaFontMetaMap = {
   pelak: {label: 'پلاک', hint: 'خوانا و ساده'},
-  vazirmatn: {label: 'وزیرمتن', hint: 'مدرن و نرم'}
+  vazirmatn: {label: 'وزیرمتن', hint: 'مدرن و نرم'},
+  iranyekanx: {label: 'ایران‌یکان X', hint: 'رسمی و پرکاربرد'},
+  yekanbakh: {label: 'یکان بخ', hint: 'گرد و صمیمی'},
+  peyda: {label: 'پیدا', hint: 'تمیز و امروزی'},
+  dana: {label: 'دانا', hint: 'روان برای متن بلند'}
 };
 
 /** How each Latin font choice is shown in the settings panel. */
