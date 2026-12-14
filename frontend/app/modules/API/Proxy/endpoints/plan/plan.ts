@@ -32,6 +32,8 @@ import type {
   Error,
   NotFoundResponse,
   Plan,
+  PlanStepCreate,
+  PlanStepUpdate,
   PlanTask,
   QuotaExceededResponse,
   StepFeedback,
@@ -963,4 +965,316 @@ export const usePutTaskNote = <TError = ErrorType<BadRequestResponse | Unauthori
         TContext
       > => {
       return useMutation(getPutTaskNoteMutationOptions(options), queryClient);
+    }
+    export type addPlanStepResponse201 = {
+  data: Plan
+  status: 201
+}
+
+export type addPlanStepResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type addPlanStepResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type addPlanStepResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type addPlanStepResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type addPlanStepResponseSuccess = (addPlanStepResponse201) & {
+  headers: Headers;
+};
+export type addPlanStepResponseError = (addPlanStepResponse400 | addPlanStepResponse401 | addPlanStepResponse404 | addPlanStepResponse409) & {
+  headers: Headers;
+};
+
+export type addPlanStepResponse = (addPlanStepResponseSuccess | addPlanStepResponseError)
+
+export const getAddPlanStepUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/plan/steps`
+}
+
+/**
+ * @summary Add a step by hand
+ */
+export const addPlanStep = async (projectId: string,
+    planStepCreate: PlanStepCreate, options?: Parameters<typeof customFetch>[1]): Promise<addPlanStepResponse> => {
+
+  return customFetch<addPlanStepResponse>(getAddPlanStepUrl(projectId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(planStepCreate)
+  }
+);}
+
+
+
+
+
+export const getAddPlanStepMutationKey = () => ['addPlanStep'] as const;
+
+export const getAddPlanStepMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addPlanStep>>, TError,AddPlanStepMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addPlanStep>>, TError,AddPlanStepMutationVariables, TContext> => {
+
+const mutationKey = getAddPlanStepMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addPlanStep>>, AddPlanStepMutationVariables> = (props) => {
+          const {projectId,data} = props ?? {};
+
+          return  addPlanStep(projectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddPlanStepMutationResult = NonNullable<Awaited<ReturnType<typeof addPlanStep>>>
+    export type AddPlanStepMutationBody = PlanStepCreate
+    export type AddPlanStepMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error>
+    export type AddPlanStepMutationVariables = {projectId: string;data: PlanStepCreate}
+
+    /** @summary Add a step by hand */
+export const useAddPlanStep = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addPlanStep>>, TError,AddPlanStepMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addPlanStep>>,
+        TError,
+        AddPlanStepMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddPlanStepMutationOptions(options), queryClient);
+    }
+    export type updatePlanStepResponse200 = {
+  data: Plan
+  status: 200
+}
+
+export type updatePlanStepResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type updatePlanStepResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type updatePlanStepResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type updatePlanStepResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type updatePlanStepResponseSuccess = (updatePlanStepResponse200) & {
+  headers: Headers;
+};
+export type updatePlanStepResponseError = (updatePlanStepResponse400 | updatePlanStepResponse401 | updatePlanStepResponse404 | updatePlanStepResponse409) & {
+  headers: Headers;
+};
+
+export type updatePlanStepResponse = (updatePlanStepResponseSuccess | updatePlanStepResponseError)
+
+export const getUpdatePlanStepUrl = (stepId: string,) => {
+
+
+
+
+  return `/api/steps/${stepId}`
+}
+
+/**
+ * @summary Edit a step's title/summary, move it, or replace its unfinished tasks
+ */
+export const updatePlanStep = async (stepId: string,
+    planStepUpdate: PlanStepUpdate, options?: Parameters<typeof customFetch>[1]): Promise<updatePlanStepResponse> => {
+
+  return customFetch<updatePlanStepResponse>(getUpdatePlanStepUrl(stepId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(planStepUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdatePlanStepMutationKey = () => ['updatePlanStep'] as const;
+
+export const getUpdatePlanStepMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlanStep>>, TError,UpdatePlanStepMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePlanStep>>, TError,UpdatePlanStepMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePlanStepMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePlanStep>>, UpdatePlanStepMutationVariables> = (props) => {
+          const {stepId,data} = props ?? {};
+
+          return  updatePlanStep(stepId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePlanStepMutationResult = NonNullable<Awaited<ReturnType<typeof updatePlanStep>>>
+    export type UpdatePlanStepMutationBody = PlanStepUpdate
+    export type UpdatePlanStepMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error>
+    export type UpdatePlanStepMutationVariables = {stepId: string;data: PlanStepUpdate}
+
+    /** @summary Edit a step's title/summary, move it, or replace its unfinished tasks */
+export const useUpdatePlanStep = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlanStep>>, TError,UpdatePlanStepMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePlanStep>>,
+        TError,
+        UpdatePlanStepMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePlanStepMutationOptions(options), queryClient);
+    }
+    export type deletePlanStepResponse200 = {
+  data: Plan
+  status: 200
+}
+
+export type deletePlanStepResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type deletePlanStepResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type deletePlanStepResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type deletePlanStepResponseSuccess = (deletePlanStepResponse200) & {
+  headers: Headers;
+};
+export type deletePlanStepResponseError = (deletePlanStepResponse401 | deletePlanStepResponse404 | deletePlanStepResponse409) & {
+  headers: Headers;
+};
+
+export type deletePlanStepResponse = (deletePlanStepResponseSuccess | deletePlanStepResponseError)
+
+export const getDeletePlanStepUrl = (stepId: string,) => {
+
+
+
+
+  return `/api/steps/${stepId}`
+}
+
+/**
+ * @summary Delete an unfinished step
+ */
+export const deletePlanStep = async (stepId: string, options?: Parameters<typeof customFetch>[1]): Promise<deletePlanStepResponse> => {
+
+  return customFetch<deletePlanStepResponse>(getDeletePlanStepUrl(stepId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeletePlanStepMutationKey = () => ['deletePlanStep'] as const;
+
+export const getDeletePlanStepMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePlanStep>>, TError,DeletePlanStepMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePlanStep>>, TError,DeletePlanStepMutationVariables, TContext> => {
+
+const mutationKey = getDeletePlanStepMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePlanStep>>, DeletePlanStepMutationVariables> = (props) => {
+          const {stepId} = props ?? {};
+
+          return  deletePlanStep(stepId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePlanStepMutationResult = NonNullable<Awaited<ReturnType<typeof deletePlanStep>>>
+
+    export type DeletePlanStepMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>
+    export type DeletePlanStepMutationVariables = {stepId: string}
+
+    /** @summary Delete an unfinished step */
+export const useDeletePlanStep = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePlanStep>>, TError,DeletePlanStepMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePlanStep>>,
+        TError,
+        DeletePlanStepMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePlanStepMutationOptions(options), queryClient);
     }

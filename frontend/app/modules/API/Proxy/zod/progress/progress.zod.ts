@@ -25,7 +25,7 @@ export const postHeartbeatBodyTzMax = 64;
 
 
 export const PostHeartbeatBody = zod.object({
-  "kind": zod.enum(['read', 'lesson', 'review', 'quiz', 'code', 'assessment', 'other']),
+  "kind": zod.enum(['read', 'lesson', 'review', 'quiz', 'code', 'assessment', 'listen', 'other']),
   "seconds": zod.int().min(postHeartbeatBodySecondsMin).max(postHeartbeatBodySecondsMax).describe('Active seconds since the previous heartbeat (client-measured)'),
   "projectId": zod.uuid().nullish(),
   "documentId": zod.uuid().nullish(),

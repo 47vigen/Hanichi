@@ -22,6 +22,10 @@ tags:
   - name: practice
   - name: progress
   - name: learner
+  - name: social
+  - name: mcp
+  - name: teams
+  - name: podcast
 
 security:
   - sessionCookie: []
@@ -2400,6 +2404,757 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /me/public-profile:
+    get:
+      tags:
+      - social
+      operationId: getMyPublicProfile
+      summary: 'My profile: avatar, bio, handle and what is shared publicly'
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPublicProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags:
+      - social
+      operationId: updateMyPublicProfile
+      summary: Update avatar, display name, bio, handle and sharing switches
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyPublicProfileInput'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPublicProfile'
+        '400': &id001
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: '`handle_taken`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /u/{handle}:
+    get:
+      tags:
+      - social
+      operationId: getPublicProfile
+      summary: A shared public profile (no sign-in needed); 404 when sharing is off
+      security: []
+      parameters:
+      - name: handle
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfile'
+        '404': &id002
+          $ref: '#/components/responses/NotFound'
+  /mcp/tokens:
+    get:
+      tags:
+      - mcp
+      operationId: listMcpTokens
+      summary: Personal access tokens for the MCP server
+      responses:
+        '200':
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/McpToken'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - mcp
+      operationId: createMcpToken
+      summary: Create a token; the secret is returned only once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/McpTokenCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpTokenCreated'
+        '400': *id001
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /mcp/tokens/{tokenId}:
+    delete:
+      tags:
+      - mcp
+      operationId: revokeMcpToken
+      summary: Revoke a token
+      parameters:
+      - name: tokenId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Revoked
+        '404': *id002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /mcp/status:
+    get:
+      tags:
+      - mcp
+      operationId: getMcpStatus
+      summary: Who generates content (server model / MCP agent), connection state and the prepared-days runway
+      parameters:
+      - name: tz
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /mcp/settings:
+    put:
+      tags:
+      - mcp
+      operationId: updateMcpSettings
+      summary: Choose how AI jobs are generated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/McpSettingsInput'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpStatus'
+        '400': *id001
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /mcp/jobs:
+    get:
+      tags:
+      - mcp
+      operationId: listAgentJobs
+      summary: AI jobs waiting for an MCP agent (also exposed as MCP tools)
+      responses:
+        '200':
+          description: Jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AgentJob'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams:
+    get:
+      tags:
+      - teams
+      operationId: listTeams
+      summary: Teams I belong to
+      responses:
+        '200':
+          description: Teams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - teams
+      operationId: createTeam
+      summary: Create a team; the creator becomes owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '400': *id001
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}:
+    parameters:
+    - &id003
+      name: teamId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - teams
+      operationId: getTeam
+      summary: Team with members, invites (managers only) and team projects
+      responses:
+        '200':
+          description: Team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '404': *id002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags:
+      - teams
+      operationId: updateTeam
+      summary: Rename or change progress visibility (owner/manager)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamUpdate'
+      responses:
+        '200':
+          description: Team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '400': *id001
+        '404': *id002
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+      - teams
+      operationId: deleteTeam
+      summary: Delete the team (owner). Members keep their project copies.
+      responses:
+        '204':
+          description: Deleted
+        '404': *id002
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/invites:
+    parameters:
+    - *id003
+    post:
+      tags:
+      - teams
+      operationId: createTeamInvite
+      summary: Create an invite link to copy and send (no email is sent)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamInviteCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamInvite'
+        '400': *id001
+        '404': *id002
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/invites/{inviteId}:
+    parameters:
+    - *id003
+    - name: inviteId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    delete:
+      tags:
+      - teams
+      operationId: revokeTeamInvite
+      summary: Revoke an invite link
+      responses:
+        '204':
+          description: Revoked
+        '404': *id002
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /invites/{token}:
+    parameters:
+    - name: token
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      tags:
+      - teams
+      operationId: getInvite
+      summary: Preview an invite (team name, inviter, role)
+      responses:
+        '200':
+          description: Invite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitePreview'
+        '404': *id002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /invites/{token}/accept:
+    parameters:
+    - name: token
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      tags:
+      - teams
+      operationId: acceptInvite
+      summary: Join the team; team projects are copied to me
+      responses:
+        '200':
+          description: Joined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '404': *id002
+        '409':
+          description: '`invite_expired`, `invite_used` or `already_member`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/members/{userId}:
+    parameters:
+    - *id003
+    - name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    patch:
+      tags:
+      - teams
+      operationId: updateTeamMember
+      summary: Change a member's role (owner/manager)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamMemberUpdate'
+      responses:
+        '200':
+          description: Team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '400': *id001
+        '404': *id002
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+      - teams
+      operationId: removeTeamMember
+      summary: Remove a member, or leave when it is me
+      responses:
+        '204':
+          description: Removed
+        '404': *id002
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`last_owner`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/projects:
+    parameters:
+    - *id003
+    post:
+      tags:
+      - teams
+      operationId: addTeamProject
+      summary: Share one of my projects (with a ready plan) as a team project; each member gets a personal copy that follows the manager's step edits
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamProjectCreate'
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamProject'
+        '400': *id001
+        '404': *id002
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`plan_not_ready` or `already_shared`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/projects/{teamProjectId}:
+    parameters:
+    - *id003
+    - name: teamProjectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    delete:
+      tags:
+      - teams
+      operationId: removeTeamProject
+      summary: Stop sharing (members keep their copies)
+      responses:
+        '204':
+          description: Removed
+        '404': *id002
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/projects/{teamProjectId}/progress:
+    parameters:
+    - *id003
+    - name: teamProjectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - teams
+      operationId: getTeamProjectProgress
+      summary: Per-member progress. Managers see everyone; members see everyone only when visibility is `team`, otherwise only themselves.
+      responses:
+        '200':
+          description: Progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamProjectProgress'
+        '404': *id002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects/{projectId}/plan/steps:
+    parameters:
+    - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags:
+      - plan
+      operationId: addPlanStep
+      summary: Add a step by hand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanStepCreate'
+      responses:
+        '201':
+          description: Plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400': *id001
+        '404': *id002
+        '409':
+          description: '`plan_not_ready`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /steps/{stepId}:
+    parameters:
+    - name: stepId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    patch:
+      tags:
+      - plan
+      operationId: updatePlanStep
+      summary: Edit a step's title/summary, move it, or replace its unfinished tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanStepUpdate'
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400': *id001
+        '404': *id002
+        '409':
+          description: '`step_done`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+      - plan
+      operationId: deletePlanStep
+      summary: Delete an unfinished step
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '404': *id002
+        '409':
+          description: '`step_done`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /settings/voice:
+    get:
+      tags:
+      - podcast
+      operationId: getVoiceSettings
+      summary: Voice (TTS) settings used for podcasts
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags:
+      - podcast
+      operationId: updateVoiceSettings
+      summary: Save voice settings; the API key is write-only and encrypted
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoiceSettingsInput'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceSettings'
+        '400': *id001
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /settings/voice/test:
+    post:
+      tags:
+      - podcast
+      operationId: testVoice
+      summary: Synthesize a short Persian sample with the current settings
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoiceTestResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /settings/voice/sample:
+    get:
+      tags:
+      - podcast
+      operationId: getVoiceSample
+      summary: Short sample of a voice (audio/mpeg)
+      parameters:
+      - name: voice
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Audio
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '400': *id001
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /steps/{stepId}/podcast:
+    parameters:
+    - name: stepId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - podcast
+      operationId: getStepPodcast
+      summary: The step's podcast (status `idle` before the first request)
+      responses:
+        '200':
+          description: Podcast
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Podcast'
+        '404': *id002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - podcast
+      operationId: createStepPodcast
+      summary: Write the script (medium tier) and synthesize it in the background
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PodcastCreate'
+      responses:
+        '202':
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Podcast'
+        '404': *id002
+        '409':
+          description: '`podcast_generating`, `ai_not_configured` or `voice_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /podcasts/{podcastId}/audio:
+    parameters:
+    - name: podcastId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - podcast
+      operationId: getPodcastAudio
+      summary: The podcast audio (owner only; supports Range requests)
+      responses:
+        '200':
+          description: Audio
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+        '206':
+          description: Partial audio
+        '404': *id002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -2520,6 +3275,12 @@ components:
         type: string
         format: uuid
   responses:
+    Forbidden:
+      description: Not allowed for your role
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     NotFound:
       description: Resource does not exist
       content:
@@ -2583,6 +3344,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        avatarKey:
+          type: string
+          nullable: true
+          description: Chosen avatar (avatar-01 … avatar-10)
         onboardedAt:
           type: string
           format: date-time
@@ -4646,7 +5411,7 @@ components:
 
     ActivityKind:
       type: string
-      enum: [read, lesson, review, quiz, code, assessment, other]
+      enum: [read, lesson, review, quiz, code, assessment, listen, other]
 
     HeartbeatInput:
       type: object
@@ -5212,3 +5977,859 @@ components:
           type: string
           maxLength: 300
           description: Optional learner wish, e.g. «یک مثال واقعی از پروژه‌ی متن‌باز»
+
+    # ----------------------------------------------------------------- M7–M10
+
+    ProfileShareSwitches:
+      type: object
+      properties:
+        badges: &id001
+          type: boolean
+        streak: *id001
+        heatmap: *id001
+        projects: *id001
+      required:
+      - badges
+      - streak
+      - heatmap
+      - projects
+    MyPublicProfile:
+      type: object
+      properties:
+        handle:
+          type: string
+          description: Latin, 3–30 chars [a-z0-9_]; needed to share
+          nullable: true
+        displayName:
+          type: string
+        avatarKey:
+          type: string
+          description: One of avatar-01 … avatar-10 (static SVGs under /avatars/)
+          nullable: true
+        bio:
+          type: string
+          maxLength: 160
+        shared:
+          type: boolean
+          description: Public page /u/{handle} is reachable
+        show:
+          $ref: '#/components/schemas/ProfileShareSwitches'
+        featuredBadges:
+          type: array
+          items:
+            type: string
+          maxItems: 6
+          description: Badge keys to show first (unlocked only)
+        url:
+          type: string
+          description: Absolute path of the public page, e.g. /u/mahdi; null until a handle is set
+          nullable: true
+      required:
+      - displayName
+      - bio
+      - shared
+      - show
+      - featuredBadges
+    MyPublicProfileInput:
+      type: object
+      properties:
+        handle:
+          type: string
+          pattern: ^[a-z0-9_]{3,30}$
+          nullable: true
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        avatarKey:
+          type: string
+          nullable: true
+        bio:
+          type: string
+          maxLength: 160
+        shared: *id001
+        show:
+          $ref: '#/components/schemas/ProfileShareSwitches'
+        featuredBadges:
+          type: array
+          items:
+            type: string
+          maxItems: 6
+      required:
+      - displayName
+      - bio
+      - shared
+      - show
+      - featuredBadges
+    PublicBadge:
+      type: object
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: string
+        unlockedAt: &id003
+          type: string
+          format: date-time
+      required:
+      - key
+      - title
+      - imageUrl
+      - unlockedAt
+    PublicHeatDay:
+      type: object
+      properties:
+        date: &id002
+          type: string
+          format: date
+        level:
+          type: integer
+          minimum: 0
+          maximum: 4
+      required:
+      - date
+      - level
+    PublicProject:
+      type: object
+      properties:
+        title:
+          type: string
+        completedSteps:
+          type: integer
+        totalSteps:
+          type: integer
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - title
+      - completedSteps
+      - totalSteps
+    PublicProfile:
+      type: object
+      properties:
+        handle:
+          type: string
+        displayName:
+          type: string
+        avatarKey:
+          type: string
+          nullable: true
+        bio:
+          type: string
+        memberSince: *id002
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicBadge'
+          nullable: true
+        badgeCount:
+          type: integer
+          nullable: true
+        streak:
+          type: object
+          properties:
+            current:
+              type: integer
+            longest:
+              type: integer
+          required:
+          - current
+          - longest
+          nullable: true
+        heatmap:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicHeatDay'
+          description: Last 365 days, levels only (no minutes)
+          nullable: true
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicProject'
+          nullable: true
+      required:
+      - handle
+      - displayName
+      - bio
+      - memberSince
+      description: Only the sections switched on are set; never notes, memory, emails or AI settings
+    McpScope:
+      type: string
+      enum:
+      - read
+      - write
+      - generate
+    McpToken:
+      type: object
+      properties:
+        id: &id004
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+          description: First characters, e.g. hcp_ab12
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/McpScope'
+        createdAt: *id003
+        lastUsedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - name
+      - prefix
+      - scopes
+      - createdAt
+    McpTokenCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/McpScope'
+          minItems: 1
+      required:
+      - name
+      - scopes
+    McpTokenCreated:
+      type: object
+      properties:
+        token:
+          $ref: '#/components/schemas/McpToken'
+        secret:
+          type: string
+          description: 'Shown once; send as Authorization: Bearer'
+        mcpUrl:
+          type: string
+          description: Absolute MCP endpoint URL, e.g. http://localhost:8088/mcp
+      required:
+      - token
+      - secret
+      - mcpUrl
+    GenerationMode:
+      type: string
+      enum:
+      - auto
+      - server
+      - agent
+      description: 'auto: the server model when configured, otherwise wait for an MCP agent'
+    RunwayState:
+      type: string
+      enum:
+      - ok
+      - refresh_needed
+      - setup_needed
+      description: 'ok: enough prepared; refresh_needed: an MCP agent should reconnect and generate; setup_needed: no server model and no MCP connection'
+    ProjectRunway:
+      type: object
+      properties:
+        projectId: *id004
+        title:
+          type: string
+        readyDays:
+          type: integer
+        readyUntil:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - projectId
+      - title
+      - readyDays
+    McpStatus:
+      type: object
+      properties:
+        mode:
+          $ref: '#/components/schemas/GenerationMode'
+        serverModel:
+          type: boolean
+          description: Any usable server AI tier (own key or server default)
+        connected:
+          type: boolean
+          description: An MCP token was used in the last 7 days
+        lastSeenAt:
+          type: string
+          format: date-time
+          nullable: true
+        state:
+          $ref: '#/components/schemas/RunwayState'
+        readyDays:
+          type: integer
+          description: Upcoming study days (at the learner's daily minutes) whose lessons and practice are already generated, min over active projects
+        readyUntil:
+          type: string
+          format: date
+          nullable: true
+        awaitingAgentJobs:
+          type: integer
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectRunway'
+        mcpUrl:
+          type: string
+      required:
+      - mode
+      - serverModel
+      - connected
+      - state
+      - readyDays
+      - awaitingAgentJobs
+      - projects
+      - mcpUrl
+    McpSettingsInput:
+      type: object
+      properties:
+        mode:
+          $ref: '#/components/schemas/GenerationMode'
+      required:
+      - mode
+    AgentJobKind:
+      type: string
+      enum:
+      - lesson
+      - plan
+      - assessment
+      - quiz
+      - cards
+      - exercise
+      - review
+      - examples
+      - memory
+      - plan_review
+      - translation
+      - other
+    AgentJob:
+      type: object
+      properties:
+        id: *id004
+        kind:
+          $ref: '#/components/schemas/AgentJobKind'
+        title:
+          type: string
+          description: 'Persian, e.g. «درس: useQuery و queryKey»'
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+        projectTitle:
+          type: string
+          nullable: true
+        createdAt: *id003
+        claimedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - kind
+      - title
+      - createdAt
+    TeamRole:
+      type: string
+      enum:
+      - owner
+      - manager
+      - member
+    TeamVisibility:
+      type: string
+      enum:
+      - managers
+      - team
+    TeamSummary:
+      type: object
+      properties:
+        id: *id004
+        name:
+          type: string
+        myRole:
+          $ref: '#/components/schemas/TeamRole'
+        memberCount:
+          type: integer
+        projectCount:
+          type: integer
+      required:
+      - id
+      - name
+      - myRole
+      - memberCount
+      - projectCount
+    TeamMember:
+      type: object
+      properties:
+        userId: *id004
+        name:
+          type: string
+        avatarKey:
+          type: string
+          nullable: true
+        email:
+          type: string
+          description: Visible to owners/managers only
+          nullable: true
+        role:
+          $ref: '#/components/schemas/TeamRole'
+        joinedAt: *id003
+      required:
+      - userId
+      - name
+      - role
+      - joinedAt
+    TeamInvite:
+      type: object
+      properties:
+        id: *id004
+        label:
+          type: string
+          description: Optional note, e.g. the invitee's email
+          nullable: true
+        role:
+          $ref: '#/components/schemas/TeamRole'
+        url:
+          type: string
+          description: Absolute invite link; returned only when created
+          nullable: true
+        createdAt: *id003
+        expiresAt: *id003
+        usedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - role
+      - createdAt
+      - expiresAt
+    TeamProject:
+      type: object
+      properties:
+        id: *id004
+        title:
+          type: string
+        managerProjectId: *id004
+        myProjectId:
+          type: string
+          format: uuid
+          nullable: true
+        totalSteps:
+          type: integer
+        createdAt: *id003
+      required:
+      - id
+      - title
+      - managerProjectId
+      - totalSteps
+      - createdAt
+    Team:
+      type: object
+      properties:
+        id: *id004
+        name:
+          type: string
+        myRole:
+          $ref: '#/components/schemas/TeamRole'
+        visibility:
+          $ref: '#/components/schemas/TeamVisibility'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
+        invites:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamInvite'
+          nullable: true
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamProject'
+        createdAt: *id003
+      required:
+      - id
+      - name
+      - myRole
+      - visibility
+      - members
+      - projects
+      - createdAt
+    TeamCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+      required:
+      - name
+    TeamUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        visibility:
+          $ref: '#/components/schemas/TeamVisibility'
+    TeamInviteCreate:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/TeamRole'
+        label:
+          type: string
+          maxLength: 120
+          nullable: true
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+      required:
+      - role
+    InvitePreview:
+      type: object
+      properties:
+        teamName:
+          type: string
+        inviterName:
+          type: string
+        role:
+          $ref: '#/components/schemas/TeamRole'
+        expiresAt: *id003
+        alreadyMember: *id001
+      required:
+      - teamName
+      - inviterName
+      - role
+      - expiresAt
+    TeamMemberUpdate:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/TeamRole'
+      required:
+      - role
+    TeamProjectCreate:
+      type: object
+      properties:
+        projectId: *id004
+      required:
+      - projectId
+    MemberStepStatus:
+      type: object
+      properties:
+        stepId: *id004
+        position:
+          type: integer
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/StepStatus'
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - stepId
+      - position
+      - title
+      - status
+    MemberProgress:
+      type: object
+      properties:
+        userId: *id004
+        name:
+          type: string
+        avatarKey:
+          type: string
+          nullable: true
+        role:
+          $ref: '#/components/schemas/TeamRole'
+        completedSteps:
+          type: integer
+        totalSteps:
+          type: integer
+        activeMinutes7d:
+          type: integer
+        activeMinutesTotal:
+          type: integer
+        quizAnswered:
+          type: integer
+        quizAvgScore:
+          type: number
+          description: 0–1
+          nullable: true
+        cardsReviewed:
+          type: integer
+        cardRetention:
+          type: number
+          description: Share of reviews rated good/easy, 0–1
+          nullable: true
+        exercisesPassed:
+          type: integer
+        exerciseAvgScore:
+          type: number
+          nullable: true
+        lastActiveAt:
+          type: string
+          format: date-time
+          nullable: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberStepStatus'
+      required:
+      - userId
+      - name
+      - completedSteps
+      - totalSteps
+      - activeMinutes7d
+      - activeMinutesTotal
+      - quizAnswered
+      - cardsReviewed
+      - exercisesPassed
+      - steps
+    TeamProjectProgress:
+      type: object
+      properties:
+        teamProjectId: *id004
+        title:
+          type: string
+        visibility:
+          $ref: '#/components/schemas/TeamVisibility'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberProgress'
+      required:
+      - teamProjectId
+      - title
+      - visibility
+      - members
+    PlanStepCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        summary:
+          type: string
+          maxLength: 600
+        afterStepId:
+          type: string
+          format: uuid
+          nullable: true
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanChangeTask'
+          minItems: 1
+          maxItems: 8
+      required:
+      - title
+      - tasks
+    PlanStepUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        summary:
+          type: string
+          maxLength: 600
+        afterStepId:
+          type: string
+          format: uuid
+          description: Move after this step; null = first unfinished position
+          nullable: true
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanChangeTask'
+          minItems: 1
+          maxItems: 8
+          description: Replaces the step's unfinished tasks
+    VoiceProvider:
+      type: string
+      enum:
+      - piper
+      - openai_compatible
+      description: 'piper: free, self-hosted Persian voices (default); openai_compatible: any /v1/audio/speech API with your key'
+    VoiceOption:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+          description: Persian, e.g. «امیر (مرد)»
+        provider:
+          $ref: '#/components/schemas/VoiceProvider'
+      required:
+      - id
+      - label
+      - provider
+    VoiceSettings:
+      type: object
+      properties:
+        provider:
+          $ref: '#/components/schemas/VoiceProvider'
+        hostVoice:
+          type: string
+        guestVoice:
+          type: string
+        model:
+          type: string
+          nullable: true
+        baseUrl:
+          type: string
+          nullable: true
+        hasKey: *id001
+        speed:
+          type: number
+          minimum: 0.7
+          maximum: 1.5
+        voices:
+          type: array
+          items:
+            $ref: '#/components/schemas/VoiceOption'
+        available:
+          type: boolean
+          description: The provider is reachable and can synthesize
+      required:
+      - provider
+      - hostVoice
+      - guestVoice
+      - hasKey
+      - voices
+      - available
+    VoiceSettingsInput:
+      type: object
+      properties:
+        provider:
+          $ref: '#/components/schemas/VoiceProvider'
+        hostVoice:
+          type: string
+        guestVoice:
+          type: string
+        model:
+          type: string
+          nullable: true
+        baseUrl:
+          type: string
+          nullable: true
+        apiKey:
+          type: string
+          description: Write-only; omit to keep
+          nullable: true
+        speed:
+          type: number
+          minimum: 0.7
+          maximum: 1.5
+      required:
+      - provider
+      - hostVoice
+      - guestVoice
+    VoiceTestResult:
+      type: object
+      properties:
+        ok: *id001
+        error:
+          type: string
+          nullable: true
+        latencyMs:
+          type: integer
+          nullable: true
+      required:
+      - ok
+    PodcastStatus:
+      type: string
+      enum:
+      - idle
+      - generating
+      - ready
+      - failed
+    PodcastLine:
+      type: object
+      properties:
+        speaker:
+          type: string
+          enum:
+          - host
+          - guest
+        speakerName:
+          type: string
+        text:
+          type: string
+        startSec:
+          type: number
+      required:
+      - speaker
+      - text
+      - startSec
+    Podcast:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        stepId: *id004
+        status:
+          $ref: '#/components/schemas/PodcastStatus'
+        title:
+          type: string
+          nullable: true
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Synthesis progress while generating
+          nullable: true
+        durationSec:
+          type: number
+          nullable: true
+        audioUrl:
+          type: string
+          description: /api/podcasts/{id}/audio when ready
+          nullable: true
+        transcript:
+          type: array
+          items:
+            $ref: '#/components/schemas/PodcastLine'
+        error:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - stepId
+      - status
+      - transcript
+    PodcastCreate:
+      type: object
+      properties:
+        regenerate: *id001
+        minutes:
+          type: integer
+          minimum: 3
+          maximum: 15
+          description: Target length, default 6

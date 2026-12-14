@@ -19,5 +19,6 @@ export const ActivityKind = {
   quiz: 'quiz',
   code: 'code',
   assessment: 'assessment',
+  listen: 'listen',
   other: 'other',
 } as const;

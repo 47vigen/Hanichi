@@ -361,3 +361,217 @@ export const PutTaskNoteResponse = zod.object({
   "body": zod.string().max(putTaskNoteResponseBodyMax)
 })
 
+/**
+ * @summary Add a step by hand
+ */
+export const AddPlanStepParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const addPlanStepBodyTitleMin = 1;
+export const addPlanStepBodyTitleMax = 200;
+
+export const addPlanStepBodySummaryMax = 600;
+
+export const addPlanStepBodyTasksItemMinutesMin = 1;
+
+export const addPlanStepBodyTasksMin = 1;
+export const addPlanStepBodyTasksMax = 8;
+
+
+
+export const AddPlanStepBody = zod.object({
+  "title": zod.string().min(addPlanStepBodyTitleMin).max(addPlanStepBodyTitleMax),
+  "summary": zod.string().max(addPlanStepBodySummaryMax).optional(),
+  "afterStepId": zod.uuid().nullish(),
+  "tasks": zod.array(zod.object({
+  "kind": zod.enum(['read', 'lesson', 'exercise', 'recap']).describe('read = read a document of the project (with a focus note);\nlesson = a short lesson the AI writes on first open (for goals without sources, or gaps the sources miss);\nexercise = a small hands-on task with a hint and a solution;\nrecap = explain or summarise in your own words (Feynman style).\nFlashcards and quizzes arrive with M4.\n'),
+  "title": zod.string(),
+  "minutes": zod.int().min(addPlanStepBodyTasksItemMinutesMin)
+})).min(addPlanStepBodyTasksMin).max(addPlanStepBodyTasksMax)
+})
+
+export const addPlanStepResponseStepsItemTasksItemMinutesMin = 1;
+
+export const addPlanStepResponseStepsItemFeedbackOneRatingMin = 1;
+export const addPlanStepResponseStepsItemFeedbackOneRatingMax = 5;
+
+export const addPlanStepResponseStepsItemFeedbackOneCommentMax = 2000;
+
+
+
+export const AddPlanStepResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "status": zod.enum(['generating', 'ready', 'failed']),
+  "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
+  "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
+  "totalSteps": zod.int(),
+  "completedSteps": zod.int(),
+  "totalMinutes": zod.int(),
+  "remainingMinutes": zod.int(),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner does about their daily minutes every day from today'),
+  "steps": zod.array(zod.object({
+  "id": zod.uuid(),
+  "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "title": zod.string(),
+  "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
+  "minutes": zod.int().describe('Sum of its tasks'),
+  "status": zod.enum(['todo', 'in_progress', 'done']),
+  "completedAt": zod.iso.datetime({"offset":true}).nullish(),
+  "conceptIds": zod.array(zod.uuid()).describe('Concepts of the level test this step works on'),
+  "tasks": zod.array(zod.object({
+  "id": zod.uuid(),
+  "stepId": zod.uuid(),
+  "position": zod.int().describe('1-based within the step'),
+  "kind": zod.enum(['read', 'lesson', 'exercise', 'recap']).describe('read = read a document of the project (with a focus note);\nlesson = a short lesson the AI writes on first open (for goals without sources, or gaps the sources miss);\nexercise = a small hands-on task with a hint and a solution;\nrecap = explain or summarise in your own words (Feynman style).\nFlashcards and quizzes arrive with M4.\n'),
+  "title": zod.string().describe('Short Persian line, e.g. «بخوان: useQuery و queryKey»'),
+  "minutes": zod.int().min(addPlanStepResponseStepsItemTasksItemMinutesMin),
+  "documentId": zod.uuid().nullish().describe('Set for `read` tasks'),
+  "doneAt": zod.iso.datetime({"offset":true}).nullish()
+})),
+  "feedback": zod.union([zod.object({
+  "rating": zod.int().min(addPlanStepResponseStepsItemFeedbackOneRatingMin).max(addPlanStepResponseStepsItemFeedbackOneRatingMax),
+  "comment": zod.string().max(addPlanStepResponseStepsItemFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional()
+})).describe('Empty while generating; usually 4–40 steps'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary Edit a step's title/summary, move it, or replace its unfinished tasks
+ */
+export const UpdatePlanStepParams = zod.object({
+  "stepId": zod.uuid()
+})
+
+export const updatePlanStepBodyTitleMin = 1;
+export const updatePlanStepBodyTitleMax = 200;
+
+export const updatePlanStepBodySummaryMax = 600;
+
+export const updatePlanStepBodyTasksItemMinutesMin = 1;
+
+export const updatePlanStepBodyTasksMin = 1;
+export const updatePlanStepBodyTasksMax = 8;
+
+
+
+export const UpdatePlanStepBody = zod.object({
+  "title": zod.string().min(updatePlanStepBodyTitleMin).max(updatePlanStepBodyTitleMax).optional(),
+  "summary": zod.string().max(updatePlanStepBodySummaryMax).optional(),
+  "afterStepId": zod.uuid().nullish().describe('Move after this step; null = first unfinished position'),
+  "tasks": zod.array(zod.object({
+  "kind": zod.enum(['read', 'lesson', 'exercise', 'recap']).describe('read = read a document of the project (with a focus note);\nlesson = a short lesson the AI writes on first open (for goals without sources, or gaps the sources miss);\nexercise = a small hands-on task with a hint and a solution;\nrecap = explain or summarise in your own words (Feynman style).\nFlashcards and quizzes arrive with M4.\n'),
+  "title": zod.string(),
+  "minutes": zod.int().min(updatePlanStepBodyTasksItemMinutesMin)
+})).min(updatePlanStepBodyTasksMin).max(updatePlanStepBodyTasksMax).optional().describe('Replaces the step\'s unfinished tasks')
+})
+
+export const updatePlanStepResponseStepsItemTasksItemMinutesMin = 1;
+
+export const updatePlanStepResponseStepsItemFeedbackOneRatingMin = 1;
+export const updatePlanStepResponseStepsItemFeedbackOneRatingMax = 5;
+
+export const updatePlanStepResponseStepsItemFeedbackOneCommentMax = 2000;
+
+
+
+export const UpdatePlanStepResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "status": zod.enum(['generating', 'ready', 'failed']),
+  "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
+  "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
+  "totalSteps": zod.int(),
+  "completedSteps": zod.int(),
+  "totalMinutes": zod.int(),
+  "remainingMinutes": zod.int(),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner does about their daily minutes every day from today'),
+  "steps": zod.array(zod.object({
+  "id": zod.uuid(),
+  "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "title": zod.string(),
+  "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
+  "minutes": zod.int().describe('Sum of its tasks'),
+  "status": zod.enum(['todo', 'in_progress', 'done']),
+  "completedAt": zod.iso.datetime({"offset":true}).nullish(),
+  "conceptIds": zod.array(zod.uuid()).describe('Concepts of the level test this step works on'),
+  "tasks": zod.array(zod.object({
+  "id": zod.uuid(),
+  "stepId": zod.uuid(),
+  "position": zod.int().describe('1-based within the step'),
+  "kind": zod.enum(['read', 'lesson', 'exercise', 'recap']).describe('read = read a document of the project (with a focus note);\nlesson = a short lesson the AI writes on first open (for goals without sources, or gaps the sources miss);\nexercise = a small hands-on task with a hint and a solution;\nrecap = explain or summarise in your own words (Feynman style).\nFlashcards and quizzes arrive with M4.\n'),
+  "title": zod.string().describe('Short Persian line, e.g. «بخوان: useQuery و queryKey»'),
+  "minutes": zod.int().min(updatePlanStepResponseStepsItemTasksItemMinutesMin),
+  "documentId": zod.uuid().nullish().describe('Set for `read` tasks'),
+  "doneAt": zod.iso.datetime({"offset":true}).nullish()
+})),
+  "feedback": zod.union([zod.object({
+  "rating": zod.int().min(updatePlanStepResponseStepsItemFeedbackOneRatingMin).max(updatePlanStepResponseStepsItemFeedbackOneRatingMax),
+  "comment": zod.string().max(updatePlanStepResponseStepsItemFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional()
+})).describe('Empty while generating; usually 4–40 steps'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary Delete an unfinished step
+ */
+export const DeletePlanStepParams = zod.object({
+  "stepId": zod.uuid()
+})
+
+export const deletePlanStepResponseStepsItemTasksItemMinutesMin = 1;
+
+export const deletePlanStepResponseStepsItemFeedbackOneRatingMin = 1;
+export const deletePlanStepResponseStepsItemFeedbackOneRatingMax = 5;
+
+export const deletePlanStepResponseStepsItemFeedbackOneCommentMax = 2000;
+
+
+
+export const DeletePlanStepResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "status": zod.enum(['generating', 'ready', 'failed']),
+  "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
+  "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
+  "totalSteps": zod.int(),
+  "completedSteps": zod.int(),
+  "totalMinutes": zod.int(),
+  "remainingMinutes": zod.int(),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner does about their daily minutes every day from today'),
+  "steps": zod.array(zod.object({
+  "id": zod.uuid(),
+  "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "title": zod.string(),
+  "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
+  "minutes": zod.int().describe('Sum of its tasks'),
+  "status": zod.enum(['todo', 'in_progress', 'done']),
+  "completedAt": zod.iso.datetime({"offset":true}).nullish(),
+  "conceptIds": zod.array(zod.uuid()).describe('Concepts of the level test this step works on'),
+  "tasks": zod.array(zod.object({
+  "id": zod.uuid(),
+  "stepId": zod.uuid(),
+  "position": zod.int().describe('1-based within the step'),
+  "kind": zod.enum(['read', 'lesson', 'exercise', 'recap']).describe('read = read a document of the project (with a focus note);\nlesson = a short lesson the AI writes on first open (for goals without sources, or gaps the sources miss);\nexercise = a small hands-on task with a hint and a solution;\nrecap = explain or summarise in your own words (Feynman style).\nFlashcards and quizzes arrive with M4.\n'),
+  "title": zod.string().describe('Short Persian line, e.g. «بخوان: useQuery و queryKey»'),
+  "minutes": zod.int().min(deletePlanStepResponseStepsItemTasksItemMinutesMin),
+  "documentId": zod.uuid().nullish().describe('Set for `read` tasks'),
+  "doneAt": zod.iso.datetime({"offset":true}).nullish()
+})),
+  "feedback": zod.union([zod.object({
+  "rating": zod.int().min(deletePlanStepResponseStepsItemFeedbackOneRatingMin).max(deletePlanStepResponseStepsItemFeedbackOneRatingMax),
+  "comment": zod.string().max(deletePlanStepResponseStepsItemFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional()
+})).describe('Empty while generating; usually 4–40 steps'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+})
+

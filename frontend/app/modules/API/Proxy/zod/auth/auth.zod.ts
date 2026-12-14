@@ -35,6 +35,7 @@ export const RegisterResponse = zod.object({
   "email": zod.email(),
   "name": zod.string(),
   "createdAt": zod.iso.datetime({"offset":true}),
+  "avatarKey": zod.string().nullish().describe('Chosen avatar (avatar-01 … avatar-10)'),
   "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending')
 })
 
@@ -58,6 +59,7 @@ export const LoginResponse = zod.object({
   "email": zod.email(),
   "name": zod.string(),
   "createdAt": zod.iso.datetime({"offset":true}),
+  "avatarKey": zod.string().nullish().describe('Chosen avatar (avatar-01 … avatar-10)'),
   "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending')
 })
 
@@ -74,6 +76,7 @@ export const GetMeResponse = zod.object({
   "email": zod.email(),
   "name": zod.string(),
   "createdAt": zod.iso.datetime({"offset":true}),
+  "avatarKey": zod.string().nullish().describe('Chosen avatar (avatar-01 … avatar-10)'),
   "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending')
 })
 

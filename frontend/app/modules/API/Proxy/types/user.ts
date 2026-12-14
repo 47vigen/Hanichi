@@ -15,6 +15,11 @@ export interface User {
   name: string;
   createdAt: string;
   /**
+     * Chosen avatar (avatar-01 … avatar-10)
+     * @nullable
+     */
+  avatarKey?: string | null;
+  /**
      * Set when the learner profile is first saved; null means onboarding is pending
      * @nullable
      */
