@@ -9,6 +9,7 @@ import {HeaderBreadcrumb, PageHeader} from '@components/widget/AppBar';
 import {useCurrentUser} from '@libs/Authentication';
 
 import {isTeamManagerRole} from '../../utils';
+import {GroupInsightsPanel} from './components/GroupInsightsPanel';
 import {MemberProgressTable} from './components/MemberProgressTable';
 import {StepStatusMatrix} from './components/StepStatusMatrix';
 
@@ -113,6 +114,8 @@ function TeamProjectProgressPage() {
               <StepStatusMatrix members={progress.members} />
             </>
           )}
+
+          {isManager && <GroupInsightsPanel teamId={teamId} teamProjectId={teamProjectId} />}
         </section>
       )}
     </>

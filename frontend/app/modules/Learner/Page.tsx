@@ -24,7 +24,9 @@ import {formatRelativeTimeFa} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
 import {AddMemoryItemDialog} from './components/AddMemoryItemDialog';
+import {AskMemorySection} from './components/AskMemorySection';
 import {DeleteMemoryItemDialog} from './components/DeleteMemoryItemDialog';
+import {LearnerCardSection} from './components/LearnerCardSection';
 import {LearnerErrorAlert} from './components/LearnerErrorAlert';
 import {MemoryItemRow} from './components/MemoryItemRow';
 import {ReflectionsListSection} from './components/ReflectionsListSection';
@@ -123,6 +125,7 @@ function MemoryPage() {
     Boolean(memory) && memory?.status === 'empty' && memory.items.length === 0 && !memory.summary?.trim();
 
   const refreshedRelative = memory?.refreshedAt ? formatRelativeTimeFa(memory.refreshedAt) : null;
+  const consolidatedRelative = memory?.consolidatedAt ? formatRelativeTimeFa(memory.consolidatedAt) : null;
 
   return (
     <section className="flex flex-col gap-7 lg:gap-8">
@@ -147,6 +150,14 @@ function MemoryPage() {
                   ·
                 </span>
                 <span>آخرین به‌روزرسانی: {refreshedRelative}</span>
+              </>
+            )}
+            {consolidatedRelative && (
+              <>
+                <span aria-hidden="true" className="text-ink-soft/40">
+                  ·
+                </span>
+                <span>آخرین مرتب‌سازی خودکار: {consolidatedRelative}</span>
               </>
             )}
           </span>
@@ -238,6 +249,10 @@ function MemoryPage() {
               </Button>
             </Card>
           )}
+
+          <LearnerCardSection card={memory.card} />
+
+          <AskMemorySection />
 
           {isEmpty ? (
             <Card className="flex flex-col items-start gap-4 p-6 sm:p-8">

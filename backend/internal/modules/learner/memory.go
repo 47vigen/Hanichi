@@ -16,12 +16,14 @@ import (
 )
 
 const memoryItemFields = `i.id, i.kind, i.text, i.project_id, p.title, i.concept_id, i.evidence,
-	i.source, i.pinned, i.created_at, i.updated_at`
+	i.source, i.pinned, i.stale, i.created_at, i.updated_at`
 
 func scanMemoryItem(row scanner) (api.MemoryItem, error) {
 	var item api.MemoryItem
+	var stale bool
 	err := row.Scan(&item.Id, &item.Kind, &item.Text, &item.ProjectId, &item.ProjectTitle,
-		&item.ConceptId, &item.Evidence, &item.Source, &item.Pinned, &item.CreatedAt, &item.UpdatedAt)
+		&item.ConceptId, &item.Evidence, &item.Source, &item.Pinned, &stale, &item.CreatedAt, &item.UpdatedAt)
+	item.Stale = &stale
 	return item, err
 }
 
@@ -47,9 +49,13 @@ func (s *Service) Memory(ctx context.Context, userID uuid.UUID) (api.LearnerMemo
 
 func (s *Service) memory(ctx context.Context, tx pgx.Tx, userID uuid.UUID) (api.LearnerMemory, error) {
 	out := api.LearnerMemory{Status: "empty"}
-	err := tx.QueryRow(ctx, `SELECT status, version, summary, refreshed_at, error FROM learner_memories WHERE user_id = $1`, userID).
-		Scan(&out.Status, &out.Version, &out.Summary, &out.RefreshedAt, &out.Error)
+	err := tx.QueryRow(ctx, `SELECT status, version, summary, refreshed_at, error, consolidated_at FROM learner_memories WHERE user_id = $1`, userID).
+		Scan(&out.Status, &out.Version, &out.Summary, &out.RefreshedAt, &out.Error, &out.ConsolidatedAt)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return out, err
+	}
+	out.Card, err = loadCard(ctx, tx, userID)
+	if err != nil {
 		return out, err
 	}
 	out.Items, err = memoryItems(ctx, tx, userID)

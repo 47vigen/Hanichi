@@ -105,8 +105,14 @@ func (w *Worker) generate(ctx context.Context, userID uuid.UUID) ([]api.ProjectS
 func (w *Worker) context(ctx context.Context, userID uuid.UUID) (string, []string, error) {
 	var summary string
 	_ = w.pool.QueryRow(ctx, `SELECT COALESCE(summary, '') FROM learner_memories WHERE user_id = $1 AND status = 'ready'`, userID).Scan(&summary)
+	// The learner card comes first; stale facts sort last so the cap drops them first.
+	card, err := textColumn(ctx, w.pool, `SELECT e.key || ': ' || (e.value ->> 'value') FROM learner_cards c,
+		jsonb_each(c.card) e WHERE c.user_id = $1 AND e.value ->> 'value' <> '' ORDER BY e.key`, userID)
+	if err != nil {
+		return "", nil, err
+	}
 	facts, err := textColumn(ctx, w.pool, `SELECT kind || ': ' || text FROM learner_memory_items WHERE user_id = $1
-		ORDER BY pinned DESC, updated_at DESC LIMIT 20`, userID)
+		ORDER BY pinned DESC, stale ASC, updated_at DESC LIMIT 20`, userID)
 	if err != nil {
 		return "", nil, err
 	}
@@ -122,10 +128,11 @@ func (w *Worker) context(ctx context.Context, userID uuid.UUID) (string, []strin
 	}
 	data, err := json.Marshal(struct {
 		Profile         string   `json:"profileSummary"`
+		Card            []string `json:"learnerCard"`
 		Facts           []string `json:"facts"`
 		ExistingTitles  []string `json:"existingProjects"`
 		GroupCategories []string `json:"groupCategories"`
-	}{strings.TrimSpace(summary), facts, titles, categories})
+	}{strings.TrimSpace(summary), card, facts, titles, categories})
 	return string(data), titles, err
 }
 

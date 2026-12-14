@@ -8,6 +8,10 @@ import (
 
 var memorySchema = &ai.JSONSchema{Name: "learner_memory", Schema: object(map[string]any{
 	"summary": field("string"),
+	"card": object(map[string]any{
+		"goal": nullable("string"), "level": nullable("string"), "style": nullable("string"),
+		"schedule": nullable("string"), "focus": nullable("string"),
+	}),
 	"items": array(object(map[string]any{
 		"kind": field("string"), "text": field("string"), "projectId": nullable("string"),
 		"conceptId": nullable("string"), "evidence": field("string"),
@@ -48,3 +52,21 @@ func nullable(kind string) map[string]any { return map[string]any{"type": []stri
 func array(items map[string]any) map[string]any {
 	return map[string]any{"type": "array", "items": items}
 }
+
+var memoryAnswerSchema = &ai.JSONSchema{Name: "memory_answer", Schema: object(map[string]any{
+	"answer": field("string"),
+	"evidence": array(object(map[string]any{
+		"kind": field("string"), "text": field("string"), "projectId": nullable("string"),
+	})),
+})}
+
+var insightsSchema = &ai.JSONSchema{Name: "team_project_insights", Schema: object(map[string]any{
+	"summary": field("string"),
+})}
+
+var consolidationSchema = &ai.JSONSchema{Name: "memory_consolidation", Schema: object(map[string]any{
+	"merges": array(object(map[string]any{
+		"keepId": field("string"), "dropIds": array(field("string")), "text": nullable("string"),
+	})),
+	"contradicted": array(field("string")),
+})}

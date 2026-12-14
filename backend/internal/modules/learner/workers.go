@@ -19,6 +19,9 @@ func (s *Service) RegisterWorkers(workers *river.Workers, model ai.Completer, se
 	river.AddWorker(workers, &reviewWorker{s: s, model: model, timeout: timeout})
 	river.AddWorker(workers, &examplesWorker{s: s, model: model, search: search, timeout: timeout})
 	river.AddWorker(workers, &sweepWorker{s: s})
+	river.AddWorker(workers, &questionWorker{s: s, model: model, timeout: timeout})
+	river.AddWorker(workers, &consolidateWorker{s: s, model: model})
+	river.AddWorker(workers, &insightsWorker{s: s, model: model, timeout: timeout})
 }
 
 func finishJob(ctx context.Context, job *rivertype.JobRow, cause error, fail func(context.Context, string) error) error {
@@ -47,11 +50,14 @@ type sweepArgs struct {
 
 func (sweepArgs) Kind() string { return "learner_sweep" }
 
-type nightlySchedule struct{ location *time.Location }
+type nightlySchedule struct {
+	location     *time.Location
+	hour, minute int
+}
 
 func (n nightlySchedule) Next(t time.Time) time.Time {
 	t = t.In(n.location)
-	next := time.Date(t.Year(), t.Month(), t.Day(), 3, 0, 0, 0, n.location)
+	next := time.Date(t.Year(), t.Month(), t.Day(), n.hour, n.minute, 0, 0, n.location)
 	if !next.After(t) {
 		next = next.AddDate(0, 0, 1)
 	}
@@ -68,10 +74,14 @@ func PeriodicJobs() ([]*river.PeriodicJob, error) {
 			return sweepArgs{}, &river.InsertOpts{Queue: jobs.QueueAI, MaxAttempts: 2,
 				UniqueOpts: river.UniqueOpts{ByArgs: true, ByPeriod: 5 * time.Minute}}
 		}, &river.PeriodicJobOpts{ID: "learner-ended-sessions", RunOnStart: true}),
-		river.NewPeriodicJob(nightlySchedule{location: loc}, func() (river.JobArgs, *river.InsertOpts) {
+		river.NewPeriodicJob(nightlySchedule{location: loc, hour: 3}, func() (river.JobArgs, *river.InsertOpts) {
 			return sweepArgs{Nightly: true}, &river.InsertOpts{Queue: jobs.QueueAI, MaxAttempts: 2,
 				UniqueOpts: river.UniqueOpts{ByArgs: true, ByPeriod: 24 * time.Hour}}
 		}, &river.PeriodicJobOpts{ID: "learner-nightly"}),
+		river.NewPeriodicJob(nightlySchedule{location: loc, hour: 3, minute: 30}, func() (river.JobArgs, *river.InsertOpts) {
+			return consolidateArgs{}, &river.InsertOpts{Queue: jobs.QueueAI, MaxAttempts: 2,
+				UniqueOpts: river.UniqueOpts{ByArgs: true, ByPeriod: 24 * time.Hour}}
+		}, &river.PeriodicJobOpts{ID: "learner-consolidate"}),
 	}, nil
 }
 

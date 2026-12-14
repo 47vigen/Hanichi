@@ -13,10 +13,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const learnerPromptCard = `-- name: LearnerPromptCard :one
+SELECT card FROM learner_cards WHERE user_id = $1
+`
+
+func (q *Queries) LearnerPromptCard(ctx context.Context, userID uuid.UUID) ([]byte, error) {
+	row := q.db.QueryRow(ctx, learnerPromptCard, userID)
+	var card []byte
+	err := row.Scan(&card)
+	return card, err
+}
+
 const learnerPromptItems = `-- name: LearnerPromptItems :many
 SELECT kind, text, pinned FROM learner_memory_items
 WHERE user_id = $1
-ORDER BY pinned DESC,
+ORDER BY pinned DESC, stale ASC,
     (project_id IS NOT DISTINCT FROM $2::uuid) DESC,
     (project_id IS NULL) DESC, (source = 'user') DESC, updated_at DESC, id
 LIMIT 100

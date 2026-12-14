@@ -335,3 +335,41 @@ func TestRunwayAndStructuredAgentOutput(t *testing.T) {
 		t.Fatalf("structured reply: %v", err)
 	}
 }
+
+func TestLearnerCardAndAskMyMemoryTools(t *testing.T) {
+	s, svc, user := setup(t, ai.Config{})
+	ctx := t.Context()
+	if _, err := svc.Learner.UpdateCard(ctx, user, api.LearnerCardInput{Goal: ptrTo("یادگیری Go"), Focus: ptrTo("goroutineها")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Learner.AddMemoryItem(ctx, user, api.MemoryItemCreate{Kind: "weakness", Text: "channelها گیج‌کننده‌اند"}); err != nil {
+		t.Fatal(err)
+	}
+	h := StreamHandler(s, svc, quiet)
+	reader := tokenFor(t, s, user, api.McpScopeRead)
+	card := rpc(h, reader.Secret, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_learner_card","arguments":{}}}`)
+	if body := card.Body.String(); card.Code != http.StatusOK || !strings.Contains(body, "یادگیری Go") || !strings.Contains(body, "goroutine") ||
+		!strings.Contains(body, "channel") || strings.Contains(body, `"isError":true`) {
+		t.Fatalf("get_learner_card: %s", body)
+	}
+	// ask_my_memory needs the generate scope.
+	ask := `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"ask_my_memory","arguments":{"question":"روی چه چیزی ضعیفم؟"}}}`
+	if denied := rpc(h, reader.Secret, ask); !strings.Contains(denied.Body.String(), `"isError":true`) {
+		t.Fatalf("read token asked the model: %s", denied.Body)
+	}
+	generator := tokenFor(t, s, user, api.McpScopeRead, api.McpScopeGenerate)
+	if _, err := s.pool.Exec(ctx, `INSERT INTO user_mcp_settings (user_id, mode) VALUES ($1, 'agent')`, user); err != nil {
+		t.Fatal(err)
+	}
+	resp := rpc(h, generator.Secret, ask)
+	if body := resp.Body.String(); resp.Code != http.StatusOK || !strings.Contains(body, "learnerData") || !strings.Contains(body, "channel") ||
+		!strings.Contains(body, "agent") || strings.Contains(body, `"isError":true`) {
+		t.Fatalf("agent-mode ask_my_memory: %s", body)
+	}
+	var questions int
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM memory_questions WHERE user_id = $1`, user).Scan(&questions); err != nil || questions != 0 {
+		t.Fatalf("agent mode stored a question: %d %v", questions, err)
+	}
+}
+
+func ptrTo[T any](v T) *T { return &v }

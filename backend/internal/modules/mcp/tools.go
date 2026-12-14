@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -147,6 +148,16 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, _ noArgs) (api.LearnerMemory, error) {
 				return svc.Learner.Memory(ctx, u)
 			}),
+		bind("get_learner_card", "Read the learner card (goal, level, style, schedule, focus) and the top current memory items as compact text.", read, none,
+			func(ctx context.Context, u uuid.UUID, _ noArgs) (learnerCardText, error) {
+				text, err := svc.Learner.CardText(ctx, u)
+				return learnerCardText{Text: text}, err
+			}),
+		bind("ask_my_memory", "Ask a question about the learner’s own learning (what they know, struggle with, how they study). In agent mode the learner’s data is returned for you to answer; otherwise the server answers and this waits up to a minute.", generate,
+			object(schema{"question": schema{"type": "string", "minLength": 3, "maxLength": 300}}, "question"),
+			func(ctx context.Context, u uuid.UUID, in askMemoryArgs) (askMemoryResult, error) {
+				return askMyMemory(ctx, svc.Learner, u, in.Question)
+			}),
 		bind("list_agent_jobs", "List pending and claimed jobs without their prompts.", read, none,
 			func(ctx context.Context, u uuid.UUID, _ noArgs) ([]api.AgentJob, error) {
 				return s.ListJobs(ctx, u)
@@ -240,4 +251,41 @@ func assessmentInput() schema {
 		"selfCheck": object(schema{"ratings": schema{"type": "array", "items": rating}}, "ratings"),
 		"answers":   object(schema{"answers": schema{"type": "array", "items": answer}}, "answers"),
 	}, "projectId")
+}
+
+type learnerCardText struct {
+	Text string `json:"text"`
+}
+
+type askMemoryArgs struct {
+	Question string `json:"question"`
+}
+
+type askMemoryResult struct {
+	Mode         string              `json:"mode"`
+	Instructions string              `json:"instructions,omitempty"`
+	Data         json.RawMessage     `json:"learnerData,omitempty"`
+	Question     *api.MemoryQuestion `json:"question,omitempty"`
+}
+
+// askMyMemory hands an agent-mode client the data to answer from itself; otherwise the server
+// answers through the normal question queue and the call waits briefly for the result.
+func askMyMemory(ctx context.Context, svc *learner.Service, userID uuid.UUID, question string) (askMemoryResult, error) {
+	if utf8.RuneCountInString(question) < 3 || utf8.RuneCountInString(question) > 300 {
+		return askMemoryResult{}, errToolArguments
+	}
+	mode, err := svc.MemoryMode(ctx, userID)
+	if err != nil {
+		return askMemoryResult{}, err
+	}
+	if mode == "agent" {
+		data, err := svc.MemoryContext(ctx, userID)
+		return askMemoryResult{Mode: "agent", Instructions: learner.AnswerSystemPrompt + "\nQuestion: " + question,
+			Data: json.RawMessage(data)}, err
+	}
+	q, err := svc.AskAndWait(ctx, userID, question, 60*time.Second)
+	if err != nil {
+		return askMemoryResult{}, err
+	}
+	return askMemoryResult{Mode: "server", Question: &q}, nil
 }

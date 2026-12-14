@@ -109,8 +109,15 @@ export const MemoryItemRow = ({
     );
   }
 
+  const isStale = Boolean(item.stale);
+
   return (
-    <div className="group flex flex-col gap-2.5 p-4 transition hover:bg-paper/40 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:p-5">
+    <div
+      className={cn(
+        'group flex flex-col gap-2.5 p-4 transition hover:bg-paper/40 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:p-5',
+        isStale && 'bg-paper/30 opacity-75'
+      )}
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
           {item.pinned && (
@@ -121,7 +128,7 @@ export const MemoryItemRow = ({
               <Pin className="size-3.5 fill-current" aria-hidden="true" />
             </span>
           )}
-          <p className="text-sm font-semibold leading-relaxed text-ink">
+          <p className={cn('text-sm font-semibold leading-relaxed', isStale ? 'text-ink-soft' : 'text-ink')}>
             <BidiText>{item.text}</BidiText>
           </p>
         </div>
@@ -134,6 +141,12 @@ export const MemoryItemRow = ({
 
         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
           {item.source === 'user' && <Badge variant="accent">نوشته‌ی خودت</Badge>}
+
+          {isStale && (
+            <Badge variant="neutral" title="مدتی است فعالیتی این را تأیید نکرده">
+              کهنه
+            </Badge>
+          )}
 
           {item.projectTitle &&
             (item.projectId ? (

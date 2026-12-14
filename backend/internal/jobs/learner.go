@@ -53,6 +53,27 @@ type TaskExamplesArgs struct {
 func (TaskExamplesArgs) Kind() string                 { return "learner_task_examples" }
 func (TaskExamplesArgs) InsertOpts() river.InsertOpts { return learnerAIOpts() }
 
+// MemoryQuestionArgs answers one "ask my memory" question.
+type MemoryQuestionArgs struct {
+	UserID     uuid.UUID `json:"user_id"`
+	QuestionID uuid.UUID `json:"question_id"`
+	Tier       ai.Tier   `json:"tier"`
+}
+
+func (MemoryQuestionArgs) Kind() string                 { return "learner_memory_question" }
+func (MemoryQuestionArgs) InsertOpts() river.InsertOpts { return learnerAIOpts() }
+
+// InsightsArgs writes the AI advice for the managers of one team project.
+type InsightsArgs struct {
+	TeamProjectID uuid.UUID `json:"team_project_id"`
+	AttemptID     uuid.UUID `json:"attempt_id"`
+	RequestedBy   uuid.UUID `json:"requested_by"`
+	Tier          ai.Tier   `json:"tier"`
+}
+
+func (InsightsArgs) Kind() string                 { return "team_project_insights" }
+func (InsightsArgs) InsertOpts() river.InsertOpts { return learnerAIOpts() }
+
 func learnerAIOpts() river.InsertOpts {
 	return river.InsertOpts{Queue: QueueAI, MaxAttempts: 3}
 }
@@ -100,6 +121,16 @@ func (i *Inserter) EnqueuePlanReview(ctx context.Context, tx pgx.Tx, args PlanRe
 }
 
 func (i *Inserter) EnqueueTaskExamples(ctx context.Context, tx pgx.Tx, args TaskExamplesArgs) error {
+	_, err := i.client.InsertTx(ctx, tx, args, nil)
+	return err
+}
+
+func (i *Inserter) EnqueueMemoryQuestion(ctx context.Context, tx pgx.Tx, args MemoryQuestionArgs) error {
+	_, err := i.client.InsertTx(ctx, tx, args, nil)
+	return err
+}
+
+func (i *Inserter) EnqueueInsights(ctx context.Context, tx pgx.Tx, args InsightsArgs) error {
 	_, err := i.client.InsertTx(ctx, tx, args, nil)
 	return err
 }

@@ -47,10 +47,15 @@ export const LearnerErrorAlert = ({error, className}: LearnerErrorAlertProps) =>
           </p>
         ) : isAiNotConfigured ? (
           <p>
-            مدل هوش مصنوعی تنظیم نشده است.{' '}
+            مدل هوش مصنوعی تنظیم نشده است. می‌توانی در{' '}
             <Link to="/settings/models" className="font-bold text-ink underline underline-offset-4">
-              رفتن به تنظیمات مدل‌ها
-            </Link>
+              تنظیمات مدل‌ها
+            </Link>{' '}
+            کلید اضافه کنی یا از طریق{' '}
+            <Link to="/settings/mcp" className="font-bold text-ink underline underline-offset-4">
+              تنظیمات MCP
+            </Link>{' '}
+            مدل خودت را وصل کنی.
           </p>
         ) : (
           <p>{getLearnerErrorMessage(error)}</p>

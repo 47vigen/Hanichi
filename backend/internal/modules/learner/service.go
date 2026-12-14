@@ -31,6 +31,9 @@ type problem struct{ code, message string }
 
 func (e *problem) Error() string { return e.message }
 
+// ToolMessage is the Persian text MCP clients may see for this error.
+func (e *problem) ToolMessage() string { return e.message }
+
 var (
 	errInvalid            = &problem{"invalid_request", "اطلاعات واردشده معتبر نیست."}
 	errMissing            = &problem{"not_found", "مورد درخواستی پیدا نشد."}

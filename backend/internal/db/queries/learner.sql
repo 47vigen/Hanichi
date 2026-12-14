@@ -4,10 +4,13 @@ SELECT summary FROM learner_memories WHERE user_id = $1;
 -- name: LearnerPromptItems :many
 SELECT kind, text, pinned FROM learner_memory_items
 WHERE user_id = sqlc.arg(user_id)
-ORDER BY pinned DESC,
+ORDER BY pinned DESC, stale ASC,
     (project_id IS NOT DISTINCT FROM sqlc.narg(project_id)::uuid) DESC,
     (project_id IS NULL) DESC, (source = 'user') DESC, updated_at DESC, id
 LIMIT 100;
+
+-- name: LearnerPromptCard :one
+SELECT card FROM learner_cards WHERE user_id = $1;
 
 -- name: RequestLearnerMemory :one
 INSERT INTO learner_memories (user_id, status, attempt_id)

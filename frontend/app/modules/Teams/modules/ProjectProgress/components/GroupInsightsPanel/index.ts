@@ -1,0 +1,1 @@
+export {GroupInsightsPanel} from './GroupInsightsPanel';

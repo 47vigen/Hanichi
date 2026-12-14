@@ -345,20 +345,27 @@ type HeartbeatState struct {
 	MinuteSeconds int32
 }
 
+type LearnerCard struct {
+	UserID    uuid.UUID
+	Card      []byte
+	UpdatedAt time.Time
+}
+
 type LearnerForgottenFact struct {
 	UserID      uuid.UUID
 	Fingerprint string
 }
 
 type LearnerMemory struct {
-	UserID      uuid.UUID
-	Status      string
-	Version     int32
-	Summary     pgtype.Text
-	RefreshedAt *time.Time
-	Error       pgtype.Text
-	AttemptID   uuid.UUID
-	RequestedAt time.Time
+	UserID         uuid.UUID
+	Status         string
+	Version        int32
+	Summary        pgtype.Text
+	RefreshedAt    *time.Time
+	Error          pgtype.Text
+	AttemptID      uuid.UUID
+	RequestedAt    time.Time
+	ConsolidatedAt *time.Time
 }
 
 type LearnerMemoryItem struct {
@@ -373,6 +380,7 @@ type LearnerMemoryItem struct {
 	Pinned    bool
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	Stale     bool
 }
 
 type LearnerProfile struct {
@@ -399,6 +407,18 @@ type McpToken struct {
 	LastUsedAt *time.Time
 	RateMinute *time.Time
 	RateCount  int32
+}
+
+type MemoryQuestion struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Question   string
+	Status     string
+	Answer     pgtype.Text
+	Evidence   []byte
+	Error      pgtype.Text
+	CreatedAt  time.Time
+	AnsweredAt *time.Time
 }
 
 type Notification struct {
@@ -720,6 +740,17 @@ type TeamProjectCopy struct {
 	TeamID        uuid.UUID
 	UserID        uuid.UUID
 	ProjectID     uuid.UUID
+}
+
+type TeamProjectInsight struct {
+	TeamProjectID uuid.UUID
+	Status        string
+	Summary       pgtype.Text
+	GeneratedAt   *time.Time
+	Error         pgtype.Text
+	AttemptID     uuid.UUID
+	RequestedBy   pgtype.UUID
+	RequestedAt   time.Time
 }
 
 type TeamRating struct {

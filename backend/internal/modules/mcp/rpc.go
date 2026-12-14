@@ -257,7 +257,10 @@ func publicToolError(err error) string {
 	var projectError *projects.ValidationError
 	var assessmentConflict *assessment.ConflictError
 	var assessmentInput *assessment.ValidationError
+	var public interface{ ToolMessage() string }
 	switch {
+	case errors.As(err, &public):
+		return public.ToolMessage()
 	case errors.Is(err, pgx.ErrNoRows):
 		return "مورد درخواستی پیدا نشد."
 	case errors.Is(err, errToolArguments), errors.Is(err, errAgentOutput), errors.Is(err, errAgentClosed),
