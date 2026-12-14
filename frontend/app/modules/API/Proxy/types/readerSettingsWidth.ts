@@ -10,7 +10,7 @@
  */
 
 /**
- * Text column width (about 60ch, 70ch, 85ch)
+ * Text column width (about 68ch, 80ch, full column)
  */
 export type ReaderSettingsWidth = typeof ReaderSettingsWidth[keyof typeof ReaderSettingsWidth];
 

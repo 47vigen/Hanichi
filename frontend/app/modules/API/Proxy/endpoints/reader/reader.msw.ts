@@ -32,19 +32,23 @@ import type {
 
 import {
   getAskDocumentResponseMock,
+  getAskTaskResponseMock,
   getCreateAnnotationResponseMock,
+  getCreateTaskAnnotationResponseMock,
   getGetDocumentTranslationResponseMock,
   getGetQuestionResponseMock,
   getGetReaderSettingsResponseMock,
   getListDocumentAnnotationsResponseMock,
   getListDocumentQuestionsResponseMock,
   getListProjectAnnotationsResponseMock,
+  getListTaskAnnotationsResponseMock,
+  getListTaskQuestionsResponseMock,
   getPutReaderSettingsResponseMock,
   getTranslateDocumentResponseMock,
   getUpdateAnnotationResponseMock
 } from './reader.faker';
 
-export { getGetReaderSettingsResponseMock, getPutReaderSettingsResponseMock, getListDocumentAnnotationsResponseMock, getCreateAnnotationResponseMock, getUpdateAnnotationResponseMock, getListProjectAnnotationsResponseMock, getListDocumentQuestionsResponseMock, getAskDocumentResponseMock, getGetDocumentTranslationResponseMock, getTranslateDocumentResponseMock, getGetQuestionResponseMock } from './reader.faker';
+export { getGetReaderSettingsResponseMock, getPutReaderSettingsResponseMock, getListDocumentAnnotationsResponseMock, getCreateAnnotationResponseMock, getListTaskAnnotationsResponseMock, getCreateTaskAnnotationResponseMock, getListTaskQuestionsResponseMock, getAskTaskResponseMock, getUpdateAnnotationResponseMock, getListProjectAnnotationsResponseMock, getListDocumentQuestionsResponseMock, getAskDocumentResponseMock, getGetDocumentTranslationResponseMock, getTranslateDocumentResponseMock, getGetQuestionResponseMock } from './reader.faker';
 
 
 export const getGetReaderSettingsMockHandler = (overrideResponse?: ReaderSettings | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ReaderSettings> | ReaderSettings), options?: RequestHandlerOptions) => {
@@ -91,6 +95,54 @@ export const getCreateAnnotationMockHandler = (overrideResponse?: Annotation | (
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreateAnnotationResponseMock(),
       { status: 201
+      })
+  }, options)
+}
+
+export const getListTaskAnnotationsMockHandler = (overrideResponse?: Annotation[] | ((info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => Promise<Annotation[]> | Annotation[]), options?: RequestHandlerOptions) => {
+  return http.get<{ taskId: string }>('*/tasks/:taskId/annotations', async (info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListTaskAnnotationsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCreateTaskAnnotationMockHandler = (overrideResponse?: Annotation | ((info: Parameters<HttpResponseResolver<{ taskId: string }, AnnotationCreate>>[0]) => Promise<Annotation> | Annotation), options?: RequestHandlerOptions) => {
+  return http.post<{ taskId: string }, AnnotationCreate>('*/tasks/:taskId/annotations', async (info: Parameters<HttpResponseResolver<{ taskId: string }, AnnotationCreate>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateTaskAnnotationResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+export const getListTaskQuestionsMockHandler = (overrideResponse?: DocQuestion[] | ((info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => Promise<DocQuestion[]> | DocQuestion[]), options?: RequestHandlerOptions) => {
+  return http.get<{ taskId: string }>('*/tasks/:taskId/questions', async (info: Parameters<HttpResponseResolver<{ taskId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListTaskQuestionsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getAskTaskMockHandler = (overrideResponse?: DocQuestion | ((info: Parameters<HttpResponseResolver<{ taskId: string }, QuestionCreate>>[0]) => Promise<DocQuestion> | DocQuestion), options?: RequestHandlerOptions) => {
+  return http.post<{ taskId: string }, QuestionCreate>('*/tasks/:taskId/questions', async (info: Parameters<HttpResponseResolver<{ taskId: string }, QuestionCreate>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getAskTaskResponseMock(),
+      { status: 202
       })
   }, options)
 }
@@ -203,6 +255,10 @@ export const getReaderMock = () => [
   getPutReaderSettingsMockHandler(),
   getListDocumentAnnotationsMockHandler(),
   getCreateAnnotationMockHandler(),
+  getListTaskAnnotationsMockHandler(),
+  getCreateTaskAnnotationMockHandler(),
+  getListTaskQuestionsMockHandler(),
+  getAskTaskMockHandler(),
   getUpdateAnnotationMockHandler(),
   getDeleteAnnotationMockHandler(),
   getListProjectAnnotationsMockHandler(),

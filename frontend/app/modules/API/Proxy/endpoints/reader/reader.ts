@@ -530,6 +530,474 @@ export const useCreateAnnotation = <TError = ErrorType<BadRequestResponse | Unau
       > => {
       return useMutation(getCreateAnnotationMutationOptions(options), queryClient);
     }
+    export type listTaskAnnotationsResponse200 = {
+  data: Annotation[]
+  status: 200
+}
+
+export type listTaskAnnotationsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listTaskAnnotationsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type listTaskAnnotationsResponseSuccess = (listTaskAnnotationsResponse200) & {
+  headers: Headers;
+};
+export type listTaskAnnotationsResponseError = (listTaskAnnotationsResponse401 | listTaskAnnotationsResponse404) & {
+  headers: Headers;
+};
+
+export type listTaskAnnotationsResponse = (listTaskAnnotationsResponseSuccess | listTaskAnnotationsResponseError)
+
+export const getListTaskAnnotationsUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/annotations`
+}
+
+/**
+ * @summary Highlights, notes and marks of one lesson (the task's generated lesson text), in text order
+ */
+export const listTaskAnnotations = async (taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<listTaskAnnotationsResponse> => {
+
+  return customFetch<listTaskAnnotationsResponse>(getListTaskAnnotationsUrl(taskId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTaskAnnotationsQueryKey = (taskId: string,) => {
+    const queryKey = [
+    `/api/tasks/${taskId}/annotations`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listTaskAnnotations>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getListTaskAnnotationsQueryOptions = <TData = Awaited<ReturnType<typeof listTaskAnnotations>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAnnotations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTaskAnnotationsQueryKey(taskId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTaskAnnotations>>> = ({ signal }) => listTaskAnnotations(taskId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: taskId !== null && taskId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTaskAnnotations>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskAnnotations>>, TError> }
+}
+
+export type ListTaskAnnotationsQueryResult = NonNullable<Awaited<ReturnType<typeof listTaskAnnotations>>>
+export type ListTaskAnnotationsQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary Highlights, notes and marks of one lesson (the task's generated lesson text), in text order */
+export function useListTaskAnnotations<TData = Awaited<ReturnType<typeof listTaskAnnotations>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAnnotations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskAnnotations>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskAnnotations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskAnnotations>>, TError> }
+/** @summary Highlights, notes and marks of one lesson (the task's generated lesson text), in text order */
+export function useListTaskAnnotations<TData = Awaited<ReturnType<typeof listTaskAnnotations>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAnnotations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskAnnotations>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskAnnotations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskAnnotations>>, TError> }
+/** @summary Highlights, notes and marks of one lesson (the task's generated lesson text), in text order */
+export function useListTaskAnnotations<TData = Awaited<ReturnType<typeof listTaskAnnotations>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAnnotations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskAnnotations>>, TError> }
+/** @summary Highlights, notes and marks of one lesson (the task's generated lesson text), in text order */
+export function useListTaskAnnotations<TData = Awaited<ReturnType<typeof listTaskAnnotations>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskAnnotations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskAnnotations>>, TError> } {
+
+  const queryOptions = getListTaskAnnotationsQueryOptions(taskId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskAnnotations>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type createTaskAnnotationResponse201 = {
+  data: Annotation
+  status: 201
+}
+
+export type createTaskAnnotationResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type createTaskAnnotationResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type createTaskAnnotationResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type createTaskAnnotationResponseSuccess = (createTaskAnnotationResponse201) & {
+  headers: Headers;
+};
+export type createTaskAnnotationResponseError = (createTaskAnnotationResponse400 | createTaskAnnotationResponse401 | createTaskAnnotationResponse404) & {
+  headers: Headers;
+};
+
+export type createTaskAnnotationResponse = (createTaskAnnotationResponseSuccess | createTaskAnnotationResponseError)
+
+export const getCreateTaskAnnotationUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/annotations`
+}
+
+/**
+ * @summary In a lesson, highlight, note, or mark a passage as «خوب یاد نگرفتم» (weak) or «بعداً دوباره بخوان» (reread)
+ */
+export const createTaskAnnotation = async (taskId: string,
+    annotationCreate: AnnotationCreate, options?: Parameters<typeof customFetch>[1]): Promise<createTaskAnnotationResponse> => {
+
+  return customFetch<createTaskAnnotationResponse>(getCreateTaskAnnotationUrl(taskId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(annotationCreate)
+  }
+);}
+
+
+
+
+
+export const getCreateTaskAnnotationMutationKey = () => ['createTaskAnnotation'] as const;
+
+export const getCreateTaskAnnotationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTaskAnnotation>>, TError,CreateTaskAnnotationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTaskAnnotation>>, TError,CreateTaskAnnotationMutationVariables, TContext> => {
+
+const mutationKey = getCreateTaskAnnotationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTaskAnnotation>>, CreateTaskAnnotationMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  createTaskAnnotation(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateTaskAnnotationMutationResult = NonNullable<Awaited<ReturnType<typeof createTaskAnnotation>>>
+    export type CreateTaskAnnotationMutationBody = AnnotationCreate
+    export type CreateTaskAnnotationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type CreateTaskAnnotationMutationVariables = {taskId: string;data: AnnotationCreate}
+
+    /** @summary In a lesson, highlight, note, or mark a passage as «خوب یاد نگرفتم» (weak) or «بعداً دوباره بخوان» (reread) */
+export const useCreateTaskAnnotation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTaskAnnotation>>, TError,CreateTaskAnnotationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createTaskAnnotation>>,
+        TError,
+        CreateTaskAnnotationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateTaskAnnotationMutationOptions(options), queryClient);
+    }
+    export type listTaskQuestionsResponse200 = {
+  data: DocQuestion[]
+  status: 200
+}
+
+export type listTaskQuestionsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listTaskQuestionsResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type listTaskQuestionsResponseSuccess = (listTaskQuestionsResponse200) & {
+  headers: Headers;
+};
+export type listTaskQuestionsResponseError = (listTaskQuestionsResponse401 | listTaskQuestionsResponse404) & {
+  headers: Headers;
+};
+
+export type listTaskQuestionsResponse = (listTaskQuestionsResponseSuccess | listTaskQuestionsResponseError)
+
+export const getListTaskQuestionsUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/questions`
+}
+
+/**
+ * @summary Questions asked about this lesson (and explain/simplify/translate requests), newest first
+ */
+export const listTaskQuestions = async (taskId: string, options?: Parameters<typeof customFetch>[1]): Promise<listTaskQuestionsResponse> => {
+
+  return customFetch<listTaskQuestionsResponse>(getListTaskQuestionsUrl(taskId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTaskQuestionsQueryKey = (taskId: string,) => {
+    const queryKey = [
+    `/api/tasks/${taskId}/questions`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listTaskQuestions>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getListTaskQuestionsQueryOptions = <TData = Awaited<ReturnType<typeof listTaskQuestions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskQuestions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTaskQuestionsQueryKey(taskId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTaskQuestions>>> = ({ signal }) => listTaskQuestions(taskId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: taskId !== null && taskId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTaskQuestions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskQuestions>>, TError> }
+}
+
+export type ListTaskQuestionsQueryResult = NonNullable<Awaited<ReturnType<typeof listTaskQuestions>>>
+export type ListTaskQuestionsQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary Questions asked about this lesson (and explain/simplify/translate requests), newest first */
+export function useListTaskQuestions<TData = Awaited<ReturnType<typeof listTaskQuestions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskQuestions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskQuestions>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskQuestions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskQuestions>>, TError> }
+/** @summary Questions asked about this lesson (and explain/simplify/translate requests), newest first */
+export function useListTaskQuestions<TData = Awaited<ReturnType<typeof listTaskQuestions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskQuestions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTaskQuestions>>,
+          TError,
+          Awaited<ReturnType<typeof listTaskQuestions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskQuestions>>, TError> }
+/** @summary Questions asked about this lesson (and explain/simplify/translate requests), newest first */
+export function useListTaskQuestions<TData = Awaited<ReturnType<typeof listTaskQuestions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskQuestions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskQuestions>>, TError> }
+/** @summary Questions asked about this lesson (and explain/simplify/translate requests), newest first */
+export function useListTaskQuestions<TData = Awaited<ReturnType<typeof listTaskQuestions>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ taskId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTaskQuestions>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskQuestions>>, TError> } {
+
+  const queryOptions = getListTaskQuestionsQueryOptions(taskId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTaskQuestions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type askTaskResponse202 = {
+  data: DocQuestion
+  status: 202
+}
+
+export type askTaskResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type askTaskResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type askTaskResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type askTaskResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type askTaskResponse429 = {
+  data: QuotaExceededResponse
+  status: 429
+}
+
+export type askTaskResponseSuccess = (askTaskResponse202) & {
+  headers: Headers;
+};
+export type askTaskResponseError = (askTaskResponse400 | askTaskResponse401 | askTaskResponse404 | askTaskResponse409 | askTaskResponse429) & {
+  headers: Headers;
+};
+
+export type askTaskResponse = (askTaskResponseSuccess | askTaskResponseError)
+
+export const getAskTaskUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/questions`
+}
+
+/**
+ * `ask` and `explain` use the medium tier; `simplify` and `translate` use the weak tier.
+ * The answer is grounded in the lesson text around the passage and the learner profile.
+ * @summary Ask the AI about a passage of the lesson (or the whole lesson); answered in the background, poll getQuestion
+ */
+export const askTask = async (taskId: string,
+    questionCreate: QuestionCreate, options?: Parameters<typeof customFetch>[1]): Promise<askTaskResponse> => {
+
+  return customFetch<askTaskResponse>(getAskTaskUrl(taskId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(questionCreate)
+  }
+);}
+
+
+
+
+
+export const getAskTaskMutationKey = () => ['askTask'] as const;
+
+export const getAskTaskMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askTask>>, TError,AskTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof askTask>>, TError,AskTaskMutationVariables, TContext> => {
+
+const mutationKey = getAskTaskMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof askTask>>, AskTaskMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  askTask(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AskTaskMutationResult = NonNullable<Awaited<ReturnType<typeof askTask>>>
+    export type AskTaskMutationBody = QuestionCreate
+    export type AskTaskMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>
+    export type AskTaskMutationVariables = {taskId: string;data: QuestionCreate}
+
+    /**
+ * `ask` and `explain` use the medium tier; `simplify` and `translate` use the weak tier.
+ * The answer is grounded in the lesson text around the passage and the learner profile.
+ * @summary Ask the AI about a passage of the lesson (or the whole lesson); answered in the background, poll getQuestion
+ */
+export const useAskTask = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askTask>>, TError,AskTaskMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof askTask>>,
+        TError,
+        AskTaskMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAskTaskMutationOptions(options), queryClient);
+    }
     export type updateAnnotationResponse200 = {
   data: Annotation
   status: 200

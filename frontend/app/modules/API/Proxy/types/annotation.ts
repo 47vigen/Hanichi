@@ -12,9 +12,18 @@ import type { AnnotationKind } from './annotationKind';
 import type { HighlightColor } from './highlightColor';
 import type { TextSelector } from './textSelector';
 
+/**
+ * Anchored to exactly one of a document or a lesson (a task's generated lesson text).
+ */
 export interface Annotation {
   id: string;
-  documentId: string;
+  /** @nullable */
+  documentId: string | null;
+  /**
+     * Set when the annotation is on a lesson
+     * @nullable
+     */
+  taskId: string | null;
   projectId: string;
   kind: AnnotationKind;
   /** For highlight and note */

@@ -11,8 +11,17 @@
 
 export interface RereadItem {
   annotationId: string;
-  documentId: string;
-  documentTitle: string;
+  /** @nullable */
+  documentId: string | null;
+  /** @nullable */
+  documentTitle: string | null;
+  /**
+     * Set when the mark is on a lesson; link to the task page
+     * @nullable
+     */
+  taskId: string | null;
+  /** @nullable */
+  taskTitle: string | null;
   projectId: string;
   projectTitle: string;
   /** The marked passage (selector.exact, clipped to 300 chars) */

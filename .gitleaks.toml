@@ -1,0 +1,8 @@
+# Extends the default rules. The oapi-codegen output embeds the gzipped, base64 OpenAPI
+# spec (`swaggerSpec`), which random-looking chunks make generic-api-key flag.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "generated OpenAPI code"
+paths = ['''backend/internal/api/api\.gen\.go''']

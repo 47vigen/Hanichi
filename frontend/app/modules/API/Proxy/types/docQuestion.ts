@@ -12,9 +12,15 @@ import type { QuestionMode } from './questionMode';
 import type { QuestionStatus } from './questionStatus';
 import type { TextSelector } from './textSelector';
 
+/**
+ * About exactly one of a document or a lesson.
+ */
 export interface DocQuestion {
   id: string;
-  documentId: string;
+  /** @nullable */
+  documentId: string | null;
+  /** @nullable */
+  taskId: string | null;
   mode: QuestionMode;
   /** @nullable */
   question?: string | null;

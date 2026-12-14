@@ -10,6 +10,12 @@
  */
 import type { Annotation } from './annotation';
 
-export type ProjectAnnotation = Annotation & {
-  documentTitle: string;
-};
+export type ProjectAnnotation = Annotation & ({
+  /** @nullable */
+  documentTitle: string | null;
+  /**
+     * Lesson title when the annotation is on a lesson
+     * @nullable
+     */
+  taskTitle: string | null;
+});

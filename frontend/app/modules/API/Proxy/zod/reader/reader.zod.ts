@@ -20,7 +20,7 @@ export const getReaderSettingsResponseFontSizeMax = 28;
 export const getReaderSettingsResponseLineHeightMin = 1.4;
 export const getReaderSettingsResponseLineHeightMax = 2.4;
 
-
+export const getReaderSettingsResponseRuledDefault = false;
 
 export const GetReaderSettingsResponse = zod.object({
   "theme": zod.enum(['light', 'sepia', 'night', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»'),
@@ -28,7 +28,8 @@ export const GetReaderSettingsResponse = zod.object({
   "latinFont": zod.enum(['inter', 'literata', 'system']).describe('Font for Latin script (English documents, terms)'),
   "fontSize": zod.int().min(getReaderSettingsResponseFontSizeMin).max(getReaderSettingsResponseFontSizeMax).describe('CSS pixels'),
   "lineHeight": zod.number().min(getReaderSettingsResponseLineHeightMin).max(getReaderSettingsResponseLineHeightMax),
-  "width": zod.enum(['narrow', 'medium', 'wide']).describe('Text column width (about 60ch, 70ch, 85ch)')
+  "width": zod.enum(['narrow', 'medium', 'wide']).describe('Text column width (about 68ch, 80ch, full column)'),
+  "ruled": zod.boolean().default(getReaderSettingsResponseRuledDefault).describe('Notebook-style ruled lines behind reading text, spaced by lineHeight')
 })
 
 /**
@@ -40,7 +41,7 @@ export const putReaderSettingsBodyFontSizeMax = 28;
 export const putReaderSettingsBodyLineHeightMin = 1.4;
 export const putReaderSettingsBodyLineHeightMax = 2.4;
 
-
+export const putReaderSettingsBodyRuledDefault = false;
 
 export const PutReaderSettingsBody = zod.object({
   "theme": zod.enum(['light', 'sepia', 'night', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»'),
@@ -48,7 +49,8 @@ export const PutReaderSettingsBody = zod.object({
   "latinFont": zod.enum(['inter', 'literata', 'system']).describe('Font for Latin script (English documents, terms)'),
   "fontSize": zod.int().min(putReaderSettingsBodyFontSizeMin).max(putReaderSettingsBodyFontSizeMax).describe('CSS pixels'),
   "lineHeight": zod.number().min(putReaderSettingsBodyLineHeightMin).max(putReaderSettingsBodyLineHeightMax),
-  "width": zod.enum(['narrow', 'medium', 'wide']).describe('Text column width (about 60ch, 70ch, 85ch)')
+  "width": zod.enum(['narrow', 'medium', 'wide']).describe('Text column width (about 68ch, 80ch, full column)'),
+  "ruled": zod.boolean().default(putReaderSettingsBodyRuledDefault).describe('Notebook-style ruled lines behind reading text, spaced by lineHeight')
 })
 
 export const putReaderSettingsResponseFontSizeMin = 14;
@@ -57,7 +59,7 @@ export const putReaderSettingsResponseFontSizeMax = 28;
 export const putReaderSettingsResponseLineHeightMin = 1.4;
 export const putReaderSettingsResponseLineHeightMax = 2.4;
 
-
+export const putReaderSettingsResponseRuledDefault = false;
 
 export const PutReaderSettingsResponse = zod.object({
   "theme": zod.enum(['light', 'sepia', 'night', 'contrast', 'green']).describe('«روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»'),
@@ -65,7 +67,8 @@ export const PutReaderSettingsResponse = zod.object({
   "latinFont": zod.enum(['inter', 'literata', 'system']).describe('Font for Latin script (English documents, terms)'),
   "fontSize": zod.int().min(putReaderSettingsResponseFontSizeMin).max(putReaderSettingsResponseFontSizeMax).describe('CSS pixels'),
   "lineHeight": zod.number().min(putReaderSettingsResponseLineHeightMin).max(putReaderSettingsResponseLineHeightMax),
-  "width": zod.enum(['narrow', 'medium', 'wide']).describe('Text column width (about 60ch, 70ch, 85ch)')
+  "width": zod.enum(['narrow', 'medium', 'wide']).describe('Text column width (about 68ch, 80ch, full column)'),
+  "ruled": zod.boolean().default(putReaderSettingsResponseRuledDefault).describe('Notebook-style ruled lines behind reading text, spaced by lineHeight')
 })
 
 /**
@@ -90,7 +93,8 @@ export const listDocumentAnnotationsResponseSelectorEndMin = 1;
 
 export const ListDocumentAnnotationsResponseItem = zod.object({
   "id": zod.uuid(),
-  "documentId": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable().describe('Set when the annotation is on a lesson'),
   "projectId": zod.uuid(),
   "kind": zod.enum(['highlight', 'note', 'weak', 'reread']).describe('highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask\nabout it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).\n'),
   "color": zod.union([zod.enum(['yellow', 'green', 'blue', 'pink', 'orange']),zod.null()]).optional().describe('For highlight and note'),
@@ -105,7 +109,7 @@ export const ListDocumentAnnotationsResponseItem = zod.object({
   "resolvedAt": zod.iso.datetime({"offset":true}).nullish().describe('For weak/reread — when the learner marked it as learned / re-read'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
-})
+}).describe('Anchored to exactly one of a document or a lesson (a task\'s generated lesson text).')
 export const ListDocumentAnnotationsResponse = zod.array(ListDocumentAnnotationsResponseItem)
 
 /**
@@ -158,7 +162,8 @@ export const createAnnotationResponseSelectorEndMin = 1;
 
 export const CreateAnnotationResponse = zod.object({
   "id": zod.uuid(),
-  "documentId": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable().describe('Set when the annotation is on a lesson'),
   "projectId": zod.uuid(),
   "kind": zod.enum(['highlight', 'note', 'weak', 'reread']).describe('highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask\nabout it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).\n'),
   "color": zod.union([zod.enum(['yellow', 'green', 'blue', 'pink', 'orange']),zod.null()]).optional().describe('For highlight and note'),
@@ -173,7 +178,227 @@ export const CreateAnnotationResponse = zod.object({
   "resolvedAt": zod.iso.datetime({"offset":true}).nullish().describe('For weak/reread — when the learner marked it as learned / re-read'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
+}).describe('Anchored to exactly one of a document or a lesson (a task\'s generated lesson text).')
+
+/**
+ * @summary Highlights, notes and marks of one lesson (the task's generated lesson text), in text order
+ */
+export const ListTaskAnnotationsParams = zod.object({
+  "taskId": zod.uuid()
 })
+
+export const listTaskAnnotationsResponseSelectorExactMin = 1;
+export const listTaskAnnotationsResponseSelectorExactMax = 4000;
+
+export const listTaskAnnotationsResponseSelectorPrefixMax = 64;
+
+export const listTaskAnnotationsResponseSelectorSuffixMax = 64;
+
+export const listTaskAnnotationsResponseSelectorStartMin = 0;
+
+export const listTaskAnnotationsResponseSelectorEndMin = 1;
+
+
+
+export const ListTaskAnnotationsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable().describe('Set when the annotation is on a lesson'),
+  "projectId": zod.uuid(),
+  "kind": zod.enum(['highlight', 'note', 'weak', 'reread']).describe('highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask\nabout it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).\n'),
+  "color": zod.union([zod.enum(['yellow', 'green', 'blue', 'pink', 'orange']),zod.null()]).optional().describe('For highlight and note'),
+  "selector": zod.object({
+  "exact": zod.string().min(listTaskAnnotationsResponseSelectorExactMin).max(listTaskAnnotationsResponseSelectorExactMax),
+  "prefix": zod.string().max(listTaskAnnotationsResponseSelectorPrefixMax).optional(),
+  "suffix": zod.string().max(listTaskAnnotationsResponseSelectorSuffixMax).optional(),
+  "start": zod.int().min(listTaskAnnotationsResponseSelectorStartMin),
+  "end": zod.int().min(listTaskAnnotationsResponseSelectorEndMin)
+}).describe('W3C-style anchor into the document\'s rendered plain text (the `textContent` of the rendered\nMarkdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors\nthe passage when offsets drift.\n'),
+  "body": zod.string().nullish().describe('Markdown note text (kind=note; optional on others)'),
+  "resolvedAt": zod.iso.datetime({"offset":true}).nullish().describe('For weak/reread — when the learner marked it as learned / re-read'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}).describe('Anchored to exactly one of a document or a lesson (a task\'s generated lesson text).')
+export const ListTaskAnnotationsResponse = zod.array(ListTaskAnnotationsResponseItem)
+
+/**
+ * @summary In a lesson, highlight, note, or mark a passage as «خوب یاد نگرفتم» (weak) or «بعداً دوباره بخوان» (reread)
+ */
+export const CreateTaskAnnotationParams = zod.object({
+  "taskId": zod.uuid()
+})
+
+export const createTaskAnnotationBodySelectorExactMin = 1;
+export const createTaskAnnotationBodySelectorExactMax = 4000;
+
+export const createTaskAnnotationBodySelectorPrefixMax = 64;
+
+export const createTaskAnnotationBodySelectorSuffixMax = 64;
+
+export const createTaskAnnotationBodySelectorStartMin = 0;
+
+export const createTaskAnnotationBodySelectorEndMin = 1;
+
+export const createTaskAnnotationBodyBodyMax = 20000;
+
+
+
+export const CreateTaskAnnotationBody = zod.object({
+  "kind": zod.enum(['highlight', 'note', 'weak', 'reread']).describe('highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask\nabout it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).\n'),
+  "selector": zod.object({
+  "exact": zod.string().min(createTaskAnnotationBodySelectorExactMin).max(createTaskAnnotationBodySelectorExactMax),
+  "prefix": zod.string().max(createTaskAnnotationBodySelectorPrefixMax).optional(),
+  "suffix": zod.string().max(createTaskAnnotationBodySelectorSuffixMax).optional(),
+  "start": zod.int().min(createTaskAnnotationBodySelectorStartMin),
+  "end": zod.int().min(createTaskAnnotationBodySelectorEndMin)
+}).describe('W3C-style anchor into the document\'s rendered plain text (the `textContent` of the rendered\nMarkdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors\nthe passage when offsets drift.\n'),
+  "color": zod.union([zod.enum(['yellow', 'green', 'blue', 'pink', 'orange']),zod.null()]).optional(),
+  "body": zod.string().max(createTaskAnnotationBodyBodyMax).nullish()
+})
+
+export const createTaskAnnotationResponseSelectorExactMin = 1;
+export const createTaskAnnotationResponseSelectorExactMax = 4000;
+
+export const createTaskAnnotationResponseSelectorPrefixMax = 64;
+
+export const createTaskAnnotationResponseSelectorSuffixMax = 64;
+
+export const createTaskAnnotationResponseSelectorStartMin = 0;
+
+export const createTaskAnnotationResponseSelectorEndMin = 1;
+
+
+
+export const CreateTaskAnnotationResponse = zod.object({
+  "id": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable().describe('Set when the annotation is on a lesson'),
+  "projectId": zod.uuid(),
+  "kind": zod.enum(['highlight', 'note', 'weak', 'reread']).describe('highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask\nabout it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).\n'),
+  "color": zod.union([zod.enum(['yellow', 'green', 'blue', 'pink', 'orange']),zod.null()]).optional().describe('For highlight and note'),
+  "selector": zod.object({
+  "exact": zod.string().min(createTaskAnnotationResponseSelectorExactMin).max(createTaskAnnotationResponseSelectorExactMax),
+  "prefix": zod.string().max(createTaskAnnotationResponseSelectorPrefixMax).optional(),
+  "suffix": zod.string().max(createTaskAnnotationResponseSelectorSuffixMax).optional(),
+  "start": zod.int().min(createTaskAnnotationResponseSelectorStartMin),
+  "end": zod.int().min(createTaskAnnotationResponseSelectorEndMin)
+}).describe('W3C-style anchor into the document\'s rendered plain text (the `textContent` of the rendered\nMarkdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors\nthe passage when offsets drift.\n'),
+  "body": zod.string().nullish().describe('Markdown note text (kind=note; optional on others)'),
+  "resolvedAt": zod.iso.datetime({"offset":true}).nullish().describe('For weak/reread — when the learner marked it as learned / re-read'),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}).describe('Anchored to exactly one of a document or a lesson (a task\'s generated lesson text).')
+
+/**
+ * @summary Questions asked about this lesson (and explain/simplify/translate requests), newest first
+ */
+export const ListTaskQuestionsParams = zod.object({
+  "taskId": zod.uuid()
+})
+
+export const listTaskQuestionsResponseSelectorOneExactMin = 1;
+export const listTaskQuestionsResponseSelectorOneExactMax = 4000;
+
+export const listTaskQuestionsResponseSelectorOnePrefixMax = 64;
+
+export const listTaskQuestionsResponseSelectorOneSuffixMax = 64;
+
+export const listTaskQuestionsResponseSelectorOneStartMin = 0;
+
+export const listTaskQuestionsResponseSelectorOneEndMin = 1;
+
+
+
+export const ListTaskQuestionsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable(),
+  "mode": zod.enum(['ask', 'explain', 'simplify', 'translate']).describe('ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»'),
+  "question": zod.string().nullish(),
+  "selector": zod.union([zod.object({
+  "exact": zod.string().min(listTaskQuestionsResponseSelectorOneExactMin).max(listTaskQuestionsResponseSelectorOneExactMax),
+  "prefix": zod.string().max(listTaskQuestionsResponseSelectorOnePrefixMax).optional(),
+  "suffix": zod.string().max(listTaskQuestionsResponseSelectorOneSuffixMax).optional(),
+  "start": zod.int().min(listTaskQuestionsResponseSelectorOneStartMin),
+  "end": zod.int().min(listTaskQuestionsResponseSelectorOneEndMin)
+}).describe('W3C-style anchor into the document\'s rendered plain text (the `textContent` of the rendered\nMarkdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors\nthe passage when offsets drift.\n'),zod.null()]).optional(),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "answer": zod.string().nullish().describe('Markdown, Persian unless translating to another language'),
+  "error": zod.string().nullish().describe('Persian, set when status=failed'),
+  "createdAt": zod.iso.datetime({"offset":true})
+}).describe('About exactly one of a document or a lesson.')
+export const ListTaskQuestionsResponse = zod.array(ListTaskQuestionsResponseItem)
+
+/**
+ * `ask` and `explain` use the medium tier; `simplify` and `translate` use the weak tier.
+ * The answer is grounded in the lesson text around the passage and the learner profile.
+ * @summary Ask the AI about a passage of the lesson (or the whole lesson); answered in the background, poll getQuestion
+ */
+export const AskTaskParams = zod.object({
+  "taskId": zod.uuid()
+})
+
+export const askTaskBodyQuestionMax = 1000;
+
+export const askTaskBodySelectorOneExactMin = 1;
+export const askTaskBodySelectorOneExactMax = 4000;
+
+export const askTaskBodySelectorOnePrefixMax = 64;
+
+export const askTaskBodySelectorOneSuffixMax = 64;
+
+export const askTaskBodySelectorOneStartMin = 0;
+
+export const askTaskBodySelectorOneEndMin = 1;
+
+export const askTaskBodyTargetLangMax = 10;
+
+
+
+export const AskTaskBody = zod.object({
+  "mode": zod.enum(['ask', 'explain', 'simplify', 'translate']).describe('ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»'),
+  "question": zod.string().max(askTaskBodyQuestionMax).nullish().describe('Required for mode=ask'),
+  "selector": zod.union([zod.object({
+  "exact": zod.string().min(askTaskBodySelectorOneExactMin).max(askTaskBodySelectorOneExactMax),
+  "prefix": zod.string().max(askTaskBodySelectorOnePrefixMax).optional(),
+  "suffix": zod.string().max(askTaskBodySelectorOneSuffixMax).optional(),
+  "start": zod.int().min(askTaskBodySelectorOneStartMin),
+  "end": zod.int().min(askTaskBodySelectorOneEndMin)
+}).describe('W3C-style anchor into the document\'s rendered plain text (the `textContent` of the rendered\nMarkdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors\nthe passage when offsets drift.\n'),zod.null()]).optional().describe('The passage; null means the whole document (not allowed for simplify/translate)'),
+  "targetLang": zod.string().max(askTaskBodyTargetLangMax).nullish().describe('For translate; defaults to `fa`')
+})
+
+export const askTaskResponseSelectorOneExactMin = 1;
+export const askTaskResponseSelectorOneExactMax = 4000;
+
+export const askTaskResponseSelectorOnePrefixMax = 64;
+
+export const askTaskResponseSelectorOneSuffixMax = 64;
+
+export const askTaskResponseSelectorOneStartMin = 0;
+
+export const askTaskResponseSelectorOneEndMin = 1;
+
+
+
+export const AskTaskResponse = zod.object({
+  "id": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable(),
+  "mode": zod.enum(['ask', 'explain', 'simplify', 'translate']).describe('ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»'),
+  "question": zod.string().nullish(),
+  "selector": zod.union([zod.object({
+  "exact": zod.string().min(askTaskResponseSelectorOneExactMin).max(askTaskResponseSelectorOneExactMax),
+  "prefix": zod.string().max(askTaskResponseSelectorOnePrefixMax).optional(),
+  "suffix": zod.string().max(askTaskResponseSelectorOneSuffixMax).optional(),
+  "start": zod.int().min(askTaskResponseSelectorOneStartMin),
+  "end": zod.int().min(askTaskResponseSelectorOneEndMin)
+}).describe('W3C-style anchor into the document\'s rendered plain text (the `textContent` of the rendered\nMarkdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors\nthe passage when offsets drift.\n'),zod.null()]).optional(),
+  "status": zod.enum(['pending', 'ready', 'failed']),
+  "answer": zod.string().nullish().describe('Markdown, Persian unless translating to another language'),
+  "error": zod.string().nullish().describe('Persian, set when status=failed'),
+  "createdAt": zod.iso.datetime({"offset":true})
+}).describe('About exactly one of a document or a lesson.')
 
 /**
  * @summary Change colour or note text, or resolve a weak/reread mark
@@ -207,7 +432,8 @@ export const updateAnnotationResponseSelectorEndMin = 1;
 
 export const UpdateAnnotationResponse = zod.object({
   "id": zod.uuid(),
-  "documentId": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable().describe('Set when the annotation is on a lesson'),
   "projectId": zod.uuid(),
   "kind": zod.enum(['highlight', 'note', 'weak', 'reread']).describe('highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask\nabout it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).\n'),
   "color": zod.union([zod.enum(['yellow', 'green', 'blue', 'pink', 'orange']),zod.null()]).optional().describe('For highlight and note'),
@@ -222,7 +448,7 @@ export const UpdateAnnotationResponse = zod.object({
   "resolvedAt": zod.iso.datetime({"offset":true}).nullish().describe('For weak/reread — when the learner marked it as learned / re-read'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
-})
+}).describe('Anchored to exactly one of a document or a lesson (a task\'s generated lesson text).')
 
 export const DeleteAnnotationParams = zod.object({
   "annotationId": zod.uuid()
@@ -256,7 +482,8 @@ export const listProjectAnnotationsResponseOneSelectorEndMin = 1;
 
 export const ListProjectAnnotationsResponseItem = zod.object({
   "id": zod.uuid(),
-  "documentId": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable().describe('Set when the annotation is on a lesson'),
   "projectId": zod.uuid(),
   "kind": zod.enum(['highlight', 'note', 'weak', 'reread']).describe('highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask\nabout it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).\n'),
   "color": zod.union([zod.enum(['yellow', 'green', 'blue', 'pink', 'orange']),zod.null()]).optional().describe('For highlight and note'),
@@ -271,8 +498,9 @@ export const ListProjectAnnotationsResponseItem = zod.object({
   "resolvedAt": zod.iso.datetime({"offset":true}).nullish().describe('For weak/reread — when the learner marked it as learned / re-read'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
-}).and(zod.object({
-  "documentTitle": zod.string()
+}).describe('Anchored to exactly one of a document or a lesson (a task\'s generated lesson text).').and(zod.object({
+  "documentTitle": zod.string().nullable(),
+  "taskTitle": zod.string().nullable().describe('Lesson title when the annotation is on a lesson')
 }))
 export const ListProjectAnnotationsResponse = zod.array(ListProjectAnnotationsResponseItem)
 
@@ -298,7 +526,8 @@ export const listDocumentQuestionsResponseSelectorOneEndMin = 1;
 
 export const ListDocumentQuestionsResponseItem = zod.object({
   "id": zod.uuid(),
-  "documentId": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable(),
   "mode": zod.enum(['ask', 'explain', 'simplify', 'translate']).describe('ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»'),
   "question": zod.string().nullish(),
   "selector": zod.union([zod.object({
@@ -312,7 +541,7 @@ export const ListDocumentQuestionsResponseItem = zod.object({
   "answer": zod.string().nullish().describe('Markdown, Persian unless translating to another language'),
   "error": zod.string().nullish().describe('Persian, set when status=failed'),
   "createdAt": zod.iso.datetime({"offset":true})
-})
+}).describe('About exactly one of a document or a lesson.')
 export const ListDocumentQuestionsResponse = zod.array(ListDocumentQuestionsResponseItem)
 
 /**
@@ -369,7 +598,8 @@ export const askDocumentResponseSelectorOneEndMin = 1;
 
 export const AskDocumentResponse = zod.object({
   "id": zod.uuid(),
-  "documentId": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable(),
   "mode": zod.enum(['ask', 'explain', 'simplify', 'translate']).describe('ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»'),
   "question": zod.string().nullish(),
   "selector": zod.union([zod.object({
@@ -383,7 +613,7 @@ export const AskDocumentResponse = zod.object({
   "answer": zod.string().nullish().describe('Markdown, Persian unless translating to another language'),
   "error": zod.string().nullish().describe('Persian, set when status=failed'),
   "createdAt": zod.iso.datetime({"offset":true})
-})
+}).describe('About exactly one of a document or a lesson.')
 
 /**
  * @summary The whole-document translation into a language (status none when never requested)
@@ -458,7 +688,8 @@ export const getQuestionResponseSelectorOneEndMin = 1;
 
 export const GetQuestionResponse = zod.object({
   "id": zod.uuid(),
-  "documentId": zod.uuid(),
+  "documentId": zod.uuid().nullable(),
+  "taskId": zod.uuid().nullable(),
   "mode": zod.enum(['ask', 'explain', 'simplify', 'translate']).describe('ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»'),
   "question": zod.string().nullish(),
   "selector": zod.union([zod.object({
@@ -472,7 +703,7 @@ export const GetQuestionResponse = zod.object({
   "answer": zod.string().nullish().describe('Markdown, Persian unless translating to another language'),
   "error": zod.string().nullish().describe('Persian, set when status=failed'),
   "createdAt": zod.iso.datetime({"offset":true})
-})
+}).describe('About exactly one of a document or a lesson.')
 
 export const DeleteQuestionParams = zod.object({
   "questionId": zod.uuid()

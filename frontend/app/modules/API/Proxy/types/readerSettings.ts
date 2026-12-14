@@ -30,6 +30,8 @@ export interface ReaderSettings {
      * @maximum 2.4
      */
   lineHeight: number;
-  /** Text column width (about 60ch, 70ch, 85ch) */
+  /** Text column width (about 68ch, 80ch, full column) */
   width: ReaderSettingsWidth;
+  /** Notebook-style ruled lines behind reading text, spaced by lineHeight */
+  ruled?: boolean;
 }

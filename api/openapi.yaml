@@ -886,6 +886,105 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /tasks/{taskId}/annotations:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [reader]
+      operationId: listTaskAnnotations
+      summary: Highlights, notes and marks of one lesson (the task's generated lesson text), in text order
+      responses:
+        '200':
+          description: Annotations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Annotation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [reader]
+      operationId: createTaskAnnotation
+      summary: In a lesson, highlight, note, or mark a passage as «خوب یاد نگرفتم» (weak) or «بعداً دوباره بخوان» (reread)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnotationCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Annotation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{taskId}/questions:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [reader]
+      operationId: listTaskQuestions
+      summary: Questions asked about this lesson (and explain/simplify/translate requests), newest first
+      responses:
+        '200':
+          description: Questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocQuestion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [reader]
+      operationId: askTask
+      summary: Ask the AI about a passage of the lesson (or the whole lesson); answered in the background, poll getQuestion
+      description: |
+        `ask` and `explain` use the medium tier; `simplify` and `translate` use the weak tier.
+        The answer is grounded in the lesson text around the passage and the learner profile.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionCreate'
+      responses:
+        '202':
+          description: Accepted; status is `pending`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocQuestion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
   /annotations/{annotationId}:
     parameters:
       - $ref: '#/components/parameters/AnnotationId'
@@ -2204,7 +2303,11 @@ components:
         width:
           type: string
           enum: [narrow, medium, wide]
-          description: Text column width (about 60ch, 70ch, 85ch)
+          description: Text column width (about 68ch, 80ch, full column)
+        ruled:
+          type: boolean
+          default: false
+          description: Notebook-style ruled lines behind reading text, spaced by lineHeight
 
     TextSelector:
       type: object
@@ -2244,7 +2347,8 @@ components:
 
     Annotation:
       type: object
-      required: [id, documentId, projectId, kind, selector, createdAt, updatedAt]
+      required: [id, documentId, taskId, projectId, kind, selector, createdAt, updatedAt]
+      description: Anchored to exactly one of a document or a lesson (a task's generated lesson text).
       properties:
         id:
           type: string
@@ -2252,6 +2356,12 @@ components:
         documentId:
           type: string
           format: uuid
+          nullable: true
+        taskId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set when the annotation is on a lesson
         projectId:
           type: string
           format: uuid
@@ -2284,10 +2394,15 @@ components:
       allOf:
         - $ref: '#/components/schemas/Annotation'
         - type: object
-          required: [documentTitle]
+          required: [documentTitle, taskTitle]
           properties:
             documentTitle:
               type: string
+              nullable: true
+            taskTitle:
+              type: string
+              nullable: true
+              description: Lesson title when the annotation is on a lesson
 
     AnnotationCreate:
       type: object
@@ -2352,7 +2467,8 @@ components:
 
     DocQuestion:
       type: object
-      required: [id, documentId, mode, status, createdAt]
+      required: [id, documentId, taskId, mode, status, createdAt]
+      description: About exactly one of a document or a lesson.
       properties:
         id:
           type: string
@@ -2360,6 +2476,11 @@ components:
         documentId:
           type: string
           format: uuid
+          nullable: true
+        taskId:
+          type: string
+          format: uuid
+          nullable: true
         mode:
           $ref: '#/components/schemas/QuestionMode'
         question:
@@ -2435,7 +2556,7 @@ components:
 
     RereadItem:
       type: object
-      required: [annotationId, documentId, documentTitle, projectId, projectTitle, quote, createdAt]
+      required: [annotationId, documentId, documentTitle, taskId, taskTitle, projectId, projectTitle, quote, createdAt]
       properties:
         annotationId:
           type: string
@@ -2443,8 +2564,18 @@ components:
         documentId:
           type: string
           format: uuid
+          nullable: true
         documentTitle:
           type: string
+          nullable: true
+        taskId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set when the mark is on a lesson; link to the task page
+        taskTitle:
+          type: string
+          nullable: true
         projectId:
           type: string
           format: uuid

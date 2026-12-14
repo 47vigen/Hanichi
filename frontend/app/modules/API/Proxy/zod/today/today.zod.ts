@@ -64,8 +64,10 @@ export const GetTodayResponse = zod.object({
 })).describe('Projects without a ready plan, or finished, with what they need next'),
   "rereads": zod.array(zod.object({
   "annotationId": zod.uuid(),
-  "documentId": zod.uuid(),
-  "documentTitle": zod.string(),
+  "documentId": zod.uuid().nullable(),
+  "documentTitle": zod.string().nullable(),
+  "taskId": zod.uuid().nullable().describe('Set when the mark is on a lesson; link to the task page'),
+  "taskTitle": zod.string().nullable(),
   "projectId": zod.uuid(),
   "projectTitle": zod.string(),
   "quote": zod.string().describe('The marked passage (selector.exact, clipped to 300 chars)'),
