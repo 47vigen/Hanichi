@@ -58,7 +58,7 @@ func TestReaderAPI(t *testing.T) {
 
 	const settings = "/api/me/reader-settings"
 	check(anon, "GET", settings, nil, 401, "")
-	defaults := map[string]any{"theme": "sepia", "faFont": "iranyekanx", "latinFont": "inter", "fontSize": float64(18), "lineHeight": 1.9, "width": "medium", "ruled": false, "translateTo": "fa"}
+	defaults := map[string]any{"theme": "light", "faFont": "iranyekanx", "latinFont": "inter", "fontSize": float64(18), "lineHeight": 1.9, "width": "medium", "ruled": false, "translateTo": "fa"}
 	if got := check(alice, "GET", settings, nil, 200, ""); !reflect.DeepEqual(got, defaults) {
 		t.Fatalf("settings = %v", got)
 	}
