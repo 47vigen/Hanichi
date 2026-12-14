@@ -200,7 +200,7 @@
 }
 
 @theme {
-  --font-sans: 'PelakFA', 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Hanichi IRANYekanX', 'PelakFA', 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
 
   /* Warm paper background, deep ink text, one warm accent (light theme default). */
   --color-paper: #f6f2ea;

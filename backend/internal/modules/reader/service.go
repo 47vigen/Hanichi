@@ -44,7 +44,7 @@ func (s *Service) Settings(ctx context.Context, userID uuid.UUID) (api.ReaderSet
 	raw, err := s.q.GetReaderSettings(ctx, userID)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return api.ReaderSettings{Theme: api.ReaderThemeSepia, FaFont: api.Pelak, LatinFont: api.Inter, FontSize: 18, LineHeight: 1.9, Width: api.ReaderSettingsWidthMedium, Ruled: new(false), TranslateTo: new(api.Fa)}, nil
+		return api.ReaderSettings{Theme: api.ReaderThemeSepia, FaFont: api.Iranyekanx, LatinFont: api.Inter, FontSize: 18, LineHeight: 1.9, Width: api.ReaderSettingsWidthMedium, Ruled: new(false), TranslateTo: new(api.Fa)}, nil
 	case err != nil:
 		return api.ReaderSettings{}, err
 	}

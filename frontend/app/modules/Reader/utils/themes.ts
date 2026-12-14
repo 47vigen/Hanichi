@@ -4,7 +4,7 @@ import type {HighlightColor, ReaderSettings, ReaderTheme, TranslationLang} from 
 
 export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   theme: 'light',
-  faFont: 'pelak',
+  faFont: 'iranyekanx',
   latinFont: 'inter',
   fontSize: 17,
   lineHeight: 1.9,
