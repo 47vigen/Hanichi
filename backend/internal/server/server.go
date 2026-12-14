@@ -25,6 +25,7 @@ import (
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/assessment"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/health"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/learner"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/plan"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/practice"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/profile"
@@ -46,6 +47,7 @@ type handlers struct {
 	*reader.ReaderHandler
 	*practice.PracticeHandler
 	*progress.ProgressHandler
+	*learner.LearnerHandler
 }
 
 var _ api.StrictServerInterface = handlers{}
@@ -80,6 +82,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		projects.WithDiscovery(aiSvc, nil, ""))
 
 	impl := handlers{
+		LearnerHandler:    learner.NewHandler(learner.NewService(pool, inserter, aiSvc)),
 		HealthHandler:     health.NewHandler(pool),
 		AuthHandler:       auth.NewHandler(authSvc, auth.Cookies{Secure: cfg.CookieSecure, TTL: cfg.SessionTTL}),
 		ProfileHandler:    profile.NewHandler(profile.NewService(q)),

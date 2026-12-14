@@ -151,7 +151,7 @@ func (r *PlanningRunner) generatePlan(ctx context.Context, plan sqlc.Plan) error
 	}
 	preferences := planning.PlanPreferences{Urgency: goal.Urgency, Importance: goal.Importance, RecentStepFeedback: feedback}
 	out, err := ai.CompleteJSON(ctx, r.AI, userID, ai.Strong, ai.Request{
-		System: planning.PlanSystem, User: planning.PlanPrompt(goal.Goal, time.Now().In(tehran).Format(time.DateOnly), profile, level, concepts, documents, preferences),
+		ProjectID: projectID, System: planning.PlanSystem, User: planning.PlanPrompt(goal.Goal, time.Now().In(tehran).Format(time.DateOnly), profile, level, concepts, documents, preferences),
 		JSON: planning.PlanSchema, MaxTokens: planning.PlanTokens,
 	}, func(out *planning.Output) error {
 		if err := planning.Normalize(out, conceptIDs, documentIDs); err != nil {
@@ -332,7 +332,7 @@ func (r *PlanningRunner) generateLesson(ctx context.Context, row sqlc.GetPlanTas
 	if err != nil {
 		return "", err
 	}
-	req := ai.Request{System: planning.LessonSystem, User: planning.LessonPrompt(input), MaxTokens: planning.LessonTokens}
+	req := ai.Request{ProjectID: row.ProjectID, System: planning.LessonSystem, User: planning.LessonPrompt(input), MaxTokens: planning.LessonTokens}
 	for range 2 {
 		callCtx, cancel := context.WithTimeout(ctx, ai.JSONCallTimeout)
 		res, err := r.AI.Complete(callCtx, task.UserID, ai.Medium, req)

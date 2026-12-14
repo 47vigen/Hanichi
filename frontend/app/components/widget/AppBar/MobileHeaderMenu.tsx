@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {BarChart3, Flame, Layers, LogOut, Settings} from 'lucide-react';
+import {BarChart3, Brain, Flame, Layers, LogOut, Settings} from 'lucide-react';
 import {useState} from 'react';
 import {
   Button as AriaButton,
@@ -203,6 +203,17 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                           {toFaNumber(streakCurrent)} روز
                         </span>
                       )}
+                    </Link>
+
+                    <Link
+                      to="/memory"
+                      onClick={close}
+                      className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Brain className="size-4 text-ink-soft" aria-hidden="true" />
+                        <span>حافظه‌ی من</span>
+                      </span>
                     </Link>
                   </div>
                 )}

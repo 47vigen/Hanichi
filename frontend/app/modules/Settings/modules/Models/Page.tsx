@@ -1,5 +1,5 @@
-import {createFileRoute} from '@tanstack/react-router';
-import {AlertCircle, Cpu, Palette, RefreshCw} from 'lucide-react';
+import {createFileRoute, Link} from '@tanstack/react-router';
+import {AlertCircle, ArrowLeft, Brain, Cpu, Palette, RefreshCw} from 'lucide-react';
 import {useMemo} from 'react';
 import {Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
@@ -110,6 +110,29 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
 
         <TabPanel id="models" className="flex flex-col gap-8 outline-none">
           <PersonaSection />
+
+          <Card className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
+                <Brain className="size-5" aria-hidden="true" />
+              </span>
+              <div className="flex flex-col gap-0.5">
+                <h2 className="text-base font-black text-ink">حافظه‌ی من</h2>
+                <p className="max-w-prose text-sm text-ink-soft">
+                  ببین هنی چه چیزهایی از سبک یادگیری و هدف‌هایت در خاطر دارد؛ هر مورد را می‌توانی ویرایش، پین یا
+                  حذف کنی.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              to="/memory"
+              className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-paper/70 px-4 text-sm font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
+            >
+              مدیریت حافظه
+              <ArrowLeft className="size-4" />
+            </Link>
+          </Card>
 
           <hr className="border-line/80" />
 

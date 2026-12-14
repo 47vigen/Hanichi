@@ -7,6 +7,7 @@ import {useGetAssessment} from '@API/Proxy/endpoints/assessment/assessment';
 import {getGetPlanQueryKey, useGetPlan} from '@API/Proxy/endpoints/plan/plan';
 import {useGetProject} from '@API/Proxy/endpoints/projects/projects';
 import type {Plan} from '@API/Proxy/types';
+import {ProjectPlanReviewsPanel} from '@Learner/components/ProjectPlanReviewsPanel';
 import {ProjectPracticePanel} from '@Practice/components/ProjectPracticePanel';
 
 import {BidiText} from '@components/ui/BidiText';
@@ -182,6 +183,7 @@ function ProjectDetailPage() {
 
         <div className="flex min-w-0 flex-col gap-4">
           <ProjectProgressPanel projectId={project.id} />
+          <ProjectPlanReviewsPanel projectId={project.id} planReady={plan?.status === 'ready'} />
           <ProjectPracticePanel projectId={project.id} />
           <SourcesSidePanel
             projectId={project.id}

@@ -1,5 +1,5 @@
 import {useQueryClient} from '@tanstack/react-query';
-import {createFileRoute, Link, useNavigate} from '@tanstack/react-router';
+import {createFileRoute, Link} from '@tanstack/react-router';
 import {
   AlertCircle,
   Check,
@@ -33,6 +33,8 @@ import {
   useGetTaskExercise
 } from '@API/Proxy/endpoints/practice/practice';
 import type {ActivityKind, CodeExercise, TaskDetail} from '@API/Proxy/types';
+import {TaskExamplesPanel} from '@Learner/components/TaskExamplesPanel';
+import {TaskReflectionPrompt} from '@Learner/components/TaskReflectionPrompt';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 import {StepFeedbackCard} from '@Plan/components/StepFeedbackCard';
 import {StepTasksList} from '@Plan/components/StepTasksList';
@@ -416,7 +418,6 @@ function RecapTaskBody({task}: {task: TaskDetail}) {
 function TaskPage() {
   const {taskId} = Route.useParams();
   const {annotationId} = Route.useSearch();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const lessonTarget = useMemo<ReadingTarget>(() => ({kind: 'lesson', taskId}), [taskId]);
@@ -502,17 +503,16 @@ function TaskPage() {
 
   const {toggleAsync, isPending: isToggling} = useToggleTaskDone();
   const [toggleError, setToggleError] = useState<string | null>(null);
+  const [reflectionPromptTaskId, setReflectionPromptTaskId] = useState<string | null>(null);
+
+  const showReflectionPrompt = Boolean(task && reflectionPromptTaskId === task.id);
 
   const handleMarkDone = async () => {
     if (!task) return;
     setToggleError(null);
     try {
       await toggleAsync({taskId: task.id, done: true, projectId: task.projectId});
-      if (task.nextTaskId) {
-        await navigate({to: '/tasks/$taskId', params: {taskId: task.nextTaskId}});
-      } else {
-        await navigate({to: '/'});
-      }
+      setReflectionPromptTaskId(task.id);
     } catch {
       setToggleError('ذخیره‌ی وضعیت انجام نشد. دوباره تلاش کن.');
     }
@@ -523,6 +523,7 @@ function TaskPage() {
     setToggleError(null);
     try {
       await toggleAsync({taskId: task.id, done: false, projectId: task.projectId});
+      setReflectionPromptTaskId(null);
     } catch {
       setToggleError('برگرداندن وضعیت انجام نشد. دوباره تلاش کن.');
     }
@@ -607,6 +608,8 @@ function TaskPage() {
         </div>
       )}
 
+      <TaskExamplesPanel taskId={task.id} className="mt-2" />
+
       <StepFeedbackCard
         stepId={task.stepId}
         projectId={task.projectId}
@@ -614,6 +617,15 @@ function TaskPage() {
         initialFeedback={task.stepFeedback}
         className="mt-2"
       />
+
+      {showReflectionPrompt && (
+        <TaskReflectionPrompt
+          key={task.id}
+          projectId={task.projectId}
+          nextTaskId={task.nextTaskId}
+          onDismiss={() => setReflectionPromptTaskId(null)}
+        />
+      )}
 
       <footer className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
         <div className="flex items-center gap-2">

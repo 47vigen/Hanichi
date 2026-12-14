@@ -358,3 +358,23 @@ func (d *sourceDiscovery) search(ctx context.Context, query string) []discoveryC
 	}
 	return candidates
 }
+
+// VerifiedSearch exposes discovery's guarded search and liveness checks for
+// features that select their own results. A nil client uses the production guard.
+func VerifiedSearch(client *http.Client, searchURL string) func(context.Context, string) []ingest.VerifiedPage {
+	d := sourceDiscovery{client: client, searchURL: searchURL}
+	d.setDefaults()
+	return func(ctx context.Context, query string) []ingest.VerifiedPage {
+		ctx, cancel := context.WithTimeout(ctx, 2*discoveryFetchTime)
+		defer cancel()
+		candidates := d.search(ctx, query)
+		verified := d.verify(ctx, candidates[:min(8, len(candidates))])
+		results := make([]ingest.VerifiedPage, 0, len(verified))
+		for _, candidate := range verified {
+			results = append(results, ingest.VerifiedPage{
+				URL: candidate.url.String(), Title: candidate.title, Snippet: candidate.snippet,
+			})
+		}
+		return results
+	}
+}

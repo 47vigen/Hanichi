@@ -30,7 +30,7 @@ func GenerateCards(ctx context.Context, c ai.Completer, batch sqlc.CardBatch, ma
 		return nil, err
 	}
 	out, err := ai.CompleteJSON(ctx, c, batch.UserID, ai.Weak, ai.Request{
-		System: generationSystem,
+		ProjectID: batch.ProjectID, System: generationSystem,
 		User: fmt.Sprintf("Make up to %d flashcards grounded in the supplied material. Use one fact per card and avoid trivia. "+
 			"For annotations and selections, focus on the passage and note, using surrounding text as context. "+
 			"Basic cards need a nonempty answer. Cloze fronts use [[answer]] and can have an empty back. "+
@@ -143,7 +143,7 @@ func GenerateQuiz(ctx context.Context, c ai.Completer, quiz sqlc.Quiz, material 
 	}
 	titles := conceptTitles(material.Concepts)
 	out, err := ai.CompleteJSON(ctx, c, quiz.UserID, ai.Medium, ai.Request{
-		System: generationSystem,
+		ProjectID: quiz.ProjectID, System: generationSystem,
 		User: "Choose 3 to 10 quiz items according to how much the learner has studied. Include choice, cloze, and short items. " +
 			"Make MOST items about the unresolved priorityWeakMarks and concepts with none, weak, or partial mastery when those are available. " +
 			"Set fromWeakMark=true for each item that draws on a priorityWeakMarks quote or note, otherwise false. " +

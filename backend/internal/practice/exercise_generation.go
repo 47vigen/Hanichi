@@ -141,7 +141,7 @@ func GenerateExercise(ctx context.Context, c ai.Completer, row sqlc.CodeExercise
 		return finish, err
 	}
 	out, err := ai.CompleteJSON(ctx, c, row.UserID, ai.Medium, ai.Request{
-		System: generationSystem,
+		ProjectID: row.ProjectID, System: generationSystem,
 		User: "Create one browser coding exercise grounded in the supplied subject and sized to the learner. " +
 			"Use the task instructions, step, and ready lesson when present. For standalone exercises, focus on the topic and selected concepts when provided. " +
 			planning.FeedbackRule + " " +

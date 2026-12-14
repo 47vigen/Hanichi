@@ -23,6 +23,8 @@ import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
 import {useUpdateAnnotation} from '@API/Proxy/endpoints/reader/reader';
 import {getGetTodayQueryKey, useGetToday} from '@API/Proxy/endpoints/today/today';
 import type {AttentionReason, PlanTask, RereadItem, TodayAttention, TodayItem} from '@API/Proxy/types';
+import {PendingPlanReviewsBanner} from '@Learner/components/PendingPlanReviewsBanner';
+import {TodayReflectionCard} from '@Learner/components/TodayReflectionCard';
 import {TaskCheckButton} from '@Plan/components/TaskCheckButton';
 import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
 import {ATTENTION_META, TASK_KIND_META, TODAY_DONE_MESSAGES} from '@Plan/constants';
@@ -539,6 +541,8 @@ function HomePage() {
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
           {/* Main column: today's steps */}
           <div className="flex min-w-0 flex-col gap-5">
+            <PendingPlanReviewsBanner />
+
             {allDoneToday && (
               <Card className="flex flex-col items-start gap-4 border-emerald-200/90 bg-emerald-50/50 p-6">
                 <div className="flex items-start gap-3">
@@ -601,8 +605,10 @@ function HomePage() {
             />
           </div>
 
-          {/* Side column: attention cards + 3-month heatmap + compact projects list */}
+          {/* Side column: attention cards + reflection + 3-month heatmap + compact projects list */}
           <aside className="flex min-w-0 flex-col gap-6">
+            <TodayReflectionCard todayDate={today.date} projects={projects} />
+
             {today.attention.length > 0 && (
               <div className="flex flex-col gap-3">
                 <h2 className="text-xs font-bold text-ink-soft">نیازمند توجه</h2>

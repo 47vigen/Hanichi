@@ -40,6 +40,7 @@
       "@Assessment/*": ["./app/modules/Assessment/*"],
       "@Plan/*": ["./app/modules/Plan/*"],
       "@Practice/*": ["./app/modules/Practice/*"],
+      "@Learner/*": ["./app/modules/Learner/*"],
       "@Settings/*": ["./app/modules/Settings/*"],
       "@Error/*": ["./app/modules/Error/*"]
     }

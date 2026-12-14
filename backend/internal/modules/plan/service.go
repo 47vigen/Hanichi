@@ -277,6 +277,14 @@ func (s *Service) GetTask(ctx context.Context, userID, taskID uuid.UUID) (api.Ta
 
 func (s *Service) SetDone(ctx context.Context, userID, taskID uuid.UUID, done bool) (api.PlanTask, error) {
 	var result sqlc.PlanTask
+	memory, _ := s.jobs.(interface {
+		RequestMemoryRefresh(context.Context, pgx.Tx, uuid.UUID, ai.Tier, bool) (bool, error)
+	})
+	var memoryTier ai.Tier
+	var memoryUnavailable error
+	if done && memory != nil {
+		memoryTier, memoryUnavailable = jobs.MemoryTier(ctx, s.ai, userID)
+	}
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		row, err := q.GetPlanTask(ctx, sqlc.GetPlanTaskParams{ID: taskID, UserID: userID})
@@ -298,6 +306,19 @@ func (s *Service) SetDone(ctx context.Context, userID, taskID uuid.UUID, done bo
 		if done {
 			if err := q.ActivatePlannedProject(ctx, sqlc.ActivatePlannedProjectParams{ID: row.ProjectID, UserID: userID}); err != nil {
 				return err
+			}
+			if memory != nil && memoryUnavailable == nil && row.PlanTask.DoneAt == nil {
+				var completed bool
+				err := tx.QueryRow(ctx, `SELECT completed_at IS NOT NULL FROM plan_steps WHERE user_id = $1 AND id = $2`,
+					userID, result.StepID).Scan(&completed)
+				if err != nil {
+					return err
+				}
+				if completed {
+					if _, err := memory.RequestMemoryRefresh(ctx, tx, userID, memoryTier, false); err != nil {
+						return err
+					}
+				}
 			}
 			return jobs.PrefetchLessons(ctx, tx, q, s.jobs, sqlc.LockUpcomingLessonsParams{
 				PlanID: result.PlanID, UserID: userID,

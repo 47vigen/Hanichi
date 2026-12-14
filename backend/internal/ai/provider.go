@@ -2,7 +2,11 @@
 // plus per-tier settings resolution and the daily quota for the server's default keys.
 package ai
 
-import "context"
+import (
+	"context"
+
+	"github.com/google/uuid"
+)
 
 // Tier is the capability level a task asks for; the user (or the server) decides which model serves it.
 type Tier string
@@ -66,6 +70,7 @@ type JSONSchema struct {
 
 // Request is a single-turn text completion.
 type Request struct {
+	ProjectID uuid.UUID // Optional scope for learner memory.
 	System    string
 	User      string
 	MaxTokens int

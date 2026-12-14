@@ -22,6 +22,8 @@ type WorkerConfig struct {
 	IngestWorkers  int
 	IngestMaxPages int
 	AI             Completer
+	RegisterExtra  func(*river.Workers, *Inserter)
+	PeriodicJobs   []*river.PeriodicJob
 }
 
 // NewWorkerClient builds the River client that works ingest, title and level-test jobs.
@@ -58,13 +60,18 @@ func NewWorkerClient(pool *pgxpool.Pool, cfg WorkerConfig, log *slog.Logger) (*r
 	river.AddWorker(workers, &ExerciseGenerateWorker{R: practiceRunner})
 	river.AddWorker(workers, &CodeReviewWorker{R: practiceRunner})
 
+	if cfg.RegisterExtra != nil {
+		cfg.RegisterExtra(workers, inserter)
+	}
+
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Queues: map[string]river.QueueConfig{
 			QueueIngest: {MaxWorkers: cfg.IngestWorkers},
 			QueueAI:     {MaxWorkers: 4},
 		},
-		Workers: workers,
-		Logger:  log,
+		Workers:      workers,
+		PeriodicJobs: cfg.PeriodicJobs,
+		Logger:       log,
 		// Longer than the ingest and translation timeouts.
 		RescueStuckJobsAfter: ingestTimeout + 10*time.Minute,
 	})

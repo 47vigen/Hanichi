@@ -29,7 +29,8 @@ type Config struct {
 	// IngestMaxPages caps how many pages one URL source may read.
 	IngestMaxPages int
 	// IngestWorkers is how many sources the worker ingests at the same time.
-	IngestWorkers int
+	IngestWorkers     int
+	LearnerJobTimeout time.Duration
 }
 
 func Load() (Config, error) {
@@ -59,6 +60,11 @@ func Load() (Config, error) {
 	if c.IngestWorkers, err = envInt("INGEST_WORKERS", 2, 1, 16); err != nil {
 		return c, err
 	}
+	minutes, err := envInt("LEARNER_AI_JOB_TIMEOUT_MINUTES", 7, 7, 15)
+	if err != nil {
+		return c, err
+	}
+	c.LearnerJobTimeout = time.Duration(minutes) * time.Minute
 	if v := os.Getenv("COOKIE_SECURE"); v != "" {
 		b, err := strconv.ParseBool(v)
 		if err != nil {

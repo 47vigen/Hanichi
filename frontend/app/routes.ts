@@ -25,8 +25,10 @@ export const routes = rootRoute('root.tsx', [
     layout('page', 'modules/Layouts/modules/Page/Layout.tsx', [
       index('modules/Home/Page.tsx'),
       route('/progress', 'modules/Progress/Page.tsx'),
+      route('/memory', 'modules/Learner/Page.tsx'),
       route('/projects/new', 'modules/Projects/modules/New/Page.tsx'),
       route('/projects/$projectId', 'modules/Projects/modules/Detail/Page.tsx'),
+      route('/projects/$projectId/reviews/$reviewId', 'modules/Learner/modules/Review/Page.tsx'),
       route('/projects/$projectId/cards', 'modules/Practice/modules/Cards/Page.tsx'),
       route('/projects/$projectId/exercises', 'modules/Practice/modules/Exercises/Page.tsx'),
       route('/settings', 'modules/Settings/Page.tsx'),

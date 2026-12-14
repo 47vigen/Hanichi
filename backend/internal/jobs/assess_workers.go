@@ -233,7 +233,7 @@ func (w *AssessMapWorker) Work(ctx context.Context, job *river.Job[AssessMapArgs
 		sources := assess.SampleSources(outlineRows(rows), assess.SourceBudget)
 
 		out, err := ai.CompleteJSON(ctx, r.AI, a.UserID, ai.Strong, ai.Request{
-			System: assess.MapSystem, User: assess.MapPrompt(goal.Goal, prof, sources), JSON: assess.MapSchema,
+			ProjectID: asm.ProjectID, System: assess.MapSystem, User: assess.MapPrompt(goal.Goal, prof, sources), JSON: assess.MapSchema,
 		}, assess.CheckMap)
 		if err != nil {
 			return nil, err
@@ -343,7 +343,7 @@ func (w *AssessQuestionsWorker) Work(ctx context.Context, job *river.Job[AssessQ
 		rng := r.rng()
 		var qs []assess.Question
 		_, err = ai.CompleteJSON(ctx, r.AI, a.UserID, ai.Strong, ai.Request{
-			System: assess.QuestionsSystem, User: assess.QuestionsPrompt(goal.Goal, cs), JSON: assess.QuestionsSchema,
+			ProjectID: asm.ProjectID, System: assess.QuestionsSystem, User: assess.QuestionsPrompt(goal.Goal, cs), JSON: assess.QuestionsSchema,
 		}, func(o *assess.QuestionsOutput) error {
 			if err := assess.CheckQuestions(o, cs); err != nil {
 				return err
@@ -451,7 +451,7 @@ func (w *AssessGradeWorker) Work(ctx context.Context, job *river.Job[AssessGrade
 		}
 
 		out, err := ai.CompleteJSON(ctx, r.AI, a.UserID, ai.Strong, ai.Request{
-			System: assess.GradeSystem, User: assess.GradePrompt(goal.Goal, gcs, gqs), JSON: assess.GradeSchema,
+			ProjectID: asm.ProjectID, System: assess.GradeSystem, User: assess.GradePrompt(goal.Goal, gcs, gqs), JSON: assess.GradeSchema,
 		}, func(o *assess.GradeOutput) error { return assess.CheckGrade(o, aqs, len(concepts)) })
 		if err != nil {
 			return nil, err

@@ -350,7 +350,7 @@ Pelak is a commercial font (FontIran) and the `Hanichishi` repo is **public**. D
 | **M3 Reader** ✅ | Reading settings, highlighting, notes, weak/reread marking, "Ask", personal editing | A book PDF can be read and annotated |
 | **M4 Practice** ✅ (M4a: FSRS flashcards, AI cards, daily quiz with cloze; M4b: code exercises run in the browser — JS/TS Web Worker, Python via self-hosted Pyodide — with AI review) | FSRS flashcards, daily quiz, cloze, code practice with execution and review | The daily quiz asks weak items more often |
 | **M5 Progress** ✅ (plus sidebar pin, urgency/importance priority, 1–5 step feedback, AI coach personas, 20 badges with SVG art, source suggestions) | Active-time tracking, heatmap, streak, «چند قدم مانده» ("how many steps left") | The heatmap fills with real data |
-| **M6 AI loop** | Learner memory, weekly plan review, finding examples from the web | After a week of use, the plan adjusts itself |
+| **M6 AI loop** ✅ (learner memory injected into every prompt, «امروز چی یاد گرفتم؟» reflections, weekly plan reviews with approve/apply, real web examples per task) | Learner memory, weekly plan review, finding examples from the web | After a week of use, the plan adjusts itself |
 
 ---
 

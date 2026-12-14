@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link} from '@tanstack/react-router';
-import {BarChart3, CalendarCheck, Layers, Pin, PinOff, Plus, Settings} from 'lucide-react';
+import {BarChart3, Brain, CalendarCheck, Layers, Pin, PinOff, Plus, Settings} from 'lucide-react';
 import {type MouseEvent, useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
@@ -142,6 +142,10 @@ export const Sidebar = ({className}: SidebarProps) => {
         <Link to="/progress" activeProps={{className: navItemActive}} className={navItem}>
           <BarChart3 className="size-4" />
           پیشرفت
+        </Link>
+        <Link to="/memory" activeProps={{className: navItemActive}} className={navItem}>
+          <Brain className="size-4" />
+          حافظه‌ی من
         </Link>
         <Link to="/settings" activeProps={{className: navItemActive}} className={navItem}>
           <Settings className="size-4" />

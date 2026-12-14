@@ -55,7 +55,7 @@ func (w *TitleWorker) Work(ctx context.Context, job *river.Job[TitleArgs]) error
 
 	// The title itself is a few words, but reasoning models spend most of the budget thinking first;
 	// a small limit returns an empty answer.
-	res, err := w.AI.Complete(ctx, a.UserID, ai.Weak, ai.Request{System: titleSystemPrompt, User: g.Goal, MaxTokens: titleMaxTokens})
+	res, err := w.AI.Complete(ctx, a.UserID, ai.Weak, ai.Request{ProjectID: a.ProjectID, System: titleSystemPrompt, User: g.Goal, MaxTokens: titleMaxTokens})
 	if err != nil {
 		var f *ai.Failure
 		if errors.Is(err, ai.ErrNotConfigured) || errors.Is(err, ai.ErrQuotaExceeded) || errors.As(err, &f) {

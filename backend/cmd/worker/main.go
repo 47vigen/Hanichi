@@ -12,12 +12,16 @@ import (
 	"time"
 	_ "time/tzdata"
 
+	"github.com/riverqueue/river"
+
 	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichishi/backend/internal/config"
 	"github.com/mahtifarahani/hanichishi/backend/internal/crypto"
 	"github.com/mahtifarahani/hanichishi/backend/internal/db"
 	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichishi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/learner"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/projects"
 )
 
 func main() {
@@ -62,11 +66,19 @@ func run() error {
 		return err
 	}
 
+	periodicJobs, err := learner.PeriodicJobs()
+	if err != nil {
+		return err
+	}
 	client, err := jobs.NewWorkerClient(pool, jobs.WorkerConfig{
 		UploadDir:      cfg.UploadDir,
 		IngestWorkers:  cfg.IngestWorkers,
 		IngestMaxPages: cfg.IngestMaxPages,
 		AI:             aiSvc,
+		PeriodicJobs:   periodicJobs,
+		RegisterExtra: func(workers *river.Workers, inserter *jobs.Inserter) {
+			learner.NewService(pool, inserter, aiSvc).RegisterWorkers(workers, aiSvc, projects.VerifiedSearch(nil, ""), cfg.LearnerJobTimeout)
+		},
 	}, log)
 	if err != nil {
 		return err

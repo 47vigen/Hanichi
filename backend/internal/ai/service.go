@@ -255,6 +255,7 @@ func (s *Service) Complete(ctx context.Context, userID uuid.UUID, t Tier, req Re
 	}
 	if req.MaxTokens > 32 && req.System != "" {
 		req.System += coachPersonaPrompt(s.activePersona(ctx, userID))
+		req.System += s.learnerMemoryPrompt(ctx, userID, req.ProjectID)
 	}
 	resp, err := prov.Complete(ctx, req)
 	if err != nil {

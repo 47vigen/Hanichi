@@ -130,7 +130,7 @@ func (w *DocQuestionWorker) answer(ctx context.Context, row sqlc.DocQuestion, so
 	}
 
 	tier := DocQuestionTier(row.Mode)
-	req := ai.Request{System: reading.QuestionSystem, User: reading.Prompt(row.Mode, input), MaxTokens: reading.QuestionTokens}
+	req := ai.Request{ProjectID: row.ProjectID, System: reading.QuestionSystem, User: reading.Prompt(row.Mode, input), MaxTokens: reading.QuestionTokens}
 	for range 2 {
 		callCtx, cancel := context.WithTimeout(ctx, ai.JSONCallTimeout)
 		res, err := w.AI.Complete(callCtx, row.UserID, tier, req)

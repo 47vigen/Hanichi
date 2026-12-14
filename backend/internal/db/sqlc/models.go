@@ -215,6 +215,15 @@ type CodeSubmission struct {
 	CreatedAt  time.Time
 }
 
+type DeletedTaskExample struct {
+	UserID    uuid.UUID
+	ProjectID uuid.UUID
+	TaskID    uuid.UUID
+	Title     string
+	Url       pgtype.Text
+	DeletedAt time.Time
+}
+
 type DocQuestion struct {
 	ID              uuid.UUID
 	UserID          uuid.UUID
@@ -272,6 +281,36 @@ type HeartbeatState struct {
 	MinuteSeconds int32
 }
 
+type LearnerForgottenFact struct {
+	UserID      uuid.UUID
+	Fingerprint string
+}
+
+type LearnerMemory struct {
+	UserID      uuid.UUID
+	Status      string
+	Version     int32
+	Summary     pgtype.Text
+	RefreshedAt *time.Time
+	Error       pgtype.Text
+	AttemptID   uuid.UUID
+	RequestedAt time.Time
+}
+
+type LearnerMemoryItem struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	ProjectID pgtype.UUID
+	ConceptID pgtype.UUID
+	Kind      string
+	Text      string
+	Evidence  pgtype.Text
+	Source    string
+	Pinned    bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type LearnerProfile struct {
 	UserID         uuid.UUID
 	StudyHabit     string
@@ -295,6 +334,24 @@ type Plan struct {
 	CreatedAt               time.Time
 	UpdatedAt               time.Time
 	InitialDailyGoalMinutes int32
+}
+
+type PlanReview struct {
+	ID                uuid.UUID
+	UserID            uuid.UUID
+	ProjectID         uuid.UUID
+	PlanID            uuid.UUID
+	PlanCreatedAt     time.Time
+	Status            string
+	Trigger           string
+	WeekStart         time.Time
+	Summary           pgtype.Text
+	Insights          []string
+	PaceMinutesPerDay pgtype.Int4
+	Changes           []byte
+	Error             pgtype.Text
+	CreatedAt         time.Time
+	DecidedAt         *time.Time
 }
 
 type PlanStep struct {
@@ -391,6 +448,16 @@ type ReaderSetting struct {
 	UpdatedAt time.Time
 }
 
+type Reflection struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	ProjectID pgtype.UUID
+	LocalDate time.Time
+	Text      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    uuid.UUID
@@ -444,6 +511,28 @@ type StudySession struct {
 	StartedAt     time.Time
 	LastSeenAt    time.Time
 	ActiveSeconds int32
+}
+
+type TaskExample struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	TaskID     uuid.UUID
+	ConceptID  pgtype.UUID
+	Kind       string
+	Title      string
+	Summary    string
+	Url        pgtype.Text
+	SourceName pgtype.Text
+	Body       pgtype.Text
+	CreatedAt  time.Time
+}
+
+type TaskExampleSet struct {
+	TaskID    uuid.UUID
+	UserID    uuid.UUID
+	Status    string
+	AttemptID uuid.UUID
+	Error     pgtype.Text
 }
 
 type User struct {
