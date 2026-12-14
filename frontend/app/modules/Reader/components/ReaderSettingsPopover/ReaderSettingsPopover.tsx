@@ -10,7 +10,8 @@ import {
   RadioGroup,
   Slider,
   SliderThumb,
-  SliderTrack
+  SliderTrack,
+  Switch
 } from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
@@ -19,7 +20,7 @@ import type {ReaderSettings, ReaderTheme} from '@API/Proxy/types';
 import {useAppearance} from '@libs/Appearance';
 import {toFaNumber} from '@utils/number';
 
-import {FA_FONT_META, LATIN_FONT_META, THEME_META, WIDTH_META} from '../../constants';
+import {FA_FONT_META, LATIN_FONT_META, RULED_LINES_META, THEME_META, WIDTH_META} from '../../constants';
 import {THEME_SWATCHES} from '../../utils/themes';
 
 const THEMES: ReaderTheme[] = ['light', 'sepia', 'night', 'contrast', 'green'];
@@ -296,6 +297,38 @@ export const ReaderSettingsControls = ({settings, onUpdate, className}: ReaderSe
           })}
         </div>
       </RadioGroup>
+
+      {/* Notebook-style ruled lines */}
+      <Switch
+        isSelected={Boolean(settings.ruled)}
+        onChange={(ruled) => onUpdate({ruled})}
+        className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-paper/70 px-3.5 py-2.5 transition outline-none hover:border-ink/30 focus-visible:ring-2 focus-visible:ring-accent/40"
+      >
+        {({isSelected}) => (
+          <>
+            <span className="flex min-w-0 flex-col gap-0.5 text-start">
+              <span className="text-xs font-bold text-ink">{RULED_LINES_META.label}</span>
+              <span className="text-[11px] leading-snug text-ink-soft">{RULED_LINES_META.hint}</span>
+            </span>
+            <span
+              aria-hidden="true"
+              className={cn(
+                'relative inline-flex h-6 w-10.5 shrink-0 items-center rounded-full border transition-colors',
+                isSelected ? 'border-accent bg-accent' : 'border-line bg-surface'
+              )}
+            >
+              <span
+                className={cn(
+                  'size-4.5 rounded-full shadow-xs transition-transform',
+                  isSelected
+                    ? '-translate-x-5 bg-on-accent'
+                    : '-translate-x-0.5 bg-ink-soft/60 group-hover:bg-ink-soft'
+                )}
+              />
+            </span>
+          </>
+        )}
+      </Switch>
     </div>
   );
 };

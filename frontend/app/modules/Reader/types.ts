@@ -23,3 +23,6 @@ export type WidthMetaMap = Record<ReaderSettings['width'], ChoiceMeta>;
 export type HighlightColorMetaMap = Record<HighlightColor, ChoiceMeta>;
 export type AnnotationKindMetaMap = Record<AnnotationKind, KindMeta>;
 export type QuestionModeMetaMap = Record<QuestionMode, QuestionModeMeta>;
+
+/** Identifies the study content an annotation or AI question attaches to. */
+export type ReadingTarget = {kind: 'document'; documentId: string} | {kind: 'lesson'; taskId: string};

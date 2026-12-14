@@ -37,7 +37,7 @@ type Annotation struct {
 	ID          uuid.UUID
 	UserID      uuid.UUID
 	ProjectID   uuid.UUID
-	DocumentID  uuid.UUID
+	DocumentID  pgtype.UUID
 	Kind        string
 	Color       pgtype.Text
 	Exact       string
@@ -49,6 +49,7 @@ type Annotation struct {
 	ResolvedAt  *time.Time
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	TaskID      pgtype.UUID
 }
 
 type Assessment struct {
@@ -110,7 +111,7 @@ type DocQuestion struct {
 	ID          uuid.UUID
 	UserID      uuid.UUID
 	ProjectID   uuid.UUID
-	DocumentID  uuid.UUID
+	DocumentID  pgtype.UUID
 	Mode        string
 	Question    pgtype.Text
 	Exact       pgtype.Text
@@ -124,6 +125,7 @@ type DocQuestion struct {
 	Error       pgtype.Text
 	CreatedAt   time.Time
 	AttemptAt   *time.Time
+	TaskID      pgtype.UUID
 }
 
 type DocTranslation struct {

@@ -8,7 +8,8 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   latinFont: 'inter',
   fontSize: 17,
   lineHeight: 1.9,
-  width: 'medium'
+  width: 'medium',
+  ruled: false
 };
 
 export const APPEARANCE_STORAGE_KEY = 'hanichishi:appearance-settings';
@@ -119,6 +120,7 @@ export function applyAppearanceToDocument(settings: ReaderSettings): void {
   const maxWidth = WIDTH_MAP[settings.width] ?? WIDTH_MAP.medium;
 
   root.dataset.theme = settings.theme;
+  root.dataset.ruled = settings.ruled ? 'true' : 'false';
   root.style.fontSize = computeRootFontSizePercent(settings.fontSize);
   root.style.setProperty('--font-sans', fontStack);
   root.style.setProperty('--reader-font', fontStack);
@@ -152,7 +154,8 @@ export function readStoredAppearance(): ReaderSettings | null {
         typeof parsed.lineHeight === 'number' && Number.isFinite(parsed.lineHeight)
           ? Math.round(Math.min(2.4, Math.max(1.4, parsed.lineHeight)) * 10) / 10
           : DEFAULT_READER_SETTINGS.lineHeight,
-      width: parsed.width && VALID_WIDTHS.has(parsed.width) ? parsed.width : DEFAULT_READER_SETTINGS.width
+      width: parsed.width && VALID_WIDTHS.has(parsed.width) ? parsed.width : DEFAULT_READER_SETTINGS.width,
+      ruled: typeof parsed.ruled === 'boolean' ? parsed.ruled : Boolean(DEFAULT_READER_SETTINGS.ruled)
     };
   } catch {
     return null;

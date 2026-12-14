@@ -61,18 +61,21 @@ func (w *DocQuestionWorker) Work(ctx context.Context, job *river.Job[DocQuestion
 	}
 
 	params := sqlc.FinishDocQuestionParams{ID: row.ID, UserID: row.UserID, AttemptAt: row.AttemptAt}
-	doc, err := w.Queries.GetDocQuestionContext(ctx, sqlc.GetDocQuestionContextParams{ID: row.DocumentID, UserID: row.UserID})
-	if errors.Is(err, pgx.ErrNoRows) {
+	source, err := w.questionContext(ctx, row)
+	if errors.Is(err, pgx.ErrNoRows) && !row.TaskID.Valid {
 		return nil // The document and its question were deleted.
 	}
 	var message string
-	if err != nil {
+	if errors.Is(err, pgx.ErrNoRows) {
+		// A lesson may have become unavailable after the question was queued.
+		message = "درس آماده نیست؛ دوباره تلاش کنید."
+	} else if err != nil {
 		if job.Attempt < job.MaxAttempts || errors.Is(ctx.Err(), context.Canceled) {
 			return err
 		}
-		message = "خواندن سند ناموفق بود؛ دوباره تلاش کنید."
+		message = "خواندن متن ناموفق بود؛ دوباره تلاش کنید."
 	} else {
-		answer, err := w.answer(ctx, row, doc)
+		answer, err := w.answer(ctx, row, source)
 		if errors.Is(ctx.Err(), context.Canceled) {
 			return ctx.Err()
 		}
@@ -89,10 +92,22 @@ func (w *DocQuestionWorker) Work(ctx context.Context, job *river.Job[DocQuestion
 	return w.Queries.FinishDocQuestion(saveCtx, params)
 }
 
-func (w *DocQuestionWorker) answer(ctx context.Context, row sqlc.DocQuestion, doc sqlc.GetDocQuestionContextRow) (string, error) {
+func (w *DocQuestionWorker) questionContext(ctx context.Context, row sqlc.DocQuestion) (sqlc.GetDocQuestionContextRow, error) {
+	if row.TaskID.Valid {
+		lesson, err := w.Queries.GetTaskQuestionContext(ctx, sqlc.GetTaskQuestionContextParams{
+			ID: uuid.UUID(row.TaskID.Bytes), UserID: row.UserID,
+		})
+		return sqlc.GetDocQuestionContextRow(lesson), err
+	}
+	return w.Queries.GetDocQuestionContext(ctx, sqlc.GetDocQuestionContextParams{
+		ID: uuid.UUID(row.DocumentID.Bytes), UserID: row.UserID,
+	})
+}
+
+func (w *DocQuestionWorker) answer(ctx context.Context, row sqlc.DocQuestion, source sqlc.GetDocQuestionContextRow) (string, error) {
 	var assessment resultJSON
-	if doc.AssessmentResult != nil {
-		if err := json.Unmarshal(doc.AssessmentResult, &assessment); err != nil {
+	if source.AssessmentResult != nil {
+		if err := json.Unmarshal(source.AssessmentResult, &assessment); err != nil {
 			return "", err
 		}
 	}
@@ -101,8 +116,8 @@ func (w *DocQuestionWorker) answer(ctx context.Context, row sqlc.DocQuestion, do
 		Start: row.StartOffset.Int64, End: row.EndOffset.Int64,
 	}
 	input := reading.QuestionInput{
-		Title: doc.Title, Goal: doc.Goal, Known: doc.KnownTopics, Level: assessment.Level,
-		Passage: passage.Exact, Context: reading.Context(doc.Content, passage), Question: row.Question.String,
+		Title: source.Title, StepTitle: source.StepTitle, Goal: source.Goal, Known: source.KnownTopics, Level: assessment.Level,
+		Passage: passage.Exact, Context: reading.Context(source.Content, passage), Question: row.Question.String,
 	}
 	if row.Mode == "translate" {
 		input.TargetLang = strings.TrimSpace(row.TargetLang.String)
@@ -127,9 +142,9 @@ func (w *DocQuestionWorker) answer(ctx context.Context, row sqlc.DocQuestion, do
 		if answer := strings.TrimSpace(res.Text); answer != "" {
 			return answer, nil
 		}
-		return "", &ai.InvalidOutputError{Reason: "the document answer was empty"}
+		return "", &ai.InvalidOutputError{Reason: "the answer was empty"}
 	}
-	return "", &ai.InvalidOutputError{Reason: "the document answer was cut off at the token limit"}
+	return "", &ai.InvalidOutputError{Reason: "the answer was cut off at the token limit"}
 }
 
 func questionFailure(err error) string {

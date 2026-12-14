@@ -4,29 +4,19 @@ import {AlertCircle, Loader2, RefreshCw, Send, Sparkles, Trash2, X} from 'lucide
 import {useEffect, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
-import {
-  getListDocumentQuestionsQueryKey,
-  useAskDocument,
-  useDeleteQuestion,
-  useGetQuestion,
-  useListDocumentQuestions
-} from '@API/Proxy/endpoints/reader/reader';
+import {useGetQuestion} from '@API/Proxy/endpoints/reader/reader';
 import type {DocQuestion, QuestionCreate, TextSelector} from '@API/Proxy/types';
 
 import {BidiText} from '@components/ui/BidiText';
 import {ApiError} from '@libs/Http';
 
 import {QUESTION_MODE_META} from '../../constants';
+import {getQuestionsQueryKey, type QuestionsCache, useQuestions} from '../../hooks/useQuestions';
+import type {ReadingTarget} from '../../types';
 import {MarkdownContent} from '../MarkdownContent';
 
-type QuestionsCache = {
-  status: 200;
-  data: DocQuestion[];
-  headers: Headers;
-};
-
 /** Polls a single pending question every 2 seconds and updates the list cache once settled. */
-function PendingQuestionPoller({documentId, questionId}: {documentId: string; questionId: string}) {
+function PendingQuestionPoller({target, questionId}: {target: ReadingTarget; questionId: string}) {
   const queryClient = useQueryClient();
   const query = useGetQuestion(questionId, {
     query: {
@@ -42,7 +32,7 @@ function PendingQuestionPoller({documentId, questionId}: {documentId: string; qu
 
   useEffect(() => {
     if (!polled || polled.status === 'pending') return;
-    const listKey = getListDocumentQuestionsQueryKey(documentId);
+    const listKey = getQuestionsQueryKey(target);
     queryClient.setQueryData<QuestionsCache>(listKey, (prev) => {
       if (!prev || prev.status !== 200) return prev;
       return {
@@ -50,13 +40,13 @@ function PendingQuestionPoller({documentId, questionId}: {documentId: string; qu
         data: prev.data.map((item) => (item.id === polled.id ? polled : item))
       };
     });
-  }, [documentId, polled, queryClient]);
+  }, [polled, queryClient, target]);
 
   return null;
 }
 
 export type ReaderAskTabProps = {
-  documentId: string;
+  target: ReadingTarget;
   draftPassage: TextSelector | null;
   focusCounter: number;
   onClearDraftPassage: () => void;
@@ -65,28 +55,23 @@ export type ReaderAskTabProps = {
 };
 
 /**
- * «پرسش‌ها» tab: free document-level or passage-scoped AI Q&A, newest first,
+ * «پرسش‌ها» tab: free document/lesson-level or passage-scoped AI Q&A, newest first,
  * with automatic 2s polling for pending answers and retry for failed ones.
  */
 export const ReaderAskTab = ({
-  documentId,
+  target,
   draftPassage,
   focusCounter,
   onClearDraftPassage,
   externalError,
   onClearExternalError
 }: ReaderAskTabProps) => {
-  const queryClient = useQueryClient();
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const [questionText, setQuestionText] = useState('');
   const [submitError, setSubmitError] = useState<{message: string; needsSettings: boolean} | null>(null);
 
-  const listQuery = useListDocumentQuestions(documentId);
-  const askMutation = useAskDocument();
-  const deleteMutation = useDeleteQuestion();
-
-  const questions = listQuery.data?.status === 200 ? listQuery.data.data : [];
+  const {questions, isPending, isAsking, ask, deleteQuestion} = useQuestions(target);
 
   useEffect(() => {
     if (focusCounter > 0) {
@@ -97,19 +82,9 @@ export const ReaderAskTab = ({
   const submitQuestion = async (payload: QuestionCreate) => {
     setSubmitError(null);
     onClearExternalError?.();
-    const listKey = getListDocumentQuestionsQueryKey(documentId);
 
     try {
-      const res = await askMutation.mutateAsync({documentId, data: payload});
-      if (res.status === 202) {
-        queryClient.setQueryData<QuestionsCache>(listKey, (prev) => {
-          if (!prev || prev.status !== 200) {
-            return {status: 200, data: [res.data], headers: res.headers};
-          }
-          return {...prev, data: [res.data, ...prev.data]};
-        });
-      }
-      await queryClient.invalidateQueries({queryKey: listKey});
+      await ask(payload);
       return true;
     } catch (err) {
       if (err instanceof ApiError) {
@@ -127,7 +102,7 @@ export const ReaderAskTab = ({
   const handleFormSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = questionText.trim();
-    if (!trimmed || askMutation.isPending) return;
+    if (!trimmed || isAsking) return;
 
     const ok = await submitQuestion({
       mode: 'ask',
@@ -149,19 +124,10 @@ export const ReaderAskTab = ({
   };
 
   const handleDelete = async (questionId: string) => {
-    const listKey = getListDocumentQuestionsQueryKey(documentId);
-    const prev = queryClient.getQueryData<QuestionsCache>(listKey);
-    if (prev?.status === 200) {
-      queryClient.setQueryData<QuestionsCache>(listKey, {
-        ...prev,
-        data: prev.data.filter((q) => q.id !== questionId)
-      });
-    }
     try {
-      await deleteMutation.mutateAsync({questionId});
-      await queryClient.invalidateQueries({queryKey: listKey});
+      await deleteQuestion(questionId);
     } catch {
-      if (prev) queryClient.setQueryData(listKey, prev);
+      // Cache is rolled back inside useQuestions.
     }
   };
 
@@ -213,14 +179,10 @@ export const ReaderAskTab = ({
             </span>
             <button
               type="submit"
-              disabled={!questionText.trim() || askMutation.isPending}
+              disabled={!questionText.trim() || isAsking}
               className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--reader-accent)] px-3.5 text-xs font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {askMutation.isPending ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Send className="size-3.5" />
-              )}
+              {isAsking ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
               {QUESTION_MODE_META.ask.label || 'بپرس'}
             </button>
           </div>
@@ -251,11 +213,11 @@ export const ReaderAskTab = ({
       {questions
         .filter((q) => q.status === 'pending')
         .map((q) => (
-          <PendingQuestionPoller key={q.id} documentId={documentId} questionId={q.id} />
+          <PendingQuestionPoller key={q.id} target={target} questionId={q.id} />
         ))}
 
       {/* Questions list */}
-      {listQuery.isPending ? (
+      {isPending ? (
         <div className="flex flex-col gap-3">
           <div className="h-24 w-full animate-pulse rounded-2xl bg-[var(--reader-line)]/40" />
           <div className="h-24 w-full animate-pulse rounded-2xl bg-[var(--reader-line)]/40" />
@@ -325,18 +287,18 @@ export const ReaderAskTab = ({
                     </p>
                     <button
                       type="button"
-                      disabled={askMutation.isPending}
+                      disabled={isAsking}
                       onClick={() => void handleRetry(q)}
                       className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full border border-danger/30 bg-surface px-3 text-xs font-bold text-danger transition hover:bg-danger-soft disabled:opacity-50"
                     >
-                      <RefreshCw className={cn('size-3', askMutation.isPending && 'animate-spin')} />
+                      <RefreshCw className={cn('size-3', isAsking && 'animate-spin')} />
                       تلاش دوباره
                     </button>
                   </div>
                 )}
 
                 {q.status === 'ready' && q.answer && (
-                  <div className="border-t border-[var(--reader-line)]/80 pt-2.5 text-sm [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_li]:text-sm [&_p]:my-2 [&_p]:text-sm">
+                  <div className="border-t border-[var(--reader-line)]/80 pt-2.5 [font-family:var(--reader-font)]">
                     <MarkdownContent content={q.answer} readerMode />
                   </div>
                 )}

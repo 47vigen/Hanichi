@@ -64,7 +64,7 @@ func (h *ReaderHandler) TranslateDocument(ctx context.Context, req api.Translate
 func (s *Service) translation(ctx context.Context, userID, docID uuid.UUID, lang api.TranslationLang) (api.DocTranslation, error) {
 	out := api.DocTranslation{DocumentId: docID, Lang: lang, Status: api.TranslationStatusNone}
 	err := s.readSnapshot(ctx, func(q *sqlc.Queries) error {
-		if err := s.checkDocument(ctx, q, userID, docID); err != nil {
+		if err := (readingSource{id: docID}).check(ctx, q, userID); err != nil {
 			return err
 		}
 		row, err := q.GetDocTranslation(ctx, sqlc.GetDocTranslationParams{UserID: userID, DocumentID: docID, Lang: string(lang)})

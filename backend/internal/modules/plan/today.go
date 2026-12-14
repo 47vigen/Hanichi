@@ -47,7 +47,8 @@ func (s *Service) Today(ctx context.Context, userID uuid.UUID, zone string) (api
 		}
 		for _, row := range rows {
 			out.Rereads = append(out.Rereads, api.RereadItem{
-				AnnotationId: row.ID, DocumentId: row.DocumentID, DocumentTitle: row.DocumentTitle,
+				AnnotationId: row.ID, DocumentId: uuidPointer(row.DocumentID), DocumentTitle: textPointer(row.DocumentTitle),
+				TaskId: uuidPointer(row.TaskID), TaskTitle: textPointer(row.TaskTitle),
 				ProjectId: row.ProjectID, ProjectTitle: row.ProjectTitle, Quote: row.Quote, CreatedAt: row.CreatedAt,
 			})
 		}

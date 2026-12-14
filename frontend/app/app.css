@@ -70,6 +70,8 @@
   --reader-font-size: 17px;
   --reader-line-height: 1.9;
   --reader-max-width: 80ch;
+  --reader-rule-color: color-mix(in srgb, var(--color-line) 85%, transparent);
+  --reader-margin-rule: color-mix(in srgb, var(--color-accent) 24%, transparent);
 
   --reader-hl-yellow: rgba(250, 204, 21, 0.34);
   --reader-hl-green: rgba(74, 222, 128, 0.28);
@@ -150,6 +152,8 @@ html[data-theme='contrast'] {
   --color-success-soft: rgba(22, 163, 74, 0.18);
 
   --reader-bg-translucent: color-mix(in srgb, var(--color-paper) 96%, transparent);
+  --reader-rule-color: color-mix(in srgb, var(--color-line) 22%, transparent);
+  --reader-margin-rule: color-mix(in srgb, var(--color-accent) 32%, transparent);
   --reader-hl-yellow: rgba(250, 204, 21, 0.5);
   --reader-hl-green: rgba(74, 222, 128, 0.42);
   --reader-hl-blue: rgba(96, 165, 250, 0.4);
@@ -284,4 +288,39 @@ html[data-theme='green'] {
 
 .reader-article mark[data-annotation-flash='true'] {
   animation: reader-mark-flash 1.4s ease-out;
+}
+
+/* Notebook-style ruled lines behind reading text when enabled */
+html[data-ruled='true'] .reader-ruled {
+  --reader-line-step: calc(var(--reader-font-size) * var(--reader-line-height));
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--reader-line-step) - 1px),
+    var(--reader-rule-color) calc(var(--reader-line-step) - 1px),
+    var(--reader-rule-color) var(--reader-line-step)
+  );
+  background-size: 100% var(--reader-line-step);
+  background-position: 0 0;
+  background-attachment: local;
+  border-inline-start: 1.5px solid var(--reader-margin-rule);
+  padding-inline-start: 1rem;
+}
+
+html[data-ruled='true'] .reader-ruled p,
+html[data-ruled='true'] .reader-ruled ul,
+html[data-ruled='true'] .reader-ruled ol {
+  margin-block: var(--reader-line-step);
+}
+
+html[data-ruled='true'] .reader-ruled > *:first-child {
+  margin-top: 0;
+}
+
+html[data-ruled='true'] .reader-ruled > *:last-child {
+  margin-bottom: 0;
+}
+
+html[data-ruled='true'] .reader-ruled li + li {
+  margin-top: 0;
 }

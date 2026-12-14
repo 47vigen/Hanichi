@@ -1,5 +1,6 @@
 import {useNavigate} from '@tanstack/react-router';
 import {BookOpen, Check, CheckCircle2, Loader2, MessageSquare, StickyNote, X} from 'lucide-react';
+import type {ReactNode} from 'react';
 import {
   Button as AriaButton,
   Dialog,
@@ -12,22 +13,28 @@ import {
 } from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
-import type {Annotation, AnnotationUpdate, PlanStep, TaskDetail, TextSelector} from '@API/Proxy/types';
+import type {Annotation, AnnotationUpdate, TaskDetail, TextSelector} from '@API/Proxy/types';
 import {useToggleTaskDone} from '@Plan/hooks';
 
 import {Button} from '@components/ui/Button';
 import {toFaNumber} from '@utils/number';
 
+import type {ReadingTarget} from '../../types';
 import {ReaderAskTab} from '../ReaderAskTab';
 import {ReaderNotesTab} from '../ReaderNotesTab';
-import {ReaderTaskPanel} from '../ReaderTaskPanel';
 
-export type ReaderPanelTab = 'task' | 'notes' | 'ask';
+export type ReaderPanelTab = 'primary' | 'notes' | 'ask';
+
+export type ReaderPrimaryTab = {
+  label: string;
+  icon?: ReactNode;
+  content: ReactNode;
+};
 
 export type ReaderSidePanelProps = {
-  documentId: string;
-  task?: TaskDetail;
-  step?: PlanStep;
+  target: ReadingTarget;
+  primaryTab?: ReaderPrimaryTab;
+  mobileQuickCompleteTask?: TaskDetail;
   activeTab: ReaderPanelTab;
   onTabChange: (tab: ReaderPanelTab) => void;
   mobileOpen: boolean;
@@ -48,14 +55,14 @@ export type ReaderSidePanelProps = {
 };
 
 /**
- * Tabbed study companion for the Reader:
+ * Tabbed study companion for documents and lessons:
  * - Sticky side panel on desktop (lg+)
  * - Bottom bar + slide-up sheet on mobile (<lg)
  */
 export const ReaderSidePanel = ({
-  documentId,
-  task,
-  step,
+  target,
+  primaryTab,
+  mobileQuickCompleteTask,
   activeTab,
   onTabChange,
   mobileOpen,
@@ -77,7 +84,7 @@ export const ReaderSidePanel = ({
   const navigate = useNavigate();
   const {toggleAsync, isPending: isCompletingTask} = useToggleTaskDone();
 
-  const resolvedTab: ReaderPanelTab = !task && activeTab === 'task' ? 'notes' : activeTab;
+  const resolvedTab: ReaderPanelTab = !primaryTab && activeTab === 'primary' ? 'notes' : activeTab;
 
   const handleJump = (annotationId: string) => {
     onJumpToAnnotation(annotationId);
@@ -85,10 +92,14 @@ export const ReaderSidePanel = ({
   };
 
   const handleQuickComplete = async () => {
-    if (!task) return;
-    await toggleAsync({taskId: task.id, done: true, projectId: task.projectId});
-    if (task.nextTaskId) {
-      await navigate({to: '/tasks/$taskId', params: {taskId: task.nextTaskId}});
+    if (!mobileQuickCompleteTask) return;
+    await toggleAsync({
+      taskId: mobileQuickCompleteTask.id,
+      done: true,
+      projectId: mobileQuickCompleteTask.projectId
+    });
+    if (mobileQuickCompleteTask.nextTaskId) {
+      await navigate({to: '/tasks/$taskId', params: {taskId: mobileQuickCompleteTask.nextTaskId}});
     } else {
       await navigate({to: '/'});
     }
@@ -104,9 +115,9 @@ export const ReaderSidePanel = ({
         aria-label="پنل مطالعه"
         className="flex shrink-0 items-center gap-1 border-b border-[var(--reader-line)] px-3 py-2.5"
       >
-        {task && (
+        {primaryTab && (
           <Tab
-            id="task"
+            id="primary"
             className={({isSelected, isFocusVisible}) =>
               cn(
                 'inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold transition outline-none',
@@ -117,8 +128,8 @@ export const ReaderSidePanel = ({
               )
             }
           >
-            <BookOpen className="size-3.5 shrink-0" />
-            <span>کار امروز</span>
+            {primaryTab.icon ?? <BookOpen className="size-3.5 shrink-0" />}
+            <span>{primaryTab.label}</span>
           </Tab>
         )}
 
@@ -159,9 +170,9 @@ export const ReaderSidePanel = ({
         </Tab>
       </TabList>
 
-      {task && (
-        <TabPanel id="task" className="min-h-0 flex-1 overflow-y-auto p-4 outline-none">
-          <ReaderTaskPanel task={task} step={step} />
+      {primaryTab && (
+        <TabPanel id="primary" className="min-h-0 flex-1 overflow-y-auto p-4 outline-none">
+          {primaryTab.content}
         </TabPanel>
       )}
 
@@ -179,7 +190,7 @@ export const ReaderSidePanel = ({
 
       <TabPanel id="ask" className="min-h-0 flex-1 overflow-y-auto p-4 outline-none">
         <ReaderAskTab
-          documentId={documentId}
+          target={target}
           draftPassage={draftPassage}
           focusCounter={askFocusCounter}
           onClearDraftPassage={onClearDraftPassage}
@@ -206,14 +217,16 @@ export const ReaderSidePanel = ({
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--reader-line)] bg-[var(--reader-bg-translucent)] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-2.5">
           <div className="flex items-center gap-1.5">
-            {task && (
+            {primaryTab && (
               <button
                 type="button"
-                onClick={() => openMobileTab('task')}
+                onClick={() => openMobileTab('primary')}
                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--reader-line)] bg-[var(--reader-surface)] px-3 text-xs font-bold text-[var(--reader-text)]"
               >
-                <BookOpen className="size-3.5 text-[var(--reader-accent)]" />
-                کار امروز
+                <span className="text-[var(--reader-accent)]">
+                  {primaryTab.icon ?? <BookOpen className="size-3.5" />}
+                </span>
+                {primaryTab.label}
               </button>
             )}
             <button
@@ -239,8 +252,8 @@ export const ReaderSidePanel = ({
             </button>
           </div>
 
-          {task &&
-            (task.doneAt ? (
+          {mobileQuickCompleteTask &&
+            (mobileQuickCompleteTask.doneAt ? (
               <span className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-success-soft px-3 text-xs font-bold text-success">
                 <CheckCircle2 className="size-3.5" />
                 خوانده شد

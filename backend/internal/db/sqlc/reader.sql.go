@@ -29,6 +29,23 @@ func (q *Queries) CheckReaderDocument(ctx context.Context, arg CheckReaderDocume
 	return id, err
 }
 
+const checkReaderTask = `-- name: CheckReaderTask :one
+SELECT id FROM plan_tasks
+WHERE id = $1 AND user_id = $2 AND kind = 'lesson' AND lesson_status = 'ready'
+`
+
+type CheckReaderTaskParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) CheckReaderTask(ctx context.Context, arg CheckReaderTaskParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, checkReaderTask, arg.ID, arg.UserID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const deleteAnnotation = `-- name: DeleteAnnotation :execrows
 DELETE FROM annotations WHERE id = $1 AND user_id = $2
 `
@@ -91,7 +108,7 @@ func (q *Queries) FinishDocQuestion(ctx context.Context, arg FinishDocQuestionPa
 }
 
 const getDocQuestion = `-- name: GetDocQuestion :one
-SELECT id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at FROM doc_questions WHERE id = $1 AND user_id = $2
+SELECT id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at, task_id FROM doc_questions WHERE id = $1 AND user_id = $2
 `
 
 type GetDocQuestionParams struct {
@@ -120,12 +137,13 @@ func (q *Queries) GetDocQuestion(ctx context.Context, arg GetDocQuestionParams) 
 		&i.Error,
 		&i.CreatedAt,
 		&i.AttemptAt,
+		&i.TaskID,
 	)
 	return i, err
 }
 
 const getDocQuestionContext = `-- name: GetDocQuestionContext :one
-SELECT d.title, d.content, p.goal, lp.known_topics, a.result AS assessment_result
+SELECT d.title, d.content, ''::text AS step_title, p.goal, lp.known_topics, a.result AS assessment_result
 FROM documents d
 JOIN projects p ON p.id = d.project_id AND p.user_id = d.user_id
 LEFT JOIN learner_profiles lp ON lp.user_id = d.user_id
@@ -141,6 +159,7 @@ type GetDocQuestionContextParams struct {
 type GetDocQuestionContextRow struct {
 	Title            string
 	Content          string
+	StepTitle        string
 	Goal             string
 	KnownTopics      []string
 	AssessmentResult []byte
@@ -152,6 +171,7 @@ func (q *Queries) GetDocQuestionContext(ctx context.Context, arg GetDocQuestionC
 	err := row.Scan(
 		&i.Title,
 		&i.Content,
+		&i.StepTitle,
 		&i.Goal,
 		&i.KnownTopics,
 		&i.AssessmentResult,
@@ -170,13 +190,54 @@ func (q *Queries) GetReaderSettings(ctx context.Context, userID uuid.UUID) ([]by
 	return settings, err
 }
 
+const getTaskQuestionContext = `-- name: GetTaskQuestionContext :one
+SELECT t.title, COALESCE(t.lesson_content, '')::text AS content, s.title AS step_title,
+       p.goal, lp.known_topics, a.result AS assessment_result
+FROM plan_tasks t
+JOIN plan_steps s ON s.id = t.step_id AND s.user_id = t.user_id
+JOIN plans pl ON pl.id = t.plan_id AND pl.user_id = t.user_id
+JOIN projects p ON p.id = pl.project_id AND p.user_id = t.user_id
+LEFT JOIN learner_profiles lp ON lp.user_id = t.user_id
+LEFT JOIN assessments a ON a.project_id = p.id AND a.user_id = t.user_id AND a.status = 'completed'
+WHERE t.id = $1 AND t.user_id = $2
+  AND t.kind = 'lesson' AND t.lesson_status = 'ready'
+`
+
+type GetTaskQuestionContextParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+type GetTaskQuestionContextRow struct {
+	Title            string
+	Content          string
+	StepTitle        string
+	Goal             string
+	KnownTopics      []string
+	AssessmentResult []byte
+}
+
+func (q *Queries) GetTaskQuestionContext(ctx context.Context, arg GetTaskQuestionContextParams) (GetTaskQuestionContextRow, error) {
+	row := q.db.QueryRow(ctx, getTaskQuestionContext, arg.ID, arg.UserID)
+	var i GetTaskQuestionContextRow
+	err := row.Scan(
+		&i.Title,
+		&i.Content,
+		&i.StepTitle,
+		&i.Goal,
+		&i.KnownTopics,
+		&i.AssessmentResult,
+	)
+	return i, err
+}
+
 const insertAnnotation = `-- name: InsertAnnotation :one
 INSERT INTO annotations (user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body)
 SELECT d.user_id, d.project_id, d.id, $1, $2, $3,
        $4, $5, $6, $7, $8
 FROM documents d WHERE d.id = $9 AND d.user_id = $10
 FOR KEY SHARE
-RETURNING id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at
+RETURNING id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at, task_id
 `
 
 type InsertAnnotationParams struct {
@@ -188,7 +249,7 @@ type InsertAnnotationParams struct {
 	StartOffset int64
 	EndOffset   int64
 	Body        pgtype.Text
-	DocumentID  uuid.UUID
+	SourceID    uuid.UUID
 	UserID      uuid.UUID
 }
 
@@ -202,7 +263,7 @@ func (q *Queries) InsertAnnotation(ctx context.Context, arg InsertAnnotationPara
 		arg.StartOffset,
 		arg.EndOffset,
 		arg.Body,
-		arg.DocumentID,
+		arg.SourceID,
 		arg.UserID,
 	)
 	var i Annotation
@@ -222,6 +283,7 @@ func (q *Queries) InsertAnnotation(ctx context.Context, arg InsertAnnotationPara
 		&i.ResolvedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TaskID,
 	)
 	return i, err
 }
@@ -232,7 +294,7 @@ SELECT d.user_id, d.project_id, d.id, $1, $2, $3,
        $4, $5, $6, $7, $8
 FROM documents d WHERE d.id = $9 AND d.user_id = $10
 FOR KEY SHARE
-RETURNING id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at
+RETURNING id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at, task_id
 `
 
 type InsertDocQuestionParams struct {
@@ -244,7 +306,7 @@ type InsertDocQuestionParams struct {
 	StartOffset pgtype.Int8
 	EndOffset   pgtype.Int8
 	TargetLang  pgtype.Text
-	DocumentID  uuid.UUID
+	SourceID    uuid.UUID
 	UserID      uuid.UUID
 }
 
@@ -258,7 +320,7 @@ func (q *Queries) InsertDocQuestion(ctx context.Context, arg InsertDocQuestionPa
 		arg.StartOffset,
 		arg.EndOffset,
 		arg.TargetLang,
-		arg.DocumentID,
+		arg.SourceID,
 		arg.UserID,
 	)
 	var i DocQuestion
@@ -280,12 +342,135 @@ func (q *Queries) InsertDocQuestion(ctx context.Context, arg InsertDocQuestionPa
 		&i.Error,
 		&i.CreatedAt,
 		&i.AttemptAt,
+		&i.TaskID,
+	)
+	return i, err
+}
+
+const insertTaskAnnotation = `-- name: InsertTaskAnnotation :one
+INSERT INTO annotations (user_id, project_id, task_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body)
+SELECT t.user_id, p.project_id, t.id, $1, $2, $3,
+       $4, $5, $6, $7, $8
+FROM plan_tasks t
+JOIN plans p ON p.id = t.plan_id AND p.user_id = t.user_id
+WHERE t.id = $9 AND t.user_id = $10
+  AND t.kind = 'lesson' AND t.lesson_status = 'ready'
+FOR SHARE OF t
+RETURNING id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at, task_id
+`
+
+type InsertTaskAnnotationParams struct {
+	Kind        string
+	Color       pgtype.Text
+	Exact       string
+	Prefix      pgtype.Text
+	Suffix      pgtype.Text
+	StartOffset int64
+	EndOffset   int64
+	Body        pgtype.Text
+	SourceID    uuid.UUID
+	UserID      uuid.UUID
+}
+
+func (q *Queries) InsertTaskAnnotation(ctx context.Context, arg InsertTaskAnnotationParams) (Annotation, error) {
+	row := q.db.QueryRow(ctx, insertTaskAnnotation,
+		arg.Kind,
+		arg.Color,
+		arg.Exact,
+		arg.Prefix,
+		arg.Suffix,
+		arg.StartOffset,
+		arg.EndOffset,
+		arg.Body,
+		arg.SourceID,
+		arg.UserID,
+	)
+	var i Annotation
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ProjectID,
+		&i.DocumentID,
+		&i.Kind,
+		&i.Color,
+		&i.Exact,
+		&i.Prefix,
+		&i.Suffix,
+		&i.StartOffset,
+		&i.EndOffset,
+		&i.Body,
+		&i.ResolvedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.TaskID,
+	)
+	return i, err
+}
+
+const insertTaskQuestion = `-- name: InsertTaskQuestion :one
+INSERT INTO doc_questions (user_id, project_id, task_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang)
+SELECT t.user_id, p.project_id, t.id, $1, $2, $3,
+       $4, $5, $6, $7, $8
+FROM plan_tasks t
+JOIN plans p ON p.id = t.plan_id AND p.user_id = t.user_id
+WHERE t.id = $9 AND t.user_id = $10
+  AND t.kind = 'lesson' AND t.lesson_status = 'ready'
+FOR SHARE OF t
+RETURNING id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at, task_id
+`
+
+type InsertTaskQuestionParams struct {
+	Mode        string
+	Question    pgtype.Text
+	Exact       pgtype.Text
+	Prefix      pgtype.Text
+	Suffix      pgtype.Text
+	StartOffset pgtype.Int8
+	EndOffset   pgtype.Int8
+	TargetLang  pgtype.Text
+	SourceID    uuid.UUID
+	UserID      uuid.UUID
+}
+
+func (q *Queries) InsertTaskQuestion(ctx context.Context, arg InsertTaskQuestionParams) (DocQuestion, error) {
+	row := q.db.QueryRow(ctx, insertTaskQuestion,
+		arg.Mode,
+		arg.Question,
+		arg.Exact,
+		arg.Prefix,
+		arg.Suffix,
+		arg.StartOffset,
+		arg.EndOffset,
+		arg.TargetLang,
+		arg.SourceID,
+		arg.UserID,
+	)
+	var i DocQuestion
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.ProjectID,
+		&i.DocumentID,
+		&i.Mode,
+		&i.Question,
+		&i.Exact,
+		&i.Prefix,
+		&i.Suffix,
+		&i.StartOffset,
+		&i.EndOffset,
+		&i.TargetLang,
+		&i.Status,
+		&i.Answer,
+		&i.Error,
+		&i.CreatedAt,
+		&i.AttemptAt,
+		&i.TaskID,
 	)
 	return i, err
 }
 
 const listDocQuestions = `-- name: ListDocQuestions :many
-SELECT id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at FROM doc_questions WHERE document_id = $1 AND user_id = $2
+SELECT id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at, task_id FROM doc_questions WHERE document_id = $1::uuid AND user_id = $2
 ORDER BY created_at DESC, id
 `
 
@@ -321,6 +506,7 @@ func (q *Queries) ListDocQuestions(ctx context.Context, arg ListDocQuestionsPara
 			&i.Error,
 			&i.CreatedAt,
 			&i.AttemptAt,
+			&i.TaskID,
 		); err != nil {
 			return nil, err
 		}
@@ -333,7 +519,7 @@ func (q *Queries) ListDocQuestions(ctx context.Context, arg ListDocQuestionsPara
 }
 
 const listDocumentAnnotations = `-- name: ListDocumentAnnotations :many
-SELECT id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at FROM annotations WHERE document_id = $1 AND user_id = $2
+SELECT id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at, task_id FROM annotations WHERE document_id = $1::uuid AND user_id = $2
 ORDER BY start_offset, created_at, id
 `
 
@@ -367,6 +553,7 @@ func (q *Queries) ListDocumentAnnotations(ctx context.Context, arg ListDocumentA
 			&i.ResolvedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.TaskID,
 		); err != nil {
 			return nil, err
 		}
@@ -379,9 +566,10 @@ func (q *Queries) ListDocumentAnnotations(ctx context.Context, arg ListDocumentA
 }
 
 const listProjectAnnotations = `-- name: ListProjectAnnotations :many
-SELECT annotations.id, annotations.user_id, annotations.project_id, annotations.document_id, annotations.kind, annotations.color, annotations.exact, annotations.prefix, annotations.suffix, annotations.start_offset, annotations.end_offset, annotations.body, annotations.resolved_at, annotations.created_at, annotations.updated_at, d.title AS document_title
+SELECT annotations.id, annotations.user_id, annotations.project_id, annotations.document_id, annotations.kind, annotations.color, annotations.exact, annotations.prefix, annotations.suffix, annotations.start_offset, annotations.end_offset, annotations.body, annotations.resolved_at, annotations.created_at, annotations.updated_at, annotations.task_id, d.title AS document_title, t.title AS task_title
 FROM annotations
-JOIN documents d ON d.id = annotations.document_id AND d.user_id = annotations.user_id
+LEFT JOIN documents d ON d.id = annotations.document_id AND d.user_id = annotations.user_id
+LEFT JOIN plan_tasks t ON t.id = annotations.task_id AND t.user_id = annotations.user_id
 WHERE annotations.project_id = $1 AND annotations.user_id = $2
   AND ($3::text IS NULL OR annotations.kind = $3)
 ORDER BY annotations.created_at DESC, annotations.id
@@ -395,7 +583,8 @@ type ListProjectAnnotationsParams struct {
 
 type ListProjectAnnotationsRow struct {
 	Annotation    Annotation
-	DocumentTitle string
+	DocumentTitle pgtype.Text
+	TaskTitle     pgtype.Text
 }
 
 func (q *Queries) ListProjectAnnotations(ctx context.Context, arg ListProjectAnnotationsParams) ([]ListProjectAnnotationsRow, error) {
@@ -423,7 +612,105 @@ func (q *Queries) ListProjectAnnotations(ctx context.Context, arg ListProjectAnn
 			&i.Annotation.ResolvedAt,
 			&i.Annotation.CreatedAt,
 			&i.Annotation.UpdatedAt,
+			&i.Annotation.TaskID,
 			&i.DocumentTitle,
+			&i.TaskTitle,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTaskAnnotations = `-- name: ListTaskAnnotations :many
+SELECT id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at, task_id FROM annotations WHERE task_id = $1::uuid AND user_id = $2
+ORDER BY start_offset, created_at, id
+`
+
+type ListTaskAnnotationsParams struct {
+	TaskID uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) ListTaskAnnotations(ctx context.Context, arg ListTaskAnnotationsParams) ([]Annotation, error) {
+	rows, err := q.db.Query(ctx, listTaskAnnotations, arg.TaskID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Annotation{}
+	for rows.Next() {
+		var i Annotation
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.ProjectID,
+			&i.DocumentID,
+			&i.Kind,
+			&i.Color,
+			&i.Exact,
+			&i.Prefix,
+			&i.Suffix,
+			&i.StartOffset,
+			&i.EndOffset,
+			&i.Body,
+			&i.ResolvedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.TaskID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTaskQuestions = `-- name: ListTaskQuestions :many
+SELECT id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at, task_id FROM doc_questions WHERE task_id = $1::uuid AND user_id = $2
+ORDER BY created_at DESC, id
+`
+
+type ListTaskQuestionsParams struct {
+	TaskID uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) ListTaskQuestions(ctx context.Context, arg ListTaskQuestionsParams) ([]DocQuestion, error) {
+	rows, err := q.db.Query(ctx, listTaskQuestions, arg.TaskID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DocQuestion{}
+	for rows.Next() {
+		var i DocQuestion
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.ProjectID,
+			&i.DocumentID,
+			&i.Mode,
+			&i.Question,
+			&i.Exact,
+			&i.Prefix,
+			&i.Suffix,
+			&i.StartOffset,
+			&i.EndOffset,
+			&i.TargetLang,
+			&i.Status,
+			&i.Answer,
+			&i.Error,
+			&i.CreatedAt,
+			&i.AttemptAt,
+			&i.TaskID,
 		); err != nil {
 			return nil, err
 		}
@@ -436,10 +723,12 @@ func (q *Queries) ListProjectAnnotations(ctx context.Context, arg ListProjectAnn
 }
 
 const listTodayRereads = `-- name: ListTodayRereads :many
-SELECT a.id, a.document_id, d.title AS document_title, a.project_id, p.title AS project_title,
+SELECT a.id, a.document_id, d.title AS document_title, a.task_id, t.title AS task_title,
+       a.project_id, p.title AS project_title,
        left(a.exact, 300)::text AS quote, a.created_at
 FROM annotations a
-JOIN documents d ON d.id = a.document_id AND d.user_id = a.user_id
+LEFT JOIN documents d ON d.id = a.document_id AND d.user_id = a.user_id
+LEFT JOIN plan_tasks t ON t.id = a.task_id AND t.user_id = a.user_id
 JOIN projects p ON p.id = a.project_id AND p.user_id = a.user_id
 WHERE a.user_id = $1 AND a.kind = 'reread' AND a.resolved_at IS NULL
   AND a.created_at < $2
@@ -454,8 +743,10 @@ type ListTodayRereadsParams struct {
 
 type ListTodayRereadsRow struct {
 	ID            uuid.UUID
-	DocumentID    uuid.UUID
-	DocumentTitle string
+	DocumentID    pgtype.UUID
+	DocumentTitle pgtype.Text
+	TaskID        pgtype.UUID
+	TaskTitle     pgtype.Text
 	ProjectID     uuid.UUID
 	ProjectTitle  string
 	Quote         string
@@ -475,6 +766,8 @@ func (q *Queries) ListTodayRereads(ctx context.Context, arg ListTodayRereadsPara
 			&i.ID,
 			&i.DocumentID,
 			&i.DocumentTitle,
+			&i.TaskID,
+			&i.TaskTitle,
 			&i.ProjectID,
 			&i.ProjectTitle,
 			&i.Quote,
@@ -491,7 +784,7 @@ func (q *Queries) ListTodayRereads(ctx context.Context, arg ListTodayRereadsPara
 }
 
 const lockAnnotation = `-- name: LockAnnotation :one
-SELECT id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at FROM annotations WHERE id = $1 AND user_id = $2 FOR UPDATE
+SELECT id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at, task_id FROM annotations WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
 type LockAnnotationParams struct {
@@ -518,6 +811,7 @@ func (q *Queries) LockAnnotation(ctx context.Context, arg LockAnnotationParams) 
 		&i.ResolvedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TaskID,
 	)
 	return i, err
 }
@@ -541,7 +835,7 @@ const startDocQuestion = `-- name: StartDocQuestion :one
 UPDATE doc_questions
 SET attempt_at = GREATEST(clock_timestamp(), attempt_at + interval '1 microsecond')
 WHERE id = $1 AND user_id = $2 AND created_at = $3 AND status = 'pending'
-RETURNING id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at
+RETURNING id, user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, status, answer, error, created_at, attempt_at, task_id
 `
 
 type StartDocQuestionParams struct {
@@ -571,6 +865,7 @@ func (q *Queries) StartDocQuestion(ctx context.Context, arg StartDocQuestionPara
 		&i.Error,
 		&i.CreatedAt,
 		&i.AttemptAt,
+		&i.TaskID,
 	)
 	return i, err
 }
@@ -585,7 +880,7 @@ SET color = COALESCE($1, color),
         ELSE resolved_at END,
     updated_at = clock_timestamp()
 WHERE id = $5 AND user_id = $6
-RETURNING id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at
+RETURNING id, user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, resolved_at, created_at, updated_at, task_id
 `
 
 type UpdateAnnotationParams struct {
@@ -623,6 +918,7 @@ func (q *Queries) UpdateAnnotation(ctx context.Context, arg UpdateAnnotationPara
 		&i.ResolvedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.TaskID,
 	)
 	return i, err
 }

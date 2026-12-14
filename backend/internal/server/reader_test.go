@@ -55,7 +55,7 @@ func TestReaderAPI(t *testing.T) {
 
 	const settings = "/api/me/reader-settings"
 	check(anon, "GET", settings, nil, 401, "")
-	defaults := map[string]any{"theme": "sepia", "faFont": "pelak", "latinFont": "inter", "fontSize": float64(18), "lineHeight": 1.9, "width": "medium"}
+	defaults := map[string]any{"theme": "sepia", "faFont": "pelak", "latinFont": "inter", "fontSize": float64(18), "lineHeight": 1.9, "width": "medium", "ruled": false}
 	if got := check(alice, "GET", settings, nil, 200, ""); !reflect.DeepEqual(got, defaults) {
 		t.Fatalf("settings = %v", got)
 	}
@@ -63,7 +63,7 @@ func TestReaderAPI(t *testing.T) {
 	check(alice, "PUT", settings, preferences, 400, "invalid_request")
 	preferences["fontSize"], preferences["lineHeight"] = float64(14), 2.5
 	check(alice, "PUT", settings, preferences, 400, "invalid_request")
-	preferences["lineHeight"] = 2.4
+	preferences["lineHeight"], preferences["ruled"] = 2.4, true
 	for _, method := range []string{"PUT", "GET"} {
 		got := check(alice, method, settings, preferences, 200, "")
 		if !reflect.DeepEqual(got, preferences) {
@@ -74,6 +74,13 @@ func TestReaderAPI(t *testing.T) {
 		t.Fatalf("other user's settings = %v", got)
 	}
 
+	delete(preferences, "ruled")
+	for _, method := range []string{"PUT", "GET"} {
+		if got := check(alice, method, settings, preferences, 200, ""); got["ruled"] != false {
+			t.Fatalf("omitted ruled setting = %v", got)
+		}
+	}
+
 	project := check(alice, "POST", "/api/projects", map[string]string{"goal": "یادگیری"}, 201, "")
 	projectID := project["id"].(string)
 	projectPath := "/api/projects/" + projectID
@@ -81,6 +88,12 @@ func TestReaderAPI(t *testing.T) {
 	owner, err := sqlc.New(pool).GetUserByEmail(ctx, "alice@example.com")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE reader_settings SET settings = settings - 'ruled' WHERE user_id = $1", owner.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got := check(alice, "GET", settings, nil, 200, ""); got["ruled"] != false || got["theme"] != preferences["theme"] {
+		t.Fatalf("legacy settings = %v", got)
 	}
 	var docID string
 	err = pool.QueryRow(ctx, `INSERT INTO documents (user_id, project_id, source_id, title, position, content, char_count)
@@ -269,4 +282,107 @@ VALUES ($1,$2,$3,'سند',1,'متن برای آزمون',14) RETURNING id::text`
 	}
 	check(alice, "DELETE", questionPath, nil, 204, "")
 	check(alice, "GET", questionPath, nil, 404, "question_not_found")
+
+	insertID := func(query string, args ...any) string {
+		t.Helper()
+		var id string
+		if err := pool.QueryRow(ctx, query+" RETURNING id::text", args...).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	planID := insertID("INSERT INTO plans (project_id, user_id, status) VALUES ($1, $2, 'ready')", projectID, owner.ID)
+	stepID := insertID("INSERT INTO plan_steps (plan_id, user_id, position, title, summary) VALUES ($1, $2, 1, 'قدم', 'خلاصه')", planID, owner.ID)
+	insertTask := func(position int, kind, status string) string {
+		t.Helper()
+		return insertID(`INSERT INTO plan_tasks (plan_id, step_id, user_id, position, kind, title, minutes, lesson_status, lesson_content)
+VALUES ($1, $2, $3, $4, $5, 'درس', 10, $6, '# متن درس')`, planID, stepID, owner.ID, position, kind, status)
+	}
+	lesson := insertTask(1, "lesson", "ready")
+	unreadyLesson := insertTask(2, "lesson", "generating")
+	nonLesson := insertTask(3, "recap", "ready")
+	taskPath := "/api/tasks/" + lesson
+	lessonAnnotations, lessonQuestions := taskPath+"/annotations", taskPath+"/questions"
+	for _, tc := range []struct {
+		client *client
+		taskID string
+	}{
+		{bob, lesson}, {alice, unreadyLesson}, {alice, nonLesson},
+	} {
+		path := "/api/tasks/" + tc.taskID
+		check(tc.client, "GET", path+"/annotations", nil, 404, "task_not_found")
+		check(tc.client, "POST", path+"/annotations", noteInput, 404, "task_not_found")
+		check(tc.client, "GET", path+"/questions", nil, 404, "task_not_found")
+		check(tc.client, "POST", path+"/questions", ask, 404, "task_not_found")
+	}
+	check(anon, "GET", lessonAnnotations, nil, 401, "")
+	check(anon, "POST", lessonQuestions, ask, 401, "")
+	if len(list(lessonAnnotations)) != 0 || len(list(lessonQuestions)) != 0 {
+		t.Fatal("a new lesson should have empty annotation and question lists")
+	}
+	check(alice, "POST", lessonAnnotations, annotation("note", passage), 400, "invalid_request")
+	lessonNote := check(alice, "POST", lessonAnnotations, noteInput, 201, "")
+	if lessonNote["taskId"] != lesson || lessonNote["documentId"] != nil || lessonNote["projectId"] != projectID {
+		t.Fatalf("lesson note = %v", lessonNote)
+	}
+	if got := list(lessonAnnotations); len(got) != 1 || got[0]["id"] != lessonNote["id"] {
+		t.Fatalf("lesson annotations = %v", got)
+	}
+	if got := list(annotations); len(got) != 2 {
+		t.Fatalf("document annotations = %v", got)
+	}
+	if got := list(notebook); len(got) != 3 {
+		t.Fatalf("mixed notebook = %v", got)
+	}
+	if got := list(notebook + "?kind=note"); len(got) != 2 ||
+		got[0]["taskTitle"] != "درس" || got[0]["taskId"] != lesson || got[0]["documentTitle"] != nil ||
+		got[1]["documentTitle"] != "سند" || got[1]["documentId"] != docID || got[1]["taskTitle"] != nil {
+		t.Fatalf("filtered mixed notebook = %v", got)
+	}
+	lessonNotePath := "/api/annotations/" + lessonNote["id"].(string)
+	check(bob, "PATCH", lessonNotePath, change, 404, "annotation_not_found")
+	check(bob, "DELETE", lessonNotePath, nil, 404, "annotation_not_found")
+	if got := check(alice, "PATCH", lessonNotePath, change, 200, ""); got["body"] != change["body"] || got["taskId"] != lesson {
+		t.Fatalf("updated lesson note = %v", got)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE plan_tasks SET lesson_content = '# متن جدید' WHERE id = $1", lesson); err != nil {
+		t.Fatal(err)
+	}
+	if got := list(lessonAnnotations); len(got) != 1 || got[0]["id"] != lessonNote["id"] {
+		t.Fatalf("lesson annotations after regeneration = %v", got)
+	}
+	check(alice, "DELETE", lessonNotePath, nil, 204, "")
+	if got := list(lessonAnnotations); len(got) != 0 {
+		t.Fatalf("lesson annotations after delete = %v", got)
+	}
+
+	check(alice, "POST", lessonQuestions, map[string]any{"mode": "simplify"}, 400, "invalid_request")
+	check(alice, "POST", lessonQuestions, map[string]any{"mode": "translate", "selector": passage}, 409, "ai_not_configured")
+	const medium = "/api/settings/ai/medium"
+	check(alice, "DELETE", medium, nil, 204, "")
+	check(alice, "POST", lessonQuestions, ask, 429, "quota_exceeded")
+	check(alice, "PUT", medium, map[string]string{"provider": "openai", "model": "test", "apiKey": "placeholder"}, 200, "")
+	lessonQuestion := check(alice, "POST", lessonQuestions, ask, 202, "")
+	if lessonQuestion["taskId"] != lesson || lessonQuestion["documentId"] != nil || lessonQuestion["status"] != "pending" {
+		t.Fatalf("lesson question = %v", lessonQuestion)
+	}
+	if got := list(lessonQuestions); len(got) != 1 || !reflect.DeepEqual(got[0], lessonQuestion) {
+		t.Fatalf("lesson questions = %v", got)
+	}
+	if got := list(questions); len(got) != 1 || got[0]["id"] != second["id"] {
+		t.Fatalf("document questions = %v", got)
+	}
+	err = pool.QueryRow(ctx, `SELECT count(*) FROM river_job
+WHERE kind = 'doc_question' AND queue = 'ai' AND args->>'question_id' = $1`, lessonQuestion["id"]).Scan(&jobsCount)
+	if err != nil || jobsCount != 1 {
+		t.Fatalf("enqueued lesson question jobs = %d, error = %v", jobsCount, err)
+	}
+	lessonQuestionPath := "/api/questions/" + lessonQuestion["id"].(string)
+	check(bob, "GET", lessonQuestionPath, nil, 404, "question_not_found")
+	check(bob, "DELETE", lessonQuestionPath, nil, 404, "question_not_found")
+	if got := check(alice, "GET", lessonQuestionPath, nil, 200, ""); !reflect.DeepEqual(got, lessonQuestion) {
+		t.Fatalf("polled lesson question = %v", got)
+	}
+	check(alice, "DELETE", lessonQuestionPath, nil, 204, "")
+	check(alice, "GET", lessonQuestionPath, nil, 404, "question_not_found")
 }

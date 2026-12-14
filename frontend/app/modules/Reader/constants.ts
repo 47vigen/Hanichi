@@ -37,6 +37,12 @@ export const WIDTH_META: WidthMetaMap = {
   wide: {label: 'پهن', hint: 'خط‌های بلندتر و صفحه‌ی خلوت‌تر'}
 };
 
+/** How the notebook-style ruled-lines toggle is shown in the settings panel. */
+export const RULED_LINES_META = {
+  label: 'خط‌کشی دفتری',
+  hint: 'خط‌های کمرنگ زیر سطرها، مثل برگه‌ی دفتر'
+} as const;
+
 /** How each highlight colour is shown in the selection toolbar. */
 export const HIGHLIGHT_COLOR_META: HighlightColorMetaMap = {
   yellow: {label: 'زرد'},

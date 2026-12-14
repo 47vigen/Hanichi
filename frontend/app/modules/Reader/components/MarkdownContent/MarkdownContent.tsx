@@ -179,7 +179,7 @@ export type MarkdownContentProps = {
  * Memoized so DOM highlight marks injected into the article container stay intact across parent renders.
  */
 export const MarkdownContent = memo(({content, readerMode = false}: MarkdownContentProps) => (
-  <div className="break-words">
+  <div className={cn('break-words', readerMode && 'reader-ruled')}>
     <Markdown
       remarkPlugins={[remarkGfm]}
       rehypePlugins={[rehypeBidi]}

@@ -1,4 +1,4 @@
-// Package reader implements reading preferences, annotations, document questions and translations.
+// Package reader implements reading preferences, annotations, questions and document translations.
 package reader
 
 import (
@@ -44,25 +44,32 @@ func (s *Service) Settings(ctx context.Context, userID uuid.UUID) (api.ReaderSet
 	raw, err := s.q.GetReaderSettings(ctx, userID)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return api.ReaderSettings{Theme: api.ReaderThemeSepia, FaFont: api.Pelak, LatinFont: api.Inter, FontSize: 18, LineHeight: 1.9, Width: api.ReaderSettingsWidthMedium}, nil
+		return api.ReaderSettings{Theme: api.ReaderThemeSepia, FaFont: api.Pelak, LatinFont: api.Inter, FontSize: 18, LineHeight: 1.9, Width: api.ReaderSettingsWidthMedium, Ruled: new(false)}, nil
 	case err != nil:
 		return api.ReaderSettings{}, err
 	}
 	var out api.ReaderSettings
 	err = json.Unmarshal(raw, &out)
+	if out.Ruled == nil {
+		out.Ruled = new(false)
+	}
 	return out, err
 }
 
-func (s *Service) SaveSettings(ctx context.Context, userID uuid.UUID, settings api.ReaderSettings) error {
+func (s *Service) SaveSettings(ctx context.Context, userID uuid.UUID, settings api.ReaderSettings) (api.ReaderSettings, error) {
 	if settings.FontSize < 14 || settings.FontSize > 28 || settings.LineHeight < 1.4 ||
 		settings.LineHeight > 2.4 || math.IsNaN(float64(settings.LineHeight)) {
-		return invalidInput("اندازهٔ قلم یا فاصلهٔ خطوط خارج از محدوده است.")
+		return api.ReaderSettings{}, invalidInput("اندازهٔ قلم یا فاصلهٔ خطوط خارج از محدوده است.")
+	}
+	if settings.Ruled == nil {
+		settings.Ruled = new(false)
 	}
 	raw, err := json.Marshal(settings)
 	if err != nil {
-		return err
+		return api.ReaderSettings{}, err
 	}
-	return s.q.PutReaderSettings(ctx, sqlc.PutReaderSettingsParams{UserID: userID, Settings: raw})
+	err = s.q.PutReaderSettings(ctx, sqlc.PutReaderSettingsParams{UserID: userID, Settings: raw})
+	return settings, err
 }
 
 func validateSelector(sel api.TextSelector) error {
@@ -86,6 +93,14 @@ func pointer(t pgtype.Text) *string {
 	return &t.String
 }
 
+func uuidPointer(u pgtype.UUID) *uuid.UUID {
+	if !u.Valid {
+		return nil
+	}
+	id := uuid.UUID(u.Bytes)
+	return &id
+}
+
 func deleted(n int64, err error) error {
 	if err == nil && n == 0 {
 		return pgx.ErrNoRows
@@ -99,8 +114,17 @@ func (s *Service) readSnapshot(ctx context.Context, read func(*sqlc.Queries) err
 	})
 }
 
-func (s *Service) checkDocument(ctx context.Context, q *sqlc.Queries, userID, id uuid.UUID) error {
-	_, err := q.CheckReaderDocument(ctx, sqlc.CheckReaderDocumentParams{ID: id, UserID: userID})
+type readingSource struct {
+	id     uuid.UUID
+	lesson bool
+}
+
+func (src readingSource) check(ctx context.Context, q *sqlc.Queries, userID uuid.UUID) error {
+	if src.lesson {
+		_, err := q.CheckReaderTask(ctx, sqlc.CheckReaderTaskParams{ID: src.id, UserID: userID})
+		return err
+	}
+	_, err := q.CheckReaderDocument(ctx, sqlc.CheckReaderDocumentParams{ID: src.id, UserID: userID})
 	return err
 }
 
@@ -121,8 +145,8 @@ func validateAnnotation(kind api.AnnotationKind, color *api.HighlightColor, body
 	return nil
 }
 
-func (s *Service) CreateAnnotation(ctx context.Context, userID, docID uuid.UUID, input api.AnnotationCreate) (api.Annotation, error) {
-	if err := s.checkDocument(ctx, s.q, userID, docID); err != nil {
+func (s *Service) CreateAnnotation(ctx context.Context, userID uuid.UUID, src readingSource, input api.AnnotationCreate) (api.Annotation, error) {
+	if err := src.check(ctx, s.q, userID); err != nil {
 		return api.Annotation{}, err
 	}
 	if err := validateSelector(input.Selector); err != nil {
@@ -138,10 +162,15 @@ func (s *Service) CreateAnnotation(ctx context.Context, userID, docID uuid.UUID,
 		color = pgtype.Text{String: string(api.HighlightColorYellow), Valid: true}
 	}
 	sel := input.Selector
-	row, err := s.q.InsertAnnotation(ctx, sqlc.InsertAnnotationParams{
-		UserID: userID, DocumentID: docID, Kind: string(input.Kind), Color: color, Body: text(input.Body),
+	params := sqlc.InsertAnnotationParams{
+		UserID: userID, SourceID: src.id, Kind: string(input.Kind), Color: color, Body: text(input.Body),
 		Exact: sel.Exact, Prefix: text(sel.Prefix), Suffix: text(sel.Suffix), StartOffset: int64(sel.Start), EndOffset: int64(sel.End),
-	})
+	}
+	if src.lesson {
+		row, err := s.q.InsertTaskAnnotation(ctx, sqlc.InsertTaskAnnotationParams(params))
+		return annotation(row), err
+	}
+	row, err := s.q.InsertAnnotation(ctx, params)
 	return annotation(row), err
 }
 
@@ -181,13 +210,19 @@ func (s *Service) DeleteAnnotation(ctx context.Context, userID, id uuid.UUID) er
 	return deleted(s.q.DeleteAnnotation(ctx, sqlc.DeleteAnnotationParams{ID: id, UserID: userID}))
 }
 
-func (s *Service) DocumentAnnotations(ctx context.Context, userID, id uuid.UUID) ([]api.Annotation, error) {
+func (s *Service) Annotations(ctx context.Context, userID uuid.UUID, src readingSource) ([]api.Annotation, error) {
 	var out []api.Annotation
 	err := s.readSnapshot(ctx, func(q *sqlc.Queries) error {
-		if err := s.checkDocument(ctx, q, userID, id); err != nil {
+		if err := src.check(ctx, q, userID); err != nil {
 			return err
 		}
-		rows, err := q.ListDocumentAnnotations(ctx, sqlc.ListDocumentAnnotationsParams{DocumentID: id, UserID: userID})
+		var rows []sqlc.Annotation
+		var err error
+		if src.lesson {
+			rows, err = q.ListTaskAnnotations(ctx, sqlc.ListTaskAnnotationsParams{TaskID: src.id, UserID: userID})
+		} else {
+			rows, err = q.ListDocumentAnnotations(ctx, sqlc.ListDocumentAnnotationsParams{DocumentID: src.id, UserID: userID})
+		}
 		if err != nil {
 			return err
 		}
@@ -218,9 +253,9 @@ func (s *Service) ProjectAnnotations(ctx context.Context, userID, id uuid.UUID, 
 		for i, row := range rows {
 			a := annotation(row.Annotation)
 			out[i] = api.ProjectAnnotation{
-				Id: a.Id, DocumentId: a.DocumentId, ProjectId: a.ProjectId, Kind: a.Kind,
+				Id: a.Id, DocumentId: a.DocumentId, TaskId: a.TaskId, ProjectId: a.ProjectId, Kind: a.Kind,
 				Color: a.Color, Body: a.Body, Selector: a.Selector, ResolvedAt: a.ResolvedAt,
-				CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt, DocumentTitle: row.DocumentTitle,
+				CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt, DocumentTitle: pointer(row.DocumentTitle), TaskTitle: pointer(row.TaskTitle),
 			}
 		}
 		return nil
@@ -230,7 +265,7 @@ func (s *Service) ProjectAnnotations(ctx context.Context, userID, id uuid.UUID, 
 
 func annotation(row sqlc.Annotation) api.Annotation {
 	out := api.Annotation{
-		Id: row.ID, ProjectId: row.ProjectID, DocumentId: row.DocumentID, Kind: api.AnnotationKind(row.Kind),
+		Id: row.ID, ProjectId: row.ProjectID, DocumentId: uuidPointer(row.DocumentID), TaskId: uuidPointer(row.TaskID), Kind: api.AnnotationKind(row.Kind),
 		Selector: selector(row.Exact, row.Prefix, row.Suffix, row.StartOffset, row.EndOffset),
 		Body:     pointer(row.Body), ResolvedAt: row.ResolvedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
@@ -245,8 +280,8 @@ func selector(exact string, prefix, suffix pgtype.Text, start, end int64) api.Te
 	return api.TextSelector{Exact: exact, Prefix: pointer(prefix), Suffix: pointer(suffix), Start: int(start), End: int(end)}
 }
 
-func (s *Service) Ask(ctx context.Context, userID, docID uuid.UUID, input api.QuestionCreate) (api.DocQuestion, error) {
-	if err := s.checkDocument(ctx, s.q, userID, docID); err != nil {
+func (s *Service) Ask(ctx context.Context, userID uuid.UUID, src readingSource, input api.QuestionCreate) (api.DocQuestion, error) {
+	if err := src.check(ctx, s.q, userID); err != nil {
 		return api.DocQuestion{}, err
 	}
 	tier := jobs.DocQuestionTier(string(input.Mode))
@@ -257,7 +292,7 @@ func (s *Service) Ask(ctx context.Context, userID, docID uuid.UUID, input api.Qu
 		return api.DocQuestion{}, invalidInput("ابتدا بخشی از متن را انتخاب کنید.")
 	}
 	params := sqlc.InsertDocQuestionParams{
-		UserID: userID, DocumentID: docID, Mode: string(input.Mode), Question: text(input.Question), TargetLang: text(input.TargetLang),
+		UserID: userID, SourceID: src.id, Mode: string(input.Mode), Question: text(input.Question), TargetLang: text(input.TargetLang),
 	}
 	if sel := input.Selector; sel != nil {
 		if err := validateSelector(*sel); err != nil {
@@ -273,7 +308,14 @@ func (s *Service) Ask(ctx context.Context, userID, docID uuid.UUID, input api.Qu
 	}
 	var out api.DocQuestion
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		row, err := s.q.WithTx(tx).InsertDocQuestion(ctx, params)
+		q := s.q.WithTx(tx)
+		var row sqlc.DocQuestion
+		var err error
+		if src.lesson {
+			row, err = q.InsertTaskQuestion(ctx, sqlc.InsertTaskQuestionParams(params))
+		} else {
+			row, err = q.InsertDocQuestion(ctx, params)
+		}
 		if err != nil {
 			return err
 		}
@@ -283,13 +325,19 @@ func (s *Service) Ask(ctx context.Context, userID, docID uuid.UUID, input api.Qu
 	return out, err
 }
 
-func (s *Service) DocumentQuestions(ctx context.Context, userID, id uuid.UUID) ([]api.DocQuestion, error) {
+func (s *Service) Questions(ctx context.Context, userID uuid.UUID, src readingSource) ([]api.DocQuestion, error) {
 	var out []api.DocQuestion
 	err := s.readSnapshot(ctx, func(q *sqlc.Queries) error {
-		if err := s.checkDocument(ctx, q, userID, id); err != nil {
+		if err := src.check(ctx, q, userID); err != nil {
 			return err
 		}
-		rows, err := q.ListDocQuestions(ctx, sqlc.ListDocQuestionsParams{DocumentID: id, UserID: userID})
+		var rows []sqlc.DocQuestion
+		var err error
+		if src.lesson {
+			rows, err = q.ListTaskQuestions(ctx, sqlc.ListTaskQuestionsParams{TaskID: src.id, UserID: userID})
+		} else {
+			rows, err = q.ListDocQuestions(ctx, sqlc.ListDocQuestionsParams{DocumentID: src.id, UserID: userID})
+		}
 		if err != nil {
 			return err
 		}
@@ -313,7 +361,7 @@ func (s *Service) DeleteQuestion(ctx context.Context, userID, id uuid.UUID) erro
 
 func question(row sqlc.DocQuestion) api.DocQuestion {
 	out := api.DocQuestion{
-		Id: row.ID, DocumentId: row.DocumentID, Mode: api.QuestionMode(row.Mode), Status: api.QuestionStatus(row.Status),
+		Id: row.ID, DocumentId: uuidPointer(row.DocumentID), TaskId: uuidPointer(row.TaskID), Mode: api.QuestionMode(row.Mode), Status: api.QuestionStatus(row.Status),
 		Question: pointer(row.Question), Answer: pointer(row.Answer), Error: pointer(row.Error), CreatedAt: row.CreatedAt,
 	}
 	if row.Exact.Valid {

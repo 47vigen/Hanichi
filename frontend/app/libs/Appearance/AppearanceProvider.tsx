@@ -33,7 +33,15 @@ export const AppearanceProvider = ({children}: {children: ReactNode}) => {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const serverSettings = query.data?.status === 200 ? query.data.data : undefined;
-  const settings: ReaderSettings = draft ?? serverSettings ?? cachedInitial ?? DEFAULT_READER_SETTINGS;
+  const rawSettings: ReaderSettings = draft ?? serverSettings ?? cachedInitial ?? DEFAULT_READER_SETTINGS;
+  const settings = useMemo<ReaderSettings>(
+    () => ({
+      ...DEFAULT_READER_SETTINGS,
+      ...rawSettings,
+      ruled: Boolean(rawSettings.ruled)
+    }),
+    [rawSettings]
+  );
 
   // Apply to <html> and persist to localStorage whenever effective settings change.
   useEffect(() => {

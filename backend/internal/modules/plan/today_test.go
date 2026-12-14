@@ -206,20 +206,49 @@ FROM documents WHERE id = $1 AND user_id = $2 RETURNING id`, document, owner, ki
 	insert(user, doc, tehranMidnight.Add(-time.Hour), "weak", false)
 	insert(other, otherDoc, tehranMidnight.Add(-48*time.Hour), "reread", false)
 
+	var lesson, lessonReread uuid.UUID
+	err := pool.QueryRow(ctx, `WITH plan AS (
+	INSERT INTO plans (project_id, user_id) SELECT project_id, user_id FROM documents WHERE id = $1 RETURNING *
+), step AS (
+	INSERT INTO plan_steps (plan_id, user_id, position, title, summary)
+	SELECT id, user_id, 1, 'قدم', 'خلاصه' FROM plan RETURNING *
+)
+INSERT INTO plan_tasks (plan_id, step_id, user_id, position, kind, title, minutes, lesson_status, lesson_content)
+SELECT plan_id, id, user_id, 1, 'lesson', 'درس', 10, 'ready', $2 FROM step RETURNING id`, doc, quote).Scan(&lesson)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = pool.QueryRow(ctx, `INSERT INTO annotations (user_id, project_id, task_id, kind, exact, start_offset, end_offset, created_at)
+SELECT t.user_id, p.project_id, t.id, 'reread', $2, 0, 310, $3
+FROM plan_tasks t JOIN plans p ON p.id = t.plan_id WHERE t.id = $1 RETURNING annotations.id`,
+		lesson, quote, tehranMidnight.Add(-time.Hour)).Scan(&lessonReread)
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	for _, tc := range []struct {
 		zone string
 		want []uuid.UUID
 	}{
 		{"UTC", []uuid.UUID{oldest}},
-		{"Asia/Tehran", []uuid.UUID{oldest, before}},
+		{"Asia/Tehran", []uuid.UUID{oldest, lessonReread, before}},
 	} {
 		got, err := svc.Today(ctx, user, tc.zone)
 		if err != nil || len(got.Rereads) != len(tc.want) {
 			t.Fatalf("rereads for %s = %d, error = %v", tc.zone, len(got.Rereads), err)
 		}
 		for i, reread := range got.Rereads {
-			if reread.AnnotationId != tc.want[i] || reread.Quote != strings.Repeat("آ", 300) || reread.DocumentTitle != "سند" || reread.ProjectTitle != "پروژه" {
+			if reread.AnnotationId != tc.want[i] || reread.Quote != strings.Repeat("آ", 300) || reread.ProjectTitle != "پروژه" {
 				t.Fatalf("reread %d in %s = %+v", i, tc.zone, reread)
+			}
+			if reread.AnnotationId == lessonReread {
+				if reread.TaskId == nil || *reread.TaskId != lesson || reread.TaskTitle == nil || *reread.TaskTitle != "درس" ||
+					reread.DocumentId != nil || reread.DocumentTitle != nil {
+					t.Fatalf("lesson reread = %+v", reread)
+				}
+			} else if reread.DocumentId == nil || *reread.DocumentId != doc || reread.DocumentTitle == nil || *reread.DocumentTitle != "سند" ||
+				reread.TaskId != nil || reread.TaskTitle != nil {
+				t.Fatalf("document reread = %+v", reread)
 			}
 		}
 	}

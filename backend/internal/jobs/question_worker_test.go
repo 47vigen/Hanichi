@@ -2,16 +2,19 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichishi/backend/internal/reading"
 )
 
 func TestDocQuestionWorker(t *testing.T) {
@@ -50,7 +53,7 @@ func TestDocQuestionWorker(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			row, err := e.q.InsertDocQuestion(ctx, sqlc.InsertDocQuestionParams{
-				UserID: e.user, DocumentID: docs[0].ID, Mode: tc.mode, Question: textVal("چرا؟"), Exact: textVal("a query cache"),
+				UserID: e.user, SourceID: docs[0].ID, Mode: tc.mode, Question: textVal("چرا؟"), Exact: textVal("a query cache"),
 				StartOffset: pgtype.Int8{Int64: 0, Valid: true}, EndOffset: pgtype.Int8{Int64: 13, Valid: true},
 			})
 			if err != nil {
@@ -116,5 +119,64 @@ func TestDocQuestionWorker(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLessonQuestionWorker(t *testing.T) {
+	ctx := context.Background()
+	e := newAssessEnv(t)
+	const passage = "Invalidate the query after a mutation"
+	content := strings.Repeat("Unrelated background. ", 600) +
+		"\n\n## Refreshing cached data\n\n**" + passage + "** to make the next fetch reflect the server's state."
+	var taskID uuid.UUID
+	err := e.runner.Pool.QueryRow(ctx, `WITH plan AS (
+	INSERT INTO plans (project_id, user_id, status) VALUES ($1, $2, 'ready') RETURNING *
+), step AS (
+	INSERT INTO plan_steps (plan_id, user_id, position, title, summary)
+	SELECT id, user_id, 1, 'Managing cached data', 'Summary' FROM plan RETURNING *
+)
+INSERT INTO plan_tasks (plan_id, step_id, user_id, position, kind, title, minutes, lesson_status, lesson_content)
+SELECT plan_id, id, user_id, 1, 'lesson', 'Query invalidation', 10, 'ready', $3 FROM step RETURNING id`,
+		e.project, e.user, content).Scan(&taskID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.exec("INSERT INTO assessments (project_id, user_id, status, result) VALUES ($1, $2, 'completed', '{\"level\":\"beginner\"}')", e.project, e.user)
+	_, err = e.q.UpsertLearnerProfile(ctx, sqlc.UpsertLearnerProfileParams{
+		UserID: e.user, DailyMinutes: 30, StudyHabit: "moderate", PreferredTimes: []string{"night"},
+		Seriousness: "career", Structure: "flexible", Methods: []string{"practice"}, KnownTopics: []string{"HTTP"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	row, err := e.q.InsertTaskQuestion(ctx, sqlc.InsertTaskQuestionParams{
+		UserID: e.user, SourceID: taskID, Mode: "ask", Question: textVal("چه زمانی؟"), Exact: textVal(passage),
+		StartOffset: pgtype.Int8{Int64: 0, Valid: true}, EndOffset: pgtype.Int8{Int64: int64(len(passage)), Valid: true},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake := &scriptedAI{replies: []any{"**پاسخ درس**"}}
+	worker := &DocQuestionWorker{Queries: e.q, AI: fake}
+	if err := worker.Work(ctx, job(DocQuestionArgs{UserID: e.user, QuestionID: row.ID, CreatedAt: row.CreatedAt})); err != nil {
+		t.Fatal(err)
+	}
+	got, err := e.q.GetDocQuestion(ctx, sqlc.GetDocQuestionParams{ID: row.ID, UserID: e.user})
+	if err != nil || got.Status != "ready" || got.Answer.String != "**پاسخ درس**" ||
+		!got.TaskID.Valid || uuid.UUID(got.TaskID.Bytes) != taskID || got.DocumentID.Valid {
+		t.Fatalf("lesson question = %+v, error = %v", got, err)
+	}
+	if len(fake.reqs) != 1 || fake.tiers[0] != ai.Medium {
+		t.Fatalf("lesson completion calls = %d, tiers = %v", len(fake.reqs), fake.tiers)
+	}
+	_, payload, _ := strings.Cut(fake.reqs[0].User, "\n\n")
+	var input reading.QuestionInput
+	if err := json.Unmarshal([]byte(payload), &input); err != nil {
+		t.Fatal(err)
+	}
+	if input.Title != "Query invalidation" || input.StepTitle != "Managing cached data" || input.Goal != "یادگیری TanStack Query" ||
+		input.Passage != passage || input.Question != "چه زمانی؟" || input.Level != "beginner" || len(input.Known) != 1 || input.Known[0] != "HTTP" ||
+		!strings.Contains(input.Context, "Refreshing cached data") || !strings.Contains(input.Context, "the next fetch reflect the server's state") {
+		t.Fatalf("lesson prompt = %+v", input)
 	}
 }

@@ -276,6 +276,7 @@ function RereadsSection({
       <Card className="divide-y divide-line/60 p-0">
         {rereads.map((item) => {
           const isResolving = resolvingId === item.annotationId;
+          const sourceTitle = item.taskTitle ?? item.documentTitle ?? '';
           return (
             <div key={item.annotationId} className="flex flex-col gap-3 p-5 sm:p-6">
               <p className="line-clamp-3 border-s-2 border-sky-500/60 ps-3 text-sm leading-relaxed text-ink">
@@ -284,27 +285,43 @@ function RereadsSection({
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-ink-soft">
-                  <span className="truncate font-semibold text-ink">
-                    <BidiText>{item.documentTitle}</BidiText>
-                  </span>
-                  <span aria-hidden="true" className="text-ink-soft/40">
-                    ·
-                  </span>
+                  {sourceTitle && (
+                    <>
+                      <span className="truncate font-semibold text-ink">
+                        <BidiText>{sourceTitle}</BidiText>
+                      </span>
+                      <span aria-hidden="true" className="text-ink-soft/40">
+                        ·
+                      </span>
+                    </>
+                  )}
                   <span className="truncate">
                     <BidiText>{item.projectTitle}</BidiText>
                   </span>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
-                  <Link
-                    to="/projects/$projectId/documents/$documentId"
-                    params={{projectId: item.projectId, documentId: item.documentId}}
-                    search={{annotationId: item.annotationId}}
-                    className="inline-flex h-8.5 items-center gap-1.5 rounded-full border border-line bg-paper/70 px-3.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
-                  >
-                    <BookOpen className="size-3.5" />
-                    باز کردن در متن
-                  </Link>
+                  {item.taskId ? (
+                    <Link
+                      to="/tasks/$taskId"
+                      params={{taskId: item.taskId}}
+                      search={{annotationId: item.annotationId}}
+                      className="inline-flex h-8.5 items-center gap-1.5 rounded-full border border-line bg-paper/70 px-3.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
+                    >
+                      <BookOpen className="size-3.5" />
+                      باز کردن در درس
+                    </Link>
+                  ) : item.documentId ? (
+                    <Link
+                      to="/projects/$projectId/documents/$documentId"
+                      params={{projectId: item.projectId, documentId: item.documentId}}
+                      search={{annotationId: item.annotationId}}
+                      className="inline-flex h-8.5 items-center gap-1.5 rounded-full border border-line bg-paper/70 px-3.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
+                    >
+                      <BookOpen className="size-3.5" />
+                      باز کردن در متن
+                    </Link>
+                  ) : null}
 
                   <Button
                     type="button"
