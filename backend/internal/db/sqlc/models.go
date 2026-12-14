@@ -191,6 +191,22 @@ type CardReview struct {
 	DurationMs pgtype.Int4
 }
 
+type ChatMessage struct {
+	ID             uuid.UUID
+	ConversationID uuid.UUID
+	SenderID       uuid.UUID
+	Text           string
+	ClientID       pgtype.Text
+	CreatedAt      time.Time
+	DeletedAt      *time.Time
+}
+
+type ChatRead struct {
+	ConversationID uuid.UUID
+	UserID         uuid.UUID
+	LastReadAt     time.Time
+}
+
 type Chunk struct {
 	ID          uuid.UUID
 	DocumentID  uuid.UUID
@@ -240,6 +256,20 @@ type CodeSubmission struct {
 	Error      pgtype.Text
 	AttemptAt  time.Time
 	CreatedAt  time.Time
+}
+
+type Conversation struct {
+	ID        uuid.UUID
+	Kind      string
+	TeamID    pgtype.UUID
+	DirectKey pgtype.Text
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type ConversationMember struct {
+	ConversationID uuid.UUID
+	UserID         uuid.UUID
 }
 
 type DeletedTaskExample struct {
@@ -371,6 +401,18 @@ type McpToken struct {
 	RateCount  int32
 }
 
+type Notification struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Kind      string
+	Title     string
+	Body      pgtype.Text
+	Link      pgtype.Text
+	ActorID   pgtype.UUID
+	ReadAt    *time.Time
+	CreatedAt time.Time
+}
+
 type Plan struct {
 	ID                      uuid.UUID
 	ProjectID               uuid.UUID
@@ -451,6 +493,16 @@ type Project struct {
 	Importance     string
 }
 
+type ProjectStarterIdea struct {
+	UserID       uuid.UUID
+	ItemsDay     *time.Time
+	GeneratedAt  *time.Time
+	Items        []byte
+	RequestedAt  *time.Time
+	RefreshDay   *time.Time
+	RefreshCount int32
+}
+
 type Quiz struct {
 	ID           uuid.UUID
 	UserID       uuid.UUID
@@ -529,6 +581,21 @@ type Source struct {
 	Progress  pgtype.Text
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type StepComment struct {
+	ID           uuid.UUID
+	AnchorStepID uuid.UUID
+	TeamID       pgtype.UUID
+	AuthorID     uuid.UUID
+	ParentID     pgtype.UUID
+	Kind         string
+	Visibility   string
+	Text         string
+	Resolved     bool
+	CreatedAt    time.Time
+	EditedAt     *time.Time
+	DeletedAt    *time.Time
 }
 
 type StepFeedback struct {

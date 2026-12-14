@@ -2865,7 +2865,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '409':
-          description: '`plan_not_ready` or `already_shared`'
+          description: '`plan_not_ready`, `content_not_ready` (lessons/exercises not all generated) or `already_shared`'
           content:
             application/json:
               schema:
@@ -3539,7 +3539,7 @@ paths:
         '400': *id003
         '404': *id002
         '409':
-          description: '`plan_not_ready`'
+          description: '`plan_not_ready` or `content_not_ready` (lessons/exercises not all generated; see getShareReadiness)'
           content:
             application/json:
               schema:
@@ -3984,6 +3984,63 @@ paths:
                   $ref: '#/components/schemas/SimilarGroup'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /projects/{projectId}/share-readiness:
+    parameters:
+    - name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - groups
+      operationId: getShareReadiness
+      summary: Whether this project's shared content (plan, every lesson, every exercise) is fully AI-generated, so it can become a group or a team project
+      responses:
+        '200':
+          description: Readiness
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareReadiness'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects/{projectId}/generate-all:
+    parameters:
+    - name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      tags:
+      - groups
+      operationId: generateAllContent
+      summary: Queue generation of every missing lesson and exercise of this project (background); poll getShareReadiness
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareReadiness'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+        '409':
+          description: '`plan_not_ready` or `ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -8368,3 +8425,69 @@ components:
       required:
       - group
       - score
+
+    # ----------------------------------------------------------------- M14 share readiness
+
+    ContentProgress:
+      type: object
+      properties:
+        total:
+          type: integer
+        ready:
+          type: integer
+        generating:
+          type: integer
+        failed:
+          type: integer
+      required:
+      - total
+      - ready
+      - generating
+      - failed
+    MissingContent:
+      type: object
+      properties:
+        stepId:
+          type: string
+          format: uuid
+        stepTitle:
+          type: string
+        taskId:
+          type: string
+          format: uuid
+        taskTitle:
+          type: string
+        kind:
+          $ref: '#/components/schemas/TaskKind'
+        state:
+          type: string
+          description: '`none`, `generating` or `failed`'
+      required:
+      - stepId
+      - stepTitle
+      - taskId
+      - taskTitle
+      - kind
+      - state
+    ShareReadiness:
+      type: object
+      properties:
+        ready:
+          type: boolean
+          description: Plan ready and every lesson and exercise generated (exercises may be not-applicable)
+        planReady:
+          type: boolean
+        lessons:
+          $ref: '#/components/schemas/ContentProgress'
+        exercises:
+          $ref: '#/components/schemas/ContentProgress'
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/MissingContent'
+      required:
+      - ready
+      - planReady
+      - lessons
+      - exercises
+      - missing

@@ -508,3 +508,67 @@ export const FindSimilarGroupsResponseItem = zod.object({
 })
 export const FindSimilarGroupsResponse = zod.array(FindSimilarGroupsResponseItem)
 
+/**
+ * @summary Whether this project's shared content (plan, every lesson, every exercise) is fully AI-generated, so it can become a group or a team project
+ */
+export const GetShareReadinessParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const GetShareReadinessResponse = zod.object({
+  "ready": zod.boolean().describe('Plan ready and every lesson and exercise generated (exercises may be not-applicable)'),
+  "planReady": zod.boolean(),
+  "lessons": zod.object({
+  "total": zod.int(),
+  "ready": zod.int(),
+  "generating": zod.int(),
+  "failed": zod.int()
+}),
+  "exercises": zod.object({
+  "total": zod.int(),
+  "ready": zod.int(),
+  "generating": zod.int(),
+  "failed": zod.int()
+}),
+  "missing": zod.array(zod.object({
+  "stepId": zod.uuid(),
+  "stepTitle": zod.string(),
+  "taskId": zod.uuid(),
+  "taskTitle": zod.string(),
+  "kind": zod.enum(['read', 'lesson', 'exercise', 'recap']).describe('read = read a document of the project (with a focus note);\nlesson = a short lesson the AI writes on first open (for goals without sources, or gaps the sources miss);\nexercise = a small hands-on task with a hint and a solution;\nrecap = explain or summarise in your own words (Feynman style).\nFlashcards and quizzes arrive with M4.\n'),
+  "state": zod.string().describe('`none`, `generating` or `failed`')
+}))
+})
+
+/**
+ * @summary Queue generation of every missing lesson and exercise of this project (background); poll getShareReadiness
+ */
+export const GenerateAllContentParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const GenerateAllContentResponse = zod.object({
+  "ready": zod.boolean().describe('Plan ready and every lesson and exercise generated (exercises may be not-applicable)'),
+  "planReady": zod.boolean(),
+  "lessons": zod.object({
+  "total": zod.int(),
+  "ready": zod.int(),
+  "generating": zod.int(),
+  "failed": zod.int()
+}),
+  "exercises": zod.object({
+  "total": zod.int(),
+  "ready": zod.int(),
+  "generating": zod.int(),
+  "failed": zod.int()
+}),
+  "missing": zod.array(zod.object({
+  "stepId": zod.uuid(),
+  "stepTitle": zod.string(),
+  "taskId": zod.uuid(),
+  "taskTitle": zod.string(),
+  "kind": zod.enum(['read', 'lesson', 'exercise', 'recap']).describe('read = read a document of the project (with a focus note);\nlesson = a short lesson the AI writes on first open (for goals without sources, or gaps the sources miss);\nexercise = a small hands-on task with a hint and a solution;\nrecap = explain or summarise in your own words (Feynman style).\nFlashcards and quizzes arrive with M4.\n'),
+  "state": zod.string().describe('`none`, `generating` or `failed`')
+}))
+})
+

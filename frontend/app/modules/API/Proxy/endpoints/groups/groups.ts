@@ -44,6 +44,7 @@ import type {
   ProjectCloneResult,
   ProjectToGroupInput,
   QuotaExceededResponse,
+  ShareReadiness,
   SimilarGroup,
   Team,
   UnauthorizedResponse
@@ -1932,3 +1933,233 @@ export function useFindSimilarGroups<TData = Awaited<ReturnType<typeof findSimil
 
 
 
+export type getShareReadinessResponse200 = {
+  data: ShareReadiness
+  status: 200
+}
+
+export type getShareReadinessResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getShareReadinessResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getShareReadinessResponseSuccess = (getShareReadinessResponse200) & {
+  headers: Headers;
+};
+export type getShareReadinessResponseError = (getShareReadinessResponse401 | getShareReadinessResponse404) & {
+  headers: Headers;
+};
+
+export type getShareReadinessResponse = (getShareReadinessResponseSuccess | getShareReadinessResponseError)
+
+export const getGetShareReadinessUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/share-readiness`
+}
+
+/**
+ * @summary Whether this project's shared content (plan, every lesson, every exercise) is fully AI-generated, so it can become a group or a team project
+ */
+export const getShareReadiness = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<getShareReadinessResponse> => {
+
+  return customFetch<getShareReadinessResponse>(getGetShareReadinessUrl(projectId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetShareReadinessQueryKey = (projectId: string,) => {
+    const queryKey = [
+    `/api/projects/${projectId}/share-readiness`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getShareReadiness>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getGetShareReadinessQueryOptions = <TData = Awaited<ReturnType<typeof getShareReadiness>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShareReadiness>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetShareReadinessQueryKey(projectId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShareReadiness>>> = ({ signal }) => getShareReadiness(projectId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getShareReadiness>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShareReadiness>>, TError> }
+}
+
+export type GetShareReadinessQueryResult = NonNullable<Awaited<ReturnType<typeof getShareReadiness>>>
+export type GetShareReadinessQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary Whether this project's shared content (plan, every lesson, every exercise) is fully AI-generated, so it can become a group or a team project */
+export function useGetShareReadiness<TData = Awaited<ReturnType<typeof getShareReadiness>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShareReadiness>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShareReadiness>>,
+          TError,
+          Awaited<ReturnType<typeof getShareReadiness>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShareReadiness>>, TError> }
+/** @summary Whether this project's shared content (plan, every lesson, every exercise) is fully AI-generated, so it can become a group or a team project */
+export function useGetShareReadiness<TData = Awaited<ReturnType<typeof getShareReadiness>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShareReadiness>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShareReadiness>>,
+          TError,
+          Awaited<ReturnType<typeof getShareReadiness>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShareReadiness>>, TError> }
+/** @summary Whether this project's shared content (plan, every lesson, every exercise) is fully AI-generated, so it can become a group or a team project */
+export function useGetShareReadiness<TData = Awaited<ReturnType<typeof getShareReadiness>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShareReadiness>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShareReadiness>>, TError> }
+/** @summary Whether this project's shared content (plan, every lesson, every exercise) is fully AI-generated, so it can become a group or a team project */
+export function useGetShareReadiness<TData = Awaited<ReturnType<typeof getShareReadiness>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShareReadiness>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShareReadiness>>, TError> } {
+
+  const queryOptions = getGetShareReadinessQueryOptions(projectId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getShareReadiness>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type generateAllContentResponse202 = {
+  data: ShareReadiness
+  status: 202
+}
+
+export type generateAllContentResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type generateAllContentResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type generateAllContentResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type generateAllContentResponse429 = {
+  data: QuotaExceededResponse
+  status: 429
+}
+
+export type generateAllContentResponseSuccess = (generateAllContentResponse202) & {
+  headers: Headers;
+};
+export type generateAllContentResponseError = (generateAllContentResponse401 | generateAllContentResponse404 | generateAllContentResponse409 | generateAllContentResponse429) & {
+  headers: Headers;
+};
+
+export type generateAllContentResponse = (generateAllContentResponseSuccess | generateAllContentResponseError)
+
+export const getGenerateAllContentUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/generate-all`
+}
+
+/**
+ * @summary Queue generation of every missing lesson and exercise of this project (background); poll getShareReadiness
+ */
+export const generateAllContent = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<generateAllContentResponse> => {
+
+  return customFetch<generateAllContentResponse>(getGenerateAllContentUrl(projectId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getGenerateAllContentMutationKey = () => ['generateAllContent'] as const;
+
+export const getGenerateAllContentMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateAllContent>>, TError,GenerateAllContentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateAllContent>>, TError,GenerateAllContentMutationVariables, TContext> => {
+
+const mutationKey = getGenerateAllContentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateAllContent>>, GenerateAllContentMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  generateAllContent(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateAllContentMutationResult = NonNullable<Awaited<ReturnType<typeof generateAllContent>>>
+
+    export type GenerateAllContentMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>
+    export type GenerateAllContentMutationVariables = {projectId: string}
+
+    /** @summary Queue generation of every missing lesson and exercise of this project (background); poll getShareReadiness */
+export const useGenerateAllContent = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateAllContent>>, TError,GenerateAllContentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof generateAllContent>>,
+        TError,
+        GenerateAllContentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGenerateAllContentMutationOptions(options), queryClient);
+    }

@@ -27,6 +27,7 @@ import type {
   JoinRequestCreate,
   ProjectCloneResult,
   ProjectToGroupInput,
+  ShareReadiness,
   SimilarGroup,
   Team
 } from '../../types';
@@ -37,7 +38,9 @@ import {
   getConvertProjectToGroupResponseMock,
   getExploreGroupsResponseMock,
   getFindSimilarGroupsResponseMock,
+  getGenerateAllContentResponseMock,
   getGetGroupResponseMock,
+  getGetShareReadinessResponseMock,
   getJoinGroupResponseMock,
   getListGroupCategoriesResponseMock,
   getListGroupRatingsResponseMock,
@@ -48,7 +51,7 @@ import {
   getRequestToJoinGroupResponseMock
 } from './groups.faker';
 
-export { getExploreGroupsResponseMock, getListGroupCategoriesResponseMock, getGetGroupResponseMock, getJoinGroupResponseMock, getRequestToJoinGroupResponseMock, getRateGroupResponseMock, getListGroupRatingsResponseMock, getCloneGroupProjectResponseMock, getListTeamJoinRequestsResponseMock, getApproveTeamJoinRequestResponseMock, getRejectTeamJoinRequestResponseMock, getListMyJoinRequestsResponseMock, getConvertProjectToGroupResponseMock, getFindSimilarGroupsResponseMock } from './groups.faker';
+export { getExploreGroupsResponseMock, getListGroupCategoriesResponseMock, getGetGroupResponseMock, getJoinGroupResponseMock, getRequestToJoinGroupResponseMock, getRateGroupResponseMock, getListGroupRatingsResponseMock, getCloneGroupProjectResponseMock, getListTeamJoinRequestsResponseMock, getApproveTeamJoinRequestResponseMock, getRejectTeamJoinRequestResponseMock, getListMyJoinRequestsResponseMock, getConvertProjectToGroupResponseMock, getFindSimilarGroupsResponseMock, getGetShareReadinessResponseMock, getGenerateAllContentResponseMock } from './groups.faker';
 
 
 export const getExploreGroupsMockHandler = (overrideResponse?: GroupPage | ((info: Parameters<HttpResponseResolver>[0]) => Promise<GroupPage> | GroupPage), options?: RequestHandlerOptions) => {
@@ -238,6 +241,30 @@ export const getFindSimilarGroupsMockHandler = (overrideResponse?: SimilarGroup[
       })
   }, options)
 }
+
+export const getGetShareReadinessMockHandler = (overrideResponse?: ShareReadiness | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<ShareReadiness> | ShareReadiness), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/projects/:projectId/share-readiness', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetShareReadinessResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getGenerateAllContentMockHandler = (overrideResponse?: ShareReadiness | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<ShareReadiness> | ShareReadiness), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }>('*/projects/:projectId/generate-all', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGenerateAllContentResponseMock(),
+      { status: 202
+      })
+  }, options)
+}
 export const getGroupsMock = () => [
   getExploreGroupsMockHandler(),
   getListGroupCategoriesMockHandler(),
@@ -254,5 +281,7 @@ export const getGroupsMock = () => [
   getListMyJoinRequestsMockHandler(),
   getCancelMyJoinRequestMockHandler(),
   getConvertProjectToGroupMockHandler(),
-  getFindSimilarGroupsMockHandler()
+  getFindSimilarGroupsMockHandler(),
+  getGetShareReadinessMockHandler(),
+  getGenerateAllContentMockHandler()
 ]
