@@ -95,6 +95,55 @@ type AssessmentQuestion struct {
 	Feedback     pgtype.Text
 }
 
+type Card struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	ProjectID     uuid.UUID
+	BatchID       pgtype.UUID
+	Kind          string
+	Front         string
+	Back          string
+	Source        string
+	AnnotationID  pgtype.UUID
+	DocumentID    pgtype.UUID
+	TaskID        pgtype.UUID
+	ConceptKey    pgtype.Text
+	ConceptTitle  pgtype.Text
+	State         string
+	Due           time.Time
+	Stability     float64
+	Difficulty    float64
+	ElapsedDays   int32
+	ScheduledDays int32
+	Reps          int32
+	Lapses        int32
+	LastReview    *time.Time
+	Suspended     bool
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+type CardBatch struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	ProjectID uuid.UUID
+	Input     []byte
+	Status    string
+	Error     pgtype.Text
+	CreatedAt time.Time
+}
+
+type CardReview struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	CardID     uuid.UUID
+	Rating     string
+	PriorState string
+	Due        time.Time
+	ReviewedAt time.Time
+	DurationMs pgtype.Int4
+}
+
 type Chunk struct {
 	ID          uuid.UUID
 	DocumentID  uuid.UUID
@@ -225,6 +274,45 @@ type Project struct {
 	TitleGenerated bool
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+}
+
+type Quiz struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	ProjectID    uuid.UUID
+	LocalDate    time.Time
+	GenerationID uuid.UUID
+	Status       string
+	Error        pgtype.Text
+	Score        pgtype.Float8
+	Summary      pgtype.Text
+	CreatedAt    time.Time
+	CompletedAt  *time.Time
+}
+
+type QuizItem struct {
+	ID                 uuid.UUID
+	UserID             uuid.UUID
+	QuizID             uuid.UUID
+	Position           int32
+	Kind               string
+	Prompt             string
+	Choices            []string
+	CorrectChoiceIndex pgtype.Int4
+	Answers            []string
+	AcceptedVariants   []byte
+	ModelAnswer        pgtype.Text
+	Rubric             pgtype.Text
+	Explanation        pgtype.Text
+	ConceptKey         pgtype.Text
+	ConceptTitle       pgtype.Text
+	FromWeakMark       bool
+	GradingStatus      string
+	AnswerChoiceIndex  pgtype.Int4
+	AnswerText         pgtype.Text
+	Correct            pgtype.Bool
+	Score              pgtype.Float8
+	Feedback           pgtype.Text
 }
 
 type ReaderSetting struct {

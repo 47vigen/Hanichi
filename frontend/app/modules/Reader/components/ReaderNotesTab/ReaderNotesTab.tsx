@@ -1,8 +1,9 @@
-import {AlertTriangle, Bookmark, Check, CheckCircle2, Pencil, StickyNote, Trash2} from 'lucide-react';
+import {AlertTriangle, Bookmark, Check, CheckCircle2, Layers, Pencil, StickyNote, Trash2} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import type {Annotation, AnnotationKind, AnnotationUpdate} from '@API/Proxy/types';
+import {ENTRY_COPY} from '@Practice/constants';
 
 import {BidiText} from '@components/ui/BidiText';
 import {toFaNumber} from '@utils/number';
@@ -28,6 +29,7 @@ export type ReaderNotesTabProps = {
   onJumpTo: (annotation: Annotation) => void;
   onUpdate: (annotationId: string, data: AnnotationUpdate) => void;
   onDelete: (annotationId: string) => void;
+  onGenerateCards?: (annotationId: string) => void;
 };
 
 /**
@@ -40,7 +42,8 @@ export const ReaderNotesTab = ({
   onCreateFreeNote,
   onJumpTo,
   onUpdate,
-  onDelete
+  onDelete,
+  onGenerateCards
 }: ReaderNotesTabProps) => {
   const [filter, setFilter] = useState<FilterValue>('all');
   const [freeNoteText, setFreeNoteText] = useState('');
@@ -266,6 +269,17 @@ export const ReaderNotesTab = ({
                     )}
 
                     <div className="flex shrink-0 items-center gap-0.5">
+                      {onGenerateCards && (
+                        <button
+                          type="button"
+                          title={ENTRY_COPY.readerMakeFlashcard}
+                          aria-label={ENTRY_COPY.readerMakeFlashcard}
+                          onClick={() => onGenerateCards(ann.id)}
+                          className="grid size-7 cursor-pointer place-items-center rounded-full text-[var(--reader-muted)] opacity-60 transition hover:bg-black/5 hover:text-[var(--reader-accent)] hover:opacity-100"
+                        >
+                          <Layers className="size-3.5" />
+                        </button>
+                      )}
                       {(isFreeNote || ann.kind === 'note') && (
                         <button
                           type="button"

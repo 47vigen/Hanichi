@@ -3,6 +3,7 @@ import {
   Bookmark,
   Check,
   Languages,
+  Layers,
   MessageSquare,
   Sparkles,
   StickyNote,
@@ -13,6 +14,7 @@ import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import type {HighlightColor, QuestionMode, TextSelector} from '@API/Proxy/types';
+import {ENTRY_COPY} from '@Practice/constants';
 
 import {BidiText} from '@components/ui/BidiText';
 
@@ -33,6 +35,7 @@ export type SelectionToolbarProps = {
   onMarkWeak: () => void;
   onMarkReread: () => void;
   onAsk: (mode: QuestionMode, selector: TextSelector) => void;
+  onGenerateCards?: (selector: TextSelector) => void;
   onClose: () => void;
 };
 
@@ -73,6 +76,7 @@ export const SelectionToolbar = ({
   onMarkWeak,
   onMarkReread,
   onAsk,
+  onGenerateCards,
   onClose
 }: SelectionToolbarProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -226,6 +230,21 @@ export const SelectionToolbar = ({
                   </button>
                 );
               })}
+
+              {onGenerateCards && (
+                <>
+                  <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-white/15" />
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => onGenerateCards(anchor.selector)}
+                    className="inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-white/90 transition hover:bg-white/12 hover:text-white focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
+                  >
+                    <Layers className="size-3.5 text-emerald-300" />
+                    {ENTRY_COPY.readerMakeFlashcard}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 

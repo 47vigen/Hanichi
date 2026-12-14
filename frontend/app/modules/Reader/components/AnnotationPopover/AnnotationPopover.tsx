@@ -1,8 +1,9 @@
-import {Check, CheckCircle2, RotateCcw, Trash2, X} from 'lucide-react';
+import {Check, CheckCircle2, Layers, RotateCcw, Trash2, X} from 'lucide-react';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import type {Annotation, AnnotationUpdate} from '@API/Proxy/types';
+import {ENTRY_COPY} from '@Practice/constants';
 
 import {BidiText} from '@components/ui/BidiText';
 
@@ -18,6 +19,7 @@ export type AnnotationPopoverProps = {
   anchor: MarkAnchor;
   onUpdate: (annotationId: string, data: AnnotationUpdate) => void;
   onDelete: (annotationId: string) => void;
+  onGenerateCards?: (annotationId: string) => void;
   onClose: () => void;
 };
 
@@ -40,7 +42,13 @@ function computePopoverCoords(rect: DOMRect, width: number, height: number): {to
  * Small popover anchored to an existing highlight/note/weak/reread mark in the article.
  * Lets the learner recolour, edit note text, resolve/unresolve, or delete.
  */
-export const AnnotationPopover = ({anchor, onUpdate, onDelete, onClose}: AnnotationPopoverProps) => {
+export const AnnotationPopover = ({
+  anchor,
+  onUpdate,
+  onDelete,
+  onGenerateCards,
+  onClose
+}: AnnotationPopoverProps) => {
   const {annotation} = anchor;
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -186,13 +194,29 @@ export const AnnotationPopover = ({anchor, onUpdate, onDelete, onClose}: Annotat
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => setEditingNote(true)}
-              className="cursor-pointer text-xs font-bold text-accent transition hover:underline"
-            >
-              {annotation.body ? 'ویرایش یادداشت' : 'افزودن یادداشت'}
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setEditingNote(true)}
+                className="cursor-pointer text-xs font-bold text-accent transition hover:underline"
+              >
+                {annotation.body ? 'ویرایش یادداشت' : 'افزودن یادداشت'}
+              </button>
+
+              {onGenerateCards && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onGenerateCards(annotation.id);
+                    onClose();
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-ink-soft transition hover:text-ink"
+                >
+                  <Layers className="size-3.5 text-accent" />
+                  {ENTRY_COPY.readerMakeFlashcard}
+                </button>
+              )}
+            </div>
 
             {showResolve && (
               <button

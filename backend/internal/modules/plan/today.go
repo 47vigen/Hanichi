@@ -9,6 +9,7 @@ import (
 
 	"github.com/mahtifarahani/hanichishi/backend/internal/api"
 	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichishi/backend/internal/practice"
 )
 
 func (s *Service) Today(ctx context.Context, userID uuid.UUID, zone string) (api.Today, error) {
@@ -39,8 +40,31 @@ func (s *Service) Today(ctx context.Context, userID uuid.UUID, zone string) (api
 			return err
 		}
 		out = selectToday(today, minutes, projects, steps)
-		year, month, day := today.Date()
-		midnight := time.Date(year, month, day, 0, 0, 0, 0, loc)
+		midnight, nextMidnight := practice.DayBounds(today)
+		if len(ids) > 0 {
+			reviews, err := q.CountPracticeReviews(ctx, sqlc.CountPracticeReviewsParams{
+				UserID: userID, DayStart: midnight, DayEnd: nextMidnight,
+			})
+			if err != nil {
+				return err
+			}
+			rows, err := q.ListTodayPractice(ctx, sqlc.ListTodayPracticeParams{UserID: userID, AsOf: today, LocalDate: midnight})
+			if err != nil {
+				return err
+			}
+			byProject := make(map[uuid.UUID]sqlc.ListTodayPracticeRow, len(rows))
+			for _, row := range rows {
+				byProject[row.ProjectID] = row
+			}
+			for _, project := range projects {
+				if row, ok := byProject[project.ProjectID]; ok {
+					out.Practice = append(out.Practice, api.TodayPractice{
+						ProjectId: project.ProjectID, ProjectTitle: project.Title, DueCards: int(row.DueCount),
+						NewCards: min(int(row.NewCount), practice.NewRemaining(reviews)), QuizStatus: api.QuizStatus(row.QuizStatus),
+					})
+				}
+			}
+		}
 		rows, err := q.ListTodayRereads(ctx, sqlc.ListTodayRereadsParams{UserID: userID, Before: midnight})
 		if err != nil {
 			return err
@@ -60,7 +84,7 @@ func (s *Service) Today(ctx context.Context, userID uuid.UUID, zone string) (api
 func selectToday(today time.Time, minutes int, projects []sqlc.ListTodayProjectsRow, plans map[uuid.UUID][]api.PlanStep) api.Today {
 	out := api.Today{
 		Date: openapi.Date{Time: today}, DailyMinutes: minutes,
-		Items: []api.TodayItem{}, Attention: []api.TodayAttention{}, Rereads: []api.RereadItem{},
+		Items: []api.TodayItem{}, Attention: []api.TodayAttention{}, Rereads: []api.RereadItem{}, Practice: []api.TodayPractice{},
 	}
 	add := func(item api.TodayItem) {
 		out.Items = append(out.Items, item)

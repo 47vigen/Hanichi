@@ -17,12 +17,15 @@ export const routes = rootRoute('root.tsx', [
       route('/onboarding', 'modules/Onboarding/Page.tsx'),
       route('/projects/$projectId/documents/$documentId', 'modules/Reader/Page.tsx'),
       route('/projects/$projectId/assessment', 'modules/Assessment/Page.tsx'),
-      route('/tasks/$taskId', 'modules/Plan/modules/Task/Page.tsx')
+      route('/tasks/$taskId', 'modules/Plan/modules/Task/Page.tsx'),
+      route('/review', 'modules/Practice/modules/Review/Page.tsx'),
+      route('/projects/$projectId/quiz', 'modules/Practice/modules/Quiz/Page.tsx')
     ]),
     layout('page', 'modules/Layouts/modules/Page/Layout.tsx', [
       index('modules/Home/Page.tsx'),
       route('/projects/new', 'modules/Projects/modules/New/Page.tsx'),
       route('/projects/$projectId', 'modules/Projects/modules/Detail/Page.tsx'),
+      route('/projects/$projectId/cards', 'modules/Practice/modules/Cards/Page.tsx'),
       route('/settings', 'modules/Settings/Page.tsx'),
       route('/settings/models', 'modules/Settings/modules/Models/Page.tsx')
     ])

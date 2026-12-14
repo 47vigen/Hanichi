@@ -16,6 +16,7 @@ import { Route as modulesLoginModulesRegisterPageRouteImport } from './modules/L
 import { Route as modulesLayoutsModulesFocusLayoutRouteImport } from './modules/Layouts/modules/Focus/Layout'
 import { Route as modulesLayoutsModulesPageLayoutRouteImport } from './modules/Layouts/modules/Page/Layout'
 import { Route as modulesOnboardingPageRouteImport } from './modules/Onboarding/Page'
+import { Route as modulesPracticeModulesReviewPageRouteImport } from './modules/Practice/modules/Review/Page'
 import { Route as modulesHomePageRouteImport } from './modules/Home/Page'
 import { Route as modulesSettingsPageRouteImport } from './modules/Settings/Page'
 import { Route as modulesPlanModulesTaskPageRouteImport } from './modules/Plan/modules/Task/Page'
@@ -23,6 +24,8 @@ import { Route as modulesProjectsModulesDetailPageRouteImport } from './modules/
 import { Route as modulesProjectsModulesNewPageRouteImport } from './modules/Projects/modules/New/Page'
 import { Route as modulesSettingsModulesModelsPageRouteImport } from './modules/Settings/modules/Models/Page'
 import { Route as modulesAssessmentPageRouteImport } from './modules/Assessment/Page'
+import { Route as modulesPracticeModulesQuizPageRouteImport } from './modules/Practice/modules/Quiz/Page'
+import { Route as modulesPracticeModulesCardsPageRouteImport } from './modules/Practice/modules/Cards/Page'
 import { Route as modulesReaderPageRouteImport } from './modules/Reader/Page'
 
 const modulesLoginLayoutRoute = modulesLoginLayoutRouteImport.update({
@@ -60,6 +63,12 @@ const modulesOnboardingPageRoute = modulesOnboardingPageRouteImport.update({
   path: '/onboarding',
   getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
 } as any)
+const modulesPracticeModulesReviewPageRoute =
+  modulesPracticeModulesReviewPageRouteImport.update({
+    id: '/review',
+    path: '/review',
+    getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
+  } as any)
 const modulesHomePageRoute = modulesHomePageRouteImport.update({
   id: '/',
   path: '/',
@@ -99,6 +108,18 @@ const modulesAssessmentPageRoute = modulesAssessmentPageRouteImport.update({
   path: '/projects/$projectId/assessment',
   getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
 } as any)
+const modulesPracticeModulesQuizPageRoute =
+  modulesPracticeModulesQuizPageRouteImport.update({
+    id: '/projects/$projectId/quiz',
+    path: '/projects/$projectId/quiz',
+    getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
+  } as any)
+const modulesPracticeModulesCardsPageRoute =
+  modulesPracticeModulesCardsPageRouteImport.update({
+    id: '/projects/$projectId/cards',
+    path: '/projects/$projectId/cards',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+  } as any)
 const modulesReaderPageRoute = modulesReaderPageRouteImport.update({
   id: '/projects/$projectId/documents/$documentId',
   path: '/projects/$projectId/documents/$documentId',
@@ -110,12 +131,15 @@ export interface FileRoutesByFullPath {
   '/login': typeof modulesLoginPageRoute
   '/register': typeof modulesLoginModulesRegisterPageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
+  '/review': typeof modulesPracticeModulesReviewPageRoute
   '/settings': typeof modulesSettingsPageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
   '/projects/$projectId/assessment': typeof modulesAssessmentPageRoute
+  '/projects/$projectId/quiz': typeof modulesPracticeModulesQuizPageRoute
+  '/projects/$projectId/cards': typeof modulesPracticeModulesCardsPageRoute
   '/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
 }
 export interface FileRoutesByTo {
@@ -123,12 +147,15 @@ export interface FileRoutesByTo {
   '/login': typeof modulesLoginPageRoute
   '/register': typeof modulesLoginModulesRegisterPageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
+  '/review': typeof modulesPracticeModulesReviewPageRoute
   '/settings': typeof modulesSettingsPageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
   '/projects/$projectId/assessment': typeof modulesAssessmentPageRoute
+  '/projects/$projectId/quiz': typeof modulesPracticeModulesQuizPageRoute
+  '/projects/$projectId/cards': typeof modulesPracticeModulesCardsPageRoute
   '/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
 }
 export interface FileRoutesById {
@@ -141,12 +168,15 @@ export interface FileRoutesById {
   '/_protected/_page': typeof modulesLayoutsModulesPageLayoutRouteWithChildren
   '/_protected/_page/': typeof modulesHomePageRoute
   '/_protected/_focus/onboarding': typeof modulesOnboardingPageRoute
+  '/_protected/_focus/review': typeof modulesPracticeModulesReviewPageRoute
   '/_protected/_page/settings': typeof modulesSettingsPageRoute
   '/_protected/_focus/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
   '/_protected/_page/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/_protected/_page/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/_protected/_page/settings/models': typeof modulesSettingsModulesModelsPageRoute
   '/_protected/_focus/projects/$projectId/assessment': typeof modulesAssessmentPageRoute
+  '/_protected/_focus/projects/$projectId/quiz': typeof modulesPracticeModulesQuizPageRoute
+  '/_protected/_page/projects/$projectId/cards': typeof modulesPracticeModulesCardsPageRoute
   '/_protected/_focus/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
 }
 export interface FileRouteTypes {
@@ -156,12 +186,15 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/onboarding'
+    | '/review'
     | '/settings'
     | '/tasks/$taskId'
     | '/projects/$projectId'
     | '/projects/new'
     | '/settings/models'
     | '/projects/$projectId/assessment'
+    | '/projects/$projectId/quiz'
+    | '/projects/$projectId/cards'
     | '/projects/$projectId/documents/$documentId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -169,12 +202,15 @@ export interface FileRouteTypes {
     | '/login'
     | '/register'
     | '/onboarding'
+    | '/review'
     | '/settings'
     | '/tasks/$taskId'
     | '/projects/$projectId'
     | '/projects/new'
     | '/settings/models'
     | '/projects/$projectId/assessment'
+    | '/projects/$projectId/quiz'
+    | '/projects/$projectId/cards'
     | '/projects/$projectId/documents/$documentId'
   id:
     | '__root__'
@@ -186,12 +222,15 @@ export interface FileRouteTypes {
     | '/_protected/_page'
     | '/_protected/_page/'
     | '/_protected/_focus/onboarding'
+    | '/_protected/_focus/review'
     | '/_protected/_page/settings'
     | '/_protected/_focus/tasks/$taskId'
     | '/_protected/_page/projects/$projectId'
     | '/_protected/_page/projects/new'
     | '/_protected/_page/settings/models'
     | '/_protected/_focus/projects/$projectId/assessment'
+    | '/_protected/_focus/projects/$projectId/quiz'
+    | '/_protected/_page/projects/$projectId/cards'
     | '/_protected/_focus/projects/$projectId/documents/$documentId'
   fileRoutesById: FileRoutesById
 }
@@ -251,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesOnboardingPageRouteImport
       parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
     }
+    '/_protected/_focus/review': {
+      id: '/_protected/_focus/review'
+      path: '/review'
+      fullPath: '/review'
+      preLoaderRoute: typeof modulesPracticeModulesReviewPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
+    }
     '/_protected/_page/': {
       id: '/_protected/_page/'
       path: '/'
@@ -300,6 +346,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesAssessmentPageRouteImport
       parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
     }
+    '/_protected/_focus/projects/$projectId/quiz': {
+      id: '/_protected/_focus/projects/$projectId/quiz'
+      path: '/projects/$projectId/quiz'
+      fullPath: '/projects/$projectId/quiz'
+      preLoaderRoute: typeof modulesPracticeModulesQuizPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
+    }
+    '/_protected/_page/projects/$projectId/cards': {
+      id: '/_protected/_page/projects/$projectId/cards'
+      path: '/projects/$projectId/cards'
+      fullPath: '/projects/$projectId/cards'
+      preLoaderRoute: typeof modulesPracticeModulesCardsPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
     '/_protected/_focus/projects/$projectId/documents/$documentId': {
       id: '/_protected/_focus/projects/$projectId/documents/$documentId'
       path: '/projects/$projectId/documents/$documentId'
@@ -325,16 +385,21 @@ const modulesLoginLayoutRouteWithChildren =
 
 interface modulesLayoutsModulesFocusLayoutRouteChildren {
   modulesOnboardingPageRoute: typeof modulesOnboardingPageRoute
+  modulesPracticeModulesReviewPageRoute: typeof modulesPracticeModulesReviewPageRoute
   modulesPlanModulesTaskPageRoute: typeof modulesPlanModulesTaskPageRoute
   modulesAssessmentPageRoute: typeof modulesAssessmentPageRoute
+  modulesPracticeModulesQuizPageRoute: typeof modulesPracticeModulesQuizPageRoute
   modulesReaderPageRoute: typeof modulesReaderPageRoute
 }
 
 const modulesLayoutsModulesFocusLayoutRouteChildren: modulesLayoutsModulesFocusLayoutRouteChildren =
   {
     modulesOnboardingPageRoute: modulesOnboardingPageRoute,
+    modulesPracticeModulesReviewPageRoute:
+      modulesPracticeModulesReviewPageRoute,
     modulesPlanModulesTaskPageRoute: modulesPlanModulesTaskPageRoute,
     modulesAssessmentPageRoute: modulesAssessmentPageRoute,
+    modulesPracticeModulesQuizPageRoute: modulesPracticeModulesQuizPageRoute,
     modulesReaderPageRoute: modulesReaderPageRoute,
   }
 
@@ -349,6 +414,7 @@ interface modulesLayoutsModulesPageLayoutRouteChildren {
   modulesProjectsModulesDetailPageRoute: typeof modulesProjectsModulesDetailPageRoute
   modulesProjectsModulesNewPageRoute: typeof modulesProjectsModulesNewPageRoute
   modulesSettingsModulesModelsPageRoute: typeof modulesSettingsModulesModelsPageRoute
+  modulesPracticeModulesCardsPageRoute: typeof modulesPracticeModulesCardsPageRoute
 }
 
 const modulesLayoutsModulesPageLayoutRouteChildren: modulesLayoutsModulesPageLayoutRouteChildren =
@@ -360,6 +426,7 @@ const modulesLayoutsModulesPageLayoutRouteChildren: modulesLayoutsModulesPageLay
     modulesProjectsModulesNewPageRoute: modulesProjectsModulesNewPageRoute,
     modulesSettingsModulesModelsPageRoute:
       modulesSettingsModulesModelsPageRoute,
+    modulesPracticeModulesCardsPageRoute: modulesPracticeModulesCardsPageRoute,
   }
 
 const modulesLayoutsModulesPageLayoutRouteWithChildren =

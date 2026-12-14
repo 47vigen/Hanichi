@@ -1,12 +1,13 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {ChevronDown, LogOut, Settings} from 'lucide-react';
+import {ChevronDown, Layers, LogOut, Settings} from 'lucide-react';
 import {type ReactNode, useMemo} from 'react';
 import {Button as AriaButton, Dialog, DialogTrigger, Popover} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
 import {useLogout} from '@API/Proxy/endpoints/auth/auth';
 import {useGetToday} from '@API/Proxy/endpoints/today/today';
+import {ENTRY_COPY} from '@Practice/constants';
 import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
 
 import {BidiText} from '@components/ui/BidiText';
@@ -21,51 +22,72 @@ function CompactTodayProgress() {
   const todayQuery = useGetToday({tz}, {query: {staleTime: 60_000}});
   const today = todayQuery.data?.status === 200 ? todayQuery.data.data : undefined;
 
-  if (!today || today.plannedMinutes <= 0) return null;
+  if (!today) return null;
 
-  const ratio = Math.min(1, today.doneMinutes / today.plannedMinutes);
+  const totalDueCards = today.practice.reduce((sum, item) => sum + item.dueCards + item.newCards, 0);
+  const showMinutes = today.plannedMinutes > 0;
+
+  if (!showMinutes && totalDueCards <= 0) return null;
+
+  const ratio = showMinutes ? Math.min(1, today.doneMinutes / today.plannedMinutes) : 0;
   const radius = 9;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - ratio);
-  const isComplete = today.doneMinutes >= today.plannedMinutes;
+  const isComplete = showMinutes && today.doneMinutes >= today.plannedMinutes;
 
   return (
-    <Link
-      to="/"
-      title="پیشرفت امروز"
-      aria-label={`پیشرفت امروز: ${toFaNumber(today.doneMinutes)} از ${toFaNumber(today.plannedMinutes)} دقیقه`}
-      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30 sm:px-3"
-    >
-      <svg className="size-5 shrink-0 -rotate-90" viewBox="0 0 24 24" aria-hidden="true">
-        <circle
-          cx="12"
-          cy="12"
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          className="text-line"
-        />
-        <circle
-          cx="12"
-          cy="12"
-          r={radius}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeDashoffset}
-          className={cn(
-            'transition-[stroke-dashoffset] duration-500 ease-out',
-            isComplete ? 'text-emerald-600' : 'text-accent'
-          )}
-        />
-      </svg>
-      <span className="hidden sm:inline">
-        {toFaNumber(today.doneMinutes)} از {toFaNumber(today.plannedMinutes)} دقیقه
-      </span>
-    </Link>
+    <div className="flex shrink-0 items-center gap-1.5">
+      {totalDueCards > 0 && (
+        <Link
+          to="/review"
+          title={`${toFaNumber(totalDueCards)} ${ENTRY_COPY.appBarDuePrefix}`}
+          aria-label={`${toFaNumber(totalDueCards)} ${ENTRY_COPY.appBarDuePrefix}`}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30 sm:px-3"
+        >
+          <Layers className="size-3.5 text-accent" aria-hidden="true" />
+          <span>{toFaNumber(totalDueCards)}</span>
+        </Link>
+      )}
+
+      {showMinutes && (
+        <Link
+          to="/"
+          title="پیشرفت امروز"
+          aria-label={`پیشرفت امروز: ${toFaNumber(today.doneMinutes)} از ${toFaNumber(today.plannedMinutes)} دقیقه`}
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30 sm:px-3"
+        >
+          <svg className="size-5 shrink-0 -rotate-90" viewBox="0 0 24 24" aria-hidden="true">
+            <circle
+              cx="12"
+              cy="12"
+              r={radius}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              className="text-line"
+            />
+            <circle
+              cx="12"
+              cy="12"
+              r={radius}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={strokeDashoffset}
+              className={cn(
+                'transition-[stroke-dashoffset] duration-500 ease-out',
+                isComplete ? 'text-emerald-600' : 'text-accent'
+              )}
+            />
+          </svg>
+          <span className="hidden sm:inline">
+            {toFaNumber(today.doneMinutes)} از {toFaNumber(today.plannedMinutes)} دقیقه
+          </span>
+        </Link>
+      )}
+    </div>
   );
 }
 

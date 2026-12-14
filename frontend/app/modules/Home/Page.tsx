@@ -25,6 +25,7 @@ import {TaskCheckButton} from '@Plan/components/TaskCheckButton';
 import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
 import {ATTENTION_META, TASK_KIND_META, TODAY_DONE_MESSAGES} from '@Plan/constants';
 import {useToggleTaskDone} from '@Plan/hooks';
+import {TodayPracticeSection} from '@Practice/components/TodayPracticeSection';
 import {GoalIntake} from '@Projects/components/GoalIntake';
 import {PROJECT_STATUS_META} from '@Projects/utils/statusMeta';
 
@@ -541,6 +542,8 @@ function HomePage() {
                 </Link>
               </Card>
             )}
+
+            <TodayPracticeSection practice={today.practice} />
 
             <RereadsSection
               rereads={today.rereads}

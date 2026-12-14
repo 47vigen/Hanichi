@@ -7,6 +7,7 @@ import {useGetAssessment} from '@API/Proxy/endpoints/assessment/assessment';
 import {getGetPlanQueryKey, useGetPlan} from '@API/Proxy/endpoints/plan/plan';
 import {useGetProject} from '@API/Proxy/endpoints/projects/projects';
 import type {Plan} from '@API/Proxy/types';
+import {ProjectPracticePanel} from '@Practice/components/ProjectPracticePanel';
 
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
@@ -179,6 +180,7 @@ function ProjectDetailPage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
+          <ProjectPracticePanel projectId={project.id} />
           <SourcesSidePanel
             projectId={project.id}
             sources={project.sources}

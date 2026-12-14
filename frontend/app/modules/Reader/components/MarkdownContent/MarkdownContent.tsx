@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import {cn} from 'tailwind-variants';
 
 import {rehypeBidi} from '../../utils/rehypeBidi';
+import {rehypeClozeHidden, rehypeClozeRevealed} from '../../utils/rehypeCloze';
 
 function createMarkdownComponents(readerMode: boolean): Components {
   const textColor = readerMode ? 'text-[var(--reader-text)]' : 'text-ink';
@@ -168,24 +169,39 @@ function createMarkdownComponents(readerMode: boolean): Components {
 const defaultComponents = createMarkdownComponents(false);
 const readerComponents = createMarkdownComponents(true);
 
+const defaultPlugins = [rehypeBidi];
+const clozeHiddenPlugins = [rehypeClozeHidden, rehypeBidi];
+const clozeRevealedPlugins = [rehypeClozeRevealed, rehypeBidi];
+
 export type MarkdownContentProps = {
   content: string;
   /** When true, adopts `--reader-*` CSS variables for theme, font size, and line height. */
   readerMode?: boolean;
+  /** Renders `[[answer]]` cloze blanks as underlined gaps (`hidden`) or highlighted answers (`revealed`). */
+  clozeMode?: 'hidden' | 'revealed';
 };
 
 /**
  * Renders sanitized Markdown (no raw HTML) with per-block bidi and comfortable reading typography.
  * Memoized so DOM highlight marks injected into the article container stay intact across parent renders.
  */
-export const MarkdownContent = memo(({content, readerMode = false}: MarkdownContentProps) => (
-  <div className={cn('break-words', readerMode && 'reader-ruled')}>
-    <Markdown
-      remarkPlugins={[remarkGfm]}
-      rehypePlugins={[rehypeBidi]}
-      components={readerMode ? readerComponents : defaultComponents}
-    >
-      {content}
-    </Markdown>
-  </div>
-));
+export const MarkdownContent = memo(({content, readerMode = false, clozeMode}: MarkdownContentProps) => {
+  const rehypePlugins =
+    clozeMode === 'hidden'
+      ? clozeHiddenPlugins
+      : clozeMode === 'revealed'
+        ? clozeRevealedPlugins
+        : defaultPlugins;
+
+  return (
+    <div className={cn('break-words', readerMode && 'reader-ruled')}>
+      <Markdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={rehypePlugins}
+        components={readerMode ? readerComponents : defaultComponents}
+      >
+        {content}
+      </Markdown>
+    </div>
+  );
+});

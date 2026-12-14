@@ -47,6 +47,7 @@ export type ReaderSidePanelProps = {
   onJumpToAnnotation: (annotation: Annotation) => void;
   onUpdateAnnotation: (annotationId: string, data: AnnotationUpdate) => void;
   onDeleteAnnotation: (annotationId: string) => void;
+  onGenerateCardsFromAnnotation?: (annotationId: string) => void;
   draftPassage: TextSelector | null;
   askFocusCounter: number;
   onClearDraftPassage: () => void;
@@ -75,6 +76,7 @@ export const ReaderSidePanel = ({
   onJumpToAnnotation,
   onUpdateAnnotation,
   onDeleteAnnotation,
+  onGenerateCardsFromAnnotation,
   draftPassage,
   askFocusCounter,
   onClearDraftPassage,
@@ -184,6 +186,7 @@ export const ReaderSidePanel = ({
           onJumpTo={handleJump}
           onUpdate={onUpdateAnnotation}
           onDelete={onDeleteAnnotation}
+          onGenerateCards={onGenerateCardsFromAnnotation}
         />
       </TabPanel>
 

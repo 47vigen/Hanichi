@@ -59,21 +59,28 @@ const (
 var markdown = goldmark.New(goldmark.WithExtensions(extension.GFM))
 
 func Context(content string, passage Passage) string {
-	if passage.Exact == "" {
-		return head(content, documentBudget)
+	if selection, ok := SelectionContext(content, passage); ok {
+		return selection
 	}
+	return head(content, documentBudget)
+}
 
+// SelectionContext returns surrounding text when a selector can be located in the reading.
+func SelectionContext(content string, passage Passage) (string, bool) {
+	if passage.Exact == "" {
+		return "", false
+	}
 	plain := renderedText(content)
 	start := byteOffset(plain, passage.Start)
 	end := byteOffset(plain, passage.End)
 	if start >= 0 && end >= start && plain[start:end] == passage.Exact {
-		return around(plain, start, end)
+		return around(plain, start, end), true
 	}
 	if i := findQuote(plain, passage, start); i >= 0 {
-		return around(plain, i, i+len(passage.Exact))
+		return around(plain, i, i+len(passage.Exact)), true
 	}
 	if i := findQuote(content, passage, start); i >= 0 {
-		return around(content, i, i+len(passage.Exact))
+		return around(content, i, i+len(passage.Exact)), true
 	}
 
 	// React and the server renderer can insert different whitespace between elements.
@@ -81,9 +88,9 @@ func Context(content string, passage Passage) string {
 	folded := Passage{Exact: fold(passage.Exact), Prefix: fold(passage.Prefix), Suffix: fold(passage.Suffix)}
 	compact := fold(plain)
 	if i := findQuote(compact, folded, start); i >= 0 {
-		return around(compact, i, i+len(folded.Exact))
+		return around(compact, i, i+len(folded.Exact)), true
 	}
-	return head(content, documentBudget)
+	return "", false
 }
 
 func renderedText(content string) string {

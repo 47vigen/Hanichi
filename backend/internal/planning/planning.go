@@ -224,15 +224,7 @@ var conceptKeyRe = regexp.MustCompile("`?\\b(c[0-9]+)\\b`?")
 // HumanizeKeys replaces internal concept keys the model leaked into learner-facing text
 // (e.g. «از `c5` شروع می‌کنیم») with the concept titles. Unknown keys are left as they are.
 func HumanizeKeys(out *Output, titles map[string]string) {
-	fix := func(s string) string {
-		return conceptKeyRe.ReplaceAllStringFunc(s, func(m string) string {
-			key := strings.Trim(m, "`")
-			if title, ok := titles[key]; ok {
-				return "«" + title + "»"
-			}
-			return m
-		})
-	}
+	fix := func(s string) string { return HumanizeText(s, titles) }
 	out.Overview = fix(out.Overview)
 	for i := range out.Steps {
 		step := &out.Steps[i]
@@ -242,6 +234,17 @@ func HumanizeKeys(out *Output, titles map[string]string) {
 			t.Title, t.Focus, t.Prompt, t.Hint, t.Solution = fix(t.Title), fix(t.Focus), fix(t.Prompt), fix(t.Hint), fix(t.Solution)
 		}
 	}
+}
+
+// HumanizeText replaces model-facing concept keys with their titles in learner-facing text.
+func HumanizeText(s string, titles map[string]string) string {
+	return conceptKeyRe.ReplaceAllStringFunc(s, func(m string) string {
+		key := strings.Trim(m, "`")
+		if title, ok := titles[key]; ok {
+			return "«" + title + "»"
+		}
+		return m
+	})
 }
 
 var taskKinds = []string{"read", "lesson", "exercise", "recap"}

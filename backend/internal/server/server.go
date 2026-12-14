@@ -26,6 +26,7 @@ import (
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/health"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/plan"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/practice"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/profile"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/projects"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/reader"
@@ -42,6 +43,7 @@ type handlers struct {
 	*assessment.AssessmentHandler
 	*plan.PlanHandler
 	*reader.ReaderHandler
+	*practice.PracticeHandler
 }
 
 var _ api.StrictServerInterface = handlers{}
@@ -83,6 +85,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		AssessmentHandler: assessment.NewHandler(assessment.NewService(pool, inserter, aiSvc)),
 		PlanHandler:       plan.NewHandler(plan.NewService(pool, inserter, aiSvc)),
 		ReaderHandler:     reader.NewHandler(reader.NewService(pool, inserter, aiSvc)),
+		PracticeHandler:   practice.NewHandler(practice.NewService(pool, inserter, aiSvc)),
 	}
 
 	strict := api.NewStrictHandlerWithOptions(impl, nil, api.StrictHTTPServerOptions{

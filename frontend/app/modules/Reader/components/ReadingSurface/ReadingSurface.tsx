@@ -1,3 +1,5 @@
+import {Link} from '@tanstack/react-router';
+import {CheckCircle2, Loader2, X} from 'lucide-react';
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
@@ -9,8 +11,12 @@ import type {
   TextSelector,
   TranslationLang
 } from '@API/Proxy/types';
+import {AiErrorBanner} from '@Practice/components/AiErrorBanner';
+import {ENTRY_COPY} from '@Practice/constants';
+import {useGenerateCardsBatch} from '@Practice/hooks';
 
 import {ApiError} from '@libs/Http';
+import {toFaNumber} from '@utils/number';
 
 import {useAnnotations, useQuestions, useReaderSettings} from '../../hooks';
 import type {ReadingTarget} from '../../types';
@@ -97,6 +103,7 @@ export const ReadingSurface = ({
   } = useAnnotations(target, projectId);
 
   const {questions, ask} = useQuestions(target);
+  const cardBatch = useGenerateCardsBatch(projectId);
 
   const activeTab: ReaderPanelTab = selectedTab ?? defaultTab ?? (primaryTab ? 'primary' : 'notes');
 
@@ -297,6 +304,25 @@ export const ReadingSurface = ({
     [ask, clearSelection, translationLang]
   );
 
+  const handleGenerateCardsFromSelection = useCallback(
+    (selector: TextSelector) => {
+      clearSelection();
+      if (target.kind === 'document') {
+        void cardBatch.generate({documentId: target.documentId, selector, count: 3});
+      } else {
+        void cardBatch.generate({taskId: target.taskId, selector, count: 3});
+      }
+    },
+    [cardBatch, clearSelection, target]
+  );
+
+  const handleGenerateCardsFromAnnotation = useCallback(
+    (annotationId: string) => {
+      void cardBatch.generate({annotationIds: [annotationId]});
+    },
+    [cardBatch]
+  );
+
   return (
     <div style={readerStyle}>
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-12">
@@ -343,6 +369,7 @@ export const ReadingSurface = ({
           onJumpToAnnotation={handleJumpToAnnotation}
           onUpdateAnnotation={(id, data) => void updateAnnotation(id, data)}
           onDeleteAnnotation={(id) => void deleteAnnotation(id)}
+          onGenerateCardsFromAnnotation={handleGenerateCardsFromAnnotation}
           draftPassage={draftPassage}
           askFocusCounter={askFocusCounter}
           onClearDraftPassage={() => setDraftPassage(null)}
@@ -359,6 +386,7 @@ export const ReadingSurface = ({
           onMarkWeak={handleMarkWeak}
           onMarkReread={handleMarkReread}
           onAsk={(mode, selector) => void handleAskFromToolbar(mode, selector)}
+          onGenerateCards={handleGenerateCardsFromSelection}
           onClose={() => setSelectionState(null)}
         />
       )}
@@ -368,8 +396,62 @@ export const ReadingSurface = ({
           anchor={activeMarkAnchor}
           onUpdate={(id, data) => void updateAnnotation(id, data)}
           onDelete={(id) => void deleteAnnotation(id)}
+          onGenerateCards={handleGenerateCardsFromAnnotation}
           onClose={() => setMarkState(null)}
         />
+      )}
+
+      {cardBatch.phase !== 'idle' && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed end-4 bottom-20 z-40 w-[min(24rem,calc(100vw-2rem))] lg:bottom-6"
+        >
+          {cardBatch.phase === 'submitting' || cardBatch.phase === 'pending' ? (
+            <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-semibold text-ink shadow-xl">
+              <Loader2 className="size-4 shrink-0 animate-spin text-accent" />
+              <span>{ENTRY_COPY.readerGenerating}</span>
+            </div>
+          ) : cardBatch.phase === 'ready' && cardBatch.batch ? (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-surface px-4 py-3 text-sm text-ink shadow-xl">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="size-4.5 shrink-0 text-success" />
+                <span className="font-bold">
+                  {toFaNumber(cardBatch.batch.cards.length)} {ENTRY_COPY.readerGeneratedSuffix}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  to="/projects/$projectId/cards"
+                  params={{projectId}}
+                  className="text-xs font-bold text-accent underline underline-offset-4"
+                >
+                  {ENTRY_COPY.readerViewCards}
+                </Link>
+                <button
+                  type="button"
+                  onClick={cardBatch.reset}
+                  aria-label="بستن"
+                  className="grid size-6 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-ink/5 hover:text-ink"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="relative shadow-xl">
+              <AiErrorBanner error={cardBatch.error} message={cardBatch.errorMessage} />
+              <button
+                type="button"
+                onClick={cardBatch.reset}
+                aria-label="بستن"
+                className="absolute top-2.5 end-2.5 grid size-6 cursor-pointer place-items-center rounded-full text-danger/80 hover:bg-danger/10 hover:text-danger"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
