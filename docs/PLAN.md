@@ -347,7 +347,7 @@ Pelak is a commercial font (FontIran) and the `Hanichishi` repo is **public**. D
 | **M0 Foundation** ✅ (part one) | Docker Compose, Go + front-end skeleton, initial `openapi.yaml` and the `make gen` pipeline (oapi-codegen + orval), RTL + Pelak, design tokens and themes, Auth, DB, three-tier AI settings with an encrypted key | The user logs in, sets an API key, and «تست اتصال» ("connection test") turns green |
 | **M1 Onboarding and goal** (M1a ✅: project, sources, ingestion, and a simple Reader; M1b ✅: level assessment with concept map, self-check, targeted questions and grading) | Onboarding, goal box (link/topic/PDF), ingestion, level assessment | A project is created from a TanStack Query link and the level assessment quiz runs |
 | **M2 Map and plan** ✅ | Concept graph, prerequisite/follow-on overview, comparison with familiar concepts, daily plan, "Today" page | The Today page has real tasks |
-| **M3 Reader** | Reading settings, highlighting, notes, weak/reread marking, "Ask", personal editing | A book PDF can be read and annotated |
+| **M3 Reader** ✅ | Reading settings, highlighting, notes, weak/reread marking, "Ask", personal editing | A book PDF can be read and annotated |
 | **M4 Practice** | FSRS flashcards, daily quiz, cloze, code practice with execution and review | The daily quiz asks weak items more often |
 | **M5 Progress** | Active-time tracking, heatmap, streak, «چند قدم مانده» ("how many steps left") | The heatmap fills with real data |
 | **M6 AI loop** | Learner memory, weekly plan review, finding examples from the web | After a week of use, the plan adjusts itself |
