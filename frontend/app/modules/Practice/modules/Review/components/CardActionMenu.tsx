@@ -25,7 +25,7 @@ export const CardActionMenu = ({disabled, onEdit, onSuspend, onDelete}: CardActi
     <Popover
       placement="bottom end"
       offset={6}
-      className="z-50 w-44 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-xl outline-none"
+      className="motion-popover z-50 w-44 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-xl outline-none"
     >
       <Dialog aria-label={REVIEW_COPY.menuLabel} className="flex flex-col gap-0.5 outline-none">
         {({close}) => (

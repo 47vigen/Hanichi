@@ -23,11 +23,11 @@ export const Dialog = ({isOpen, onOpenChange, title, description, children, clas
     isOpen={isOpen}
     onOpenChange={onOpenChange}
     isDismissable
-    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+    className="motion-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
   >
     <Modal
       className={cn(
-        'w-full max-w-lg rounded-card border border-line bg-surface p-6 shadow-xl outline-none',
+        'motion-modal w-full max-w-lg rounded-card border border-line bg-surface p-6 shadow-xl outline-none',
         className
       )}
     >
@@ -45,7 +45,7 @@ export const Dialog = ({isOpen, onOpenChange, title, description, children, clas
                 type="button"
                 onPress={close}
                 aria-label="بستن"
-                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft transition-colors outline-none hover:bg-ink/5 pressed:scale-95 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
               >
                 <X className="size-4" />
               </AriaButton>

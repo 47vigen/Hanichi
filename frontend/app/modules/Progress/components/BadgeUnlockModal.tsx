@@ -115,7 +115,7 @@ export const BadgeUnlockWatcher = () => {
           <img
             src={currentBadge.imageUrl}
             alt={currentBadge.title}
-            className="relative size-36 object-contain drop-shadow-md"
+            className="motion-unlock relative size-36 object-contain drop-shadow-md"
           />
         </div>
 

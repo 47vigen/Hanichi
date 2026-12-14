@@ -7,6 +7,7 @@ import type {ProgressDay} from '@API/Proxy/types';
 
 import {Card} from '@components/ui/Card';
 import {parseIsoLocalDate} from '@components/widget/Heatmap';
+import {stagger} from '@utils/motion';
 import {formatMinutesFa, toFaDigits, toFaNumber} from '@utils/number';
 
 import {CHART_WINDOW_OPTIONS, type ChartWindowDays, PROGRESS_COPY} from '../constants';
@@ -209,6 +210,8 @@ export const DailyMinutesChart = ({days, dailyGoalMinutes}: DailyMinutesChartPro
                     fill="transparent"
                   />
                   <rect
+                    className="motion-bar"
+                    style={stagger(idx)}
                     x={x}
                     y={y}
                     width={barWidth}

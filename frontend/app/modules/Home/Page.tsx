@@ -44,6 +44,7 @@ import {PageHeader} from '@components/widget/AppBar';
 import {Heatmap} from '@components/widget/Heatmap';
 import {useCurrentUser} from '@libs/Authentication';
 import {daysAgoIsoDate, formatJalaliTodayFa, getUserTimeZone} from '@utils/date';
+import {stagger} from '@utils/motion';
 import {formatMinutesFa, toFaNumber} from '@utils/number';
 
 export const Route = createFileRoute('/_protected/_page/')({
@@ -541,7 +542,7 @@ function HomePage() {
 
       {/* Main Today layout */}
       {!isLoading && !fetchError && !isEmptyAccount && today && (
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="motion-reveal grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
           {/* Main column: today's steps */}
           <div className="flex min-w-0 flex-col gap-5">
             <PendingPlanReviewsBanner />
@@ -663,10 +664,14 @@ function HomePage() {
                 </div>
 
                 <ul className="flex flex-col divide-y divide-line/60">
-                  {projects.map((project) => {
+                  {projects.map((project, index) => {
                     const statusMeta = PROJECT_STATUS_META[project.status];
                     return (
-                      <li key={project.id} className="py-2.5 first:pt-1 last:pb-0">
+                      <li
+                        key={project.id}
+                        className="motion-stagger py-2.5 first:pt-1 last:pb-0"
+                        style={stagger(index)}
+                      >
                         <Link
                           to="/projects/$projectId"
                           params={{projectId: project.id}}

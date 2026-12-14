@@ -22,7 +22,7 @@ const TABS: TabItem[] = [
 ];
 
 const tab = tv({
-  base: 'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-bold transition outline-none focus-visible:ring-4 focus-visible:ring-accent/30',
+  base: 'group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[11px] font-bold transition-colors outline-none focus-visible:ring-4 focus-visible:ring-accent/30',
   variants: {
     active: {
       true: 'text-ink',
@@ -58,13 +58,18 @@ export const MobileTabBar = ({className}: {className?: string}) => {
               <Link to={to} aria-current={isActive ? 'page' : undefined} className={tab({active: isActive})}>
                 <span
                   className={cn(
-                    'relative grid h-7 w-12 place-items-center rounded-full transition',
-                    isActive && 'bg-ink/[0.08]'
+                    'relative grid h-7 w-12 place-items-center rounded-full transition-transform duration-150 ease-out',
+                    'before:absolute before:inset-0 before:rounded-full before:bg-ink/[0.08] before:transition-[opacity,transform] before:duration-200 before:ease-(--ease-out-quint)',
+                    isActive ? 'before:scale-100 before:opacity-100' : 'before:scale-50 before:opacity-0',
+                    'group-active:scale-95'
                   )}
                 >
-                  <Icon className="size-[1.15rem]" />
+                  <Icon className="relative size-[1.15rem]" />
                   {badgeText && (
-                    <span className="absolute -top-1 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] leading-none text-on-accent ring-2 ring-surface">
+                    <span
+                      key={badgeText}
+                      className="motion-badge-pop absolute -top-1 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] leading-none text-on-accent ring-2 ring-surface"
+                    >
                       {badgeText}
                     </span>
                   )}

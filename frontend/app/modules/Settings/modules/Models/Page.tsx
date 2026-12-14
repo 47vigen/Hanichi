@@ -1,7 +1,7 @@
 import {createFileRoute, Link} from '@tanstack/react-router';
 import {AlertCircle, ArrowLeft, Brain, Cable, Cpu, Headphones, Palette, RefreshCw} from 'lucide-react';
 import {useMemo} from 'react';
-import {Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
+import {SelectionIndicator, Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
 import {useGetAiCatalog, useGetAiSettings} from '@API/Proxy/endpoints/ai-settings/ai-settings';
@@ -63,12 +63,13 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
             id="appearance"
             className={({isSelected, isFocusVisible}) =>
               cn(
-                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition outline-none',
-                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
+                'relative isolate inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-200 outline-none',
+                isSelected ? 'text-paper' : 'text-ink-soft hover:text-ink',
                 isFocusVisible && 'ring-4 ring-accent/30'
               )
             }
           >
+            <SelectionIndicator className="motion-tab-indicator" />
             <Palette className="size-4" />
             ظاهر
           </Tab>
@@ -76,12 +77,13 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
             id="models"
             className={({isSelected, isFocusVisible}) =>
               cn(
-                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition outline-none',
-                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
+                'relative isolate inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-200 outline-none',
+                isSelected ? 'text-paper' : 'text-ink-soft hover:text-ink',
                 isFocusVisible && 'ring-4 ring-accent/30'
               )
             }
           >
+            <SelectionIndicator className="motion-tab-indicator" />
             <Cpu className="size-4" />
             مدل‌های هوش مصنوعی
           </Tab>
@@ -89,12 +91,13 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
             id="voice"
             className={({isSelected, isFocusVisible}) =>
               cn(
-                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition outline-none',
-                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
+                'relative isolate inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-200 outline-none',
+                isSelected ? 'text-paper' : 'text-ink-soft hover:text-ink',
                 isFocusVisible && 'ring-4 ring-accent/30'
               )
             }
           >
+            <SelectionIndicator className="motion-tab-indicator" />
             <Headphones className="size-4" />
             صدا و پادکست
           </Tab>
@@ -102,8 +105,8 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
             id="mcp"
             className={({isSelected, isFocusVisible}) =>
               cn(
-                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition outline-none',
-                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
+                'relative isolate inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-200 outline-none',
+                isSelected ? 'text-paper' : 'text-ink-soft hover:text-ink',
                 isFocusVisible && 'ring-4 ring-accent/30'
               )
             }
@@ -113,7 +116,7 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
           </Tab>
         </TabList>
 
-        <TabPanel id="appearance" className="outline-none">
+        <TabPanel id="appearance" className="motion-fade outline-none">
           <Card className="flex flex-col gap-5 p-6 sm:p-7">
             <div className="flex items-start gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
@@ -213,11 +216,11 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
           </section>
         </TabPanel>
 
-        <TabPanel id="voice" className="outline-none">
+        <TabPanel id="voice" className="motion-fade outline-none">
           <VoiceSettingsSection />
         </TabPanel>
 
-        <TabPanel id="mcp" className="outline-none">
+        <TabPanel id="mcp" className="motion-fade outline-none">
           <McpSection />
         </TabPanel>
       </Tabs>

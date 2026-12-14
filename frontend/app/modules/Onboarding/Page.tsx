@@ -142,7 +142,7 @@ function OnboardingPage() {
 
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-8 sm:py-12 md:max-w-3xl lg:max-w-4xl">
         {currentQuestion ? (
-          <div className="flex flex-col gap-7">
+          <div key={step} className="motion-slide-start flex flex-col gap-7">
             <div className="flex flex-col gap-2">
               <h1 className="text-2xl font-black leading-snug tracking-tight sm:text-3xl">
                 {currentQuestion.title}
@@ -192,17 +192,19 @@ function OnboardingPage() {
             )}
           </div>
         ) : (
-          <SummaryStep
-            questions={ONBOARDING_QUESTIONS}
-            draft={draft}
-            onEditStep={(index) => {
-              setValidationError(null);
-              setStep(index);
-            }}
-            onSubmit={handleSubmit}
-            isSubmitting={putProfile.isPending}
-            errorMessage={validationError ?? putProfile.error?.message ?? null}
-          />
+          <div className="motion-rise">
+            <SummaryStep
+              questions={ONBOARDING_QUESTIONS}
+              draft={draft}
+              onEditStep={(index) => {
+                setValidationError(null);
+                setStep(index);
+              }}
+              onSubmit={handleSubmit}
+              isSubmitting={putProfile.isPending}
+              errorMessage={validationError ?? putProfile.error?.message ?? null}
+            />
+          </div>
         )}
       </main>
     </div>

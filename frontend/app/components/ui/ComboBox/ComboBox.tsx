@@ -82,7 +82,7 @@ export const ComboBox = ({
         </AriaButton>
       </div>
       <FieldError className="text-sm text-danger">{errorMessage}</FieldError>
-      <Popover className="z-50 w-(--trigger-width) overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
+      <Popover className="motion-popover z-50 w-(--trigger-width) overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lg">
         <ListBox items={options} className="max-h-60 overflow-auto outline-none">
           {(item) => (
             <ListBoxItem

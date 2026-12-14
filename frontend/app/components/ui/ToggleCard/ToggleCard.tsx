@@ -16,8 +16,8 @@ export const ToggleCard = ({label, hint, emoji, multi, className, ...props}: Tog
     {...props}
     className={({isSelected}) =>
       cn(
-        'group flex w-full cursor-pointer items-center gap-4 rounded-card border-2 px-5 py-4 text-start transition outline-none',
-        'focus-visible:ring-4 focus-visible:ring-accent/30 pressed:scale-[0.99]',
+        'group flex w-full cursor-pointer items-center gap-4 rounded-card border-2 px-5 py-4 text-start transition-[transform,border-color,background-color] duration-150 ease-out outline-none',
+        'focus-visible:ring-4 focus-visible:ring-accent/30 pressed:scale-[0.98]',
         isSelected
           ? 'border-accent bg-accent-soft/60 shadow-[0_1px_0_rgba(232,89,12,0.12)]'
           : 'border-line bg-surface hover:border-ink/30',
@@ -45,12 +45,12 @@ export const ToggleCard = ({label, hint, emoji, multi, className, ...props}: Tog
         <span
           aria-hidden
           className={cn(
-            'grid size-6 shrink-0 place-items-center border-2 transition',
+            'grid size-6 shrink-0 place-items-center border-2 transition-colors duration-150',
             multi ? 'rounded-lg' : 'rounded-full',
             isSelected ? 'border-accent bg-accent text-on-accent' : 'border-line bg-paper'
           )}
         >
-          {isSelected && <Check className="size-3.5 stroke-[3]" />}
+          {isSelected && <Check className="motion-check-pop size-3.5 stroke-[3]" />}
         </span>
       </>
     )}

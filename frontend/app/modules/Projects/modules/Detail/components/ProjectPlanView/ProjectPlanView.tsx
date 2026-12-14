@@ -14,7 +14,7 @@ import {
   Sparkles,
   Star
 } from 'lucide-react';
-import {useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
@@ -48,6 +48,8 @@ import {useIsTeamSourceProject, useMovePlanStep} from './usePlanStepEdit';
 export type ProjectPlanViewProps = {
   projectId: string;
   plan: Plan;
+  /** Step to expand, scroll into view and briefly highlight (from `?step=` notification links). */
+  focusStepId?: string;
 };
 
 function PlanTaskItem({
@@ -122,8 +124,10 @@ function StepTimelineRow({
   onMoveUp,
   onMoveDown,
   onRequestDelete,
-  commentCount
+  commentCount,
+  isFocusTarget
 }: {
+  isFocusTarget: boolean;
   step: PlanStep;
   projectId: string;
   isCurrent: boolean;
@@ -150,9 +154,33 @@ function StepTimelineRow({
   const [showFeedbackForm, setShowFeedbackForm] = useState(false);
   const shouldShowFeedbackCard =
     isDone || step.status === 'in_progress' || Boolean(step.feedback) || showFeedbackForm;
+  const rowRef = useRef<HTMLLIElement>(null);
+  const [isHighlighted, setIsHighlighted] = useState(false);
+
+  // Notification deep link: wait a frame so the expanded panel has its height, then scroll + flash.
+  useEffect(() => {
+    if (!isFocusTarget) return;
+    const frame = requestAnimationFrame(() => {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      rowRef.current?.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'center'});
+      setIsHighlighted(true);
+    });
+    const timer = window.setTimeout(() => setIsHighlighted(false), 2200);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [isFocusTarget]);
 
   return (
-    <li className="relative flex gap-4 pb-5 last:pb-0">
+    <li
+      ref={rowRef}
+      id={`step-${step.id}`}
+      className={cn(
+        'relative flex scroll-mt-24 gap-4 rounded-2xl pb-5 last:pb-0',
+        isHighlighted && 'motion-highlight'
+      )}
+    >
       {/* Vertical connector line */}
       {!isLast && (
         <span
@@ -180,7 +208,7 @@ function StepTimelineRow({
           <InlineStepEditForm projectId={projectId} step={step} onDone={onCancelInlineEdit} />
         </div>
       ) : (
-        <Disclosure defaultExpanded={isCurrent} className="min-w-0 flex-1">
+        <Disclosure defaultExpanded={isCurrent || isFocusTarget} className="min-w-0 flex-1">
           {({isExpanded}) => (
             <div
               className={cn(
@@ -287,7 +315,8 @@ function StepTimelineRow({
                 )}
               </div>
 
-              <DisclosurePanel className="mt-3 border-t border-line/70 pt-2">
+              <DisclosurePanel className="motion-disclosure-panel">
+                <div className="mt-3 border-t border-line/70 pt-2" />
                 <div className="flex flex-col gap-0.5">
                   {orderedTasks.map((task) => (
                     <PlanTaskItem
@@ -335,7 +364,7 @@ function StepTimelineRow({
 }
 
 /** Plan-first main view for a project whose learning plan is ready. */
-export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
+export const ProjectPlanView = ({projectId, plan, focusStepId}: ProjectPlanViewProps) => {
   const {toggle, pendingTaskId} = useToggleTaskDone();
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingStepId, setEditingStepId] = useState<string | null>(null);
@@ -495,9 +524,11 @@ export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
                   )}
                 />
               </AriaButton>
-              <DisclosurePanel className="border-t border-line px-6 py-5">
-                <div className="max-w-[70ch] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
-                  <MarkdownContent content={plan.overview ?? ''} />
+              <DisclosurePanel className="motion-disclosure-panel">
+                <div className="border-t border-line px-6 py-5">
+                  <div className="max-w-[70ch] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                    <MarkdownContent content={plan.overview ?? ''} />
+                  </div>
                 </div>
               </DisclosurePanel>
             </>
@@ -586,6 +617,7 @@ export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
                   }}
                   onRequestDelete={() => setDeletingStep(step)}
                   commentCount={commentCountByStepId.get(step.id)}
+                  isFocusTarget={focusStepId === step.id}
                 />
               );
             })}

@@ -3,14 +3,14 @@ import {tv, type VariantProps} from 'tailwind-variants';
 
 const buttonVariants = tv({
   base:
-    'inline-flex items-center justify-center gap-2 rounded-full font-bold transition outline-none ' +
+    'inline-flex items-center justify-center gap-2 rounded-full font-bold outline-none transition-[background-color,color,transform,opacity,box-shadow] duration-150 ease-out ' +
     'focus-visible:ring-4 focus-visible:ring-accent/30 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
   variants: {
     variant: {
-      primary: 'bg-ink text-paper hover:bg-ink/90 pressed:scale-[0.98]',
-      accent: 'bg-accent text-on-accent hover:bg-accent/90 pressed:scale-[0.98]',
-      outline: 'border-2 border-ink text-ink hover:bg-ink/5',
-      ghost: 'text-ink-soft hover:text-ink hover:bg-ink/5'
+      primary: 'bg-ink text-paper hover:bg-ink/90 pressed:scale-[0.97]',
+      accent: 'bg-accent text-on-accent hover:bg-accent/90 pressed:scale-[0.97]',
+      outline: 'border-2 border-ink text-ink hover:bg-ink/5 pressed:scale-[0.97]',
+      ghost: 'text-ink-soft hover:text-ink hover:bg-ink/5 pressed:scale-[0.97]'
     },
     size: {
       sm: 'h-9 px-4 text-sm',

@@ -52,7 +52,20 @@
   --color-success-soft: rgba(16, 185, 129, 0.14);
 
   --radius-card: 1.5rem;
+
+  /* Motion tokens (Emil Kowalski): strong custom curves, short durations, exits faster than enters. */
+  --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-quart: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 140ms;
+  --duration-enter: 220ms;
+  --duration-exit: 140ms;
 }
+
+/* react-aria-components state attributes as Tailwind variants. */
+@custom-variant pressed (&[data-pressed]);
+@custom-variant entering (&[data-entering]);
+@custom-variant exiting (&[data-exiting]);
 
 :root {
   color-scheme: light;
@@ -307,7 +320,346 @@ html[data-theme='green'] {
 
 @media (prefers-reduced-motion: no-preference) {
   .animate-panel-in {
-    animation: panel-fade-slide-in 180ms ease-out both;
+    animation: panel-fade-slide-in 180ms var(--ease-out-quint) both;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Motion system. All of it is transform/opacity only and collapses to a plain
+   opacity fade (or nothing) under prefers-reduced-motion.
+   --------------------------------------------------------------------------- */
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes motion-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes motion-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes motion-pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes motion-badge-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes motion-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+@keyframes motion-slide-start-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dir-sign, 1) * -16px));
+  }
+}
+@keyframes motion-check-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes motion-highlight {
+  0%,
+  60% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+@keyframes motion-shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+:root:dir(rtl),
+[dir='rtl'] {
+  --dir-sign: -1;
+}
+
+/* Popovers / menus: scale from the trigger, never from zero. Exits are faster than enters. */
+.motion-popover {
+  transform-origin: var(--trigger-anchor-point, top center);
+}
+.motion-popover[data-entering] {
+  animation: motion-pop-in 160ms var(--ease-out-quint);
+}
+.motion-popover[data-exiting] {
+  animation: motion-pop-out 110ms ease-out forwards;
+}
+
+/* Modal overlay + panel (stays centered, so scale from center). */
+.motion-overlay[data-entering] {
+  animation: motion-fade-in 200ms ease-out;
+}
+.motion-overlay[data-exiting] {
+  animation: motion-fade-out 140ms ease-out forwards;
+}
+.motion-modal[data-entering] {
+  animation: motion-pop-in 240ms var(--ease-out-quint);
+}
+.motion-modal[data-exiting] {
+  animation: motion-pop-out 140ms ease-out forwards;
+}
+
+/* Bottom sheet: slides up from the edge, interruptible (transitions on exit state). */
+@keyframes motion-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes motion-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+.motion-sheet[data-entering] {
+  animation: motion-sheet-in 300ms var(--ease-drawer);
+}
+.motion-sheet[data-exiting] {
+  animation: motion-sheet-out 200ms var(--ease-drawer) forwards;
+}
+
+/* Route content enter. `backwards` (not `both`) so no lingering transform becomes a containing block. */
+.motion-page {
+  animation: motion-rise-in 260ms var(--ease-out-quint) backwards;
+}
+.motion-rise {
+  animation: motion-rise-in 240ms var(--ease-out-quint) backwards;
+}
+.motion-fade {
+  animation: motion-fade-in 200ms ease-out backwards;
+}
+.motion-slide-start {
+  animation: motion-slide-start-in 240ms var(--ease-out-quint) backwards;
+}
+.motion-bubble {
+  animation: motion-bubble-in 200ms var(--ease-out-quint) backwards;
+}
+.motion-badge-pop {
+  animation: motion-badge-pop 260ms var(--ease-out-quint);
+}
+.motion-check-pop {
+  animation: motion-check-pop 220ms var(--ease-out-quint);
+}
+.motion-highlight {
+  animation: motion-highlight 1.8s ease-out;
+}
+.motion-shake {
+  animation: motion-shake 300ms ease-in-out;
+}
+
+/* Staggered list entrance: set style={{'--i': index}}; cap keeps long lists from feeling slow. */
+.motion-stagger {
+  animation: motion-rise-in 260ms var(--ease-out-quint) backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 40ms);
+}
+
+/* Height animation without layout thrash: grid-template-rows 0fr -> 1fr. */
+.motion-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms var(--ease-out-quint);
+}
+.motion-collapse[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+.motion-collapse > .motion-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.motion-collapse[data-open='true'] > .motion-collapse-inner {
+  opacity: 1;
+  transition-duration: 220ms;
+}
+
+/* react-aria DisclosurePanel exposes its measured height; animate it (clip, not hidden, so focus rings survive). */
+.motion-disclosure-panel {
+  overflow: clip;
+  height: var(--disclosure-panel-height);
+  transition: height 240ms var(--ease-out-quint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-disclosure-panel {
+    transition: none;
+  }
+}
+
+/* Sliding tab pill (react-aria SelectionIndicator animates translate/width/height between tabs). */
+.motion-tab-indicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9999px;
+  background-color: var(--color-ink);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  transition:
+    translate 260ms var(--ease-out-quint),
+    width 260ms var(--ease-out-quint),
+    height 260ms var(--ease-out-quint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-tab-indicator {
+    transition: none;
+  }
+}
+
+/* Data visuals: fill/grow once on mount. */
+@keyframes motion-fill-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes motion-bar-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes motion-ring-in {
+  from {
+    stroke-dashoffset: var(--ring-from);
+  }
+}
+@keyframes motion-unlock {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) rotate(-6deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08) rotate(1deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+.motion-fill {
+  transform-origin: left center;
+  animation: motion-fill-in 600ms var(--ease-out-quint) backwards;
+}
+:dir(rtl) > .motion-fill,
+[dir='rtl'] .motion-fill {
+  transform-origin: right center;
+}
+.motion-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: motion-bar-in 500ms var(--ease-out-quint) backwards;
+  animation-delay: calc(min(var(--i, 0), 30) * 18ms);
+}
+.motion-ring {
+  animation: motion-ring-in 800ms var(--ease-out-quint) backwards;
+}
+.motion-sweep {
+  animation: motion-fade-in 300ms ease-out backwards;
+  animation-delay: calc(min(var(--i, 0), 60) * 8ms);
+}
+.motion-unlock {
+  animation: motion-unlock 480ms var(--ease-out-quint) 120ms backwards;
+}
+
+/* Pill-shaped links styled as buttons get the same press feedback as <Button>. */
+@media (prefers-reduced-motion: no-preference) {
+  a[class~='rounded-full'][class*='px-']:active {
+    transform: scale(0.97);
+    transition: transform 100ms ease-out;
+  }
+}
+
+/* Skeleton -> content crossfade. */
+.motion-reveal {
+  animation: motion-fade-in 220ms ease-out backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-popover[data-entering],
+  .motion-modal[data-entering],
+  .motion-overlay[data-entering],
+  .motion-page,
+  .motion-rise,
+  .motion-fade,
+  .motion-slide-start,
+  .motion-bubble,
+  .motion-stagger,
+  .motion-sweep,
+  .motion-reveal {
+    animation-name: motion-fade-in;
+    animation-delay: 0ms;
+    animation-duration: 120ms;
+  }
+  .motion-sheet[data-entering] {
+    animation: motion-fade-in 120ms ease-out;
+  }
+  .motion-sheet[data-exiting],
+  .motion-popover[data-exiting],
+  .motion-modal[data-exiting] {
+    animation-name: motion-fade-out;
+    animation-duration: 90ms;
+  }
+  .motion-fill,
+  .motion-bar,
+  .motion-ring,
+  .motion-unlock,
+  .motion-badge-pop,
+  .motion-check-pop,
+  .motion-highlight,
+  .motion-shake {
+    animation: none;
+  }
+  .animate-pulse {
+    animation: none;
+  }
+  .motion-collapse,
+  .motion-collapse > .motion-collapse-inner {
+    transition-duration: 1ms;
+  }
+  /* Press/hover transforms stay off; colour/opacity transitions are kept. */
+  [data-pressed] {
+    scale: none !important;
+    transform: none !important;
   }
 }
 

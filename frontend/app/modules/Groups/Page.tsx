@@ -1,7 +1,7 @@
 import {createFileRoute} from '@tanstack/react-router';
 import {Clock, Compass, Plus, Users} from 'lucide-react';
 import {useCallback, useMemo, useState} from 'react';
-import {Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
+import {SelectionIndicator, Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
 import {GroupAccess, GroupCategory, GroupSort} from '@API/Proxy/types';
@@ -54,8 +54,8 @@ export const Route = createFileRoute('/_protected/_page/groups')({
 
 const tabClasses = ({isSelected, isFocusVisible}: {isSelected: boolean; isFocusVisible: boolean}) =>
   cn(
-    'inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold transition outline-none',
-    isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
+    'relative isolate inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold transition-colors duration-200 outline-none',
+    isSelected ? 'text-paper' : 'text-ink-soft hover:text-ink',
     isFocusVisible && 'ring-4 ring-accent/30'
   );
 
@@ -135,28 +135,31 @@ function GroupsPage() {
             className="flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain rounded-full border border-line bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <Tab id="explore" className={tabClasses}>
+              <SelectionIndicator className="motion-tab-indicator" />
               <Compass className="size-4" aria-hidden="true" />
               کاوش
             </Tab>
             <Tab id="mine" className={tabClasses}>
+              <SelectionIndicator className="motion-tab-indicator" />
               <Users className="size-4" aria-hidden="true" />
               گروه‌های من
             </Tab>
             <Tab id="requests" className={tabClasses}>
+              <SelectionIndicator className="motion-tab-indicator" />
               <Clock className="size-4" aria-hidden="true" />
               درخواست‌های من
             </Tab>
           </TabList>
 
-          <TabPanel id="explore" className="outline-none">
+          <TabPanel id="explore" className="motion-fade outline-none">
             <ExploreGroupsTab filters={filters} onFiltersChange={handleFiltersChange} />
           </TabPanel>
 
-          <TabPanel id="mine" className="outline-none">
+          <TabPanel id="mine" className="motion-fade outline-none">
             <MyGroupsTab onCreateGroup={() => setIsCreateOpen(true)} />
           </TabPanel>
 
-          <TabPanel id="requests" className="outline-none">
+          <TabPanel id="requests" className="motion-fade outline-none">
             <MyJoinRequestsTab />
           </TabPanel>
         </Tabs>

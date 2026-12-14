@@ -9,6 +9,7 @@ import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
+import {stagger} from '@utils/motion';
 import {toFaNumber} from '@utils/number';
 
 import {GROUP_CATEGORY_LABELS} from '../constants';
@@ -73,7 +74,7 @@ export const MyGroupsTab = ({onCreateGroup}: MyGroupsTabProps) => {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {teams.map((team) => {
+      {teams.map((team, index) => {
         const roleMeta = TEAM_ROLE_META[team.myRole];
         const isPrivate = team.access === 'private';
         return (
@@ -81,7 +82,8 @@ export const MyGroupsTab = ({onCreateGroup}: MyGroupsTabProps) => {
             key={team.id}
             to="/teams/$teamId"
             params={{teamId: team.id}}
-            className="group block rounded-card outline-none focus-visible:ring-4 focus-visible:ring-accent/30"
+            style={stagger(index)}
+            className="group motion-stagger block rounded-card outline-none focus-visible:ring-4 focus-visible:ring-accent/30"
           >
             <Card className="flex h-full flex-col justify-between gap-4 p-5 transition group-hover:border-ink/30 group-hover:shadow-md">
               <div className="flex flex-col gap-2.5">

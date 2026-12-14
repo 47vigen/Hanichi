@@ -18,7 +18,7 @@ const trackVariants = tv({
 });
 
 const fillVariants = tv({
-  base: 'h-full rounded-full transition-[width] duration-300 ease-out',
+  base: 'h-full rounded-full transition-[width] duration-500 ease-(--ease-out-quint) motion-reduce:transition-none',
   variants: {
     tone: {
       accent: 'bg-accent',
@@ -51,7 +51,9 @@ export const ProgressBar = ({label, valueLabel, size, tone, className, ...props}
           <div
             className={fillVariants({
               tone,
-              class: isIndeterminate && 'w-1/3 animate-[progress-indeterminate_1.4s_ease-in-out_infinite]'
+              class: isIndeterminate
+                ? 'w-1/3 animate-[progress-indeterminate_1.4s_ease-in-out_infinite] motion-reduce:animate-none'
+                : 'motion-fill'
             })}
             style={isIndeterminate ? undefined : {width: `${Math.max(0, Math.min(100, percentage ?? 0))}%`}}
           />

@@ -1,4 +1,4 @@
-import {createFileRoute, Outlet} from '@tanstack/react-router';
+import {createFileRoute, Outlet, useRouterState} from '@tanstack/react-router';
 
 export const Route = createFileRoute('/_protected/_focus')({
   component: FocusLayout
@@ -6,9 +6,13 @@ export const Route = createFileRoute('/_protected/_focus')({
 
 /** Distraction-free layout without AppBar (used for onboarding and focused study flows). */
 function FocusLayout() {
+  const pathname = useRouterState({select: (state) => state.location.pathname});
+
   return (
     <div className="min-h-dvh bg-paper">
-      <Outlet />
+      <div key={pathname} className="motion-fade">
+        <Outlet />
+      </div>
     </div>
   );
 }

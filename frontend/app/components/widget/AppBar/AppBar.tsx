@@ -126,7 +126,7 @@ function UserMenu() {
       <Popover
         placement="bottom end"
         offset={8}
-        className="z-50 w-56 rounded-2xl border border-line bg-surface p-2 text-ink shadow-xl outline-none"
+        className="motion-popover z-50 w-56 rounded-2xl border border-line bg-surface p-2 text-ink shadow-xl outline-none"
       >
         <Dialog aria-label="حساب کاربری" className="flex flex-col gap-1 outline-none">
           {({close}) => (

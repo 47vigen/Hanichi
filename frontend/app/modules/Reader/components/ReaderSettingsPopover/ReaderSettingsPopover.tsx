@@ -385,7 +385,7 @@ export const ReaderSettingsPopover = ({
       <Popover
         placement={placement}
         offset={8}
-        className="z-50 w-[min(20.5rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-5 text-ink shadow-xl outline-none"
+        className="motion-popover z-50 w-[min(20.5rem,calc(100vw-2rem))] rounded-card border border-line bg-surface p-5 text-ink shadow-xl outline-none"
       >
         <Dialog aria-label="تنظیمات ظاهر و خواندن" className="outline-none">
           <ReaderSettingsControls settings={settings} onUpdate={onUpdate} />

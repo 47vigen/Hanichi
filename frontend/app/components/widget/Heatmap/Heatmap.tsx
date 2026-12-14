@@ -3,6 +3,8 @@ import {cn, tv} from 'tailwind-variants';
 
 import type {ProgressDay} from '@API/Proxy/types';
 
+import {stagger} from '@utils/motion';
+
 import {
   buildHeatmapWeeks,
   buildMonthHeatmap,
@@ -276,8 +278,12 @@ export const Heatmap = ({
 
             {/* 7-row week columns */}
             <div className="flex" style={{gap: gapPx}}>
-              {weeks.map((week) => (
-                <div key={week.key} className="flex shrink-0 flex-col" style={{gap: gapPx}}>
+              {weeks.map((week, weekIndex) => (
+                <div
+                  key={week.key}
+                  className="motion-sweep flex shrink-0 flex-col"
+                  style={{gap: gapPx, ...stagger(weekIndex)}}
+                >
                   {week.cells.map((cell) =>
                     cell.inRange ? (
                       renderCellButton(cell, false)

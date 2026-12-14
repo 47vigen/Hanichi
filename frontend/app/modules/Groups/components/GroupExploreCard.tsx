@@ -17,6 +17,7 @@ import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {UserAvatar} from '@components/ui/UserAvatar';
+import {stagger} from '@utils/motion';
 import {toFaNumber} from '@utils/number';
 
 import {GROUP_CATEGORY_LABELS} from '../constants';
@@ -25,9 +26,10 @@ import {formatRatingFa, getGroupErrorMessage} from '../utils';
 export type GroupExploreCardProps = {
   group: GroupCard;
   onRequestJoin: (group: GroupCard) => void;
+  index?: number;
 };
 
-export const GroupExploreCard = ({group, onRequestJoin}: GroupExploreCardProps) => {
+export const GroupExploreCard = ({group, onRequestJoin, index = 0}: GroupExploreCardProps) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -69,7 +71,10 @@ export const GroupExploreCard = ({group, onRequestJoin}: GroupExploreCardProps) 
   const isPrivate = group.access === 'private';
 
   return (
-    <Card className="flex h-full flex-col justify-between gap-4 p-5 transition hover:border-ink/25 hover:shadow-md">
+    <Card
+      style={stagger(index)}
+      className="motion-stagger flex h-full flex-col justify-between gap-4 p-5 transition-[border-color,box-shadow] hover:border-ink/25 hover:shadow-md"
+    >
       <div className="flex flex-col gap-3">
         {/* Top row: badges */}
         <div className="flex flex-wrap items-center justify-between gap-2">

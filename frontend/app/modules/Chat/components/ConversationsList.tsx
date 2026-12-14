@@ -9,6 +9,7 @@ import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {UserAvatar} from '@components/ui/UserAvatar';
 import {formatRelativeTimeFa} from '@utils/date';
+import {stagger} from '@utils/motion';
 
 import {getChatErrorMessage} from '../utils';
 
@@ -66,13 +67,13 @@ export const ConversationsList = ({activeConversationId, onNewChat, className}: 
           </div>
         ) : (
           <ul className="flex flex-col gap-1">
-            {conversations.map((conv) => {
+            {conversations.map((conv, index) => {
               const isActive = conv.id === activeConversationId;
               const isGroup = conv.kind === 'group';
               const lastMsg = conv.lastMessage;
 
               return (
-                <li key={conv.id}>
+                <li key={conv.id} className="motion-stagger" style={stagger(index)}>
                   <Link
                     to="/chat/$conversationId"
                     params={{conversationId: conv.id}}

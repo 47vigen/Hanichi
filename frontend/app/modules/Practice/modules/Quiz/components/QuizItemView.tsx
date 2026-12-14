@@ -173,12 +173,12 @@ export const QuizItemView = ({item, index, total, isLast, onAnswered, onNext}: Q
                   value={String(choiceIdx)}
                   className={({isSelected, isFocusVisible, isDisabled}) =>
                     cn(
-                      'flex w-full items-center gap-4 rounded-card border-2 px-5 py-4 text-start transition outline-none',
+                      'flex w-full items-center gap-4 rounded-card border-2 px-5 py-4 text-start transition-[transform,border-color,background-color] duration-150 ease-out outline-none',
                       isDisabled ? 'cursor-default' : 'cursor-pointer pressed:scale-[0.99]',
                       isCorrectChoice
                         ? 'border-emerald-500 bg-success-soft/60'
                         : isPickedWrong
-                          ? 'border-danger bg-danger-soft/50'
+                          ? 'motion-shake border-danger bg-danger-soft/50'
                           : isSelected
                             ? 'border-accent bg-accent-soft/60 shadow-[0_1px_0_rgba(232,89,12,0.12)]'
                             : 'border-line bg-surface hover:border-ink/30',
@@ -191,7 +191,7 @@ export const QuizItemView = ({item, index, total, isLast, onAnswered, onNext}: Q
                       <span
                         aria-hidden
                         className={cn(
-                          'grid size-6 shrink-0 place-items-center rounded-full border-2 transition',
+                          'grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors duration-150',
                           isCorrectChoice
                             ? 'border-emerald-600 bg-emerald-600 text-white'
                             : isPickedWrong
@@ -201,7 +201,9 @@ export const QuizItemView = ({item, index, total, isLast, onAnswered, onNext}: Q
                                 : 'border-line bg-paper'
                         )}
                       >
-                        {(isSelected || isCorrectChoice) && <Check className="size-3.5 stroke-[3]" />}
+                        {(isSelected || isCorrectChoice) && (
+                          <Check className="motion-check-pop size-3.5 stroke-[3]" />
+                        )}
                       </span>
                       <span className="min-w-0 flex-1 text-base leading-relaxed text-ink">
                         <BidiText>{option}</BidiText>
@@ -241,7 +243,7 @@ export const QuizItemView = ({item, index, total, isLast, onAnswered, onNext}: Q
         )}
 
         {isFailedGrade && (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-danger/30 bg-danger-soft/50 p-4 text-sm font-semibold text-danger">
+          <div className="motion-rise flex items-center gap-2.5 rounded-2xl border border-danger/30 bg-danger-soft/50 p-4 text-sm font-semibold text-danger">
             <AlertCircle className="size-4 shrink-0" />
             <span>{QUIZ_COPY.gradingFailed}</span>
           </div>
@@ -250,7 +252,7 @@ export const QuizItemView = ({item, index, total, isLast, onAnswered, onNext}: Q
         {isGraded && (
           <div
             className={cn(
-              'flex flex-col gap-3 rounded-2xl border p-5',
+              'motion-rise flex flex-col gap-3 rounded-2xl border p-5',
               item.correct
                 ? 'border-emerald-200 bg-success-soft/60'
                 : isPartial
@@ -261,7 +263,7 @@ export const QuizItemView = ({item, index, total, isLast, onAnswered, onNext}: Q
             <div className="flex items-center gap-2 text-sm font-black">
               {item.correct ? (
                 <>
-                  <CheckCircle2 className="size-4.5 shrink-0 text-success" />
+                  <CheckCircle2 className="motion-check-pop size-4.5 shrink-0 text-success" />
                   <span className="text-success">{QUIZ_COPY.correctLabel}</span>
                 </>
               ) : isPartial ? (
@@ -271,7 +273,7 @@ export const QuizItemView = ({item, index, total, isLast, onAnswered, onNext}: Q
                 </>
               ) : (
                 <>
-                  <XCircle className="size-4.5 shrink-0 text-danger" />
+                  <XCircle className="motion-shake size-4.5 shrink-0 text-danger" />
                   <span className="text-danger">{QUIZ_COPY.wrongLabel}</span>
                 </>
               )}

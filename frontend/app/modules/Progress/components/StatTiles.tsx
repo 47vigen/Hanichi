@@ -43,8 +43,9 @@ function TodayGoalRing({todayMinutes, goalMinutes}: {todayMinutes: number; goalM
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
+          style={{['--ring-from' as string]: circumference}}
           className={cn(
-            'transition-[stroke-dashoffset] duration-500 ease-out',
+            'motion-ring transition-[stroke-dashoffset] duration-500 ease-out',
             isComplete ? 'text-success' : 'text-accent'
           )}
         />

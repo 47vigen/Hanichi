@@ -439,7 +439,7 @@ function ReviewPage() {
                   </div>
 
                   {flipped && currentCard.back.trim() && (
-                    <div className="border-t border-line pt-6 [&>*>*:first-child]:mt-0 [&>*>*:last-child]:mb-0">
+                    <div className="motion-fade border-t border-line pt-6 [&>*>*:first-child]:mt-0 [&>*>*:last-child]:mb-0">
                       <MarkdownContent content={currentCard.back} readerMode />
                     </div>
                   )}

@@ -342,7 +342,7 @@ function ReadyPodcastPlayer({
           </AriaButton>
           <Popover
             placement="bottom end"
-            className="z-50 min-w-48 overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
+            className="motion-popover z-50 min-w-48 overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
           >
             <Menu
               onAction={(key) => {
@@ -419,7 +419,7 @@ function ReadyPodcastPlayer({
             </AriaButton>
             <Popover
               placement="bottom end"
-              className="z-50 min-w-28 overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
+              className="motion-popover z-50 min-w-28 overflow-hidden rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
             >
               <Menu
                 selectionMode="single"
@@ -509,53 +509,76 @@ function ReadyPodcastPlayer({
                 />
               </AriaButton>
               <DisclosurePanel className="border-t border-line">
-                <div ref={transcriptListRef} className="flex max-h-72 flex-col gap-1.5 overflow-y-auto p-3">
+                <div
+                  ref={transcriptListRef}
+                  className="flex max-h-96 flex-col gap-2.5 overflow-y-auto bg-paper/40 px-3 py-4 sm:px-4"
+                >
                   {podcast.transcript.map((line, index) => {
                     const isActive = index === activeLineIndex;
                     const isHost = line.speaker === 'host';
                     const speakerLabel = line.speakerName?.trim() || (isHost ? 'میزبان' : 'مهمان');
+                    const prev = index > 0 ? podcast.transcript[index - 1] : undefined;
+                    const isFirstInRun = prev?.speaker !== line.speaker;
 
                     return (
-                      <button
+                      <div
                         key={`${line.startSec}-${index}`}
-                        ref={(el) => {
-                          lineRefs.current[index] = el;
-                        }}
-                        type="button"
-                        onClick={() => handleTranscriptClick(line)}
                         className={cn(
-                          'flex w-full cursor-pointer flex-col gap-1 rounded-xl border px-3.5 py-2.5 text-start transition outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
-                          isActive
-                            ? 'border-accent/50 bg-accent-soft/50 shadow-2xs'
-                            : 'border-transparent hover:bg-surface'
+                          'flex items-end gap-2',
+                          // Host on the start (right in RTL), guest on the end side — like a chat.
+                          isHost ? 'flex-row' : 'flex-row-reverse',
+                          !isFirstInRun && '-mt-1'
                         )}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={cn(
-                              'inline-flex items-center gap-1.5 text-xs font-bold',
-                              isHost ? 'text-accent' : 'text-emerald-700'
-                            )}
-                          >
-                            <span
-                              aria-hidden="true"
-                              className={cn('size-2 rounded-full', isHost ? 'bg-accent' : 'bg-emerald-600')}
-                            />
-                            <BidiText>{speakerLabel}</BidiText>
-                          </span>
-                          <span className="text-[11px] font-semibold text-ink-soft tabular-nums">
-                            {formatTimeFa(line.startSec)}
-                          </span>
-                        </div>
-                        <p
+                        <span
+                          aria-hidden="true"
                           className={cn(
-                            'text-sm leading-relaxed',
-                            isActive ? 'font-semibold text-ink' : 'text-ink-soft'
+                            'grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-black',
+                            isHost ? 'bg-accent/15 text-accent' : 'bg-emerald-600/15 text-emerald-700',
+                            !isFirstInRun && 'invisible'
                           )}
                         >
-                          <BidiText>{line.text}</BidiText>
-                        </p>
-                      </button>
+                          {speakerLabel.trim().charAt(0)}
+                        </span>
+                        <button
+                          ref={(el) => {
+                            lineRefs.current[index] = el;
+                          }}
+                          type="button"
+                          onClick={() => handleTranscriptClick(line)}
+                          aria-current={isActive ? 'true' : undefined}
+                          className={cn(
+                            'flex max-w-[85%] cursor-pointer flex-col gap-1 rounded-2xl px-3.5 py-2.5 text-start shadow-2xs transition duration-200 outline-none focus-visible:ring-2 focus-visible:ring-accent/40 active:scale-[0.99] sm:max-w-[75%]',
+                            isHost
+                              ? 'rounded-ss-md bg-surface ring-1 ring-line'
+                              : 'rounded-se-md bg-emerald-600/[0.08] ring-1 ring-emerald-700/15',
+                            isActive &&
+                              (isHost
+                                ? 'bg-accent-soft/60 ring-2 ring-accent/50'
+                                : 'ring-2 ring-emerald-600/45'),
+                            !isActive && 'hover:brightness-[0.98]'
+                          )}
+                        >
+                          {isFirstInRun && (
+                            <span
+                              className={cn('text-xs font-bold', isHost ? 'text-accent' : 'text-emerald-700')}
+                            >
+                              <BidiText>{speakerLabel}</BidiText>
+                            </span>
+                          )}
+                          <p
+                            className={cn(
+                              'text-sm leading-relaxed',
+                              isActive ? 'font-semibold text-ink' : 'text-ink/80'
+                            )}
+                          >
+                            <BidiText>{line.text}</BidiText>
+                          </p>
+                          <span className="self-end text-[10px] font-semibold text-ink-soft tabular-nums">
+                            {formatTimeFa(line.startSec)}
+                          </span>
+                        </button>
+                      </div>
                     );
                   })}
                 </div>

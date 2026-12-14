@@ -31,7 +31,7 @@ import {Logo} from '@components/ui/Logo';
 type SidebarProps = {className?: string};
 
 const navItem =
-  'flex h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-ink-soft transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30';
+  'flex h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-ink-soft transition-colors duration-150 outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30';
 const navItemActive = 'bg-ink/[0.07] text-ink';
 
 /** Desktop navigation: app name, main sections, and the learner's projects. */

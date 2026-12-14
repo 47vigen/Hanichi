@@ -80,7 +80,7 @@ export const ThemeSwitcherPopover = ({
       <Popover
         placement={placement}
         offset={8}
-        className="z-50 w-52 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-xl outline-none"
+        className="motion-popover z-50 w-52 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-xl outline-none"
       >
         <Menu
           aria-label="انتخاب تم"

@@ -288,8 +288,8 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {groups.map((group) => (
-              <GroupExploreCard key={group.id} group={group} onRequestJoin={setRequestGroup} />
+            {groups.map((group, index) => (
+              <GroupExploreCard key={group.id} group={group} index={index} onRequestJoin={setRequestGroup} />
             ))}
           </div>
 

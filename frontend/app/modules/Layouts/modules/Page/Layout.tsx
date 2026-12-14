@@ -1,4 +1,4 @@
-import {createFileRoute, Outlet} from '@tanstack/react-router';
+import {createFileRoute, Outlet, useRouterState} from '@tanstack/react-router';
 import {useAtomValue} from 'jotai';
 
 import {AppBar, HeaderBackLink, pageHeaderAtom} from '@components/widget/AppBar';
@@ -24,6 +24,9 @@ function PageAppBar() {
 }
 
 function PageLayout() {
+  /* Keyed on the pathname so each route's content eases in; search-param changes don't retrigger. */
+  const pathname = useRouterState({select: (state) => state.location.pathname});
+
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       {/* Desktop: fixed side navigation. */}
@@ -31,7 +34,9 @@ function PageLayout() {
       <div className="min-w-0">
         <PageAppBar />
         <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-28 sm:px-6 sm:pt-10 lg:px-10 lg:py-12">
-          <Outlet />
+          <div key={pathname} className="motion-page">
+            <Outlet />
+          </div>
         </main>
         {/* Mobile: bottom tab bar for the main sections. */}
         <MobileTabBar />

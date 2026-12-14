@@ -286,9 +286,9 @@ export const ReaderSidePanel = ({
         isOpen={mobileOpen}
         onOpenChange={onMobileOpenChange}
         isDismissable
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px] lg:hidden"
+        className="motion-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px] lg:hidden"
       >
-        <Modal className="flex max-h-[82dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-line bg-surface text-ink shadow-2xl outline-none">
+        <Modal className="motion-sheet flex max-h-[82dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-line bg-surface text-ink shadow-2xl outline-none">
           <Dialog aria-label="پنل مطالعه" className="flex min-h-0 flex-1 flex-col outline-none">
             {({close}) => (
               <div

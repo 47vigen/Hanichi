@@ -24,11 +24,15 @@ import {ProjectProgressPanel} from './components/ProjectProgressPanel';
 import {SourcesSidePanel} from './components/SourcesSidePanel';
 
 export const Route = createFileRoute('/_protected/_page/projects/$projectId')({
+  validateSearch: (search: Record<string, unknown>): {step?: string} => ({
+    step: typeof search.step === 'string' && search.step.length > 0 ? search.step : undefined
+  }),
   component: ProjectDetailPage
 });
 
 function ProjectDetailPage() {
   const {projectId} = Route.useParams();
+  const {step: focusStepId} = Route.useSearch();
   const queryClient = useQueryClient();
 
   const projectQuery = useGetProject(projectId, {
@@ -95,7 +99,7 @@ function ProjectDetailPage() {
 
   if (projectQuery.isPending) {
     return (
-      <section className="flex flex-col gap-6">
+      <section className="motion-fade flex flex-col gap-6">
         <div className="h-6 w-24 animate-pulse rounded-full bg-line/60" />
         <div className="h-10 w-2/3 animate-pulse rounded-2xl bg-line/60" />
         <div className="h-10 w-full animate-pulse rounded-2xl bg-line/40" />
@@ -140,7 +144,7 @@ function ProjectDetailPage() {
   const planFetchError = planQuery.error && !isPlanNotFound ? planQuery.error : null;
 
   return (
-    <section className="flex flex-col gap-7 lg:gap-8">
+    <section className="motion-reveal flex flex-col gap-7 lg:gap-8">
       <ProjectHeader
         project={project}
         hasCompletedAssessment={assessment?.status === 'completed'}
@@ -167,7 +171,7 @@ function ProjectDetailPage() {
               </Button>
             </Card>
           ) : plan?.status === 'ready' ? (
-            <ProjectPlanView projectId={project.id} plan={plan} />
+            <ProjectPlanView projectId={project.id} plan={plan} focusStepId={focusStepId} />
           ) : (
             <ProjectNextAction
               projectId={project.id}

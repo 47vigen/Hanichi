@@ -133,6 +133,10 @@ export const ChatThread = ({conversationId, className}: ChatThreadProps) => {
   }, [conversationId, markReadMutate, queryClient]);
 
   // Mark read on mount / when unreadCount > 0 / when new message arrives while visible
+  // Only a message appended after the history loaded gets the enter animation (never history or older pages).
+  // Only the newest message, when it arrived after this thread mounted, plays the enter animation.
+  const [mountedAt] = useState(() => Date.now());
+
   const latestMessageId = orderedMessages[orderedMessages.length - 1]?.id ?? null;
   const unreadCount = conversation?.unreadCount ?? 0;
 
@@ -396,6 +400,9 @@ export const ChatThread = ({conversationId, className}: ChatThreadProps) => {
               (msg.mine || isGroupManager || msg.optimisticStatus === 'failed');
             const isFailed = msg.optimisticStatus === 'failed';
             const isSending = msg.optimisticStatus === 'sending';
+            const isNewest = index === orderedMessages.length - 1;
+            const isFreshMessage =
+              isNewest && (msg.optimisticStatus !== undefined || Date.parse(msg.createdAt) > mountedAt);
 
             return (
               <Fragment key={msg.clientId ?? msg.id}>
@@ -407,7 +414,13 @@ export const ChatThread = ({conversationId, className}: ChatThreadProps) => {
                   </div>
                 )}
 
-                <div className={cn('group flex items-end gap-2', msg.mine ? 'justify-start' : 'justify-end')}>
+                <div
+                  className={cn(
+                    'group flex items-end gap-2',
+                    msg.mine ? 'justify-start' : 'justify-end',
+                    isFreshMessage && 'motion-bubble'
+                  )}
+                >
                   {!msg.mine && isGroup && (
                     <div className="w-7 shrink-0">
                       {showSenderMeta && (
@@ -435,7 +448,7 @@ export const ChatThread = ({conversationId, className}: ChatThreadProps) => {
                     <div className="flex items-center gap-1.5">
                       <div
                         className={cn(
-                          'rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs',
+                          'rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs transition-opacity duration-200',
                           msg.mine
                             ? 'rounded-ts-sm bg-ink text-paper'
                             : 'rounded-te-sm border border-line bg-surface text-ink',

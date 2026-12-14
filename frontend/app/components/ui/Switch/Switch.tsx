@@ -5,10 +5,10 @@ const switchVariants = tv({
   slots: {
     root: 'group flex cursor-pointer items-center justify-between gap-3 outline-none disabled:cursor-not-allowed disabled:opacity-50',
     track:
-      'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ' +
+      'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 ' +
       'group-focus-visible:ring-4 group-focus-visible:ring-accent/30',
     thumb:
-      'pointer-events-none absolute top-1/2 start-0.5 size-4.5 -translate-y-1/2 rounded-full shadow-xs transition-transform'
+      'pointer-events-none absolute top-1/2 start-0.5 size-4.5 -translate-y-1/2 rounded-full shadow-xs transition-[transform,background-color] duration-200 ease-(--ease-out-quint) pressed:scale-x-110'
   },
   variants: {
     selected: {

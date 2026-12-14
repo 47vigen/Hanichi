@@ -139,7 +139,7 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
         <Popover
           placement="bottom end"
           offset={8}
-          className="z-50 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-2 text-ink shadow-xl outline-none"
+          className="motion-popover z-50 w-[min(19rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-2 text-ink shadow-xl outline-none"
         >
           <AriaDialog aria-label="منو" className="flex flex-col gap-1 outline-none">
             {({close}) => (
