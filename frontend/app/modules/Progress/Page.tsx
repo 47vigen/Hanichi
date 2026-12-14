@@ -15,6 +15,7 @@ import {Heatmap} from '@components/widget/Heatmap';
 import {daysAgoIsoDate, getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
+import {BadgesSection} from './components/BadgesSection';
 import {DailyMinutesChart} from './components/DailyMinutesChart';
 import {ProjectProgressList} from './components/ProjectProgressList';
 import {StatTiles} from './components/StatTiles';
@@ -166,6 +167,8 @@ function ProgressPage() {
           </Card>
 
           <DailyMinutesChart days={progress.days} dailyGoalMinutes={progress.dailyGoalMinutes} />
+
+          <BadgesSection tz={tz} />
 
           <ProjectProgressList projects={visibleProjects} />
         </div>

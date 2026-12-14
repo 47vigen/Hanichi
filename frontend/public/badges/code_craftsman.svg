@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#42291F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="code_craftsman_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FFF9EB"/>
+      <stop offset="100%" stop-color="#FFD4A5"/>
+    </linearGradient>
+    <linearGradient id="code_craftsman_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+    <linearGradient id="code_craftsman_enamel" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#FF9B41"/>
+      <stop offset="100%" stop-color="#E85D2A"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <path d="M67 8Q80 2 93 8L128 23Q134 26 137 32L152 67Q158 80 152 93L137 128Q134 134 128 137L93 152Q80 158 67 152L32 137Q26 134 23 128L8 93Q2 80 8 67L23 32Q26 26 32 23Z" fill="#42291F" stroke-width="2.5"/>
+  </g>
+  <path d="M67 8Q80 2 93 8L128 23Q134 26 137 32L152 67Q158 80 152 93L137 128Q134 134 128 137L93 152Q80 158 67 152L32 137Q26 134 23 128L8 93Q2 80 8 67L23 32Q26 26 32 23Z" fill="url(#code_craftsman_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#B64021" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#code_craftsman_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#code_craftsman_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#code_craftsman_gold)" stroke-width="1.5"/>
+  <path d="M42 80L35 73L39 61L48 62L53 54L49 46L59 38L67 44L74 42L76 32H89L91 42L99 45L107 39L117 48L112 56L117 63L126 63L129 75L109 79L55 76Z" fill="url(#code_craftsman_gold)"/>
+  <circle cx="82" cy="74" r="25" fill="url(#code_craftsman_enamel)"/>
+  <circle cx="82" cy="74" r="16" fill="#FFFAE9" stroke-width="2.5"/>
+  <path d="M56 87H106Q89 101 109 110L113 119H49L53 110Q73 101 56 87Z" fill="#736057"/>
+  <path d="M65 96Q70 105 60 111H96Q86 104 91 96Z" fill="#AD9080" stroke-width="2"/>
+  <path d="M52 111H110L114 120H48Z" fill="url(#code_craftsman_gold)"/>
+  <path d="M30 65H51V60H125L119 78L108 81L101 94H57L52 83Q34 82 30 65Z" fill="#40312D" stroke-width="3.2"/>
+  <path d="M31 65H51V81Q37 79 31 65ZM51 60H125L123 66H51Z" fill="url(#code_craftsman_enamel)" stroke-width="2.1"/>
+  <path d="M71 72l-8 7 8 7M96 72l8 7-8 7M87 70l-7 18" stroke="#FFE28A" stroke-width="4.2"/>
+  <path d="M44 42q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="#FFFAE9" stroke-width="1.5"/>
+  <path d="M118 91q1 7 8 8q-7 1 -8 8q-1 -7 -8 -8q7 -1 8 -8Z" fill="url(#code_craftsman_gold)" stroke-width="1.5"/>
+  <path d="M39 97h.1M46 104h.1M99 34h.1" stroke="#B64021" stroke-width="3.6"/>
+</svg>

@@ -116,3 +116,94 @@ FROM selected s
 LEFT JOIN plan_totals p ON p.plan_id = s.plan_id
 LEFT JOIN time_totals t ON t.project_id = s.project_id
 ORDER BY s.created_at DESC, s.project_id;
+
+-- name: GetBadgeMetrics :one
+WITH steps AS (
+    SELECT s.plan_id, COALESCE(s.completed_at, CASE WHEN count(t.id) = count(t.done_at) THEN max(t.done_at) END) AS completed_at,
+           COALESCE(sum(t.minutes), 0) AS minutes
+    FROM plan_steps s
+    LEFT JOIN plan_tasks t ON t.plan_id = s.plan_id AND t.step_id = s.id AND t.user_id = s.user_id
+    WHERE s.user_id = sqlc.arg(user_id)
+    GROUP BY s.id
+), finished AS (
+    SELECT greatest(1, ceil(extract(epoch FROM max(s.completed_at) - p.created_at) / 86400)) AS actual_days,
+           ceil(sum(s.minutes) / p.initial_daily_goal_minutes) AS estimated_days
+    FROM plans p JOIN steps s ON s.plan_id = p.id
+    WHERE p.user_id = sqlc.arg(user_id) AND p.status = 'ready'
+    GROUP BY p.id
+    HAVING count(*) = count(s.completed_at)
+), task_events AS (
+    SELECT t.done_at AT TIME ZONE sqlc.arg(zone)::text AS local_time, p.project_id
+    FROM plan_tasks t
+    JOIN plans p ON p.id = t.plan_id AND p.user_id = t.user_id
+    WHERE t.user_id = sqlc.arg(user_id) AND t.done_at IS NOT NULL
+), study_days AS (
+    SELECT a.local_date AS day, sum(a.active_seconds)::bigint AS seconds
+    FROM activity_days a WHERE a.user_id = sqlc.arg(user_id)
+    GROUP BY a.local_date
+), streak_days AS (
+    -- Same threshold as the streak on GET /progress.
+    SELECT day FROM study_days WHERE seconds >= 300
+    UNION
+    SELECT local_time::date FROM task_events
+), streak_runs AS (
+    SELECT count(*) AS length
+    FROM (SELECT day, row_number() OVER (ORDER BY day)::int AS n FROM streak_days) days
+    GROUP BY day - n
+), active_days AS (
+    SELECT day FROM study_days
+    UNION
+    SELECT local_time::date FROM task_events
+), activity_gaps AS (
+    SELECT day - lag(day) OVER (ORDER BY day) AS gap FROM active_days
+), projects_by_day AS (
+    SELECT day, count(DISTINCT project_id) AS projects
+    FROM (
+        SELECT local_date AS day, project_id
+        FROM activity_days WHERE user_id = sqlc.arg(user_id) AND project_id IS NOT NULL
+        UNION ALL
+        SELECT local_time::date, project_id FROM task_events
+    ) activity
+    GROUP BY day
+), study_hours AS (
+    SELECT extract(hour FROM local_time)::int AS hour FROM task_events
+    UNION ALL
+    SELECT extract(hour FROM event_time AT TIME ZONE sqlc.arg(zone)::text)::int
+    FROM study_sessions s
+    CROSS JOIN LATERAL (VALUES (s.started_at), (s.last_seen_at)) AS events(event_time)
+    WHERE s.user_id = sqlc.arg(user_id) AND s.active_seconds > 0
+)
+SELECT
+    (SELECT count(*) FROM steps WHERE completed_at IS NOT NULL)::bigint AS completed_steps,
+    (SELECT count(*) FROM finished)::bigint AS finished_projects,
+    EXISTS (SELECT 1 FROM finished WHERE estimated_days >= 2 AND actual_days < estimated_days) AS ahead_of_schedule,
+    EXISTS (SELECT 1 FROM finished WHERE estimated_days >= 3 AND actual_days <= estimated_days * 0.7) AS speed_runner,
+    EXISTS (SELECT 1 FROM finished WHERE estimated_days >= 2 AND abs(actual_days - estimated_days) <= 1) AS right_on_time,
+    COALESCE((SELECT max(length) FROM streak_runs), 0)::bigint AS longest_streak,
+    COALESCE((SELECT max(seconds) / 60 FROM study_days), 0)::bigint AS max_day_minutes,
+    (SELECT count(*) FROM card_reviews WHERE card_reviews.user_id = sqlc.arg(user_id))::bigint AS total_reviews,
+    (SELECT count(*) FROM quizzes WHERE quizzes.user_id = sqlc.arg(user_id) AND status = 'completed' AND score = 1)::bigint AS perfect_quizzes,
+    (SELECT count(DISTINCT exercise_id) FROM code_submissions
+     WHERE code_submissions.user_id = sqlc.arg(user_id) AND status = 'ready' AND score >= 0.7)::bigint AS passed_exercises,
+    (SELECT count(*) FROM annotations WHERE annotations.user_id = sqlc.arg(user_id) AND kind IN ('highlight', 'note'))::bigint AS total_annotations,
+    ((SELECT count(*) FROM step_feedback WHERE step_feedback.user_id = sqlc.arg(user_id))
+     + (SELECT count(*) FROM step_feedback_history WHERE step_feedback_history.user_id = sqlc.arg(user_id)))::bigint AS total_feedback,
+    EXISTS (SELECT 1 FROM study_hours WHERE hour BETWEEN 0 AND 3) AS night_owl,
+    EXISTS (SELECT 1 FROM study_hours WHERE hour BETWEEN 5 AND 6) AS early_bird,
+    EXISTS (SELECT 1 FROM study_days thu JOIN study_days fri ON fri.day = thu.day + 1
+            WHERE extract(isodow FROM thu.day) = 4) AS weekend_warrior,
+    EXISTS (SELECT 1 FROM activity_gaps WHERE gap >= 5) AS comeback_kid,
+    COALESCE((SELECT max(projects) FROM projects_by_day), 0)::bigint AS max_projects_in_one_day,
+    COALESCE((SELECT sum(seconds) FROM study_days), 0)::bigint AS total_active_seconds;
+
+-- name: UnlockBadges :exec
+INSERT INTO user_badges (user_id, badge_key)
+SELECT sqlc.arg(user_id), unnest(sqlc.arg(badge_keys)::text[])
+ON CONFLICT (user_id, badge_key) DO NOTHING;
+
+-- name: ListUnlockedBadges :many
+SELECT badge_key, unlocked_at, seen_at FROM user_badges WHERE user_id = $1
+ORDER BY unlocked_at ASC, badge_key;
+
+-- name: MarkBadgeSeen :execrows
+UPDATE user_badges SET seen_at = COALESCE(seen_at, now()) WHERE user_id = $1 AND badge_key = $2;

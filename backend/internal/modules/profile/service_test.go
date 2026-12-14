@@ -18,7 +18,7 @@ func input(mod func(*api.LearnerProfileInput)) api.LearnerProfileInput {
 		DailyMinutes:   api.LearnerProfileInputDailyMinutesN30,
 		Seriousness:    api.Curious,
 		Structure:      api.Flexible,
-		Methods:        []api.LearningMethod{api.Reading},
+		Methods:        []api.LearningMethod{api.LearningMethodReading},
 		KnownTopics:    []string{},
 	}
 	if mod != nil {

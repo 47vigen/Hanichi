@@ -83,7 +83,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		HealthHandler:     health.NewHandler(pool),
 		AuthHandler:       auth.NewHandler(authSvc, auth.Cookies{Secure: cfg.CookieSecure, TTL: cfg.SessionTTL}),
 		ProfileHandler:    profile.NewHandler(profile.NewService(q)),
-		AISettingsHandler: aisettings.NewHandler(aiSvc, log),
+		AISettingsHandler: aisettings.NewHandler(aiSvc, ai.NewPersonaService(pool), log),
 		ProjectsHandler:   projects.NewHandler(projectsSvc),
 		AssessmentHandler: assessment.NewHandler(assessment.NewService(pool, inserter, aiSvc)),
 		PlanHandler:       plan.NewHandler(plan.NewService(pool, inserter, aiSvc)),

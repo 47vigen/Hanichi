@@ -102,7 +102,10 @@ func (q *Queries) CompletePlan(ctx context.Context, arg CompletePlanParams) erro
 }
 
 const createPlan = `-- name: CreatePlan :one
-INSERT INTO plans (project_id, user_id) VALUES ($1, $2) RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at
+INSERT INTO plans (project_id, user_id, initial_daily_goal_minutes)
+VALUES ($1, $2,
+        COALESCE((SELECT daily_minutes FROM learner_profiles WHERE user_id = $2), 30))
+RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes
 `
 
 type CreatePlanParams struct {
@@ -122,6 +125,7 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, e
 		&i.Overview,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InitialDailyGoalMinutes,
 	)
 	return i, err
 }
@@ -190,7 +194,7 @@ func (q *Queries) FinishLesson(ctx context.Context, arg FinishLessonParams) erro
 }
 
 const getPlan = `-- name: GetPlan :one
-SELECT id, project_id, user_id, status, error, overview, created_at, updated_at FROM plans WHERE id = $1 AND user_id = $2
+SELECT id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes FROM plans WHERE id = $1 AND user_id = $2
 `
 
 type GetPlanParams struct {
@@ -210,12 +214,13 @@ func (q *Queries) GetPlan(ctx context.Context, arg GetPlanParams) (Plan, error) 
 		&i.Overview,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InitialDailyGoalMinutes,
 	)
 	return i, err
 }
 
 const getPlanByProject = `-- name: GetPlanByProject :one
-SELECT id, project_id, user_id, status, error, overview, created_at, updated_at FROM plans WHERE project_id = $1 AND user_id = $2
+SELECT id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes FROM plans WHERE project_id = $1 AND user_id = $2
 `
 
 type GetPlanByProjectParams struct {
@@ -235,6 +240,7 @@ func (q *Queries) GetPlanByProject(ctx context.Context, arg GetPlanByProjectPara
 		&i.Overview,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InitialDailyGoalMinutes,
 	)
 	return i, err
 }
@@ -780,7 +786,7 @@ func (q *Queries) ListTodayProjects(ctx context.Context, userID uuid.UUID) ([]Li
 }
 
 const lockPlan = `-- name: LockPlan :one
-SELECT id, project_id, user_id, status, error, overview, created_at, updated_at FROM plans WHERE id = $1 AND user_id = $2 FOR UPDATE
+SELECT id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes FROM plans WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
 type LockPlanParams struct {
@@ -800,6 +806,7 @@ func (q *Queries) LockPlan(ctx context.Context, arg LockPlanParams) (Plan, error
 		&i.Overview,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InitialDailyGoalMinutes,
 	)
 	return i, err
 }
@@ -930,7 +937,7 @@ func (q *Queries) RefreshStepCompletion(ctx context.Context, arg RefreshStepComp
 const restartPlan = `-- name: RestartPlan :one
 UPDATE plans SET status = 'generating', error = NULL, updated_at = clock_timestamp()
 WHERE id = $1 AND user_id = $2 AND status = 'failed'
-RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at
+RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes
 `
 
 type RestartPlanParams struct {
@@ -950,6 +957,7 @@ func (q *Queries) RestartPlan(ctx context.Context, arg RestartPlanParams) (Plan,
 		&i.Overview,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.InitialDailyGoalMinutes,
 	)
 	return i, err
 }

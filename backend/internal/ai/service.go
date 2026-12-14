@@ -253,6 +253,9 @@ func (s *Service) Complete(ctx context.Context, userID uuid.UUID, t Tier, req Re
 	if err != nil {
 		return Response{}, Classify(err)
 	}
+	if req.MaxTokens > 32 && req.System != "" {
+		req.System += coachPersonaPrompt(s.activePersona(ctx, userID))
+	}
 	resp, err := prov.Complete(ctx, req)
 	if err != nil {
 		return Response{}, Classify(err)

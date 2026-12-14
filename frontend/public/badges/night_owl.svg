@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#171539" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="night_owl_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#4338A4"/>
+      <stop offset="100%" stop-color="#191747"/>
+    </linearGradient>
+    <linearGradient id="night_owl_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="#171539" stroke-width="2.5"/>
+  </g>
+  <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="url(#night_owl_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#312E81" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#night_owl_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#night_owl_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#night_owl_gold)" stroke-width="1.5"/>
+  <path d="M68 33C23 49 27 111 70 126C96 135 123 119 130 92C109 118 71 115 55 86C45 67 50 47 68 33Z" fill="url(#night_owl_gold)" stroke-width="2.5"/>
+  <path d="M39 77Q40 106 67 118" stroke="#FFFAE9" stroke-width="2.5"/>
+  <path d="M68 107Q55 100 64 76L60 46L79 55Q89 51 99 55L118 46L114 76Q122 104 104 111L86 117Z" fill="#7867BF"/>
+  <path d="M74 92Q89 82 104 92L103 107Q88 118 74 107Z" fill="#D6C7F6" stroke-width="2.2"/>
+  <path d="M81 94l3 3 3-3M91 94l3 3 3-3M86 101l3 3 3-3" stroke="#312E81" stroke-width="1.8"/>
+  <path d="M89 68C71 46 51 72 68 85Q75 90 89 86Q103 90 110 85C127 72 107 46 89 68Z" fill="#FFFAE9" stroke-width="2.4"/>
+  <circle cx="76" cy="75" r="8" fill="url(#night_owl_gold)" stroke-width="2"/>
+  <circle cx="102" cy="75" r="8" fill="url(#night_owl_gold)" stroke-width="2"/>
+  <circle cx="77" cy="75" r="4" fill="#171539" stroke="none"/>
+  <circle cx="101" cy="75" r="4" fill="#171539" stroke="none"/>
+  <circle cx="78" cy="73" r="1.6" fill="#FFFAE9" stroke="none"/>
+  <circle cx="102" cy="73" r="1.6" fill="#FFFAE9" stroke="none"/>
+  <path d="M83 82L89 78L95 82L89 90Z" fill="#E85D2A" stroke-width="2"/>
+  <path d="M76 109v5M82 110v5M96 110v5M102 109v5" stroke="#F59E0B" stroke-width="3.8"/>
+  <path d="M89 30q1 8 9 9q-8 1 -9 9q-1 -8 -9 -9q8 -1 9 -9Z" fill="#FFE28A" stroke="none"/>
+  <path d="M42 47q1 4 5 5q-4 1 -5 5q-1 -4 -5 -5q4 -1 5 -5Z" fill="#FFFAE9" stroke="none"/>
+  <path d="M124 79q1 4 5 5q-4 1 -5 5q-1 -4 -5 -5q4 -1 5 -5Z" fill="#FFE28A" stroke="none"/>
+  <path d="M74 41h.1M111 41h.1M120 61h.1M53 48h.1M111 119h.1M72 132h.1" stroke="#FFFAE9" stroke-width="3.6"/>
+</svg>

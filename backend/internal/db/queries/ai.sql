@@ -52,3 +52,44 @@ ON CONFLICT (user_id, day, tier) DO UPDATE SET requests = ai_usage.requests + 1;
 UPDATE ai_usage
 SET tokens_in = tokens_in + $4, tokens_out = tokens_out + $5
 WHERE user_id = $1 AND day = $2 AND tier = $3;
+
+-- name: ListAIPersonas :many
+SELECT * FROM ai_personas WHERE user_id = $1 ORDER BY created_at ASC, id;
+
+-- name: GetAIPersona :one
+SELECT * FROM ai_personas WHERE user_id = $1 AND id = $2;
+
+-- name: GetActiveAIPersonaID :one
+SELECT active_persona_id FROM user_ai_preferences WHERE user_id = $1;
+
+-- name: LockAIPersonaUser :one
+-- Serialize selection and deletion so a deleted custom persona cannot be selected.
+SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE;
+
+-- name: SetActiveAIPersonaID :exec
+INSERT INTO user_ai_preferences (user_id, active_persona_id)
+VALUES ($1, $2)
+ON CONFLICT (user_id) DO UPDATE
+SET active_persona_id = EXCLUDED.active_persona_id, updated_at = now();
+
+-- name: CreateAIPersona :one
+INSERT INTO ai_personas (user_id, name, tagline, avatar, tone, traits, instructions)
+VALUES ($1, $2, COALESCE(sqlc.narg(tagline)::text, ''), COALESCE(sqlc.narg(avatar)::text, 'sparkles'), $3,
+        COALESCE(sqlc.narg(traits)::text[], '{}'), COALESCE(sqlc.narg(instructions)::text, ''))
+RETURNING *;
+
+-- name: UpdateAIPersona :one
+UPDATE ai_personas
+SET name = $3, tone = $4, tagline = COALESCE(sqlc.narg(tagline), tagline),
+    avatar = COALESCE(sqlc.narg(avatar), avatar), traits = COALESCE(sqlc.narg(traits), traits),
+    instructions = COALESCE(sqlc.narg(instructions), instructions), updated_at = now()
+WHERE user_id = $1 AND id = $2
+RETURNING *;
+
+-- name: DeleteAIPersona :execrows
+DELETE FROM ai_personas WHERE user_id = $1 AND id = $2;
+
+-- name: ResetActiveAIPersona :exec
+UPDATE user_ai_preferences
+SET active_persona_id = 'balanced', updated_at = now()
+WHERE user_id = $1 AND active_persona_id = $2;

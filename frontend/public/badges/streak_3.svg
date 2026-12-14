@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#42291F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="streak_3_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FFF9EB"/>
+      <stop offset="100%" stop-color="#FFD4A5"/>
+    </linearGradient>
+    <linearGradient id="streak_3_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+    <linearGradient id="streak_3_enamel" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#FF9B41"/>
+      <stop offset="100%" stop-color="#E85D2A"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <circle cx="80" cy="80" r="73" fill="#42291F" stroke-width="2.5"/>
+  </g>
+  <circle cx="80" cy="80" r="73" fill="url(#streak_3_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#B64021" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#streak_3_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#streak_3_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#streak_3_gold)" stroke-width="1.5"/>
+  <path d="M50 118Q80 130 110 118M65 126q15 5 30 0" stroke="#B64021" stroke-width="2.4"/>
+  <path d="M53 109C29 106 32 86 38 80Q38 90 44 89Q40 78 49 66C48 81 61 82 62 96Q62 105 53 109Z" fill="url(#streak_3_enamel)" stroke-width="2.5"/>
+  <path d="M51 105Q41 102 47 92Q55 99 51 105Z" fill="#FFE28A" stroke="none"/>
+  <g transform="translate(160 0) scale(-1 1)">
+    <path d="M53 109C29 106 32 86 38 80Q38 90 44 89Q40 78 49 66C48 81 61 82 62 96Q62 105 53 109Z" fill="url(#streak_3_enamel)" stroke-width="2.5"/>
+    <path d="M51 105Q41 102 47 92Q55 99 51 105Z" fill="#FFE28A" stroke="none"/>
+  </g>
+  <path d="M79 114C53 114 46 87 63 66Q61 79 69 79C63 62 85 54 76 34Q101 48 92 77Q100 75 99 64C115 83 106 113 79 114Z" fill="url(#streak_3_enamel)" stroke-width="3.2"/>
+  <path d="M80 109Q57 106 73 82Q73 91 79 89Q86 82 83 69Q103 101 80 109Z" fill="url(#streak_3_gold)" stroke-width="2.2"/>
+  <path d="M79 106q-6-3 2-12 5 9-2 12" fill="#FFFAE9" stroke="none"/>
+  <path d="M52 45q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="url(#streak_3_gold)" stroke-width="1.5"/>
+  <path d="M108 41q1 7 8 8q-7 1 -8 8q-1 -7 -8 -8q7 -1 8 -8Z" fill="url(#streak_3_gold)" stroke-width="1.5"/>
+  <path d="M66 44h.1M98 35h.1M119 62h.1M37 65h.1" stroke="#B64021" stroke-width="3.6"/>
+</svg>

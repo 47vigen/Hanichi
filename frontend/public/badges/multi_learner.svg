@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#282248" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="multi_learner_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FFF8EB"/>
+      <stop offset="100%" stop-color="#DCD5FC"/>
+    </linearGradient>
+    <linearGradient id="multi_learner_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+    <linearGradient id="multi_learner_enamel" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#A798E9"/>
+      <stop offset="100%" stop-color="#5142B2"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <circle cx="80" cy="80" r="73" fill="#282248" stroke-width="2.5"/>
+  </g>
+  <circle cx="80" cy="80" r="73" fill="url(#multi_learner_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#51489A" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#multi_learner_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#multi_learner_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#multi_learner_gold)" stroke-width="1.5"/>
+  <circle cx="80" cy="80" r="48" stroke="#51489A" stroke-width="1.8"/>
+  <g transform="translate(80 61)">
+    <path d="M0-27L25-14V14L0 27L-25 14V-14Z" fill="#4338A4"/>
+    <path d="M0 27L-25 14V-14L0-1Z" fill="url(#multi_learner_enamel)" stroke-width="2.4"/>
+    <path d="M-25-14L0-27L25-14L0-1Z" fill="#D7CDFF" stroke-width="2.4"/>
+    <path d="M-19-5V8M-12-15l11-6" stroke="#FFFAE9" stroke-width="2.3"/>
+  </g>
+  <g transform="translate(57 96)">
+    <path d="M0-27L25-14V14L0 27L-25 14V-14Z" fill="#2D7A5E"/>
+    <path d="M0 27L-25 14V-14L0-1Z" fill="#87C99A" stroke-width="2.4"/>
+    <path d="M-25-14L0-27L25-14L0-1Z" fill="#BDFFD3" stroke-width="2.4"/>
+    <path d="M-19-5V8M-12-15l11-6" stroke="#FFFAE9" stroke-width="2.3"/>
+  </g>
+  <g transform="translate(103 96)">
+    <path d="M0-27L25-14V14L0 27L-25 14V-14Z" fill="#E85D2A"/>
+    <path d="M0 27L-25 14V-14L0-1Z" fill="url(#multi_learner_gold)" stroke-width="2.4"/>
+    <path d="M-25-14L0-27L25-14L0-1Z" fill="#FFE28A" stroke-width="2.4"/>
+    <path d="M-19-5V8M-12-15l11-6" stroke="#FFFAE9" stroke-width="2.3"/>
+  </g>
+  <path d="M80 69q1 13 14 14q-13 1 -14 14q-1 -13 -14 -14q13 -1 14 -14Z" fill="#FFFAE9" stroke-width="2.3"/>
+  <path d="M44 44q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="url(#multi_learner_gold)" stroke-width="1.5"/>
+  <path d="M116 44q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="url(#multi_learner_gold)" stroke-width="1.5"/>
+  <path d="M80 123h.1M38 66h.1M122 66h.1" stroke="#51489A" stroke-width="3.6"/>
+</svg>

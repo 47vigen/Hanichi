@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#4C2D1C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="streak_7_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FFFBE9"/>
+      <stop offset="100%" stop-color="#FFE09A"/>
+    </linearGradient>
+    <linearGradient id="streak_7_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="#4C2D1C" stroke-width="2.5"/>
+  </g>
+  <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="url(#streak_7_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#C05C14" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#streak_7_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#streak_7_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#streak_7_gold)" stroke-width="1.5"/>
+  <circle cx="80" cy="80" r="51" fill="#F9C861" stroke-width="2"/>
+  <circle cx="80" cy="80" r="47" fill="#FFF0BF" stroke-width="1.6"/>
+  <path d="M74 51L80 31L86 51L80 53ZM99 57L118 49L107 67L101 63ZM110 80L128 91L107 93L106 86ZM98 104L101 124L87 109L92 104ZM73 109L59 124L62 104L68 104ZM53 93L32 91L50 80L54 86ZM53 67L42 49L61 57L59 63Z" fill="url(#streak_7_gold)" stroke-width="2.3"/>
+  <path d="M96 48L97 44M115 72L119 71M108 102L111 105M80 116L80 120M52 102L49 105M45 72L41 71M64 48L63 44" stroke="#C05C14" stroke-width="3.5"/>
+  <circle cx="80" cy="80" r="31" fill="url(#streak_7_gold)"/>
+  <circle cx="80" cy="80" r="26" fill="#A03C1E" stroke-width="2"/>
+  <path d="M78 104Q56 101 65 75Q66 84 71 83C69 73 85 68 78 51Q94 61 90 79Q95 77 95 71C108 90 93 106 78 104Z" fill="#FFAF13" stroke-width="2.3"/>
+  <path d="M80 100Q69 97 78 86L80 91Q86 86 83 78Q96 97 80 100Z" fill="#FFFAE9" stroke="none"/>
+</svg>

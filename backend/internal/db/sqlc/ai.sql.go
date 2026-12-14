@@ -55,6 +55,66 @@ func (q *Queries) CountAIRequest(ctx context.Context, arg CountAIRequestParams) 
 	return err
 }
 
+const createAIPersona = `-- name: CreateAIPersona :one
+INSERT INTO ai_personas (user_id, name, tagline, avatar, tone, traits, instructions)
+VALUES ($1, $2, COALESCE($4::text, ''), COALESCE($5::text, 'sparkles'), $3,
+        COALESCE($6::text[], '{}'), COALESCE($7::text, ''))
+RETURNING id, user_id, name, tagline, avatar, tone, traits, instructions, created_at, updated_at
+`
+
+type CreateAIPersonaParams struct {
+	UserID       uuid.UUID
+	Name         string
+	Tone         string
+	Tagline      pgtype.Text
+	Avatar       pgtype.Text
+	Traits       []string
+	Instructions pgtype.Text
+}
+
+func (q *Queries) CreateAIPersona(ctx context.Context, arg CreateAIPersonaParams) (AiPersona, error) {
+	row := q.db.QueryRow(ctx, createAIPersona,
+		arg.UserID,
+		arg.Name,
+		arg.Tone,
+		arg.Tagline,
+		arg.Avatar,
+		arg.Traits,
+		arg.Instructions,
+	)
+	var i AiPersona
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Tagline,
+		&i.Avatar,
+		&i.Tone,
+		&i.Traits,
+		&i.Instructions,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const deleteAIPersona = `-- name: DeleteAIPersona :execrows
+DELETE FROM ai_personas WHERE user_id = $1 AND id = $2
+`
+
+type DeleteAIPersonaParams struct {
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+func (q *Queries) DeleteAIPersona(ctx context.Context, arg DeleteAIPersonaParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteAIPersona, arg.UserID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteAISetting = `-- name: DeleteAISetting :exec
 DELETE FROM ai_settings WHERE user_id = $1 AND tier = $2
 `
@@ -67,6 +127,33 @@ type DeleteAISettingParams struct {
 func (q *Queries) DeleteAISetting(ctx context.Context, arg DeleteAISettingParams) error {
 	_, err := q.db.Exec(ctx, deleteAISetting, arg.UserID, arg.Tier)
 	return err
+}
+
+const getAIPersona = `-- name: GetAIPersona :one
+SELECT id, user_id, name, tagline, avatar, tone, traits, instructions, created_at, updated_at FROM ai_personas WHERE user_id = $1 AND id = $2
+`
+
+type GetAIPersonaParams struct {
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+func (q *Queries) GetAIPersona(ctx context.Context, arg GetAIPersonaParams) (AiPersona, error) {
+	row := q.db.QueryRow(ctx, getAIPersona, arg.UserID, arg.ID)
+	var i AiPersona
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Tagline,
+		&i.Avatar,
+		&i.Tone,
+		&i.Traits,
+		&i.Instructions,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const getAISetting = `-- name: GetAISetting :one
@@ -95,6 +182,52 @@ func (q *Queries) GetAISetting(ctx context.Context, arg GetAISettingParams) (AiS
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getActiveAIPersonaID = `-- name: GetActiveAIPersonaID :one
+SELECT active_persona_id FROM user_ai_preferences WHERE user_id = $1
+`
+
+func (q *Queries) GetActiveAIPersonaID(ctx context.Context, userID uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, getActiveAIPersonaID, userID)
+	var active_persona_id string
+	err := row.Scan(&active_persona_id)
+	return active_persona_id, err
+}
+
+const listAIPersonas = `-- name: ListAIPersonas :many
+SELECT id, user_id, name, tagline, avatar, tone, traits, instructions, created_at, updated_at FROM ai_personas WHERE user_id = $1 ORDER BY created_at ASC, id
+`
+
+func (q *Queries) ListAIPersonas(ctx context.Context, userID uuid.UUID) ([]AiPersona, error) {
+	rows, err := q.db.Query(ctx, listAIPersonas, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AiPersona{}
+	for rows.Next() {
+		var i AiPersona
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Name,
+			&i.Tagline,
+			&i.Avatar,
+			&i.Tone,
+			&i.Traits,
+			&i.Instructions,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAISettings = `-- name: ListAISettings :many
@@ -168,6 +301,18 @@ func (q *Queries) ListAIUsageToday(ctx context.Context, arg ListAIUsageTodayPara
 	return items, nil
 }
 
+const lockAIPersonaUser = `-- name: LockAIPersonaUser :one
+SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE
+`
+
+// Serialize selection and deletion so a deleted custom persona cannot be selected.
+func (q *Queries) LockAIPersonaUser(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockAIPersonaUser, id)
+	var id_2 uuid.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
 const reserveAIRequest = `-- name: ReserveAIRequest :one
 INSERT INTO ai_usage (user_id, day, tier, requests)
 VALUES ($1, $2, $3, 1)
@@ -194,6 +339,86 @@ func (q *Queries) ReserveAIRequest(ctx context.Context, arg ReserveAIRequestPara
 	var requests int32
 	err := row.Scan(&requests)
 	return requests, err
+}
+
+const resetActiveAIPersona = `-- name: ResetActiveAIPersona :exec
+UPDATE user_ai_preferences
+SET active_persona_id = 'balanced', updated_at = now()
+WHERE user_id = $1 AND active_persona_id = $2
+`
+
+type ResetActiveAIPersonaParams struct {
+	UserID          uuid.UUID
+	ActivePersonaID string
+}
+
+func (q *Queries) ResetActiveAIPersona(ctx context.Context, arg ResetActiveAIPersonaParams) error {
+	_, err := q.db.Exec(ctx, resetActiveAIPersona, arg.UserID, arg.ActivePersonaID)
+	return err
+}
+
+const setActiveAIPersonaID = `-- name: SetActiveAIPersonaID :exec
+INSERT INTO user_ai_preferences (user_id, active_persona_id)
+VALUES ($1, $2)
+ON CONFLICT (user_id) DO UPDATE
+SET active_persona_id = EXCLUDED.active_persona_id, updated_at = now()
+`
+
+type SetActiveAIPersonaIDParams struct {
+	UserID          uuid.UUID
+	ActivePersonaID string
+}
+
+func (q *Queries) SetActiveAIPersonaID(ctx context.Context, arg SetActiveAIPersonaIDParams) error {
+	_, err := q.db.Exec(ctx, setActiveAIPersonaID, arg.UserID, arg.ActivePersonaID)
+	return err
+}
+
+const updateAIPersona = `-- name: UpdateAIPersona :one
+UPDATE ai_personas
+SET name = $3, tone = $4, tagline = COALESCE($5, tagline),
+    avatar = COALESCE($6, avatar), traits = COALESCE($7, traits),
+    instructions = COALESCE($8, instructions), updated_at = now()
+WHERE user_id = $1 AND id = $2
+RETURNING id, user_id, name, tagline, avatar, tone, traits, instructions, created_at, updated_at
+`
+
+type UpdateAIPersonaParams struct {
+	UserID       uuid.UUID
+	ID           uuid.UUID
+	Name         string
+	Tone         string
+	Tagline      pgtype.Text
+	Avatar       pgtype.Text
+	Traits       []string
+	Instructions pgtype.Text
+}
+
+func (q *Queries) UpdateAIPersona(ctx context.Context, arg UpdateAIPersonaParams) (AiPersona, error) {
+	row := q.db.QueryRow(ctx, updateAIPersona,
+		arg.UserID,
+		arg.ID,
+		arg.Name,
+		arg.Tone,
+		arg.Tagline,
+		arg.Avatar,
+		arg.Traits,
+		arg.Instructions,
+	)
+	var i AiPersona
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Name,
+		&i.Tagline,
+		&i.Avatar,
+		&i.Tone,
+		&i.Traits,
+		&i.Instructions,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const updateAISettingModel = `-- name: UpdateAISettingModel :one

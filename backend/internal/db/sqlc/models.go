@@ -19,6 +19,19 @@ type ActivityDay struct {
 	ActiveSeconds int32
 }
 
+type AiPersona struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	Name         string
+	Tagline      string
+	Avatar       string
+	Tone         string
+	Traits       []string
+	Instructions string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
 type AiSetting struct {
 	UserID           uuid.UUID
 	Tier             string
@@ -273,14 +286,15 @@ type LearnerProfile struct {
 }
 
 type Plan struct {
-	ID        uuid.UUID
-	ProjectID uuid.UUID
-	UserID    uuid.UUID
-	Status    string
-	Error     pgtype.Text
-	Overview  pgtype.Text
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID                      uuid.UUID
+	ProjectID               uuid.UUID
+	UserID                  uuid.UUID
+	Status                  string
+	Error                   pgtype.Text
+	Overview                pgtype.Text
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	InitialDailyGoalMinutes int32
 }
 
 type PlanStep struct {
@@ -439,4 +453,17 @@ type User struct {
 	PasswordHash string
 	CreatedAt    time.Time
 	OnboardedAt  *time.Time
+}
+
+type UserAiPreference struct {
+	UserID          uuid.UUID
+	ActivePersonaID string
+	UpdatedAt       time.Time
+}
+
+type UserBadge struct {
+	UserID     uuid.UUID
+	BadgeKey   string
+	UnlockedAt time.Time
+	SeenAt     *time.Time
 }

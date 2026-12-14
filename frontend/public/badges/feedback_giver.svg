@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#282248" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="feedback_giver_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FFF8EB"/>
+      <stop offset="100%" stop-color="#DCD5FC"/>
+    </linearGradient>
+    <linearGradient id="feedback_giver_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+    <linearGradient id="feedback_giver_enamel" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#A798E9"/>
+      <stop offset="100%" stop-color="#5142B2"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <circle cx="80" cy="80" r="73" fill="#282248" stroke-width="2.5"/>
+  </g>
+  <circle cx="80" cy="80" r="73" fill="url(#feedback_giver_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#51489A" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#feedback_giver_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#feedback_giver_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#feedback_giver_gold)" stroke-width="1.5"/>
+  <circle cx="80" cy="80" r="42" stroke="#51489A" stroke-width="1.8"/>
+  <path d="M80 38L120 67L105 114H55L40 67Z" stroke="#51489A" stroke-width="1.4"/>
+  <circle cx="80" cy="80" r="30" fill="#FAF6F0" stroke-width="2.4"/>
+  <circle cx="80" cy="80" r="25" fill="#D9D1FD" stroke="#51489A" stroke-width="1.6"/>
+  <path d="M52 113L62 91Q59 51 110 44Q114 58 105 72L95 74L101 78Q92 94 68 95Z" fill="url(#feedback_giver_enamel)" stroke-width="2.7"/>
+  <path d="M53 110L101 54M72 88V71M81 79l11-1M86 72l1-10" stroke="#FFFAE9" stroke-width="2.6"/>
+  <path d="M47 115L87 72" stroke-width="3.1"/>
+  <path d="M80 25l3 7 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1ZM122 55l3 7 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1ZM106 105l3 7 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1ZM54 105l3 7 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1ZM38 55l3 7 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1Z" fill="url(#feedback_giver_gold)" stroke-width="2"/>
+  <path d="M51 46h.1M112 47h.1M38 94h.1M122 94h.1M80 125h.1" stroke="#51489A" stroke-width="3.6"/>
+</svg>

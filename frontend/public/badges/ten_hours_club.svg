@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#171539" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="ten_hours_club_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#4338A4"/>
+      <stop offset="100%" stop-color="#191747"/>
+    </linearGradient>
+    <linearGradient id="ten_hours_club_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+    <linearGradient id="ten_hours_club_enamel" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#9187F2"/>
+      <stop offset="100%" stop-color="#4338CA"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="#171539" stroke-width="2.5"/>
+  </g>
+  <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="url(#ten_hours_club_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#312E81" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#ten_hours_club_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#ten_hours_club_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#ten_hours_club_gold)" stroke-width="1.5"/>
+  <path d="M54 55C24 39 26 84 59 88L66 79Q37 77 41 62Q43 58 55 65Z" fill="url(#ten_hours_club_gold)" stroke-width="2.2"/>
+  <path d="M53 112Q34 104 38 87Q51 93 53 112Z" fill="url(#ten_hours_club_gold)" stroke-width="2"/>
+  <path d="M71 127Q53 129 48 114Q63 113 71 127Z" fill="url(#ten_hours_club_gold)" stroke-width="2"/>
+  <g transform="translate(160 0) scale(-1 1)">
+    <path d="M54 55C24 39 26 84 59 88L66 79Q37 77 41 62Q43 58 55 65Z" fill="url(#ten_hours_club_gold)" stroke-width="2.2"/>
+    <path d="M53 112Q34 104 38 87Q51 93 53 112Z" fill="url(#ten_hours_club_gold)" stroke-width="2"/>
+    <path d="M71 127Q53 129 48 114Q63 113 71 127Z" fill="url(#ten_hours_club_gold)" stroke-width="2"/>
+  </g>
+  <path d="M54 55Q53 73 73 83Q55 94 55 112H105Q105 94 87 83Q107 73 106 55Z" fill="url(#ten_hours_club_enamel)"/>
+  <path d="M61 56Q61 71 80 81Q99 71 99 56ZM61 111Q61 97 80 85Q99 97 99 111Z" fill="#FBEDCF" stroke-width="2.3"/>
+  <path d="M63 65Q80 61 97 65Q95 70 80 79Q65 70 63 65ZM63 110L80 96L97 110Z" fill="url(#ten_hours_club_gold)" stroke-width="1.5"/>
+  <path d="M80 83v11" stroke="#F59E0B" stroke-width="3"/>
+  <path d="M51 49H109L105 57H55ZM55 109H105L111 118H49Z" fill="url(#ten_hours_club_gold)" stroke-width="2.4"/>
+  <g transform="translate(0 -37)">
+    <path d="M80 65L83 71L89 68L87 75L94 75L89 80L94 85L87 85L89 92L83 89L80 95L77 89L71 92L73 85L66 85L71 80L66 75L73 75L71 68L77 71Z" fill="url(#ten_hours_club_gold)" stroke-width="1.7"/>
+  </g>
+  <circle cx="80" cy="43" r="5.5" fill="#E85D2A" stroke-width="1.7"/>
+  <path d="M80 76q1 5 6 6q-5 1 -6 6q-1 -5 -6 -6q5 -1 6 -6Z" fill="#FFE28A" stroke-width="1.3"/>
+  <path d="M117 82q1 4 5 5q-4 1 -5 5q-1 -4 -5 -5q4 -1 5 -5Z" fill="#FFE28A" stroke="none"/>
+  <path d="M43 82q1 4 5 5q-4 1 -5 5q-1 -4 -5 -5q4 -1 5 -5Z" fill="#FFE28A" stroke="none"/>
+  <path d="M57 39h.1M103 39h.1M124 66h.1M36 66h.1M80 126h.1" stroke="#FFFAE9" stroke-width="3.6"/>
+</svg>

@@ -63,3 +63,37 @@ func badRequest(err error) api.BadRequestJSONResponse {
 	}
 	return api.BadRequestJSONResponse{Code: code, Message: err.Error()}
 }
+
+func (h *ProgressHandler) ListBadges(ctx context.Context, req api.ListBadgesRequestObject) (api.ListBadgesResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.ListBadges401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	out, err := h.svc.ListBadges(ctx, u.ID, req.Params.Tz)
+	switch {
+	case err == nil:
+		return api.ListBadges200JSONResponse(out), nil
+	case errors.Is(err, errTimezone):
+		return api.ListBadges400JSONResponse{BadRequestJSONResponse: badRequest(err)}, nil
+	default:
+		return nil, err
+	}
+}
+
+func (h *ProgressHandler) MarkBadgeSeen(ctx context.Context, req api.MarkBadgeSeenRequestObject) (api.MarkBadgeSeenResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.MarkBadgeSeen401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	err := h.svc.MarkBadgeSeen(ctx, u.ID, req.BadgeKey)
+	switch {
+	case err == nil:
+		return api.MarkBadgeSeen204Response{}, nil
+	case errors.Is(err, errBadgeNotFound):
+		return api.MarkBadgeSeen404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse{
+			Code: "not_found", Message: err.Error(),
+		}}, nil
+	default:
+		return nil, err
+	}
+}

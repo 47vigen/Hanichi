@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#493B38" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="mystery_locked_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FAF6F0"/>
+      <stop offset="100%" stop-color="#DFCFBD"/>
+    </linearGradient>
+    <linearGradient id="mystery_locked_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+    <linearGradient id="mystery_locked_enamel" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#CAAEA0"/>
+      <stop offset="100%" stop-color="#876B60"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <circle cx="80" cy="80" r="73" fill="#493B38" stroke-width="2.5"/>
+  </g>
+  <circle cx="80" cy="80" r="73" fill="url(#mystery_locked_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#776462" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#mystery_locked_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#mystery_locked_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#mystery_locked_gold)" stroke-width="1.5"/>
+  <path d="M58 94L44 119L57 117L62 127L80 107L98 127L103 117L116 119L102 94Z" fill="#B79D89" stroke-width="2.6"/>
+  <path d="M60 40Q66 38 72 34Q81 28 91 37L103 40Q116 40 117 54Q117 59 124 68Q131 77 124 87L119 98Q118 110 106 112Q99 112 92 118Q81 128 70 119L57 114Q44 114 43 102Q41 95 36 88Q28 78 36 68L41 57Q42 43 54 43Z" fill="url(#mystery_locked_enamel)"/>
+  <circle cx="80" cy="78" r="36" fill="#F3EBE0" stroke-width="2.2"/>
+  <circle cx="80" cy="78" r="31" fill="#DCCBBC" stroke="#776462" stroke-width="1.7"/>
+  <path d="M66 69C66 50 96 49 96 68Q96 77 87 81Q84 83 84 87H75Q74 79 81 74Q87 71 87 67C87 60 75 60 75 69Z" fill="#776462" stroke-width="4"/>
+  <path d="M66 66C66 47 96 46 96 65Q96 74 87 78Q84 80 84 84H75Q74 76 81 71Q87 68 87 64C87 57 75 57 75 66Z" fill="#FFFAE9" stroke-width="2.4"/>
+  <circle cx="79.5" cy="96" r="5.5" fill="#FFFAE9" stroke-width="2.4"/>
+  <path d="M40 47q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="#FFFAE9" stroke-width="1.5"/>
+  <path d="M120 91q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="#FFFAE9" stroke-width="1.5"/>
+  <path d="M111 39q1 4 5 5q-4 1 -5 5q-1 -4 -5 -5q4 -1 5 -5Z" fill="url(#mystery_locked_gold)" stroke-width="1.5"/>
+  <path d="M58 78h.1M102 78h.1M47 95h.1M62 49h.1M99 106h.1" stroke="#FFFAE9" stroke-width="3.6"/>
+</svg>

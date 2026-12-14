@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#42291F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="streak_30_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FFF9EB"/>
+      <stop offset="100%" stop-color="#FFD4A5"/>
+    </linearGradient>
+    <linearGradient id="streak_30_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+    <linearGradient id="streak_30_enamel" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#FF9B41"/>
+      <stop offset="100%" stop-color="#E85D2A"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="#42291F" stroke-width="2.5"/>
+  </g>
+  <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="url(#streak_30_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#B64021" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#streak_30_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#streak_30_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#streak_30_gold)" stroke-width="1.5"/>
+  <path d="M76 124Q33 114 37 69" stroke-width="2.6"/>
+  <path d="M38 80Q26 68 40 54Q49 66 38 80ZM41 94Q27 90 28 75Q42 80 41 94ZM52 110Q35 110 33 94Q47 96 52 110ZM72 122Q56 131 44 113Q61 112 72 122Z" fill="#2D7A5E" stroke-width="2.2"/>
+  <path d="M43 93Q39 79 50 73Q54 84 43 93ZM53 108Q44 94 55 88Q62 98 53 108ZM69 119Q54 112 62 101Q72 105 69 119Z" fill="#87C99A" stroke-width="2.1"/>
+  <g transform="translate(160 0) scale(-1 1)">
+    <path d="M76 124Q33 114 37 69" stroke-width="2.6"/>
+    <path d="M38 80Q26 68 40 54Q49 66 38 80ZM41 94Q27 90 28 75Q42 80 41 94ZM52 110Q35 110 33 94Q47 96 52 110ZM72 122Q56 131 44 113Q61 112 72 122Z" fill="#2D7A5E" stroke-width="2.2"/>
+    <path d="M43 93Q39 79 50 73Q54 84 43 93ZM53 108Q44 94 55 88Q62 98 53 108ZM69 119Q54 112 62 101Q72 105 69 119Z" fill="#87C99A" stroke-width="2.1"/>
+  </g>
+  <path d="M80 128L74 120L69 88H91L86 120Z" fill="url(#streak_30_enamel)"/>
+  <path d="M73 103l14-5M74 111l13-5M75 119l11-5" stroke="#FFE28A" stroke-width="2.4"/>
+  <path d="M78 85C54 85 48 61 58 48Q58 62 67 63C63 49 83 46 77 28Q98 40 91 60Q100 57 100 45C114 63 102 85 78 85Z" fill="url(#streak_30_enamel)"/>
+  <path d="M80 81Q62 76 72 60Q71 69 78 69Q86 60 83 50Q99 74 80 81Z" fill="#FFE28A" stroke-width="2.1"/>
+  <path d="M56 79Q80 84 104 79L99 87L89 94H71L61 87Z" fill="url(#streak_30_gold)"/>
+  <path d="M62 86Q80 90 98 86" stroke-width="2"/>
+  <path d="M80 78q1 8 9 9q-8 1 -9 9q-1 -8 -9 -9q8 -1 9 -9Z" fill="#FFFAE9" stroke-width="1.5"/>
+  <path d="M49 42q1 5 6 6q-5 1 -6 6q-1 -5 -6 -6q5 -1 6 -6Z" fill="url(#streak_30_gold)" stroke-width="1.5"/>
+  <path d="M109 37q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="url(#streak_30_gold)" stroke-width="1.5"/>
+  <path d="M66 37h.1M95 35h.1" stroke="#B64021" stroke-width="3.6"/>
+</svg>

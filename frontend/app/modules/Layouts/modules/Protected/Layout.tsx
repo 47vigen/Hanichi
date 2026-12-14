@@ -3,6 +3,8 @@ import {createFileRoute, Outlet, redirect} from '@tanstack/react-router';
 import {AppearanceProvider} from '@libs/Appearance';
 import {fetchCurrentUser} from '@libs/Authentication';
 
+import {BadgeUnlockWatcher} from '../../../Progress/components/BadgeUnlockModal';
+
 export const Route = createFileRoute('/_protected')({
   beforeLoad: async ({context, location}) => {
     const user = await fetchCurrentUser(context.queryClient);
@@ -18,6 +20,7 @@ export const Route = createFileRoute('/_protected')({
   component: () => (
     <AppearanceProvider>
       <Outlet />
+      <BadgeUnlockWatcher />
     </AppearanceProvider>
   )
 });

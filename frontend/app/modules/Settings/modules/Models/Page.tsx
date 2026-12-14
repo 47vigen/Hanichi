@@ -15,6 +15,7 @@ import {PageHeader} from '@components/widget/AppBar';
 import {useAppearance} from '@libs/Appearance';
 
 import {TIER_ORDER} from '../../constants';
+import {PersonaSection} from './components/PersonaSection';
 import {TierCard} from './components/TierCard';
 
 export const Route = createFileRoute('/_protected/_page/settings/models')({
@@ -107,49 +108,58 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
           </Card>
         </TabPanel>
 
-        <TabPanel id="models" className="flex flex-col gap-6 outline-none">
-          <p className="max-w-prose text-sm text-ink-soft">
-            هنی‌چیشی برای هر نوع کار از یکی از سه سطح مدل استفاده می‌کند. می‌توانی با کلید پیش‌فرض سرور ادامه دهی
-            یا کلید شخصی خودت را بگذاری.
-          </p>
+        <TabPanel id="models" className="flex flex-col gap-8 outline-none">
+          <PersonaSection />
 
-          {isLoading && (
-            <div className="grid gap-5 xl:grid-cols-3">
-              {TIER_ORDER.map((tier) => (
-                <Card key={tier} className="h-48 animate-pulse bg-surface/70" />
-              ))}
+          <hr className="border-line/80" />
+
+          <section className="flex flex-col gap-5">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-lg font-black text-ink">سطح‌های مدل هوش مصنوعی</h2>
+              <p className="max-w-prose text-sm text-ink-soft">
+                هنی‌چیشی برای هر نوع کار از یکی از سه سطح مدل استفاده می‌کند. می‌توانی با کلید پیش‌فرض سرور ادامه
+                دهی یا کلید شخصی خودت را بگذاری.
+              </p>
             </div>
-          )}
 
-          {!isLoading && error && (
-            <Card className="flex flex-col items-start gap-4 p-6">
-              <div className="flex items-center gap-2 text-danger">
-                <AlertCircle className="size-5 shrink-0" />
-                <h3 className="font-bold">دریافت تنظیمات انجام نشد</h3>
+            {isLoading && (
+              <div className="grid gap-5 xl:grid-cols-3">
+                {TIER_ORDER.map((tier) => (
+                  <Card key={tier} className="h-48 animate-pulse bg-surface/70" />
+                ))}
               </div>
-              <p className="text-sm text-ink-soft">{error.message}</p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onPress={() => {
-                  void settingsQuery.refetch();
-                  void catalogQuery.refetch();
-                }}
-              >
-                <RefreshCw className="size-3.5" />
-                تلاش دوباره
-              </Button>
-            </Card>
-          )}
+            )}
 
-          {!isLoading && !error && (
-            <div className="grid gap-5 xl:grid-cols-3">
-              {orderedTiers.map((setting) => (
-                <TierCard key={setting.tier} setting={setting} providers={providers} />
-              ))}
-            </div>
-          )}
+            {!isLoading && error && (
+              <Card className="flex flex-col items-start gap-4 p-6">
+                <div className="flex items-center gap-2 text-danger">
+                  <AlertCircle className="size-5 shrink-0" />
+                  <h3 className="font-bold">دریافت تنظیمات انجام نشد</h3>
+                </div>
+                <p className="text-sm text-ink-soft">{error.message}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    void settingsQuery.refetch();
+                    void catalogQuery.refetch();
+                  }}
+                >
+                  <RefreshCw className="size-3.5" />
+                  تلاش دوباره
+                </Button>
+              </Card>
+            )}
+
+            {!isLoading && !error && (
+              <div className="grid gap-5 xl:grid-cols-3">
+                {orderedTiers.map((setting) => (
+                  <TierCard key={setting.tier} setting={setting} providers={providers} />
+                ))}
+              </div>
+            )}
+          </section>
         </TabPanel>
       </Tabs>
     </section>

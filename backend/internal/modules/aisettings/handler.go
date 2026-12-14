@@ -1,4 +1,4 @@
-// Package aisettings exposes the AI catalog, per-tier model settings and connection tests.
+// Package aisettings exposes the AI catalog, per-tier model settings, connection tests, and coach personas.
 package aisettings
 
 import (
@@ -20,12 +20,13 @@ const (
 
 // AISettingsHandler implements the AI operations of api.StrictServerInterface.
 type AISettingsHandler struct {
-	svc *ai.Service
-	log *slog.Logger
+	svc      *ai.Service
+	personas *ai.PersonaService
+	log      *slog.Logger
 }
 
-func NewHandler(svc *ai.Service, log *slog.Logger) *AISettingsHandler {
-	return &AISettingsHandler{svc: svc, log: log}
+func NewHandler(svc *ai.Service, personas *ai.PersonaService, log *slog.Logger) *AISettingsHandler {
+	return &AISettingsHandler{svc: svc, personas: personas, log: log}
 }
 
 var unauthorized = api.UnauthorizedJSONResponse{Code: "unauthorized", Message: "ابتدا وارد شوید."}

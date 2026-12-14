@@ -8,7 +8,10 @@ SELECT * FROM plans WHERE id = $1 AND user_id = $2;
 SELECT * FROM plans WHERE id = $1 AND user_id = $2 FOR UPDATE;
 
 -- name: CreatePlan :one
-INSERT INTO plans (project_id, user_id) VALUES ($1, $2) RETURNING *;
+INSERT INTO plans (project_id, user_id, initial_daily_goal_minutes)
+VALUES (sqlc.arg(project_id), sqlc.arg(user_id),
+        COALESCE((SELECT daily_minutes FROM learner_profiles WHERE user_id = sqlc.arg(user_id)), 30))
+RETURNING *;
 
 -- name: DeletePlan :exec
 DELETE FROM plans WHERE id = $1 AND user_id = $2;

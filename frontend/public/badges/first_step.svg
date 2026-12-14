@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#42291F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="first_step_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FFF9EB"/>
+      <stop offset="100%" stop-color="#FFD4A5"/>
+    </linearGradient>
+    <linearGradient id="first_step_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+    <linearGradient id="first_step_enamel" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#FF9B41"/>
+      <stop offset="100%" stop-color="#E85D2A"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <circle cx="80" cy="80" r="73" fill="#42291F" stroke-width="2.5"/>
+  </g>
+  <circle cx="80" cy="80" r="73" fill="url(#first_step_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#B64021" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#first_step_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#first_step_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#first_step_gold)" stroke-width="1.5"/>
+  <path d="M80 33v8M61 40l4 7M45 56l8 4M115 56l-8 4M99 40l-4 7" stroke="#B64021" stroke-width="3.4"/>
+  <circle cx="80" cy="69" r="21" fill="url(#first_step_enamel)"/>
+  <path d="M67 62q4-8 13-8" stroke="#FFE28A" stroke-width="3"/>
+  <path d="M29 76Q54 60 89 81L109 94H36Z" fill="#87C99A"/>
+  <path d="M60 92Q99 60 131 73L126 93Z" fill="#2D7A5E"/>
+  <path d="M29 83Q66 80 96 84T131 86Q125 115 102 126Q78 137 55 125Q34 113 29 83Z" fill="#F9DEAA" stroke-width="2.3"/>
+  <path d="M77 88q10-5 22 0v4q-9 4-22 0ZM53 99q9-8 27-3l4 4-2 5q-17 5-29 0ZM66 115q8-9 32-6l8 5-1 6q-16 9-39 1Z" fill="url(#first_step_gold)" stroke-width="2.4"/>
+  <path d="M78 89q10 3 20 0M55 101q13 4 26-1M68 116q18 5 36-1" stroke-width="2"/>
+  <path d="M48 93Q47 76 35 65Q51 65 51 81Q54 69 65 69Q62 84 51 84L50 93Z" fill="#52A977" stroke-width="2.2"/>
+  <path d="M110 91q1 5 6 6q-5 1 -6 6q-1 -5 -6 -6q5 -1 6 -6Z" fill="#FFFAE9" stroke-width="1.5"/>
+  <path d="M39 61h.1M116 44h.1" stroke="#B64021" stroke-width="3.6"/>
+</svg>

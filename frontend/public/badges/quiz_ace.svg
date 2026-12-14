@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#193E35" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="quiz_ace_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FFFBED"/>
+      <stop offset="100%" stop-color="#CDE3C7"/>
+    </linearGradient>
+    <linearGradient id="quiz_ace_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+    <linearGradient id="quiz_ace_enamel" x2="25%" y2="100%">
+      <stop offset="0%" stop-color="#83C59A"/>
+      <stop offset="100%" stop-color="#2D7A5E"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="#193E35" stroke-width="2.5"/>
+  </g>
+  <path d="M80 8Q94 0 108 14Q126 12 131 29Q148 34 146 52Q160 66 152 80Q160 94 146 108Q148 126 131 131Q126 148 108 146Q94 160 80 152Q66 160 52 146Q34 148 29 131Q12 126 14 108Q0 94 8 80Q0 66 14 52Q12 34 29 29Q34 12 52 14Q66 0 80 8Z" fill="url(#quiz_ace_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#2D7A5E" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#quiz_ace_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#quiz_ace_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#quiz_ace_gold)" stroke-width="1.5"/>
+  <path d="M56 100L41 124L57 120L63 131L79 108M104 100L119 124L103 120L97 131L81 108" fill="#E85D2A"/>
+  <circle cx="80" cy="85" r="41" fill="url(#quiz_ace_gold)"/>
+  <circle cx="80" cy="85" r="35" fill="#FFFAE9" stroke-width="2"/>
+  <circle cx="80" cy="85" r="28" fill="url(#quiz_ace_enamel)" stroke-width="2.2"/>
+  <circle cx="80" cy="85" r="21" fill="#185644" stroke-width="1.8"/>
+  <path d="M61 84L68 77L77 86L94 68L102 76L77 101Z" fill="url(#quiz_ace_gold)" stroke-width="2.6"/>
+  <path d="M67 83l10 10 18-19" stroke="#FFFAE9" stroke-width="2"/>
+  <path d="M58 55L52 34L69 44L80 28L91 44L108 34L102 55Q80 50 58 55Z" fill="url(#quiz_ace_gold)"/>
+  <path d="M58 54Q80 49 102 54L101 60Q80 56 59 60Z" fill="#F59E0B" stroke-width="2.1"/>
+  <path d="M80 37l5 7-5 6-5-6Z" fill="#E85D2A" stroke-width="1.8"/>
+  <path d="M38 56q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="url(#quiz_ace_gold)" stroke-width="1.5"/>
+  <path d="M122 56q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="url(#quiz_ace_gold)" stroke-width="1.5"/>
+  <path d="M32 81h.1M128 81h.1" stroke="#2D7A5E" stroke-width="3.6"/>
+</svg>

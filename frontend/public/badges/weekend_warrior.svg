@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" fill="none" stroke="#4C2D1C" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="weekend_warrior_bg" x2="28%" y2="100%">
+      <stop offset="0%" stop-color="#FFFBE9"/>
+      <stop offset="100%" stop-color="#FFE09A"/>
+    </linearGradient>
+    <linearGradient id="weekend_warrior_gold" x2="64%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2B5"/>
+      <stop offset="33%" stop-color="#F0A12A"/>
+      <stop offset="67%" stop-color="#FFE8A0"/>
+      <stop offset="100%" stop-color="#CA6913"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <path d="M67 8Q80 2 93 8L128 23Q134 26 137 32L152 67Q158 80 152 93L137 128Q134 134 128 137L93 152Q80 158 67 152L32 137Q26 134 23 128L8 93Q2 80 8 67L23 32Q26 26 32 23Z" fill="#4C2D1C" stroke-width="2.5"/>
+  </g>
+  <path d="M67 8Q80 2 93 8L128 23Q134 26 137 32L152 67Q158 80 152 93L137 128Q134 134 128 137L93 152Q80 158 67 152L32 137Q26 134 23 128L8 93Q2 80 8 67L23 32Q26 26 32 23Z" fill="url(#weekend_warrior_gold)" stroke-width="2.5"/>
+  <circle cx="80" cy="80" r="68" fill="#C05C14" stroke-width="2"/>
+  <circle cx="80" cy="80" r="60" fill="url(#weekend_warrior_gold)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="56" fill="url(#weekend_warrior_bg)" stroke-width="1.8"/>
+  <circle cx="80" cy="80" r="64" stroke="#FFF0BD" stroke-width="1.5" stroke-dasharray="1 5.28" opacity=".76"/>
+  <path d="M80 11l5 5-5 5-5-5ZM80 139l5 5-5 5-5-5ZM11 80l5-5 5 5-5 5ZM139 80l5-5 5 5-5 5Z" fill="url(#weekend_warrior_gold)" stroke-width="1.5"/>
+  <path d="M99 32v6M115 40l-4 5M124 55h-6M83 36l4 5" stroke="#C05C14" stroke-width="2.6"/>
+  <circle cx="99" cy="56" r="14" fill="url(#weekend_warrior_gold)" stroke-width="2.3"/>
+  <path d="M82 62h40M94 68h20" stroke="#C05C14" stroke-width="2.5"/>
+  <path d="M40 83L87 75L120 81L128 107L85 125L35 115Z" fill="#2D7A5E"/>
+  <path d="M39 82L79 83L118 78L124 104L84 120L38 110Z" fill="#F1D7AC" stroke-width="2.1"/>
+  <path d="M40 80Q59 77 78 83Q92 72 116 75L122 100Q94 103 83 116Q69 106 38 106Z" fill="#FFFAE9"/>
+  <path d="M78 83l5 33M95 85l16-4M96 91l17-4M96 97l18-5" stroke-width="2.2"/>
+  <path d="M102 103L111 100L115 116L109 114L105 120Z" fill="#E85D2A" stroke-width="2"/>
+  <path d="M39 65Q24 60 30 77Q33 84 45 83L44 77Q33 77 35 70L42 72Z" fill="url(#weekend_warrior_gold)" stroke-width="2.2"/>
+  <path d="M38 66Q38 91 49 95Q63 100 75 95Q85 91 85 66Z" fill="#D65228"/>
+  <path d="M38 66C38 55 85 55 85 66S38 77 38 66Z" fill="#FFFAE9"/>
+  <path d="M43 68Q61 60 80 68Q61 76 43 68Z" fill="#834221" stroke="none"/>
+  <path d="M50 54C55 47 42 46 50 39M62 53C70 44 55 43 64 32M74 54Q77 50 73 46" stroke-width="2.7"/>
+  <path d="M62 91Q47 81 56 78Q60 76 62 81Q65 76 69 78Q77 82 62 91Z" fill="#FFFAE9" stroke="none"/>
+  <path d="M38 48q1 4 5 5q-4 1 -5 5q-1 -4 -5 -5q4 -1 5 -5Z" fill="url(#weekend_warrior_gold)" stroke-width="1.5"/>
+</svg>

@@ -13,6 +13,138 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getBadgeMetrics = `-- name: GetBadgeMetrics :one
+WITH steps AS (
+    SELECT s.plan_id, COALESCE(s.completed_at, CASE WHEN count(t.id) = count(t.done_at) THEN max(t.done_at) END) AS completed_at,
+           COALESCE(sum(t.minutes), 0) AS minutes
+    FROM plan_steps s
+    LEFT JOIN plan_tasks t ON t.plan_id = s.plan_id AND t.step_id = s.id AND t.user_id = s.user_id
+    WHERE s.user_id = $1
+    GROUP BY s.id
+), finished AS (
+    SELECT greatest(1, ceil(extract(epoch FROM max(s.completed_at) - p.created_at) / 86400)) AS actual_days,
+           ceil(sum(s.minutes) / p.initial_daily_goal_minutes) AS estimated_days
+    FROM plans p JOIN steps s ON s.plan_id = p.id
+    WHERE p.user_id = $1 AND p.status = 'ready'
+    GROUP BY p.id
+    HAVING count(*) = count(s.completed_at)
+), task_events AS (
+    SELECT t.done_at AT TIME ZONE $2::text AS local_time, p.project_id
+    FROM plan_tasks t
+    JOIN plans p ON p.id = t.plan_id AND p.user_id = t.user_id
+    WHERE t.user_id = $1 AND t.done_at IS NOT NULL
+), study_days AS (
+    SELECT a.local_date AS day, sum(a.active_seconds)::bigint AS seconds
+    FROM activity_days a WHERE a.user_id = $1
+    GROUP BY a.local_date
+), streak_days AS (
+    -- Same threshold as the streak on GET /progress.
+    SELECT day FROM study_days WHERE seconds >= 300
+    UNION
+    SELECT local_time::date FROM task_events
+), streak_runs AS (
+    SELECT count(*) AS length
+    FROM (SELECT day, row_number() OVER (ORDER BY day)::int AS n FROM streak_days) days
+    GROUP BY day - n
+), active_days AS (
+    SELECT day FROM study_days
+    UNION
+    SELECT local_time::date FROM task_events
+), activity_gaps AS (
+    SELECT day - lag(day) OVER (ORDER BY day) AS gap FROM active_days
+), projects_by_day AS (
+    SELECT day, count(DISTINCT project_id) AS projects
+    FROM (
+        SELECT local_date AS day, project_id
+        FROM activity_days WHERE user_id = $1 AND project_id IS NOT NULL
+        UNION ALL
+        SELECT local_time::date, project_id FROM task_events
+    ) activity
+    GROUP BY day
+), study_hours AS (
+    SELECT extract(hour FROM local_time)::int AS hour FROM task_events
+    UNION ALL
+    SELECT extract(hour FROM event_time AT TIME ZONE $2::text)::int
+    FROM study_sessions s
+    CROSS JOIN LATERAL (VALUES (s.started_at), (s.last_seen_at)) AS events(event_time)
+    WHERE s.user_id = $1 AND s.active_seconds > 0
+)
+SELECT
+    (SELECT count(*) FROM steps WHERE completed_at IS NOT NULL)::bigint AS completed_steps,
+    (SELECT count(*) FROM finished)::bigint AS finished_projects,
+    EXISTS (SELECT 1 FROM finished WHERE estimated_days >= 2 AND actual_days < estimated_days) AS ahead_of_schedule,
+    EXISTS (SELECT 1 FROM finished WHERE estimated_days >= 3 AND actual_days <= estimated_days * 0.7) AS speed_runner,
+    EXISTS (SELECT 1 FROM finished WHERE estimated_days >= 2 AND abs(actual_days - estimated_days) <= 1) AS right_on_time,
+    COALESCE((SELECT max(length) FROM streak_runs), 0)::bigint AS longest_streak,
+    COALESCE((SELECT max(seconds) / 60 FROM study_days), 0)::bigint AS max_day_minutes,
+    (SELECT count(*) FROM card_reviews WHERE card_reviews.user_id = $1)::bigint AS total_reviews,
+    (SELECT count(*) FROM quizzes WHERE quizzes.user_id = $1 AND status = 'completed' AND score = 1)::bigint AS perfect_quizzes,
+    (SELECT count(DISTINCT exercise_id) FROM code_submissions
+     WHERE code_submissions.user_id = $1 AND status = 'ready' AND score >= 0.7)::bigint AS passed_exercises,
+    (SELECT count(*) FROM annotations WHERE annotations.user_id = $1 AND kind IN ('highlight', 'note'))::bigint AS total_annotations,
+    ((SELECT count(*) FROM step_feedback WHERE step_feedback.user_id = $1)
+     + (SELECT count(*) FROM step_feedback_history WHERE step_feedback_history.user_id = $1))::bigint AS total_feedback,
+    EXISTS (SELECT 1 FROM study_hours WHERE hour BETWEEN 0 AND 3) AS night_owl,
+    EXISTS (SELECT 1 FROM study_hours WHERE hour BETWEEN 5 AND 6) AS early_bird,
+    EXISTS (SELECT 1 FROM study_days thu JOIN study_days fri ON fri.day = thu.day + 1
+            WHERE extract(isodow FROM thu.day) = 4) AS weekend_warrior,
+    EXISTS (SELECT 1 FROM activity_gaps WHERE gap >= 5) AS comeback_kid,
+    COALESCE((SELECT max(projects) FROM projects_by_day), 0)::bigint AS max_projects_in_one_day,
+    COALESCE((SELECT sum(seconds) FROM study_days), 0)::bigint AS total_active_seconds
+`
+
+type GetBadgeMetricsParams struct {
+	UserID uuid.UUID
+	Zone   string
+}
+
+type GetBadgeMetricsRow struct {
+	CompletedSteps      int64
+	FinishedProjects    int64
+	AheadOfSchedule     bool
+	SpeedRunner         bool
+	RightOnTime         bool
+	LongestStreak       int64
+	MaxDayMinutes       int64
+	TotalReviews        int64
+	PerfectQuizzes      int64
+	PassedExercises     int64
+	TotalAnnotations    int64
+	TotalFeedback       int64
+	NightOwl            bool
+	EarlyBird           bool
+	WeekendWarrior      bool
+	ComebackKid         bool
+	MaxProjectsInOneDay int64
+	TotalActiveSeconds  int64
+}
+
+func (q *Queries) GetBadgeMetrics(ctx context.Context, arg GetBadgeMetricsParams) (GetBadgeMetricsRow, error) {
+	row := q.db.QueryRow(ctx, getBadgeMetrics, arg.UserID, arg.Zone)
+	var i GetBadgeMetricsRow
+	err := row.Scan(
+		&i.CompletedSteps,
+		&i.FinishedProjects,
+		&i.AheadOfSchedule,
+		&i.SpeedRunner,
+		&i.RightOnTime,
+		&i.LongestStreak,
+		&i.MaxDayMinutes,
+		&i.TotalReviews,
+		&i.PerfectQuizzes,
+		&i.PassedExercises,
+		&i.TotalAnnotations,
+		&i.TotalFeedback,
+		&i.NightOwl,
+		&i.EarlyBird,
+		&i.WeekendWarrior,
+		&i.ComebackKid,
+		&i.MaxProjectsInOneDay,
+		&i.TotalActiveSeconds,
+	)
+	return i, err
+}
+
 const getHeartbeatReferences = `-- name: GetHeartbeatReferences :one
 SELECT
     COALESCE((SELECT project_id::text FROM documents
@@ -245,6 +377,37 @@ func (q *Queries) ListProgressProjects(ctx context.Context, arg ListProgressProj
 	return items, nil
 }
 
+const listUnlockedBadges = `-- name: ListUnlockedBadges :many
+SELECT badge_key, unlocked_at, seen_at FROM user_badges WHERE user_id = $1
+ORDER BY unlocked_at ASC, badge_key
+`
+
+type ListUnlockedBadgesRow struct {
+	BadgeKey   string
+	UnlockedAt time.Time
+	SeenAt     *time.Time
+}
+
+func (q *Queries) ListUnlockedBadges(ctx context.Context, userID uuid.UUID) ([]ListUnlockedBadgesRow, error) {
+	rows, err := q.db.Query(ctx, listUnlockedBadges, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnlockedBadgesRow{}
+	for rows.Next() {
+		var i ListUnlockedBadgesRow
+		if err := rows.Scan(&i.BadgeKey, &i.UnlockedAt, &i.SeenAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockHeartbeatProject = `-- name: LockHeartbeatProject :one
 SELECT id FROM projects WHERE id = $1 AND user_id = $2 FOR KEY SHARE
 `
@@ -270,6 +433,23 @@ func (q *Queries) LockHeartbeatUser(ctx context.Context, id uuid.UUID) (uuid.UUI
 	var id_2 uuid.UUID
 	err := row.Scan(&id_2)
 	return id_2, err
+}
+
+const markBadgeSeen = `-- name: MarkBadgeSeen :execrows
+UPDATE user_badges SET seen_at = COALESCE(seen_at, now()) WHERE user_id = $1 AND badge_key = $2
+`
+
+type MarkBadgeSeenParams struct {
+	UserID   uuid.UUID
+	BadgeKey string
+}
+
+func (q *Queries) MarkBadgeSeen(ctx context.Context, arg MarkBadgeSeenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markBadgeSeen, arg.UserID, arg.BadgeKey)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const recordHeartbeat = `-- name: RecordHeartbeat :exec
@@ -321,5 +501,21 @@ func (q *Queries) RecordHeartbeat(ctx context.Context, arg RecordHeartbeatParams
 		arg.SeenAt,
 		arg.MinuteSeconds,
 	)
+	return err
+}
+
+const unlockBadges = `-- name: UnlockBadges :exec
+INSERT INTO user_badges (user_id, badge_key)
+SELECT $1, unnest($2::text[])
+ON CONFLICT (user_id, badge_key) DO NOTHING
+`
+
+type UnlockBadgesParams struct {
+	UserID    uuid.UUID
+	BadgeKeys []string
+}
+
+func (q *Queries) UnlockBadges(ctx context.Context, arg UnlockBadgesParams) error {
+	_, err := q.db.Exec(ctx, unlockBadges, arg.UserID, arg.BadgeKeys)
 	return err
 }
