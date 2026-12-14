@@ -91,3 +91,58 @@ export const GetProgressResponse = zod.object({
 }))
 })
 
+/**
+ * @summary Evaluate and return all 20 learner badges (unlocked, locked, and newly unlocked)
+ */
+export const listBadgesQueryTzMax = 64;
+
+
+
+export const ListBadgesQueryParams = zod.object({
+  "tz": zod.string().max(listBadgesQueryTzMax).optional().describe('IANA time zone for time-of-day and streak badge checks; defaults to `Asia/Tehran`')
+})
+
+export const ListBadgesResponse = zod.object({
+  "unlockedCount": zod.int(),
+  "totalCount": zod.int(),
+  "newlyUnlocked": zod.array(zod.object({
+  "key": zod.string(),
+  "title": zod.string().describe('Masked to «نشان رازآلود» when secret=true and unlocked=false'),
+  "description": zod.string().describe('Masked when secret=true and unlocked=false'),
+  "category": zod.enum(['milestone', 'speed', 'streak', 'practice', 'mastery', 'surprise']),
+  "secret": zod.boolean(),
+  "unlocked": zod.boolean(),
+  "unlockedAt": zod.iso.datetime({"offset":true}).nullish(),
+  "seen": zod.boolean(),
+  "imageUrl": zod.string().describe('Static SVG path under /badges/ (mystery_locked.svg for locked secret badges)'),
+  "progressCurrent": zod.int().nullish(),
+  "progressTarget": zod.int().nullish()
+})).describe('Unlocked badges with seen=false, ordered oldest-unlocked first so UI can celebrate one by one'),
+  "badges": zod.array(zod.object({
+  "key": zod.string(),
+  "title": zod.string().describe('Masked to «نشان رازآلود» when secret=true and unlocked=false'),
+  "description": zod.string().describe('Masked when secret=true and unlocked=false'),
+  "category": zod.enum(['milestone', 'speed', 'streak', 'practice', 'mastery', 'surprise']),
+  "secret": zod.boolean(),
+  "unlocked": zod.boolean(),
+  "unlockedAt": zod.iso.datetime({"offset":true}).nullish(),
+  "seen": zod.boolean(),
+  "imageUrl": zod.string().describe('Static SVG path under /badges/ (mystery_locked.svg for locked secret badges)'),
+  "progressCurrent": zod.int().nullish(),
+  "progressTarget": zod.int().nullish()
+}))
+})
+
+/**
+ * @summary Mark an unlocked badge as seen after displaying its unlock celebration
+ */
+export const markBadgeSeenPathBadgeKeyMax = 64;
+
+
+
+export const MarkBadgeSeenParams = zod.object({
+  "badgeKey": zod.string().max(markBadgeSeenPathBadgeKeyMax)
+})
+
+export const MarkBadgeSeenResponse = zod.void()
+

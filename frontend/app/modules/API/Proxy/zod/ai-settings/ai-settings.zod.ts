@@ -112,3 +112,143 @@ export const TestAiTierResponse = zod.object({
   "message": zod.string().optional().describe('Persian, user-facing summary (e.g. invalid key, model not found)')
 })
 
+/**
+ * @summary List built-in and user-created AI coach personas along with the active persona ID
+ */
+export const ListAiPersonasResponse = zod.object({
+  "activePersonaId": zod.string(),
+  "personas": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "tagline": zod.string(),
+  "avatar": zod.string().describe('Icon identifier for rendering the persona avatar'),
+  "tone": zod.enum(['balanced', 'friendly', 'strict', 'socratic', 'casual', 'concise']),
+  "traits": zod.array(zod.string()),
+  "instructions": zod.string(),
+  "builtIn": zod.boolean()
+}))
+})
+
+/**
+ * @summary Create a custom AI coach persona (name, tone, teaching traits, custom instructions)
+ */
+export const createAiPersonaBodyNameMin = 1;
+export const createAiPersonaBodyNameMax = 60;
+
+export const createAiPersonaBodyTaglineMax = 160;
+
+export const createAiPersonaBodyAvatarMax = 32;
+
+export const createAiPersonaBodyTraitsItemMax = 40;
+
+export const createAiPersonaBodyTraitsMax = 8;
+
+export const createAiPersonaBodyInstructionsMax = 1500;
+
+
+
+export const CreateAiPersonaBody = zod.object({
+  "name": zod.string().min(createAiPersonaBodyNameMin).max(createAiPersonaBodyNameMax),
+  "tagline": zod.string().max(createAiPersonaBodyTaglineMax).optional(),
+  "avatar": zod.string().max(createAiPersonaBodyAvatarMax).optional(),
+  "tone": zod.enum(['balanced', 'friendly', 'strict', 'socratic', 'casual', 'concise']),
+  "traits": zod.array(zod.string().max(createAiPersonaBodyTraitsItemMax)).max(createAiPersonaBodyTraitsMax).optional(),
+  "instructions": zod.string().max(createAiPersonaBodyInstructionsMax).optional()
+})
+
+export const CreateAiPersonaResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "tagline": zod.string(),
+  "avatar": zod.string().describe('Icon identifier for rendering the persona avatar'),
+  "tone": zod.enum(['balanced', 'friendly', 'strict', 'socratic', 'casual', 'concise']),
+  "traits": zod.array(zod.string()),
+  "instructions": zod.string(),
+  "builtIn": zod.boolean()
+})
+
+/**
+ * @summary Select the active AI coach persona used across lessons, Ask, quizzes, and reviews
+ */
+export const setActiveAiPersonaBodyPersonaIdMin = 1;
+export const setActiveAiPersonaBodyPersonaIdMax = 64;
+
+
+
+export const SetActiveAiPersonaBody = zod.object({
+  "personaId": zod.string().min(setActiveAiPersonaBodyPersonaIdMin).max(setActiveAiPersonaBodyPersonaIdMax)
+})
+
+export const SetActiveAiPersonaResponse = zod.object({
+  "activePersonaId": zod.string(),
+  "personas": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "tagline": zod.string(),
+  "avatar": zod.string().describe('Icon identifier for rendering the persona avatar'),
+  "tone": zod.enum(['balanced', 'friendly', 'strict', 'socratic', 'casual', 'concise']),
+  "traits": zod.array(zod.string()),
+  "instructions": zod.string(),
+  "builtIn": zod.boolean()
+}))
+})
+
+/**
+ * @summary Update a user-created custom AI coach persona
+ */
+export const updateAiPersonaPathPersonaIdMax = 64;
+
+
+
+export const UpdateAiPersonaParams = zod.object({
+  "personaId": zod.string().max(updateAiPersonaPathPersonaIdMax)
+})
+
+export const updateAiPersonaBodyNameMin = 1;
+export const updateAiPersonaBodyNameMax = 60;
+
+export const updateAiPersonaBodyTaglineMax = 160;
+
+export const updateAiPersonaBodyAvatarMax = 32;
+
+export const updateAiPersonaBodyTraitsItemMax = 40;
+
+export const updateAiPersonaBodyTraitsMax = 8;
+
+export const updateAiPersonaBodyInstructionsMax = 1500;
+
+
+
+export const UpdateAiPersonaBody = zod.object({
+  "name": zod.string().min(updateAiPersonaBodyNameMin).max(updateAiPersonaBodyNameMax),
+  "tagline": zod.string().max(updateAiPersonaBodyTaglineMax).optional(),
+  "avatar": zod.string().max(updateAiPersonaBodyAvatarMax).optional(),
+  "tone": zod.enum(['balanced', 'friendly', 'strict', 'socratic', 'casual', 'concise']),
+  "traits": zod.array(zod.string().max(updateAiPersonaBodyTraitsItemMax)).max(updateAiPersonaBodyTraitsMax).optional(),
+  "instructions": zod.string().max(updateAiPersonaBodyInstructionsMax).optional()
+})
+
+export const UpdateAiPersonaResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "tagline": zod.string(),
+  "avatar": zod.string().describe('Icon identifier for rendering the persona avatar'),
+  "tone": zod.enum(['balanced', 'friendly', 'strict', 'socratic', 'casual', 'concise']),
+  "traits": zod.array(zod.string()),
+  "instructions": zod.string(),
+  "builtIn": zod.boolean()
+})
+
+/**
+ * @summary Delete a user-created custom AI coach persona (falls back to balanced if it was active)
+ */
+export const deleteAiPersonaPathPersonaIdMax = 64;
+
+
+
+export const DeleteAiPersonaParams = zod.object({
+  "personaId": zod.string().max(deleteAiPersonaPathPersonaIdMax)
+})
+
+export const DeleteAiPersonaResponse = zod.void()
+

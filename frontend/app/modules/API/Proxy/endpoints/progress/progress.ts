@@ -29,8 +29,10 @@ import type {
 
 import type {
   BadRequestResponse,
+  BadgesResponse,
   GetProgressParams,
   HeartbeatInput,
+  ListBadgesParams,
   NotFoundResponse,
   Progress,
   UnauthorizedResponse
@@ -324,3 +326,230 @@ export function useGetProgress<TData = Awaited<ReturnType<typeof getProgress>>, 
 
 
 
+export type listBadgesResponse200 = {
+  data: BadgesResponse
+  status: 200
+}
+
+export type listBadgesResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type listBadgesResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listBadgesResponseSuccess = (listBadgesResponse200) & {
+  headers: Headers;
+};
+export type listBadgesResponseError = (listBadgesResponse400 | listBadgesResponse401) & {
+  headers: Headers;
+};
+
+export type listBadgesResponse = (listBadgesResponseSuccess | listBadgesResponseError)
+
+export const getListBadgesUrl = (params?: ListBadgesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/badges?${stringifiedParams}` : `/api/badges`
+}
+
+/**
+ * @summary Evaluate and return all 20 learner badges (unlocked, locked, and newly unlocked)
+ */
+export const listBadges = async (params?: ListBadgesParams, options?: Parameters<typeof customFetch>[1]): Promise<listBadgesResponse> => {
+
+  return customFetch<listBadgesResponse>(getListBadgesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBadgesQueryKey = (params?: ListBadgesParams,) => {
+    const queryKey = [
+    `/api/badges`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listBadges>>, ErrorType<BadRequestResponse | UnauthorizedResponse>>;
+    }
+
+
+export const getListBadgesQueryOptions = <TData = Awaited<ReturnType<typeof listBadges>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(params?: ListBadgesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBadges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBadgesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBadges>>> = ({ signal }) => listBadges(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBadges>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBadges>>, TError> }
+}
+
+export type ListBadgesQueryResult = NonNullable<Awaited<ReturnType<typeof listBadges>>>
+export type ListBadgesQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+
+
+/** @summary Evaluate and return all 20 learner badges (unlocked, locked, and newly unlocked) */
+export function useListBadges<TData = Awaited<ReturnType<typeof listBadges>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params: undefined |  ListBadgesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBadges>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBadges>>,
+          TError,
+          Awaited<ReturnType<typeof listBadges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBadges>>, TError> }
+/** @summary Evaluate and return all 20 learner badges (unlocked, locked, and newly unlocked) */
+export function useListBadges<TData = Awaited<ReturnType<typeof listBadges>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params?: ListBadgesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBadges>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listBadges>>,
+          TError,
+          Awaited<ReturnType<typeof listBadges>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBadges>>, TError> }
+/** @summary Evaluate and return all 20 learner badges (unlocked, locked, and newly unlocked) */
+export function useListBadges<TData = Awaited<ReturnType<typeof listBadges>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params?: ListBadgesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBadges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBadges>>, TError> }
+/** @summary Evaluate and return all 20 learner badges (unlocked, locked, and newly unlocked) */
+export function useListBadges<TData = Awaited<ReturnType<typeof listBadges>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params?: ListBadgesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listBadges>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBadges>>, TError> } {
+
+  const queryOptions = getListBadgesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listBadges>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type markBadgeSeenResponse204 = {
+  data: void
+  status: 204
+}
+
+export type markBadgeSeenResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type markBadgeSeenResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type markBadgeSeenResponseSuccess = (markBadgeSeenResponse204) & {
+  headers: Headers;
+};
+export type markBadgeSeenResponseError = (markBadgeSeenResponse401 | markBadgeSeenResponse404) & {
+  headers: Headers;
+};
+
+export type markBadgeSeenResponse = (markBadgeSeenResponseSuccess | markBadgeSeenResponseError)
+
+export const getMarkBadgeSeenUrl = (badgeKey: string,) => {
+
+
+
+
+  return `/api/badges/${badgeKey}/seen`
+}
+
+/**
+ * @summary Mark an unlocked badge as seen after displaying its unlock celebration
+ */
+export const markBadgeSeen = async (badgeKey: string, options?: Parameters<typeof customFetch>[1]): Promise<markBadgeSeenResponse> => {
+
+  return customFetch<markBadgeSeenResponse>(getMarkBadgeSeenUrl(badgeKey),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getMarkBadgeSeenMutationKey = () => ['markBadgeSeen'] as const;
+
+export const getMarkBadgeSeenMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markBadgeSeen>>, TError,MarkBadgeSeenMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markBadgeSeen>>, TError,MarkBadgeSeenMutationVariables, TContext> => {
+
+const mutationKey = getMarkBadgeSeenMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markBadgeSeen>>, MarkBadgeSeenMutationVariables> = (props) => {
+          const {badgeKey} = props ?? {};
+
+          return  markBadgeSeen(badgeKey,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkBadgeSeenMutationResult = NonNullable<Awaited<ReturnType<typeof markBadgeSeen>>>
+
+    export type MarkBadgeSeenMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+    export type MarkBadgeSeenMutationVariables = {badgeKey: string}
+
+    /** @summary Mark an unlocked badge as seen after displaying its unlock celebration */
+export const useMarkBadgeSeen = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markBadgeSeen>>, TError,MarkBadgeSeenMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markBadgeSeen>>,
+        TError,
+        MarkBadgeSeenMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkBadgeSeenMutationOptions(options), queryClient);
+    }

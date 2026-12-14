@@ -246,6 +246,112 @@ paths:
         '429':
           $ref: '#/components/responses/QuotaExceeded'
 
+  /settings/ai/personas:
+    get:
+      tags: [ai-settings]
+      operationId: listAiPersonas
+      summary: List built-in and user-created AI coach personas along with the active persona ID
+      responses:
+        '200':
+          description: Personas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiPersonasResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [ai-settings]
+      operationId: createAiPersona
+      summary: Create a custom AI coach persona (name, tone, teaching traits, custom instructions)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiPersonaInput'
+      responses:
+        '201':
+          description: Created persona
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiPersona'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /settings/ai/personas/active:
+    put:
+      tags: [ai-settings]
+      operationId: setActiveAiPersona
+      summary: Select the active AI coach persona used across lessons, Ask, quizzes, and reviews
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetActivePersonaInput'
+      responses:
+        '200':
+          description: Updated persona list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiPersonasResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /settings/ai/personas/{personaId}:
+    parameters:
+      - name: personaId
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+    patch:
+      tags: [ai-settings]
+      operationId: updateAiPersona
+      summary: Update a user-created custom AI coach persona
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiPersonaInput'
+      responses:
+        '200':
+          description: Updated persona
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiPersona'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [ai-settings]
+      operationId: deleteAiPersona
+      summary: Delete a user-created custom AI coach persona (falls back to balanced if it was active)
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /projects:
     get:
       tags: [projects]
@@ -1896,6 +2002,51 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /badges:
+    get:
+      tags: [progress]
+      operationId: listBadges
+      summary: Evaluate and return all 20 learner badges (unlocked, locked, and newly unlocked)
+      parameters:
+        - name: tz
+          in: query
+          required: false
+          description: IANA time zone for time-of-day and streak badge checks; defaults to `Asia/Tehran`
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: Badges
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadgesResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /badges/{badgeKey}/seen:
+    parameters:
+      - name: badgeKey
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 64
+    post:
+      tags: [progress]
+      operationId: markBadgeSeen
+      summary: Mark an unlocked badge as seen after displaying its unlock celebration
+      responses:
+        '204':
+          description: Marked seen
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -2307,6 +2458,136 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AiTier'
+
+    AiPersonaTone:
+      type: string
+      enum: [balanced, friendly, strict, socratic, casual, concise]
+
+    AiPersona:
+      type: object
+      required: [id, name, tagline, avatar, tone, traits, instructions, builtIn]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        tagline:
+          type: string
+        avatar:
+          type: string
+          description: Icon identifier for rendering the persona avatar
+        tone:
+          $ref: '#/components/schemas/AiPersonaTone'
+        traits:
+          type: array
+          items:
+            type: string
+        instructions:
+          type: string
+        builtIn:
+          type: boolean
+
+    AiPersonaInput:
+      type: object
+      required: [name, tone]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        tagline:
+          type: string
+          maxLength: 160
+        avatar:
+          type: string
+          maxLength: 32
+        tone:
+          $ref: '#/components/schemas/AiPersonaTone'
+        traits:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            maxLength: 40
+        instructions:
+          type: string
+          maxLength: 1500
+
+    SetActivePersonaInput:
+      type: object
+      required: [personaId]
+      properties:
+        personaId:
+          type: string
+          minLength: 1
+          maxLength: 64
+
+    AiPersonasResponse:
+      type: object
+      required: [activePersonaId, personas]
+      properties:
+        activePersonaId:
+          type: string
+        personas:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiPersona'
+
+    BadgeCategory:
+      type: string
+      enum: [milestone, speed, streak, practice, mastery, surprise]
+
+    Badge:
+      type: object
+      required: [key, title, description, category, secret, unlocked, seen, imageUrl]
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+          description: Masked to «نشان رازآلود» when secret=true and unlocked=false
+        description:
+          type: string
+          description: Masked when secret=true and unlocked=false
+        category:
+          $ref: '#/components/schemas/BadgeCategory'
+        secret:
+          type: boolean
+        unlocked:
+          type: boolean
+        unlockedAt:
+          type: string
+          format: date-time
+          nullable: true
+        seen:
+          type: boolean
+        imageUrl:
+          type: string
+          description: Static SVG path under /badges/ (mystery_locked.svg for locked secret badges)
+        progressCurrent:
+          type: integer
+          nullable: true
+        progressTarget:
+          type: integer
+          nullable: true
+
+    BadgesResponse:
+      type: object
+      required: [unlockedCount, totalCount, newlyUnlocked, badges]
+      properties:
+        unlockedCount:
+          type: integer
+        totalCount:
+          type: integer
+        newlyUnlocked:
+          type: array
+          items:
+            $ref: '#/components/schemas/Badge'
+          description: Unlocked badges with seen=false, ordered oldest-unlocked first so UI can celebrate one by one
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/Badge'
 
     # --------------------------------------------------------------- Projects
 

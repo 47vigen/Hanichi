@@ -19,15 +19,17 @@ import type {
 } from 'msw';
 
 import type {
+  BadgesResponse,
   HeartbeatInput,
   Progress
 } from '../../types';
 
 import {
-  getGetProgressResponseMock
+  getGetProgressResponseMock,
+  getListBadgesResponseMock
 } from './progress.faker';
 
-export { getGetProgressResponseMock } from './progress.faker';
+export { getGetProgressResponseMock, getListBadgesResponseMock } from './progress.faker';
 
 
 export const getPostHeartbeatMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<PathParams, HeartbeatInput>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
@@ -51,7 +53,31 @@ export const getGetProgressMockHandler = (overrideResponse?: Progress | ((info: 
       })
   }, options)
 }
+
+export const getListBadgesMockHandler = (overrideResponse?: BadgesResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<BadgesResponse> | BadgesResponse), options?: RequestHandlerOptions) => {
+  return http.get('*/badges', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListBadgesResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getMarkBadgeSeenMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ badgeKey: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.post<{ badgeKey: string }>('*/badges/:badgeKey/seen', async (info: Parameters<HttpResponseResolver<{ badgeKey: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
 export const getProgressMock = () => [
   getPostHeartbeatMockHandler(),
-  getGetProgressMockHandler()
+  getGetProgressMockHandler(),
+  getListBadgesMockHandler(),
+  getMarkBadgeSeenMockHandler()
 ]

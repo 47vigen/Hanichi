@@ -13,12 +13,15 @@ import {
 } from '@faker-js/faker';
 
 import {
+  AiPersonaTone,
   AiProvider,
   AiSettingSource,
   AiTier
 } from '../../types';
 import type {
   AiCatalog,
+  AiPersona,
+  AiPersonasResponse,
   AiSettings,
   AiTestResult,
   AiTierSetting
@@ -32,4 +35,12 @@ export const getGetAiSettingsResponseMock = (overrideResponse: Partial<Extract<A
 export const getPutAiTierSettingResponseMock = (overrideResponse: Partial<Extract<AiTierSetting, object>> = {}): AiTierSetting => ({tier: faker.helpers.arrayElement(Object.values(AiTier)), source: faker.helpers.arrayElement(Object.values(AiSettingSource)), provider: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(AiProvider)), undefined]), model: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), baseUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), keyHint: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), quota: faker.helpers.arrayElement([{dailyLimit: faker.number.int(), usedToday: faker.number.int()}, undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), ...overrideResponse})
 
 export const getTestAiTierResponseMock = (overrideResponse: Partial<Extract<AiTestResult, object>> = {}): AiTestResult => ({ok: faker.datatype.boolean(), latencyMs: faker.number.int(), message: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
+
+export const getListAiPersonasResponseMock = (overrideResponse: Partial<Extract<AiPersonasResponse, object>> = {}): AiPersonasResponse => ({activePersonaId: faker.string.alpha({length: {min: 10, max: 20}}), personas: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), tagline: faker.string.alpha({length: {min: 10, max: 20}}), avatar: faker.string.alpha({length: {min: 10, max: 20}}), tone: faker.helpers.arrayElement(Object.values(AiPersonaTone)), traits: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), instructions: faker.string.alpha({length: {min: 10, max: 20}}), builtIn: faker.datatype.boolean()})), ...overrideResponse})
+
+export const getCreateAiPersonaResponseMock = (overrideResponse: Partial<Extract<AiPersona, object>> = {}): AiPersona => ({id: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), tagline: faker.string.alpha({length: {min: 10, max: 20}}), avatar: faker.string.alpha({length: {min: 10, max: 20}}), tone: faker.helpers.arrayElement(Object.values(AiPersonaTone)), traits: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), instructions: faker.string.alpha({length: {min: 10, max: 20}}), builtIn: faker.datatype.boolean(), ...overrideResponse})
+
+export const getSetActiveAiPersonaResponseMock = (overrideResponse: Partial<Extract<AiPersonasResponse, object>> = {}): AiPersonasResponse => ({activePersonaId: faker.string.alpha({length: {min: 10, max: 20}}), personas: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), tagline: faker.string.alpha({length: {min: 10, max: 20}}), avatar: faker.string.alpha({length: {min: 10, max: 20}}), tone: faker.helpers.arrayElement(Object.values(AiPersonaTone)), traits: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), instructions: faker.string.alpha({length: {min: 10, max: 20}}), builtIn: faker.datatype.boolean()})), ...overrideResponse})
+
+export const getUpdateAiPersonaResponseMock = (overrideResponse: Partial<Extract<AiPersona, object>> = {}): AiPersona => ({id: faker.string.alpha({length: {min: 10, max: 20}}), name: faker.string.alpha({length: {min: 10, max: 20}}), tagline: faker.string.alpha({length: {min: 10, max: 20}}), avatar: faker.string.alpha({length: {min: 10, max: 20}}), tone: faker.helpers.arrayElement(Object.values(AiPersonaTone)), traits: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), instructions: faker.string.alpha({length: {min: 10, max: 20}}), builtIn: faker.datatype.boolean(), ...overrideResponse})
 

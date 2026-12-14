@@ -14,25 +14,34 @@ import {
 } from 'msw';
 import type {
   HttpResponseResolver,
+  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
 import type {
   AiCatalog,
+  AiPersona,
+  AiPersonaInput,
+  AiPersonasResponse,
   AiSettings,
   AiTestResult,
   AiTierSetting,
-  AiTierSettingInput
+  AiTierSettingInput,
+  SetActivePersonaInput
 } from '../../types';
 
 import {
+  getCreateAiPersonaResponseMock,
   getGetAiCatalogResponseMock,
   getGetAiSettingsResponseMock,
+  getListAiPersonasResponseMock,
   getPutAiTierSettingResponseMock,
-  getTestAiTierResponseMock
+  getSetActiveAiPersonaResponseMock,
+  getTestAiTierResponseMock,
+  getUpdateAiPersonaResponseMock
 } from './ai-settings.faker';
 
-export { getGetAiCatalogResponseMock, getGetAiSettingsResponseMock, getPutAiTierSettingResponseMock, getTestAiTierResponseMock } from './ai-settings.faker';
+export { getGetAiCatalogResponseMock, getGetAiSettingsResponseMock, getPutAiTierSettingResponseMock, getTestAiTierResponseMock, getListAiPersonasResponseMock, getCreateAiPersonaResponseMock, getSetActiveAiPersonaResponseMock, getUpdateAiPersonaResponseMock } from './ai-settings.faker';
 
 
 export const getGetAiCatalogMockHandler = (overrideResponse?: AiCatalog | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AiCatalog> | AiCatalog), options?: RequestHandlerOptions) => {
@@ -92,10 +101,73 @@ export const getTestAiTierMockHandler = (overrideResponse?: AiTestResult | ((inf
       })
   }, options)
 }
+
+export const getListAiPersonasMockHandler = (overrideResponse?: AiPersonasResponse | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AiPersonasResponse> | AiPersonasResponse), options?: RequestHandlerOptions) => {
+  return http.get('*/settings/ai/personas', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListAiPersonasResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getCreateAiPersonaMockHandler = (overrideResponse?: AiPersona | ((info: Parameters<HttpResponseResolver<PathParams, AiPersonaInput>>[0]) => Promise<AiPersona> | AiPersona), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, AiPersonaInput>('*/settings/ai/personas', async (info: Parameters<HttpResponseResolver<PathParams, AiPersonaInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getCreateAiPersonaResponseMock(),
+      { status: 201
+      })
+  }, options)
+}
+
+export const getSetActiveAiPersonaMockHandler = (overrideResponse?: AiPersonasResponse | ((info: Parameters<HttpResponseResolver<PathParams, SetActivePersonaInput>>[0]) => Promise<AiPersonasResponse> | AiPersonasResponse), options?: RequestHandlerOptions) => {
+  return http.put<PathParams, SetActivePersonaInput>('*/settings/ai/personas/active', async (info: Parameters<HttpResponseResolver<PathParams, SetActivePersonaInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSetActiveAiPersonaResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getUpdateAiPersonaMockHandler = (overrideResponse?: AiPersona | ((info: Parameters<HttpResponseResolver<{ personaId: string }, AiPersonaInput>>[0]) => Promise<AiPersona> | AiPersona), options?: RequestHandlerOptions) => {
+  return http.patch<{ personaId: string }, AiPersonaInput>('*/settings/ai/personas/:personaId', async (info: Parameters<HttpResponseResolver<{ personaId: string }, AiPersonaInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUpdateAiPersonaResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDeleteAiPersonaMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ personaId: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ personaId: string }>('*/settings/ai/personas/:personaId', async (info: Parameters<HttpResponseResolver<{ personaId: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
 export const getAiSettingsMock = () => [
   getGetAiCatalogMockHandler(),
   getGetAiSettingsMockHandler(),
   getPutAiTierSettingMockHandler(),
   getDeleteAiTierSettingMockHandler(),
-  getTestAiTierMockHandler()
+  getTestAiTierMockHandler(),
+  getListAiPersonasMockHandler(),
+  getCreateAiPersonaMockHandler(),
+  getSetActiveAiPersonaMockHandler(),
+  getUpdateAiPersonaMockHandler(),
+  getDeleteAiPersonaMockHandler()
 ]

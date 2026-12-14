@@ -29,12 +29,17 @@ import type {
 
 import type {
   AiCatalog,
+  AiPersona,
+  AiPersonaInput,
+  AiPersonasResponse,
   AiSettings,
   AiTestResult,
   AiTierSetting,
   AiTierSettingInput,
   BadRequestResponse,
+  NotFoundResponse,
   QuotaExceededResponse,
+  SetActivePersonaInput,
   UnauthorizedResponse
 } from '../../types';
 
@@ -601,4 +606,520 @@ export const useTestAiTier = <TError = ErrorType<UnauthorizedResponse | QuotaExc
         TContext
       > => {
       return useMutation(getTestAiTierMutationOptions(options), queryClient);
+    }
+    export type listAiPersonasResponse200 = {
+  data: AiPersonasResponse
+  status: 200
+}
+
+export type listAiPersonasResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listAiPersonasResponseSuccess = (listAiPersonasResponse200) & {
+  headers: Headers;
+};
+export type listAiPersonasResponseError = (listAiPersonasResponse401) & {
+  headers: Headers;
+};
+
+export type listAiPersonasResponse = (listAiPersonasResponseSuccess | listAiPersonasResponseError)
+
+export const getListAiPersonasUrl = () => {
+
+
+
+
+  return `/api/settings/ai/personas`
+}
+
+/**
+ * @summary List built-in and user-created AI coach personas along with the active persona ID
+ */
+export const listAiPersonas = async ( options?: Parameters<typeof customFetch>[1]): Promise<listAiPersonasResponse> => {
+
+  return customFetch<listAiPersonasResponse>(getListAiPersonasUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAiPersonasQueryKey = () => {
+    const queryKey = [
+    `/api/settings/ai/personas`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAiPersonas>>, ErrorType<UnauthorizedResponse>>;
+    }
+
+
+export const getListAiPersonasQueryOptions = <TData = Awaited<ReturnType<typeof listAiPersonas>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiPersonas>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAiPersonasQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAiPersonas>>> = ({ signal }) => listAiPersonas({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAiPersonas>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiPersonas>>, TError> }
+}
+
+export type ListAiPersonasQueryResult = NonNullable<Awaited<ReturnType<typeof listAiPersonas>>>
+export type ListAiPersonasQueryError = ErrorType<UnauthorizedResponse>
+
+
+/** @summary List built-in and user-created AI coach personas along with the active persona ID */
+export function useListAiPersonas<TData = Awaited<ReturnType<typeof listAiPersonas>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiPersonas>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiPersonas>>,
+          TError,
+          Awaited<ReturnType<typeof listAiPersonas>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiPersonas>>, TError> }
+/** @summary List built-in and user-created AI coach personas along with the active persona ID */
+export function useListAiPersonas<TData = Awaited<ReturnType<typeof listAiPersonas>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiPersonas>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAiPersonas>>,
+          TError,
+          Awaited<ReturnType<typeof listAiPersonas>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiPersonas>>, TError> }
+/** @summary List built-in and user-created AI coach personas along with the active persona ID */
+export function useListAiPersonas<TData = Awaited<ReturnType<typeof listAiPersonas>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiPersonas>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiPersonas>>, TError> }
+/** @summary List built-in and user-created AI coach personas along with the active persona ID */
+export function useListAiPersonas<TData = Awaited<ReturnType<typeof listAiPersonas>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAiPersonas>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiPersonas>>, TError> } {
+
+  const queryOptions = getListAiPersonasQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAiPersonas>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type createAiPersonaResponse201 = {
+  data: AiPersona
+  status: 201
+}
+
+export type createAiPersonaResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type createAiPersonaResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type createAiPersonaResponseSuccess = (createAiPersonaResponse201) & {
+  headers: Headers;
+};
+export type createAiPersonaResponseError = (createAiPersonaResponse400 | createAiPersonaResponse401) & {
+  headers: Headers;
+};
+
+export type createAiPersonaResponse = (createAiPersonaResponseSuccess | createAiPersonaResponseError)
+
+export const getCreateAiPersonaUrl = () => {
+
+
+
+
+  return `/api/settings/ai/personas`
+}
+
+/**
+ * @summary Create a custom AI coach persona (name, tone, teaching traits, custom instructions)
+ */
+export const createAiPersona = async (aiPersonaInput: AiPersonaInput, options?: Parameters<typeof customFetch>[1]): Promise<createAiPersonaResponse> => {
+
+  return customFetch<createAiPersonaResponse>(getCreateAiPersonaUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(aiPersonaInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAiPersonaMutationKey = () => ['createAiPersona'] as const;
+
+export const getCreateAiPersonaMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAiPersona>>, TError,CreateAiPersonaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAiPersona>>, TError,CreateAiPersonaMutationVariables, TContext> => {
+
+const mutationKey = getCreateAiPersonaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAiPersona>>, CreateAiPersonaMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAiPersona(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAiPersonaMutationResult = NonNullable<Awaited<ReturnType<typeof createAiPersona>>>
+    export type CreateAiPersonaMutationBody = AiPersonaInput
+    export type CreateAiPersonaMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+    export type CreateAiPersonaMutationVariables = {data: AiPersonaInput}
+
+    /** @summary Create a custom AI coach persona (name, tone, teaching traits, custom instructions) */
+export const useCreateAiPersona = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAiPersona>>, TError,CreateAiPersonaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAiPersona>>,
+        TError,
+        CreateAiPersonaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAiPersonaMutationOptions(options), queryClient);
+    }
+    export type setActiveAiPersonaResponse200 = {
+  data: AiPersonasResponse
+  status: 200
+}
+
+export type setActiveAiPersonaResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type setActiveAiPersonaResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type setActiveAiPersonaResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type setActiveAiPersonaResponseSuccess = (setActiveAiPersonaResponse200) & {
+  headers: Headers;
+};
+export type setActiveAiPersonaResponseError = (setActiveAiPersonaResponse400 | setActiveAiPersonaResponse401 | setActiveAiPersonaResponse404) & {
+  headers: Headers;
+};
+
+export type setActiveAiPersonaResponse = (setActiveAiPersonaResponseSuccess | setActiveAiPersonaResponseError)
+
+export const getSetActiveAiPersonaUrl = () => {
+
+
+
+
+  return `/api/settings/ai/personas/active`
+}
+
+/**
+ * @summary Select the active AI coach persona used across lessons, Ask, quizzes, and reviews
+ */
+export const setActiveAiPersona = async (setActivePersonaInput: SetActivePersonaInput, options?: Parameters<typeof customFetch>[1]): Promise<setActiveAiPersonaResponse> => {
+
+  return customFetch<setActiveAiPersonaResponse>(getSetActiveAiPersonaUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setActivePersonaInput)
+  }
+);}
+
+
+
+
+
+export const getSetActiveAiPersonaMutationKey = () => ['setActiveAiPersona'] as const;
+
+export const getSetActiveAiPersonaMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setActiveAiPersona>>, TError,SetActiveAiPersonaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setActiveAiPersona>>, TError,SetActiveAiPersonaMutationVariables, TContext> => {
+
+const mutationKey = getSetActiveAiPersonaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setActiveAiPersona>>, SetActiveAiPersonaMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setActiveAiPersona(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetActiveAiPersonaMutationResult = NonNullable<Awaited<ReturnType<typeof setActiveAiPersona>>>
+    export type SetActiveAiPersonaMutationBody = SetActivePersonaInput
+    export type SetActiveAiPersonaMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type SetActiveAiPersonaMutationVariables = {data: SetActivePersonaInput}
+
+    /** @summary Select the active AI coach persona used across lessons, Ask, quizzes, and reviews */
+export const useSetActiveAiPersona = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setActiveAiPersona>>, TError,SetActiveAiPersonaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setActiveAiPersona>>,
+        TError,
+        SetActiveAiPersonaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetActiveAiPersonaMutationOptions(options), queryClient);
+    }
+    export type updateAiPersonaResponse200 = {
+  data: AiPersona
+  status: 200
+}
+
+export type updateAiPersonaResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type updateAiPersonaResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type updateAiPersonaResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type updateAiPersonaResponseSuccess = (updateAiPersonaResponse200) & {
+  headers: Headers;
+};
+export type updateAiPersonaResponseError = (updateAiPersonaResponse400 | updateAiPersonaResponse401 | updateAiPersonaResponse404) & {
+  headers: Headers;
+};
+
+export type updateAiPersonaResponse = (updateAiPersonaResponseSuccess | updateAiPersonaResponseError)
+
+export const getUpdateAiPersonaUrl = (personaId: string,) => {
+
+
+
+
+  return `/api/settings/ai/personas/${personaId}`
+}
+
+/**
+ * @summary Update a user-created custom AI coach persona
+ */
+export const updateAiPersona = async (personaId: string,
+    aiPersonaInput: AiPersonaInput, options?: Parameters<typeof customFetch>[1]): Promise<updateAiPersonaResponse> => {
+
+  return customFetch<updateAiPersonaResponse>(getUpdateAiPersonaUrl(personaId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(aiPersonaInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAiPersonaMutationKey = () => ['updateAiPersona'] as const;
+
+export const getUpdateAiPersonaMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiPersona>>, TError,UpdateAiPersonaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAiPersona>>, TError,UpdateAiPersonaMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAiPersonaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAiPersona>>, UpdateAiPersonaMutationVariables> = (props) => {
+          const {personaId,data} = props ?? {};
+
+          return  updateAiPersona(personaId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAiPersonaMutationResult = NonNullable<Awaited<ReturnType<typeof updateAiPersona>>>
+    export type UpdateAiPersonaMutationBody = AiPersonaInput
+    export type UpdateAiPersonaMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type UpdateAiPersonaMutationVariables = {personaId: string;data: AiPersonaInput}
+
+    /** @summary Update a user-created custom AI coach persona */
+export const useUpdateAiPersona = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAiPersona>>, TError,UpdateAiPersonaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAiPersona>>,
+        TError,
+        UpdateAiPersonaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAiPersonaMutationOptions(options), queryClient);
+    }
+    export type deleteAiPersonaResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteAiPersonaResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type deleteAiPersonaResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type deleteAiPersonaResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type deleteAiPersonaResponseSuccess = (deleteAiPersonaResponse204) & {
+  headers: Headers;
+};
+export type deleteAiPersonaResponseError = (deleteAiPersonaResponse400 | deleteAiPersonaResponse401 | deleteAiPersonaResponse404) & {
+  headers: Headers;
+};
+
+export type deleteAiPersonaResponse = (deleteAiPersonaResponseSuccess | deleteAiPersonaResponseError)
+
+export const getDeleteAiPersonaUrl = (personaId: string,) => {
+
+
+
+
+  return `/api/settings/ai/personas/${personaId}`
+}
+
+/**
+ * @summary Delete a user-created custom AI coach persona (falls back to balanced if it was active)
+ */
+export const deleteAiPersona = async (personaId: string, options?: Parameters<typeof customFetch>[1]): Promise<deleteAiPersonaResponse> => {
+
+  return customFetch<deleteAiPersonaResponse>(getDeleteAiPersonaUrl(personaId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAiPersonaMutationKey = () => ['deleteAiPersona'] as const;
+
+export const getDeleteAiPersonaMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAiPersona>>, TError,DeleteAiPersonaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAiPersona>>, TError,DeleteAiPersonaMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAiPersonaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAiPersona>>, DeleteAiPersonaMutationVariables> = (props) => {
+          const {personaId} = props ?? {};
+
+          return  deleteAiPersona(personaId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAiPersonaMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAiPersona>>>
+
+    export type DeleteAiPersonaMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type DeleteAiPersonaMutationVariables = {personaId: string}
+
+    /** @summary Delete a user-created custom AI coach persona (falls back to balanced if it was active) */
+export const useDeleteAiPersona = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAiPersona>>, TError,DeleteAiPersonaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAiPersona>>,
+        TError,
+        DeleteAiPersonaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAiPersonaMutationOptions(options), queryClient);
     }
