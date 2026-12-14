@@ -42,7 +42,7 @@ export const ChatShell = ({conversationId}: ChatShellProps) => {
         }
       />
 
-      <Card className="grid h-[calc(100dvh-9rem)] min-h-[28rem] overflow-hidden lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <Card className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)] overflow-hidden rounded-none border-0 p-0 shadow-none lg:grid-cols-[22rem_minmax(0,1fr)] lg:rounded-card lg:border xl:grid-cols-[24rem_minmax(0,1fr)]">
         <ConversationsList
           activeConversationId={conversationId}
           onNewChat={() => setNewChatOpen(true)}

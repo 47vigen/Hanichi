@@ -435,7 +435,7 @@ export const ChatThread = ({conversationId, className}: ChatThreadProps) => {
 
                   <div
                     className={cn(
-                      'flex max-w-[min(32rem,82%)] flex-col gap-1',
+                      'flex max-w-[min(44rem,85%)] flex-col gap-1',
                       msg.mine ? 'items-start' : 'items-end'
                     )}
                   >
