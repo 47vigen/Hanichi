@@ -94,13 +94,18 @@ func (s *Service) Update(ctx context.Context, userID uuid.UUID, input api.MyPubl
 }
 
 func profileParams(userID uuid.UUID, input api.MyPublicProfileInput) (sqlc.UpdateMyPublicProfileParams, error) {
+	if isCreator(userID) {
+		// The creator always wears the hidden creator avatar, whatever the client sends.
+		key := creatorAvatarKey
+		input.AvatarKey = &key
+	}
 	if input.Handle == nil && input.Shared {
 		return sqlc.UpdateMyPublicProfileParams{}, inputError("برای اشتراک‌گذاری نمایه، نام کاربری انتخاب کنید.")
 	}
 	if input.Handle != nil && (!handlePattern.MatchString(*input.Handle) || slices.Contains(reservedHandles, *input.Handle)) {
 		return sqlc.UpdateMyPublicProfileParams{}, inputError("نام کاربری معتبر نیست یا رزرو شده است. از ۳ تا ۳۰ حرف کوچک انگلیسی، عدد یا زیرخط استفاده کنید.")
 	}
-	if input.AvatarKey != nil && !avatarPattern.MatchString(*input.AvatarKey) && !isCreatorAvatar(userID, *input.AvatarKey) {
+	if input.AvatarKey != nil && !avatarPattern.MatchString(*input.AvatarKey) {
 		return sqlc.UpdateMyPublicProfileParams{}, inputError("تصویر نمایه معتبر نیست.")
 	}
 
@@ -250,13 +255,10 @@ func stringPtr(value pgtype.Text) *string {
 }
 
 // creatorAvatarKey is a hidden avatar reserved for the app's creator. It is never
-// offered in the picker; only the account whose id is CREATOR_USER_ID may keep it.
+// offered in the picker; the account whose id is CREATOR_USER_ID always uses it.
 const creatorAvatarKey = "avatar-creator"
 
-func isCreatorAvatar(userID uuid.UUID, key string) bool {
-	if key != creatorAvatarKey {
-		return false
-	}
+func isCreator(userID uuid.UUID) bool {
 	creator, err := uuid.Parse(strings.TrimSpace(os.Getenv("CREATOR_USER_ID")))
 	return err == nil && creator == userID
 }

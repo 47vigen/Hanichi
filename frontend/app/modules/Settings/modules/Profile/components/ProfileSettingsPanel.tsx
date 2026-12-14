@@ -151,6 +151,8 @@ export const ProfileSettingsPanel = () => {
     return all.filter((item) => item.unlocked);
   }, [badgesQuery.data]);
 
+  const isCreator = user.avatarKey === CREATOR_AVATAR_KEY;
+
   const effectiveDraft: ProfileDraft = draft ??
     serverDraft ?? {
       displayName: user.name,
@@ -313,7 +315,7 @@ export const ProfileSettingsPanel = () => {
             </div>
           </div>
 
-          {effectiveDraft.avatarKey && (
+          {effectiveDraft.avatarKey && !isCreator && (
             <Button
               type="button"
               variant="ghost"
@@ -326,17 +328,20 @@ export const ProfileSettingsPanel = () => {
           )}
         </div>
 
-        {/* Avatar Picker Grid (10 avatars, keyboard-accessible RadioGroup) */}
-        <RadioGroup
-          aria-label="انتخاب آواتار"
-          value={effectiveDraft.avatarKey ?? ''}
-          onChange={(val) => updateDraft((prev) => ({...prev, avatarKey: val || null}))}
-          className="flex flex-col gap-3"
-        >
-          <Label className="text-sm font-semibold text-ink-soft">انتخاب آواتار</Label>
-          <div className="grid grid-cols-5 gap-3 sm:grid-cols-10">
-            {(user.avatarKey === CREATOR_AVATAR_KEY ? [CREATOR_AVATAR_KEY, ...AVATAR_KEYS] : AVATAR_KEYS).map(
-              (key, index) => (
+        {isCreator ? (
+          <p className="rounded-xl bg-accent/10 px-4 py-3 text-sm font-semibold text-ink">
+            آواتار ویژهٔ سازندهٔ هنی‌چی — مخصوص همین حساب است و تغییر نمی‌کند.
+          </p>
+        ) : (
+          <RadioGroup
+            aria-label="انتخاب آواتار"
+            value={effectiveDraft.avatarKey ?? ''}
+            onChange={(val) => updateDraft((prev) => ({...prev, avatarKey: val || null}))}
+            className="flex flex-col gap-3"
+          >
+            <Label className="text-sm font-semibold text-ink-soft">انتخاب آواتار</Label>
+            <div className="grid grid-cols-5 gap-3 sm:grid-cols-10">
+              {AVATAR_KEYS.map((key, index) => (
                 <Radio
                   key={key}
                   value={key}
@@ -365,10 +370,10 @@ export const ProfileSettingsPanel = () => {
                     </span>
                   )}
                 </Radio>
-              )
-            )}
-          </div>
-        </RadioGroup>
+              ))}
+            </div>
+          </RadioGroup>
+        )}
 
         {/* Display Name & Handle */}
         <div className="grid gap-5 md:grid-cols-2">
