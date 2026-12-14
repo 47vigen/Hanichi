@@ -13,7 +13,7 @@ import {
   Users
 } from 'lucide-react';
 import {useMemo} from 'react';
-import {SelectionIndicator, Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
+import {Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
 import {useListConversations} from '@API/Proxy/endpoints/chat/chat';
@@ -46,7 +46,7 @@ export const Route = createFileRoute('/_protected/_page/teams/$teamId')({
 const tabClasses = ({isSelected, isFocusVisible}: {isSelected: boolean; isFocusVisible: boolean}) =>
   cn(
     'relative isolate inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors duration-200 outline-none',
-    isSelected ? 'text-paper' : 'text-ink-soft hover:bg-ink/5 hover:text-ink',
+    isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:bg-ink/5 hover:text-ink',
     isFocusVisible && 'ring-4 ring-accent/30'
   );
 
@@ -198,21 +198,18 @@ function TeamDetailPage() {
               className="flex flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap"
             >
               <Tab id="projects" className={tabClasses}>
-                <SelectionIndicator className="motion-tab-indicator" />
                 <BookOpen className="size-4" aria-hidden="true" />
                 پروژه‌های گروه
                 <span className="text-xs opacity-75">({toFaNumber(team.projects.length)})</span>
               </Tab>
 
               <Tab id="members" className={tabClasses}>
-                <SelectionIndicator className="motion-tab-indicator" />
                 <Users className="size-4" aria-hidden="true" />
                 اعضا
                 <span className="text-xs opacity-75">({toFaNumber(team.members.length)})</span>
               </Tab>
 
               <Tab id="ratings" className={tabClasses}>
-                <SelectionIndicator className="motion-tab-indicator" />
                 <Star className="size-4" aria-hidden="true" />
                 امتیازها
                 {team.ratingCount > 0 && (
@@ -222,7 +219,6 @@ function TeamDetailPage() {
 
               {isManager && (
                 <Tab id="requests" className={tabClasses}>
-                  <SelectionIndicator className="motion-tab-indicator" />
                   <UserPlus className="size-4" aria-hidden="true" />
                   درخواست‌های عضویت
                   {pendingRequests > 0 && (
@@ -235,7 +231,6 @@ function TeamDetailPage() {
 
               {isManager && (
                 <Tab id="invites" className={tabClasses}>
-                  <SelectionIndicator className="motion-tab-indicator" />
                   <Link2 className="size-4" aria-hidden="true" />
                   دعوت
                   {team.invites && team.invites.length > 0 && (
@@ -246,7 +241,6 @@ function TeamDetailPage() {
 
               {isManager && (
                 <Tab id="settings" className={tabClasses}>
-                  <SelectionIndicator className="motion-tab-indicator" />
                   <Settings className="size-4" aria-hidden="true" />
                   تنظیمات
                 </Tab>

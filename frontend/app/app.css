@@ -693,25 +693,6 @@ html[data-theme='green'] {
   }
 }
 
-/* Sliding tab pill (react-aria SelectionIndicator animates translate/width/height between tabs). */
-.motion-tab-indicator {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 9999px;
-  background-color: var(--color-ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
-  transition:
-    translate 260ms var(--ease-out-quint),
-    width 260ms var(--ease-out-quint),
-    height 260ms var(--ease-out-quint);
-}
-@media (prefers-reduced-motion: reduce) {
-  .motion-tab-indicator {
-    transition: none;
-  }
-}
-
 /* Data visuals: fill/grow once on mount. */
 @keyframes motion-fill-in {
   from {

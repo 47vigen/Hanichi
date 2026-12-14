@@ -1,7 +1,7 @@
 import {createFileRoute, Link} from '@tanstack/react-router';
 import {AlertCircle, ArrowLeft, Brain, Cable, Cpu, Headphones, Palette, RefreshCw} from 'lucide-react';
 import {useMemo} from 'react';
-import {SelectionIndicator, Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
+import {Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
 import {useGetAiCatalog, useGetAiSettings} from '@API/Proxy/endpoints/ai-settings/ai-settings';
@@ -64,12 +64,11 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
             className={({isSelected, isFocusVisible}) =>
               cn(
                 'relative isolate inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-200 outline-none',
-                isSelected ? 'text-paper' : 'text-ink-soft hover:text-ink',
+                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
                 isFocusVisible && 'ring-4 ring-accent/30'
               )
             }
           >
-            <SelectionIndicator className="motion-tab-indicator" />
             <Palette className="size-4" />
             ظاهر
           </Tab>
@@ -78,12 +77,11 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
             className={({isSelected, isFocusVisible}) =>
               cn(
                 'relative isolate inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-200 outline-none',
-                isSelected ? 'text-paper' : 'text-ink-soft hover:text-ink',
+                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
                 isFocusVisible && 'ring-4 ring-accent/30'
               )
             }
           >
-            <SelectionIndicator className="motion-tab-indicator" />
             <Cpu className="size-4" />
             مدل‌های هوش مصنوعی
           </Tab>
@@ -92,12 +90,11 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
             className={({isSelected, isFocusVisible}) =>
               cn(
                 'relative isolate inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-200 outline-none',
-                isSelected ? 'text-paper' : 'text-ink-soft hover:text-ink',
+                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
                 isFocusVisible && 'ring-4 ring-accent/30'
               )
             }
           >
-            <SelectionIndicator className="motion-tab-indicator" />
             <Headphones className="size-4" />
             صدا و پادکست
           </Tab>
@@ -106,7 +103,7 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
             className={({isSelected, isFocusVisible}) =>
               cn(
                 'relative isolate inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors duration-200 outline-none',
-                isSelected ? 'text-paper' : 'text-ink-soft hover:text-ink',
+                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
                 isFocusVisible && 'ring-4 ring-accent/30'
               )
             }
