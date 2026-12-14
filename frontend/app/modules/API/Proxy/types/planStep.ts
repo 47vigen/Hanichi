@@ -9,6 +9,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PlanTask } from './planTask';
+import type { StepFeedback } from './stepFeedback';
 import type { StepStatus } from './stepStatus';
 
 export interface PlanStep {
@@ -26,4 +27,5 @@ export interface PlanStep {
   /** Concepts of the level test this step works on */
   conceptIds: string[];
   tasks: PlanTask[];
+  feedback?: StepFeedback | null;
 }

@@ -20,6 +20,11 @@ export const GetPlanParams = zod.object({
 
 export const getPlanResponseStepsItemTasksItemMinutesMin = 1;
 
+export const getPlanResponseStepsItemFeedbackOneRatingMin = 1;
+export const getPlanResponseStepsItemFeedbackOneRatingMax = 5;
+
+export const getPlanResponseStepsItemFeedbackOneCommentMax = 2000;
+
 
 
 export const GetPlanResponse = zod.object({
@@ -51,7 +56,12 @@ export const GetPlanResponse = zod.object({
   "minutes": zod.int().min(getPlanResponseStepsItemTasksItemMinutesMin),
   "documentId": zod.uuid().nullish().describe('Set for `read` tasks'),
   "doneAt": zod.iso.datetime({"offset":true}).nullish()
-}))
+})),
+  "feedback": zod.union([zod.object({
+  "rating": zod.int().min(getPlanResponseStepsItemFeedbackOneRatingMin).max(getPlanResponseStepsItemFeedbackOneRatingMax),
+  "comment": zod.string().max(getPlanResponseStepsItemFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional()
 })).describe('Empty while generating; usually 4–40 steps'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -67,6 +77,11 @@ export const CreatePlanParams = zod.object({
 })
 
 export const createPlanResponseStepsItemTasksItemMinutesMin = 1;
+
+export const createPlanResponseStepsItemFeedbackOneRatingMin = 1;
+export const createPlanResponseStepsItemFeedbackOneRatingMax = 5;
+
+export const createPlanResponseStepsItemFeedbackOneCommentMax = 2000;
 
 
 
@@ -99,7 +114,12 @@ export const CreatePlanResponse = zod.object({
   "minutes": zod.int().min(createPlanResponseStepsItemTasksItemMinutesMin),
   "documentId": zod.uuid().nullish().describe('Set for `read` tasks'),
   "doneAt": zod.iso.datetime({"offset":true}).nullish()
-}))
+})),
+  "feedback": zod.union([zod.object({
+  "rating": zod.int().min(createPlanResponseStepsItemFeedbackOneRatingMin).max(createPlanResponseStepsItemFeedbackOneRatingMax),
+  "comment": zod.string().max(createPlanResponseStepsItemFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional()
 })).describe('Empty while generating; usually 4–40 steps'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -113,6 +133,11 @@ export const RetryPlanParams = zod.object({
 })
 
 export const retryPlanResponseStepsItemTasksItemMinutesMin = 1;
+
+export const retryPlanResponseStepsItemFeedbackOneRatingMin = 1;
+export const retryPlanResponseStepsItemFeedbackOneRatingMax = 5;
+
+export const retryPlanResponseStepsItemFeedbackOneCommentMax = 2000;
 
 
 
@@ -145,7 +170,12 @@ export const RetryPlanResponse = zod.object({
   "minutes": zod.int().min(retryPlanResponseStepsItemTasksItemMinutesMin),
   "documentId": zod.uuid().nullish().describe('Set for `read` tasks'),
   "doneAt": zod.iso.datetime({"offset":true}).nullish()
-}))
+})),
+  "feedback": zod.union([zod.object({
+  "rating": zod.int().min(retryPlanResponseStepsItemFeedbackOneRatingMin).max(retryPlanResponseStepsItemFeedbackOneRatingMax),
+  "comment": zod.string().max(retryPlanResponseStepsItemFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional()
 })).describe('Empty while generating; usually 4–40 steps'),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
@@ -159,6 +189,11 @@ export const GetTaskParams = zod.object({
 })
 
 export const getTaskResponseOneMinutesMin = 1;
+
+export const getTaskResponseTwoStepFeedbackOneRatingMin = 1;
+export const getTaskResponseTwoStepFeedbackOneRatingMax = 5;
+
+export const getTaskResponseTwoStepFeedbackOneCommentMax = 2000;
 
 
 
@@ -186,7 +221,12 @@ export const GetTaskResponse = zod.object({
   "lessonError": zod.string().nullish().describe('Persian, set when lessonStatus=failed'),
   "prevTaskId": zod.uuid().nullish().describe('Previous task in plan order'),
   "nextTaskId": zod.uuid().nullish().describe('Next task in plan order'),
-  "note": zod.string().nullish().describe('The learner\'s saved words for this task (putTaskNote)')
+  "note": zod.string().nullish().describe('The learner\'s saved words for this task (putTaskNote)'),
+  "stepFeedback": zod.union([zod.object({
+  "rating": zod.int().min(getTaskResponseTwoStepFeedbackOneRatingMin).max(getTaskResponseTwoStepFeedbackOneRatingMax),
+  "comment": zod.string().max(getTaskResponseTwoStepFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional().describe('The learner\'s saved rating and comment for this task\'s step (putStepFeedback)')
 }))
 
 /**
@@ -225,6 +265,11 @@ export const GenerateLessonParams = zod.object({
 
 export const generateLessonResponseOneMinutesMin = 1;
 
+export const generateLessonResponseTwoStepFeedbackOneRatingMin = 1;
+export const generateLessonResponseTwoStepFeedbackOneRatingMax = 5;
+
+export const generateLessonResponseTwoStepFeedbackOneCommentMax = 2000;
+
 
 
 export const GenerateLessonResponse = zod.object({
@@ -251,8 +296,47 @@ export const GenerateLessonResponse = zod.object({
   "lessonError": zod.string().nullish().describe('Persian, set when lessonStatus=failed'),
   "prevTaskId": zod.uuid().nullish().describe('Previous task in plan order'),
   "nextTaskId": zod.uuid().nullish().describe('Next task in plan order'),
-  "note": zod.string().nullish().describe('The learner\'s saved words for this task (putTaskNote)')
+  "note": zod.string().nullish().describe('The learner\'s saved words for this task (putTaskNote)'),
+  "stepFeedback": zod.union([zod.object({
+  "rating": zod.int().min(generateLessonResponseTwoStepFeedbackOneRatingMin).max(generateLessonResponseTwoStepFeedbackOneRatingMax),
+  "comment": zod.string().max(generateLessonResponseTwoStepFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional().describe('The learner\'s saved rating and comment for this task\'s step (putStepFeedback)')
 }))
+
+/**
+ * Records what worked well or poorly in this step. Recent step feedback across this project and the
+ * learner's other projects is injected into subsequent lesson, plan, and practice generation.
+ * @summary Save or update the learner's 1-5 rating and feedback comment for a plan step
+ */
+export const PutStepFeedbackParams = zod.object({
+  "stepId": zod.uuid()
+})
+
+export const putStepFeedbackBodyRatingMin = 1;
+export const putStepFeedbackBodyRatingMax = 5;
+
+export const putStepFeedbackBodyCommentMax = 2000;
+
+
+
+export const PutStepFeedbackBody = zod.object({
+  "rating": zod.int().min(putStepFeedbackBodyRatingMin).max(putStepFeedbackBodyRatingMax),
+  "comment": zod.string().max(putStepFeedbackBodyCommentMax).optional()
+})
+
+export const putStepFeedbackResponseRatingMin = 1;
+export const putStepFeedbackResponseRatingMax = 5;
+
+export const putStepFeedbackResponseCommentMax = 2000;
+
+
+
+export const PutStepFeedbackResponse = zod.object({
+  "rating": zod.int().min(putStepFeedbackResponseRatingMin).max(putStepFeedbackResponseRatingMax),
+  "comment": zod.string().max(putStepFeedbackResponseCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+})
 
 /**
  * @summary Save the learner's own words for a task (recap answers, exercise notes); empty body clears it

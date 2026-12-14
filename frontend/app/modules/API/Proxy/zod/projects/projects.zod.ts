@@ -19,6 +19,9 @@ export const ListProjectsResponseItem = zod.object({
   "title": zod.string(),
   "goal": zod.string(),
   "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2'),
+  "pinned": zod.boolean(),
+  "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
+  "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "sourceCount": zod.int(),
   "documentCount": zod.int(),
   "createdAt": zod.iso.datetime({"offset":true}),
@@ -37,7 +40,9 @@ export const createProjectBodyGoalMax = 1000;
 
 
 export const CreateProjectBody = zod.object({
-  "goal": zod.string().min(createProjectBodyGoalMin).max(createProjectBodyGoalMax).describe('Free text such as «می‌خوام TanStack Query یاد بگیرم», «انگلیسی», or a URL')
+  "goal": zod.string().min(createProjectBodyGoalMin).max(createProjectBodyGoalMax).describe('Free text such as «می‌خوام TanStack Query یاد بگیرم», «انگلیسی», or a URL'),
+  "urgency": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project'),
+  "importance": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project')
 })
 
 export const CreateProjectResponse = zod.object({
@@ -45,6 +50,9 @@ export const CreateProjectResponse = zod.object({
   "title": zod.string(),
   "goal": zod.string(),
   "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2'),
+  "pinned": zod.boolean(),
+  "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
+  "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "sourceCount": zod.int(),
   "documentCount": zod.int(),
   "createdAt": zod.iso.datetime({"offset":true}),
@@ -75,6 +83,9 @@ export const GetProjectResponse = zod.object({
   "title": zod.string(),
   "goal": zod.string(),
   "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2'),
+  "pinned": zod.boolean(),
+  "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
+  "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "sourceCount": zod.int(),
   "documentCount": zod.int(),
   "createdAt": zod.iso.datetime({"offset":true}),
@@ -110,7 +121,10 @@ export const updateProjectBodyGoalMax = 1000;
 
 export const UpdateProjectBody = zod.object({
   "title": zod.string().min(updateProjectBodyTitleMin).max(updateProjectBodyTitleMax).optional(),
-  "goal": zod.string().min(updateProjectBodyGoalMin).max(updateProjectBodyGoalMax).optional()
+  "goal": zod.string().min(updateProjectBodyGoalMin).max(updateProjectBodyGoalMax).optional(),
+  "pinned": zod.boolean().optional().describe('Pin or unpin the project at the top of the sidebar'),
+  "urgency": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project'),
+  "importance": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project')
 })
 
 export const UpdateProjectResponse = zod.object({
@@ -118,6 +132,9 @@ export const UpdateProjectResponse = zod.object({
   "title": zod.string(),
   "goal": zod.string(),
   "status": zod.enum(['draft', 'assessing', 'planned', 'active', 'archived']).describe('draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2'),
+  "pinned": zod.boolean(),
+  "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
+  "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "sourceCount": zod.int(),
   "documentCount": zod.int(),
   "createdAt": zod.iso.datetime({"offset":true}),

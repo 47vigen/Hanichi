@@ -34,6 +34,8 @@ import type {
   Plan,
   PlanTask,
   QuotaExceededResponse,
+  StepFeedback,
+  StepFeedbackInput,
   TaskDetail,
   TaskDoneInput,
   TaskNoteInput,
@@ -753,6 +755,113 @@ export const useGenerateLesson = <TError = ErrorType<UnauthorizedResponse | NotF
         TContext
       > => {
       return useMutation(getGenerateLessonMutationOptions(options), queryClient);
+    }
+    export type putStepFeedbackResponse200 = {
+  data: StepFeedback
+  status: 200
+}
+
+export type putStepFeedbackResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type putStepFeedbackResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type putStepFeedbackResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type putStepFeedbackResponseSuccess = (putStepFeedbackResponse200) & {
+  headers: Headers;
+};
+export type putStepFeedbackResponseError = (putStepFeedbackResponse400 | putStepFeedbackResponse401 | putStepFeedbackResponse404) & {
+  headers: Headers;
+};
+
+export type putStepFeedbackResponse = (putStepFeedbackResponseSuccess | putStepFeedbackResponseError)
+
+export const getPutStepFeedbackUrl = (stepId: string,) => {
+
+
+
+
+  return `/api/steps/${stepId}/feedback`
+}
+
+/**
+ * Records what worked well or poorly in this step. Recent step feedback across this project and the
+ * learner's other projects is injected into subsequent lesson, plan, and practice generation.
+ * @summary Save or update the learner's 1-5 rating and feedback comment for a plan step
+ */
+export const putStepFeedback = async (stepId: string,
+    stepFeedbackInput: StepFeedbackInput, options?: Parameters<typeof customFetch>[1]): Promise<putStepFeedbackResponse> => {
+
+  return customFetch<putStepFeedbackResponse>(getPutStepFeedbackUrl(stepId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(stepFeedbackInput)
+  }
+);}
+
+
+
+
+
+export const getPutStepFeedbackMutationKey = () => ['putStepFeedback'] as const;
+
+export const getPutStepFeedbackMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putStepFeedback>>, TError,PutStepFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putStepFeedback>>, TError,PutStepFeedbackMutationVariables, TContext> => {
+
+const mutationKey = getPutStepFeedbackMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putStepFeedback>>, PutStepFeedbackMutationVariables> = (props) => {
+          const {stepId,data} = props ?? {};
+
+          return  putStepFeedback(stepId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutStepFeedbackMutationResult = NonNullable<Awaited<ReturnType<typeof putStepFeedback>>>
+    export type PutStepFeedbackMutationBody = StepFeedbackInput
+    export type PutStepFeedbackMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type PutStepFeedbackMutationVariables = {stepId: string;data: StepFeedbackInput}
+
+    /**
+ * Records what worked well or poorly in this step. Recent step feedback across this project and the
+ * learner's other projects is injected into subsequent lesson, plan, and practice generation.
+ * @summary Save or update the learner's 1-5 rating and feedback comment for a plan step
+ */
+export const usePutStepFeedback = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putStepFeedback>>, TError,PutStepFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putStepFeedback>>,
+        TError,
+        PutStepFeedbackMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutStepFeedbackMutationOptions(options), queryClient);
     }
     export type putTaskNoteResponse200 = {
   data: TaskNoteInput

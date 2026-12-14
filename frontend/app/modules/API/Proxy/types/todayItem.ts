@@ -9,10 +9,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { PlanStep } from './planStep';
+import type { PriorityLevel } from './priorityLevel';
 
 export interface TodayItem {
   projectId: string;
   projectTitle: string;
+  urgency: PriorityLevel;
+  importance: PriorityLevel;
   step: PlanStep;
   totalSteps: number;
   completedSteps: number;

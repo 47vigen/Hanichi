@@ -8,6 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { PriorityLevel } from './priorityLevel';
 
 export interface ProjectUpdate {
   /**
@@ -20,4 +21,8 @@ export interface ProjectUpdate {
      * @maxLength 1000
      */
   goal?: string;
+  /** Pin or unpin the project at the top of the sidebar */
+  pinned?: boolean;
+  urgency?: PriorityLevel;
+  importance?: PriorityLevel;
 }

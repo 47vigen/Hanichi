@@ -789,6 +789,41 @@ paths:
         '429':
           $ref: '#/components/responses/QuotaExceeded'
 
+  /steps/{stepId}/feedback:
+    parameters:
+      - name: stepId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [plan]
+      operationId: putStepFeedback
+      summary: Save or update the learner's 1-5 rating and feedback comment for a plan step
+      description: |
+        Records what worked well or poorly in this step. Recent step feedback across this project and the
+        learner's other projects is injected into subsequent lesson, plan, and practice generation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepFeedbackInput'
+      responses:
+        '200':
+          description: Saved feedback
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepFeedback'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /today:
     get:
       tags: [today]
@@ -2275,6 +2310,11 @@ components:
 
     # --------------------------------------------------------------- Projects
 
+    PriorityLevel:
+      type: string
+      enum: [low, normal, high]
+      description: Relative urgency or importance of a learning project
+
     ProjectStatus:
       type: string
       enum: [draft, assessing, planned, active, archived]
@@ -2289,6 +2329,10 @@ components:
           minLength: 1
           maxLength: 1000
           description: Free text such as «می‌خوام TanStack Query یاد بگیرم», «انگلیسی», or a URL
+        urgency:
+          $ref: '#/components/schemas/PriorityLevel'
+        importance:
+          $ref: '#/components/schemas/PriorityLevel'
 
     ProjectUpdate:
       type: object
@@ -2301,10 +2345,17 @@ components:
           type: string
           minLength: 1
           maxLength: 1000
+        pinned:
+          type: boolean
+          description: Pin or unpin the project at the top of the sidebar
+        urgency:
+          $ref: '#/components/schemas/PriorityLevel'
+        importance:
+          $ref: '#/components/schemas/PriorityLevel'
 
     ProjectSummary:
       type: object
-      required: [id, title, goal, status, sourceCount, documentCount, createdAt, updatedAt]
+      required: [id, title, goal, status, pinned, urgency, importance, sourceCount, documentCount, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -2315,6 +2366,12 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/ProjectStatus'
+        pinned:
+          type: boolean
+        urgency:
+          $ref: '#/components/schemas/PriorityLevel'
+        importance:
+          $ref: '#/components/schemas/PriorityLevel'
         sourceCount:
           type: integer
         documentCount:
@@ -2777,6 +2834,33 @@ components:
           format: date-time
           nullable: true
 
+    StepFeedback:
+      type: object
+      required: [rating, comment, updatedAt]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          maxLength: 2000
+        updatedAt:
+          type: string
+          format: date-time
+
+    StepFeedbackInput:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          maxLength: 2000
+
     PlanStep:
       type: object
       required: [id, position, title, summary, minutes, status, conceptIds, tasks]
@@ -2811,6 +2895,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlanTask'
+        feedback:
+          $ref: '#/components/schemas/StepFeedback'
+          nullable: true
 
     Plan:
       type: object
@@ -2920,6 +3007,10 @@ components:
               type: string
               nullable: true
               description: The learner's saved words for this task (putTaskNote)
+            stepFeedback:
+              $ref: '#/components/schemas/StepFeedback'
+              nullable: true
+              description: The learner's saved rating and comment for this task's step (putStepFeedback)
 
     TaskDoneInput:
       type: object
@@ -2932,13 +3023,17 @@ components:
 
     TodayItem:
       type: object
-      required: [projectId, projectTitle, step, totalSteps, completedSteps]
+      required: [projectId, projectTitle, urgency, importance, step, totalSteps, completedSteps]
       properties:
         projectId:
           type: string
           format: uuid
         projectTitle:
           type: string
+        urgency:
+          $ref: '#/components/schemas/PriorityLevel'
+        importance:
+          $ref: '#/components/schemas/PriorityLevel'
         step:
           $ref: '#/components/schemas/PlanStep'
         totalSteps:

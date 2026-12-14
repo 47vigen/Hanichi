@@ -24,6 +24,11 @@ export const GetTodayQueryParams = zod.object({
 
 export const getTodayResponseItemsItemStepTasksItemMinutesMin = 1;
 
+export const getTodayResponseItemsItemStepFeedbackOneRatingMin = 1;
+export const getTodayResponseItemsItemStepFeedbackOneRatingMax = 5;
+
+export const getTodayResponseItemsItemStepFeedbackOneCommentMax = 2000;
+
 
 
 export const GetTodayResponse = zod.object({
@@ -34,6 +39,8 @@ export const GetTodayResponse = zod.object({
   "items": zod.array(zod.object({
   "projectId": zod.uuid(),
   "projectTitle": zod.string(),
+  "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
+  "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "step": zod.object({
   "id": zod.uuid(),
   "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
@@ -52,7 +59,12 @@ export const GetTodayResponse = zod.object({
   "minutes": zod.int().min(getTodayResponseItemsItemStepTasksItemMinutesMin),
   "documentId": zod.uuid().nullish().describe('Set for `read` tasks'),
   "doneAt": zod.iso.datetime({"offset":true}).nullish()
-}))
+})),
+  "feedback": zod.union([zod.object({
+  "rating": zod.int().min(getTodayResponseItemsItemStepFeedbackOneRatingMin).max(getTodayResponseItemsItemStepFeedbackOneRatingMax),
+  "comment": zod.string().max(getTodayResponseItemsItemStepFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional()
 }),
   "totalSteps": zod.int(),
   "completedSteps": zod.int()

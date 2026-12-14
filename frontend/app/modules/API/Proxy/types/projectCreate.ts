@@ -8,6 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { PriorityLevel } from './priorityLevel';
 
 export interface ProjectCreate {
   /**
@@ -16,4 +17,6 @@ export interface ProjectCreate {
      * @maxLength 1000
      */
   goal: string;
+  urgency?: PriorityLevel;
+  importance?: PriorityLevel;
 }

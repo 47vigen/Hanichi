@@ -8,6 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { PriorityLevel } from './priorityLevel';
 import type { ProjectStatus } from './projectStatus';
 
 export interface ProjectSummary {
@@ -15,6 +16,9 @@ export interface ProjectSummary {
   title: string;
   goal: string;
   status: ProjectStatus;
+  pinned: boolean;
+  urgency: PriorityLevel;
+  importance: PriorityLevel;
   sourceCount: number;
   documentCount: number;
   createdAt: string;

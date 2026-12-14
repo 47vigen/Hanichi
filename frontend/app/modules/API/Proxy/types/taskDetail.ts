@@ -10,6 +10,7 @@
  */
 import type { LessonStatus } from './lessonStatus';
 import type { PlanTask } from './planTask';
+import type { StepFeedback } from './stepFeedback';
 
 export type TaskDetail = PlanTask & ({
   projectId: string;
@@ -63,4 +64,6 @@ export type TaskDetail = PlanTask & ({
      * @nullable
      */
   note?: string | null;
+  /** The learner's saved rating and comment for this task's step (putStepFeedback) */
+  stepFeedback?: StepFeedback | null;
 });

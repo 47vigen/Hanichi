@@ -20,6 +20,8 @@ import type {
 import type {
   Plan,
   PlanTask,
+  StepFeedback,
+  StepFeedbackInput,
   TaskDetail,
   TaskDoneInput,
   TaskNoteInput
@@ -30,12 +32,13 @@ import {
   getGenerateLessonResponseMock,
   getGetPlanResponseMock,
   getGetTaskResponseMock,
+  getPutStepFeedbackResponseMock,
   getPutTaskNoteResponseMock,
   getRetryPlanResponseMock,
   getSetTaskDoneResponseMock
 } from './plan.faker';
 
-export { getGetPlanResponseMock, getCreatePlanResponseMock, getRetryPlanResponseMock, getGetTaskResponseMock, getSetTaskDoneResponseMock, getGenerateLessonResponseMock, getPutTaskNoteResponseMock } from './plan.faker';
+export { getGetPlanResponseMock, getCreatePlanResponseMock, getRetryPlanResponseMock, getGetTaskResponseMock, getSetTaskDoneResponseMock, getGenerateLessonResponseMock, getPutStepFeedbackResponseMock, getPutTaskNoteResponseMock } from './plan.faker';
 
 
 export const getGetPlanMockHandler = (overrideResponse?: Plan | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<Plan> | Plan), options?: RequestHandlerOptions) => {
@@ -110,6 +113,18 @@ export const getGenerateLessonMockHandler = (overrideResponse?: TaskDetail | ((i
   }, options)
 }
 
+export const getPutStepFeedbackMockHandler = (overrideResponse?: StepFeedback | ((info: Parameters<HttpResponseResolver<{ stepId: string }, StepFeedbackInput>>[0]) => Promise<StepFeedback> | StepFeedback), options?: RequestHandlerOptions) => {
+  return http.put<{ stepId: string }, StepFeedbackInput>('*/steps/:stepId/feedback', async (info: Parameters<HttpResponseResolver<{ stepId: string }, StepFeedbackInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPutStepFeedbackResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getPutTaskNoteMockHandler = (overrideResponse?: TaskNoteInput | ((info: Parameters<HttpResponseResolver<{ taskId: string }, TaskNoteInput>>[0]) => Promise<TaskNoteInput> | TaskNoteInput), options?: RequestHandlerOptions) => {
   return http.put<{ taskId: string }, TaskNoteInput>('*/tasks/:taskId/note', async (info: Parameters<HttpResponseResolver<{ taskId: string }, TaskNoteInput>>[0]) => {
 
@@ -128,5 +143,6 @@ export const getPlanMock = () => [
   getGetTaskMockHandler(),
   getSetTaskDoneMockHandler(),
   getGenerateLessonMockHandler(),
+  getPutStepFeedbackMockHandler(),
   getPutTaskNoteMockHandler()
 ]
