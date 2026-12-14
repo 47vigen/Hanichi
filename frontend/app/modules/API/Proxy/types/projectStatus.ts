@@ -10,7 +10,7 @@
  */
 
 /**
- * draft = collecting sources; later states arrive with the level test and plan (M1b, M2)
+ * draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2
  */
 export type ProjectStatus = typeof ProjectStatus[keyof typeof ProjectStatus];
 

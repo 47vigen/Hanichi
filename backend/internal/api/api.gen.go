@@ -72,19 +72,73 @@ func (e AiSettingSource) Valid() bool {
 
 // Defines values for AiTier.
 const (
-	Medium AiTier = "medium"
-	Strong AiTier = "strong"
-	Weak   AiTier = "weak"
+	AiTierMedium AiTier = "medium"
+	AiTierStrong AiTier = "strong"
+	AiTierWeak   AiTier = "weak"
 )
 
 // Valid indicates whether the value is a known member of the AiTier enum.
 func (e AiTier) Valid() bool {
 	switch e {
-	case Medium:
+	case AiTierMedium:
 		return true
-	case Strong:
+	case AiTierStrong:
 		return true
-	case Weak:
+	case AiTierWeak:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssessmentStage.
+const (
+	AssessmentStageGrading     AssessmentStage = "grading"
+	AssessmentStageMapping     AssessmentStage = "mapping"
+	AssessmentStageQuestioning AssessmentStage = "questioning"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentStage enum.
+func (e AssessmentStage) Valid() bool {
+	switch e {
+	case AssessmentStageGrading:
+		return true
+	case AssessmentStageMapping:
+		return true
+	case AssessmentStageQuestioning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssessmentStatus.
+const (
+	AssessmentStatusAnswering   AssessmentStatus = "answering"
+	AssessmentStatusCompleted   AssessmentStatus = "completed"
+	AssessmentStatusFailed      AssessmentStatus = "failed"
+	AssessmentStatusGrading     AssessmentStatus = "grading"
+	AssessmentStatusMapping     AssessmentStatus = "mapping"
+	AssessmentStatusQuestioning AssessmentStatus = "questioning"
+	AssessmentStatusSelfCheck   AssessmentStatus = "self_check"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentStatus enum.
+func (e AssessmentStatus) Valid() bool {
+	switch e {
+	case AssessmentStatusAnswering:
+		return true
+	case AssessmentStatusCompleted:
+		return true
+	case AssessmentStatusFailed:
+		return true
+	case AssessmentStatusGrading:
+		return true
+	case AssessmentStatusMapping:
+		return true
+	case AssessmentStatusQuestioning:
+		return true
+	case AssessmentStatusSelfCheck:
 		return true
 	default:
 		return false
@@ -133,6 +187,27 @@ const (
 func (e HealthStatus) Valid() bool {
 	switch e {
 	case HealthStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LearnerLevel.
+const (
+	Advanced     LearnerLevel = "advanced"
+	Beginner     LearnerLevel = "beginner"
+	Intermediate LearnerLevel = "intermediate"
+)
+
+// Valid indicates whether the value is a known member of the LearnerLevel enum.
+func (e LearnerLevel) Valid() bool {
+	switch e {
+	case Advanced:
+		return true
+	case Beginner:
+		return true
+	case Intermediate:
 		return true
 	default:
 		return false
@@ -220,6 +295,30 @@ func (e LearningMethod) Valid() bool {
 	}
 }
 
+// Defines values for Mastery.
+const (
+	MasteryNone    Mastery = "none"
+	MasteryPartial Mastery = "partial"
+	MasterySolid   Mastery = "solid"
+	MasteryWeak    Mastery = "weak"
+)
+
+// Valid indicates whether the value is a known member of the Mastery enum.
+func (e Mastery) Valid() bool {
+	switch e {
+	case MasteryNone:
+		return true
+	case MasteryPartial:
+		return true
+	case MasterySolid:
+		return true
+	case MasteryWeak:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PlanStructure.
 const (
 	Flexible   PlanStructure = "flexible"
@@ -259,6 +358,45 @@ func (e ProjectStatus) Valid() bool {
 	case Draft:
 		return true
 	case Planned:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuestionKind.
+const (
+	ShortText    QuestionKind = "short_text"
+	SingleChoice QuestionKind = "single_choice"
+)
+
+// Valid indicates whether the value is a known member of the QuestionKind enum.
+func (e QuestionKind) Valid() bool {
+	switch e {
+	case ShortText:
+		return true
+	case SingleChoice:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SelfRating.
+const (
+	SelfRatingKnow SelfRating = "know"
+	SelfRatingNone SelfRating = "none"
+	SelfRatingSome SelfRating = "some"
+)
+
+// Valid indicates whether the value is a known member of the SelfRating enum.
+func (e SelfRating) Valid() bool {
+	switch e {
+	case SelfRatingKnow:
+		return true
+	case SelfRatingNone:
+		return true
+	case SelfRatingSome:
 		return true
 	default:
 		return false
@@ -327,22 +465,22 @@ func (e SourceKind) Valid() bool {
 
 // Defines values for SourceStatus.
 const (
-	Failed     SourceStatus = "failed"
-	Processing SourceStatus = "processing"
-	Queued     SourceStatus = "queued"
-	Ready      SourceStatus = "ready"
+	SourceStatusFailed     SourceStatus = "failed"
+	SourceStatusProcessing SourceStatus = "processing"
+	SourceStatusQueued     SourceStatus = "queued"
+	SourceStatusReady      SourceStatus = "ready"
 )
 
 // Valid indicates whether the value is a known member of the SourceStatus enum.
 func (e SourceStatus) Valid() bool {
 	switch e {
-	case Failed:
+	case SourceStatusFailed:
 		return true
-	case Processing:
+	case SourceStatusProcessing:
 		return true
-	case Queued:
+	case SourceStatusQueued:
 		return true
-	case Ready:
+	case SourceStatusReady:
 		return true
 	default:
 		return false
@@ -483,6 +621,109 @@ type AiTierSettingInput struct {
 	Provider AiProvider `json:"provider"`
 }
 
+// AnswersInput defines model for AnswersInput.
+type AnswersInput struct {
+	// Answers One entry per question
+	Answers []struct {
+		ChoiceIndex *int `json:"choiceIndex"`
+
+		// DontKnow «نمی‌دونم»; counts as a wrong answer without guessing
+		DontKnow   bool               `json:"dontKnow"`
+		QuestionId openapi_types.UUID `json:"questionId"`
+		Text       *string            `json:"text"`
+	} `json:"answers"`
+}
+
+// Assessment defines model for Assessment.
+type Assessment struct {
+	// Concepts Empty while mapping; 5–15 concepts afterwards
+	Concepts  []Concept `json:"concepts"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Error Persian, user-facing; set when status=failed
+	Error       *string            `json:"error"`
+	FailedStage *AssessmentStage   `json:"failedStage"`
+	Id          openapi_types.UUID `json:"id"`
+	ProjectId   openapi_types.UUID `json:"projectId"`
+
+	// Questions Empty until answering; the model picks how many (usually 4–12)
+	Questions []AssessmentQuestion `json:"questions"`
+	Result    *AssessmentResult    `json:"result"`
+
+	// Status mapping → (learner) self_check → questioning → (learner) answering → grading → completed.
+	// `mapping`, `questioning` and `grading` run in the background; poll until they change.
+	// `failed` keeps `failedStage` so retry can resume there.
+	Status    AssessmentStatus `json:"status"`
+	UpdatedAt time.Time        `json:"updatedAt"`
+}
+
+// AssessmentQuestion defines model for AssessmentQuestion.
+type AssessmentQuestion struct {
+	Answer    *QuestionAnswer    `json:"answer"`
+	ConceptId openapi_types.UUID `json:"conceptId"`
+
+	// Grade Set when the assessment is completed
+	Grade *QuestionGrade     `json:"grade"`
+	Id    openapi_types.UUID `json:"id"`
+	Kind  QuestionKind       `json:"kind"`
+
+	// Options 2–5 choices for single_choice; empty for short_text. The correct one is never sent before grading.
+	Options []string `json:"options"`
+
+	// Position 1-based
+	Position int `json:"position"`
+
+	// Prompt Markdown; Persian prose, code and terms in their original language
+	Prompt string `json:"prompt"`
+}
+
+// AssessmentResult defines model for AssessmentResult.
+type AssessmentResult struct {
+	Gaps  []string     `json:"gaps"`
+	Level LearnerLevel `json:"level"`
+
+	// StartConceptId The concept the plan should start from
+	StartConceptId *openapi_types.UUID `json:"startConceptId"`
+	Strengths      []string            `json:"strengths"`
+
+	// Summary Markdown, Persian, a short friendly overview of where the learner stands
+	Summary string `json:"summary"`
+}
+
+// AssessmentStage defines model for AssessmentStage.
+type AssessmentStage string
+
+// AssessmentStatus mapping → (learner) self_check → questioning → (learner) answering → grading → completed.
+// `mapping`, `questioning` and `grading` run in the background; poll until they change.
+// `failed` keeps `failedStage` so retry can resume there.
+type AssessmentStatus string
+
+// Concept defines model for Concept.
+type Concept struct {
+	// Analogy Persian comparison to something the learner already knows (from their profile), e.g. «شبیه workspaceهای Turborepo…»
+	Analogy *string            `json:"analogy"`
+	Id      openapi_types.UUID `json:"id"`
+
+	// Mastery Set when the assessment is completed
+	Mastery *Mastery `json:"mastery"`
+
+	// MasteryNote Persian, why this mastery was given
+	MasteryNote *string `json:"masteryNote"`
+
+	// Position Suggested learning order, 1-based
+	Position int `json:"position"`
+
+	// PrerequisiteIds Concepts of this map that should come first
+	PrerequisiteIds []openapi_types.UUID `json:"prerequisiteIds"`
+	SelfRating      *SelfRating          `json:"selfRating"`
+
+	// Summary One or two Persian sentences
+	Summary string `json:"summary"`
+
+	// Title Short name, in the subject's own language when it is a technical term (e.g. `useQuery`)
+	Title string `json:"title"`
+}
+
 // Document defines model for Document.
 type Document struct {
 	CharCount int `json:"charCount"`
@@ -545,6 +786,9 @@ type HealthDatabase string
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// LearnerLevel defines model for LearnerLevel.
+type LearnerLevel string
+
 // LearnerProfile defines model for LearnerProfile.
 type LearnerProfile struct {
 	DailyMinutes LearnerProfileDailyMinutes `json:"dailyMinutes"`
@@ -597,6 +841,9 @@ type LoginRequest struct {
 	Password string              `json:"password"`
 }
 
+// Mastery defines model for Mastery.
+type Mastery string
+
 // PlanStructure defines model for PlanStructure.
 type PlanStructure string
 
@@ -609,7 +856,7 @@ type Project struct {
 	SourceCount   int                `json:"sourceCount"`
 	Sources       []Source           `json:"sources"`
 
-	// Status draft = collecting sources; later states arrive with the level test and plan (M1b, M2)
+	// Status draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2
 	Status    ProjectStatus `json:"status"`
 	Title     string        `json:"title"`
 	UpdatedAt time.Time     `json:"updatedAt"`
@@ -621,7 +868,7 @@ type ProjectCreate struct {
 	Goal string `json:"goal"`
 }
 
-// ProjectStatus draft = collecting sources; later states arrive with the level test and plan (M1b, M2)
+// ProjectStatus draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2
 type ProjectStatus string
 
 // ProjectSummary defines model for ProjectSummary.
@@ -632,7 +879,7 @@ type ProjectSummary struct {
 	Id            openapi_types.UUID `json:"id"`
 	SourceCount   int                `json:"sourceCount"`
 
-	// Status draft = collecting sources; later states arrive with the level test and plan (M1b, M2)
+	// Status draft = collecting sources; assessing = level test started (stays until a plan exists); planned/active arrive with M2
 	Status    ProjectStatus `json:"status"`
 	Title     string        `json:"title"`
 	UpdatedAt time.Time     `json:"updatedAt"`
@@ -644,12 +891,47 @@ type ProjectUpdate struct {
 	Title *string `json:"title,omitempty"`
 }
 
+// QuestionAnswer defines model for QuestionAnswer.
+type QuestionAnswer struct {
+	ChoiceIndex *int `json:"choiceIndex"`
+
+	// DontKnow «نمی‌دونم»; counts as a wrong answer without guessing
+	DontKnow bool    `json:"dontKnow"`
+	Text     *string `json:"text"`
+}
+
+// QuestionGrade defines model for QuestionGrade.
+type QuestionGrade struct {
+	CorrectChoiceIndex *int `json:"correctChoiceIndex"`
+
+	// Feedback Markdown, Persian; explains the right answer
+	Feedback string  `json:"feedback"`
+	Score    float32 `json:"score"`
+}
+
+// QuestionKind defines model for QuestionKind.
+type QuestionKind string
+
 // RegisterRequest defines model for RegisterRequest.
 type RegisterRequest struct {
 	Email    openapi_types.Email `json:"email"`
 	Name     string              `json:"name"`
 	Password string              `json:"password"`
 }
+
+// SelfCheckInput defines model for SelfCheckInput.
+type SelfCheckInput struct {
+	// Ratings One entry per concept of the map
+	Ratings []struct {
+		ConceptId openapi_types.UUID `json:"conceptId"`
+
+		// Rating know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»
+		Rating SelfRating `json:"rating"`
+	} `json:"ratings"`
+}
+
+// SelfRating know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»
+type SelfRating string
 
 // Seriousness defines model for Seriousness.
 type Seriousness string
@@ -753,6 +1035,12 @@ type CreateProjectJSONRequestBody = ProjectCreate
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = ProjectUpdate
 
+// SubmitAnswersJSONRequestBody defines body for SubmitAnswers for application/json ContentType.
+type SubmitAnswersJSONRequestBody = AnswersInput
+
+// SubmitSelfCheckJSONRequestBody defines body for SubmitSelfCheck for application/json ContentType.
+type SubmitSelfCheckJSONRequestBody = SelfCheckInput
+
 // AddSourceJSONRequestBody defines body for AddSource for application/json ContentType.
 type AddSourceJSONRequestBody = SourceCreate
 
@@ -806,6 +1094,21 @@ type ServerInterface interface {
 	// UpdateProject Rename a project or change its goal
 	// (PATCH /projects/{projectId})
 	UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// GetAssessment The project's current level test (concept map, self-check, questions, result)
+	// (GET /projects/{projectId}/assessment)
+	GetAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// StartAssessment Start (or restart) the level test; the strong tier builds the concept map in the background
+	// (POST /projects/{projectId}/assessment)
+	StartAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// SubmitAnswers Submit answers to every question at once; the model then grades them and writes the result
+	// (PUT /projects/{projectId}/assessment/answers)
+	SubmitAnswers(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// RetryAssessment Re-run the stage that failed (mapping, questioning or grading), keeping the learner's input
+	// (POST /projects/{projectId}/assessment/retry)
+	RetryAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// SubmitSelfCheck Submit how well the learner thinks they know each concept; the model then writes targeted questions
+	// (PUT /projects/{projectId}/assessment/self-check)
+	SubmitSelfCheck(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// ListDocuments Readable documents of a project (pages of a crawled site, page ranges of a PDF, pasted texts) in reading order
 	// (GET /projects/{projectId}/documents)
 	ListDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId)
@@ -919,6 +1222,36 @@ func (_ Unimplemented) GetProject(w http.ResponseWriter, r *http.Request, projec
 // UpdateProject Rename a project or change its goal
 // (PATCH /projects/{projectId})
 func (_ Unimplemented) UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAssessment The project's current level test (concept map, self-check, questions, result)
+// (GET /projects/{projectId}/assessment)
+func (_ Unimplemented) GetAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartAssessment Start (or restart) the level test; the strong tier builds the concept map in the background
+// (POST /projects/{projectId}/assessment)
+func (_ Unimplemented) StartAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SubmitAnswers Submit answers to every question at once; the model then grades them and writes the result
+// (PUT /projects/{projectId}/assessment/answers)
+func (_ Unimplemented) SubmitAnswers(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RetryAssessment Re-run the stage that failed (mapping, questioning or grading), keeping the learner's input
+// (POST /projects/{projectId}/assessment/retry)
+func (_ Unimplemented) RetryAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SubmitSelfCheck Submit how well the learner thinks they know each concept; the model then writes targeted questions
+// (PUT /projects/{projectId}/assessment/self-check)
+func (_ Unimplemented) SubmitSelfCheck(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1220,6 +1553,136 @@ func (siw *ServerInterfaceWrapper) UpdateProject(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProject(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssessment operation middleware
+func (siw *ServerInterfaceWrapper) GetAssessment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssessment(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartAssessment operation middleware
+func (siw *ServerInterfaceWrapper) StartAssessment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartAssessment(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SubmitAnswers operation middleware
+func (siw *ServerInterfaceWrapper) SubmitAnswers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SubmitAnswers(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetryAssessment operation middleware
+func (siw *ServerInterfaceWrapper) RetryAssessment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetryAssessment(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SubmitSelfCheck operation middleware
+func (siw *ServerInterfaceWrapper) SubmitSelfCheck(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SubmitSelfCheck(w, r, projectId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1648,6 +2111,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/projects/{projectId}/documents", wrapper.ListDocuments)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/projects/{projectId}/assessment", wrapper.GetAssessment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/projects/{projectId}/assessment", wrapper.StartAssessment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/projects/{projectId}/assessment/self-check", wrapper.SubmitSelfCheck)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/projects/{projectId}/assessment/answers", wrapper.SubmitAnswers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/projects/{projectId}/assessment/retry", wrapper.RetryAssessment)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
@@ -2309,6 +2787,398 @@ func (response UpdateProject404JSONResponse) VisitUpdateProjectResponse(w http.R
 	return err
 }
 
+type GetAssessmentRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type GetAssessmentResponseObject interface {
+	VisitGetAssessmentResponse(w http.ResponseWriter) error
+}
+
+type GetAssessment200JSONResponse Assessment
+
+func (response GetAssessment200JSONResponse) VisitGetAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssessment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAssessment401JSONResponse) VisitGetAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssessment404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetAssessment404JSONResponse) VisitGetAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssessmentRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type StartAssessmentResponseObject interface {
+	VisitStartAssessmentResponse(w http.ResponseWriter) error
+}
+
+type StartAssessment202JSONResponse Assessment
+
+func (response StartAssessment202JSONResponse) VisitStartAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssessment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response StartAssessment401JSONResponse) VisitStartAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssessment404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response StartAssessment404JSONResponse) VisitStartAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssessment409JSONResponse Error
+
+func (response StartAssessment409JSONResponse) VisitStartAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartAssessment429JSONResponse struct{ QuotaExceededJSONResponse }
+
+func (response StartAssessment429JSONResponse) VisitStartAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAnswersRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *SubmitAnswersJSONRequestBody
+}
+
+type SubmitAnswersResponseObject interface {
+	VisitSubmitAnswersResponse(w http.ResponseWriter) error
+}
+
+type SubmitAnswers202JSONResponse Assessment
+
+func (response SubmitAnswers202JSONResponse) VisitSubmitAnswersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAnswers400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SubmitAnswers400JSONResponse) VisitSubmitAnswersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAnswers401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SubmitAnswers401JSONResponse) VisitSubmitAnswersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAnswers404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SubmitAnswers404JSONResponse) VisitSubmitAnswersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAnswers409JSONResponse Error
+
+func (response SubmitAnswers409JSONResponse) VisitSubmitAnswersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitAnswers429JSONResponse struct{ QuotaExceededJSONResponse }
+
+func (response SubmitAnswers429JSONResponse) VisitSubmitAnswersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAssessmentRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type RetryAssessmentResponseObject interface {
+	VisitRetryAssessmentResponse(w http.ResponseWriter) error
+}
+
+type RetryAssessment202JSONResponse Assessment
+
+func (response RetryAssessment202JSONResponse) VisitRetryAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAssessment401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RetryAssessment401JSONResponse) VisitRetryAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAssessment404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RetryAssessment404JSONResponse) VisitRetryAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAssessment409JSONResponse Error
+
+func (response RetryAssessment409JSONResponse) VisitRetryAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetryAssessment429JSONResponse struct{ QuotaExceededJSONResponse }
+
+func (response RetryAssessment429JSONResponse) VisitRetryAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSelfCheckRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *SubmitSelfCheckJSONRequestBody
+}
+
+type SubmitSelfCheckResponseObject interface {
+	VisitSubmitSelfCheckResponse(w http.ResponseWriter) error
+}
+
+type SubmitSelfCheck202JSONResponse Assessment
+
+func (response SubmitSelfCheck202JSONResponse) VisitSubmitSelfCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSelfCheck400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response SubmitSelfCheck400JSONResponse) VisitSubmitSelfCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSelfCheck401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response SubmitSelfCheck401JSONResponse) VisitSubmitSelfCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSelfCheck404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response SubmitSelfCheck404JSONResponse) VisitSubmitSelfCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSelfCheck409JSONResponse Error
+
+func (response SubmitSelfCheck409JSONResponse) VisitSubmitSelfCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SubmitSelfCheck429JSONResponse struct{ QuotaExceededJSONResponse }
+
+func (response SubmitSelfCheck429JSONResponse) VisitSubmitSelfCheckResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListDocumentsRequestObject struct {
 	ProjectId ProjectId `json:"projectId"`
 }
@@ -2823,6 +3693,21 @@ type StrictServerInterface interface {
 	// UpdateProject Rename a project or change its goal
 	// (PATCH /projects/{projectId})
 	UpdateProject(ctx context.Context, request UpdateProjectRequestObject) (UpdateProjectResponseObject, error)
+	// GetAssessment The project's current level test (concept map, self-check, questions, result)
+	// (GET /projects/{projectId}/assessment)
+	GetAssessment(ctx context.Context, request GetAssessmentRequestObject) (GetAssessmentResponseObject, error)
+	// StartAssessment Start (or restart) the level test; the strong tier builds the concept map in the background
+	// (POST /projects/{projectId}/assessment)
+	StartAssessment(ctx context.Context, request StartAssessmentRequestObject) (StartAssessmentResponseObject, error)
+	// SubmitAnswers Submit answers to every question at once; the model then grades them and writes the result
+	// (PUT /projects/{projectId}/assessment/answers)
+	SubmitAnswers(ctx context.Context, request SubmitAnswersRequestObject) (SubmitAnswersResponseObject, error)
+	// RetryAssessment Re-run the stage that failed (mapping, questioning or grading), keeping the learner's input
+	// (POST /projects/{projectId}/assessment/retry)
+	RetryAssessment(ctx context.Context, request RetryAssessmentRequestObject) (RetryAssessmentResponseObject, error)
+	// SubmitSelfCheck Submit how well the learner thinks they know each concept; the model then writes targeted questions
+	// (PUT /projects/{projectId}/assessment/self-check)
+	SubmitSelfCheck(ctx context.Context, request SubmitSelfCheckRequestObject) (SubmitSelfCheckResponseObject, error)
 	// ListDocuments Readable documents of a project (pages of a crawled site, page ranges of a PDF, pasted texts) in reading order
 	// (GET /projects/{projectId}/documents)
 	ListDocuments(ctx context.Context, request ListDocumentsRequestObject) (ListDocumentsResponseObject, error)
@@ -3273,6 +4158,150 @@ func (sh *strictHandler) UpdateProject(w http.ResponseWriter, r *http.Request, p
 	}
 }
 
+// GetAssessment operation middleware
+func (sh *strictHandler) GetAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request GetAssessmentRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssessment(ctx, request.(GetAssessmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssessment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssessmentResponseObject); ok {
+		if err := validResponse.VisitGetAssessmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartAssessment operation middleware
+func (sh *strictHandler) StartAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request StartAssessmentRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartAssessment(ctx, request.(StartAssessmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartAssessment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartAssessmentResponseObject); ok {
+		if err := validResponse.VisitStartAssessmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SubmitAnswers operation middleware
+func (sh *strictHandler) SubmitAnswers(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request SubmitAnswersRequestObject
+
+	request.ProjectId = projectId
+
+	var body SubmitAnswersJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SubmitAnswers(ctx, request.(SubmitAnswersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SubmitAnswers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SubmitAnswersResponseObject); ok {
+		if err := validResponse.VisitSubmitAnswersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RetryAssessment operation middleware
+func (sh *strictHandler) RetryAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request RetryAssessmentRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RetryAssessment(ctx, request.(RetryAssessmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RetryAssessment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RetryAssessmentResponseObject); ok {
+		if err := validResponse.VisitRetryAssessmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SubmitSelfCheck operation middleware
+func (sh *strictHandler) SubmitSelfCheck(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request SubmitSelfCheckRequestObject
+
+	request.ProjectId = projectId
+
+	var body SubmitSelfCheckJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SubmitSelfCheck(ctx, request.(SubmitSelfCheckRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SubmitSelfCheck")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SubmitSelfCheckResponseObject); ok {
+		if err := validResponse.VisitSubmitSelfCheckResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListDocuments operation middleware
 func (sh *strictHandler) ListDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
 	var request ListDocumentsRequestObject
@@ -3533,83 +4562,113 @@ func (sh *strictHandler) TestAiTier(w http.ResponseWriter, r *http.Request, tier
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"a571kMaZ2iN9xe3w7P8GAA==",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

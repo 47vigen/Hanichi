@@ -37,6 +37,7 @@
       "@Onboarding/*": ["./app/modules/Onboarding/*"],
       "@Projects/*": ["./app/modules/Projects/*"],
       "@Reader/*": ["./app/modules/Reader/*"],
+      "@Assessment/*": ["./app/modules/Assessment/*"],
       "@Settings/*": ["./app/modules/Settings/*"],
       "@Error/*": ["./app/modules/Error/*"]
     }
