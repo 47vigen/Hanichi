@@ -322,7 +322,8 @@ func (s *Service) GroupRatings(ctx context.Context, teamID, userID uuid.UUID) ([
 		out = make([]api.GroupReview, len(rows))
 		for i, row := range rows {
 			out[i] = api.GroupReview{Stars: int(row.Stars), Comment: textPtr(row.Comment), UpdatedAt: row.UpdatedAt,
-				User: api.TeamMemberRef{UserId: row.UserID, DisplayName: row.Name,
+				Mine: row.UserID == userID,
+				Author: api.GroupReviewAuthor{DisplayName: row.Name,
 					Handle: optionalString(row.Handle), AvatarKey: textPtr(row.AvatarKey)}}
 		}
 		return nil

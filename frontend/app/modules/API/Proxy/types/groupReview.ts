@@ -8,12 +8,14 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type { TeamMemberRef } from './teamMemberRef';
+import type { GroupReviewAuthor } from './groupReviewAuthor';
 
 export interface GroupReview {
   stars: number;
   /** @nullable */
   comment?: string | null;
-  user: TeamMemberRef;
+  author: GroupReviewAuthor;
+  /** True for the caller's own rating */
+  mine: boolean;
   updatedAt: string;
 }

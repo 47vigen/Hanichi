@@ -41,23 +41,23 @@ export const GroupReviewsList = ({
 
   return (
     <ul className="divide-y divide-line">
-      {reviews.map((review) => (
-        <li key={review.user.userId} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
+      {reviews.map((review, index) => (
+        <li key={`${index}-${review.updatedAt}`} className="flex flex-col gap-2 py-4 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2.5">
-              <UserAvatar avatarKey={review.user.avatarKey} name={review.user.displayName} size="sm" />
+              <UserAvatar avatarKey={review.author.avatarKey} name={review.author.displayName} size="sm" />
               <div className="min-w-0">
-                {review.user.handle ? (
+                {review.author.handle ? (
                   <Link
                     to="/u/$handle"
-                    params={{handle: review.user.handle}}
+                    params={{handle: review.author.handle}}
                     className="truncate text-sm font-bold text-ink transition hover:text-accent"
                   >
-                    <BidiText>{review.user.displayName}</BidiText>
+                    <BidiText>{review.author.displayName}</BidiText>
                   </Link>
                 ) : (
                   <p className="truncate text-sm font-bold text-ink">
-                    <BidiText>{review.user.displayName}</BidiText>
+                    <BidiText>{review.author.displayName}</BidiText>
                   </p>
                 )}
                 <p className="text-xs text-ink-soft">{formatJalaliDateFa(review.updatedAt)}</p>

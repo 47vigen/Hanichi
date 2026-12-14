@@ -8184,13 +8184,32 @@ components:
         comment:
           type: string
           nullable: true
-        user:
-          $ref: '#/components/schemas/TeamMemberRef'
+        author:
+          $ref: '#/components/schemas/GroupReviewAuthor'
+        mine:
+          type: boolean
+          description: True for the caller's own rating
         updatedAt: *id002
       required:
       - stars
-      - user
+      - author
+      - mine
       - updatedAt
+    GroupReviewAuthor:
+      type: object
+      description: Public face of a rater; never includes the user id
+      properties:
+        displayName:
+          type: string
+        handle:
+          type: string
+          nullable: true
+          description: Only when the rater shares a public profile
+        avatarKey:
+          type: string
+          nullable: true
+      required:
+      - displayName
     ProjectToGroupInput:
       type: object
       properties:

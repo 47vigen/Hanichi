@@ -265,12 +265,12 @@ export const ListGroupRatingsParams = zod.object({
 export const ListGroupRatingsResponseItem = zod.object({
   "stars": zod.int(),
   "comment": zod.string().nullish(),
-  "user": zod.object({
-  "userId": zod.uuid(),
+  "author": zod.object({
   "displayName": zod.string(),
-  "handle": zod.string().nullish(),
+  "handle": zod.string().nullish().describe('Only when the rater shares a public profile'),
   "avatarKey": zod.string().nullish()
-}),
+}).describe('Public face of a rater; never includes the user id'),
+  "mine": zod.boolean().describe('True for the caller\'s own rating'),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
 export const ListGroupRatingsResponse = zod.array(ListGroupRatingsResponseItem)

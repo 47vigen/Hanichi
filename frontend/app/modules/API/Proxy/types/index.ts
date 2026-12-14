@@ -105,6 +105,7 @@ export * from './groupPage';
 export * from './groupProjectPreview';
 export * from './groupRatingInput';
 export * from './groupReview';
+export * from './groupReviewAuthor';
 export * from './groupSort';
 export * from './health';
 export * from './healthDatabase';

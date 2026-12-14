@@ -28,7 +28,6 @@ import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {HeaderBreadcrumb, PageHeader} from '@components/widget/AppBar';
-import {useCurrentUser} from '@libs/Authentication';
 import {toFaNumber} from '@utils/number';
 
 import {TEAM_ROLE_META} from '../../constants';
@@ -52,7 +51,6 @@ const tabClasses = ({isSelected, isFocusVisible}: {isSelected: boolean; isFocusV
 
 function TeamDetailPage() {
   const {teamId} = Route.useParams();
-  const currentUser = useCurrentUser();
   const teamQuery = useGetTeam(teamId);
   const team = teamQuery.data?.status === 200 ? teamQuery.data.data : undefined;
 
@@ -70,10 +68,7 @@ function TeamDetailPage() {
     [ratingsQuery.data]
   );
 
-  const myReview = useMemo(
-    () => reviews.find((review) => review.user.userId === currentUser.id),
-    [reviews, currentUser.id]
-  );
+  const myReview = useMemo(() => reviews.find((review) => review.mine), [reviews]);
 
   const isManager = isTeamManagerRole(team?.myRole);
   const isOwner = team?.myRole === 'owner';
