@@ -351,6 +351,10 @@ Pelak is a commercial font (FontIran) and the `Hanichishi` repo is **public**. D
 | **M4 Practice** ✅ (M4a: FSRS flashcards, AI cards, daily quiz with cloze; M4b: code exercises run in the browser — JS/TS Web Worker, Python via self-hosted Pyodide — with AI review) | FSRS flashcards, daily quiz, cloze, code practice with execution and review | The daily quiz asks weak items more often |
 | **M5 Progress** ✅ (plus sidebar pin, urgency/importance priority, 1–5 step feedback, AI coach personas, 20 badges with SVG art, source suggestions) | Active-time tracking, heatmap, streak, «چند قدم مانده» ("how many steps left") | The heatmap fills with real data |
 | **M6 AI loop** ✅ (learner memory injected into every prompt, «امروز چی یاد گرفتم؟» reflections, weekly plan reviews with approve/apply, real web examples per task) | Learner memory, weekly plan review, finding examples from the web | After a week of use, the plan adjusts itself |
+| **M7 Rename + profile** | Brand «هنی‌چی» / HaniChi, 10 avatars, bio, public profile with badges and share link | The user picks an avatar and shares their profile link |
+| **M8 MCP** | Remote MCP server + personal tokens; the user's own model (e.g. Claude Code) defines projects, generates queued lessons/quizzes/cards and moves forward; «prepared until» runway on the dashboard | Without a server model, Claude Code fills the next 3 days of content via MCP |
+| **M9 Teams** | Teams, email invites, manager-defined shared plans, per-member progress dashboard, visibility setting | A manager sees each member's steps, quiz scores and card retention |
+| **M10 Podcast** | Fourth «صوت» (voice/TTS) tier; per-step two-host Persian podcast with transcript and player | Each step has a playable podcast that counts as study time |
 
 ---
 
@@ -386,3 +390,45 @@ Each task runs in a separate worktree; Opus reviews before merging. Opus builds 
 4. ~~Platform~~ → Decision: web only for now.
 5. ~~API key~~ → Decision: server default key with a daily quota + the option of a personal key.
 6. The daily quota cap for the free tier → not decided for now; in the code it is a configurable value from env.
+
+---
+
+## 11. Next Milestones (M7–M10) — Detail
+
+### M7 — Rename to «هنی‌چی» + profile, avatars and sharing
+- **Rename:** user-facing brand «هنی‌چیشی» → «هنی‌چی» (Latin: HaniChi) in UI copy, `<title>`, manifest, logo text, AI prompts that name the app, README and docs. Internal identifiers (Go module path, DB name, compose project, cookies) and the GitHub repo name change only if the user confirms, because they break existing sessions, volumes and links.
+- **Avatars:** 10 bespoke SVG avatars (gpt-6.3-astra, reasoning low) in `frontend/public/avatars/`, each with a different background hue so they are clearly distinct, matching the badge art style.
+- **Profile:** `users.avatar_key`, `display_name`, `bio` (≤160 chars), `handle` (unique, Latin). Settings → «پروفایل» to choose an avatar, write a bio, and pick which badges to feature.
+- **Sharing:** public page `/u/{handle}` (off by default). A toggle plus per-section switches (badges, streak, heatmap, finished projects). Only what is switched on is exposed; never notes, memory, or AI settings. Copy-link button and OG meta tags.
+
+### M8 — MCP: bring your own model
+- **Server:** remote MCP over Streamable HTTP at `/mcp` (Go). Auth with personal access tokens created in Settings → «اتصال MCP»: scoped (read / write / generate), revocable, stored hashed, shown once, last-used time. OAuth 2.1 later.
+- **Generation queue:** every AI job (lesson, quiz, cards, plan, plan review, examples, memory refresh) gets a mode: `server` (own model tiers), `agent` (wait for an MCP client), or `auto` (server if configured, otherwise agent). Without a server model, jobs go to `awaiting_agent` instead of failing.
+- **Tools:**
+  - project setup: `list_projects`, `create_project` (goal/link/topic), `get_assessment` / `submit_assessment`;
+  - plan and content: `get_plan`, `get_today`, `get_task`;
+  - generation queue: `list_pending_jobs` / `claim_job` / `submit_job_result` (validated by the same JSON schemas as the server models, treated as data, Markdown sanitized);
+  - learner actions: `mark_task_done`, `answer_quiz_item`, `add_cards`;
+  - memory and progress: `get_learner_memory` / `add_memory_item`, `save_reflection`, `get_progress`.
+  - MCP prompts (`prepare_next_days`, `define_project`) and resources (plan, memory).
+- **Runway:** «آماده تا …» = how many upcoming days of plan already have generated content. Dashboard messages:
+  - model or MCP on: «با توجه به مدل AI و MCP روشن، تا N روز آینده آماده است»;
+  - runway low and MCP is the only source: «من هم باید به‌روز شوم؛ دوباره وصلم کن», with a copyable Claude Code command/prompt;
+  - neither: «یک مدل AI اضافه کن یا MCP را روشن کن».
+  - Project creation offers «با MCP بساز».
+- **Safety:** per-token rate limits, user-scoped everything, audit log of MCP calls, size caps on submitted content.
+
+### M9 — Teams
+- `teams`, `team_members` (owner / manager / member), `team_invites` (email + signed expiring token). Email sending needs SMTP settings in `.env`; until then invites are copyable links.
+- The manager defines a team project and its steps (or generates them with AI and edits). Each member gets their own copy with personal progress.
+- Manager dashboard: per member — steps done / remaining, active time, quiz scores, card retention and lapses, code exercise scores, last activity.
+- Visibility: manager-only (default) or the whole team, set by the manager. Personal notes, highlights and memory stay private.
+
+### M10 — Podcast per step
+- Yes, possible: a fourth AI tier «صوت» (TTS provider + voice + key, e.g. OpenAI TTS, ElevenLabs, Google), set up like the other tiers.
+- Per step: the medium tier writes a short two-host Persian dialogue (5–10 min) from the step's lessons and the learner memory. The worker synthesises each segment and joins them with ffmpeg. Audio is stored privately (gitignored volume) and served only to the owner.
+- Player on the step/task page: speed, ±15 s, synced transcript. Listening sends heartbeats with a new activity kind `listen`. Can be prefetched like lessons. Through MCP an agent can write the script; synthesis still needs a TTS key.
+- Risk: Persian TTS quality varies by provider. Test voices before choosing a default.
+
+### Suggested order
+M7 (small, visible) → M8 (largest value: works without paying for a server model) → M9 (needs email) → M10 (needs a TTS provider).
