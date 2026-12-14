@@ -163,6 +163,7 @@ function ProgressPage() {
               to={progress.to}
               dailyGoalMinutes={progress.dailyGoalMinutes}
               ariaLabel={PROGRESS_COPY.heatmapAriaLabel}
+              fit
             />
           </Card>
 

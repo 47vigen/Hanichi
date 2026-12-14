@@ -1,4 +1,4 @@
-import {useCallback, useMemo, useRef, useState} from 'react';
+import {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {cn, tv} from 'tailwind-variants';
 
 import type {ProgressDay} from '@API/Proxy/types';
@@ -21,6 +21,11 @@ export type HeatmapProps = {
   variant?: 'grid' | 'month';
   /** Cell size preset for the `grid` variant. */
   size?: 'sm' | 'md';
+  /**
+   * Grow cells to fill the available width (between the `size` preset and 28px), so short ranges
+   * like 3 or 6 months get large readable squares instead of a cramped strip.
+   */
+  fit?: boolean;
   /** Hide the «کمتر … بیشتر» legend (e.g. on very compact previews). */
   hideLegend?: boolean;
   ariaLabel?: string;
@@ -101,6 +106,7 @@ export const Heatmap = ({
   dailyGoalMinutes = 30,
   variant = 'grid',
   size = 'md',
+  fit = false,
   hideLegend = false,
   ariaLabel = 'نقشه‌ی حرارتی مطالعه',
   className
@@ -130,6 +136,33 @@ export const Heatmap = ({
     [variant, days, from, to, dailyGoalMinutes]
   );
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const baseCell = size === 'sm' ? 11 : 13;
+  const [fitCell, setFitCell] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!fit || variant !== 'grid' || !el || weeks.length === 0) {
+      setFitCell(null);
+      return;
+    }
+    const measure = () => {
+      const width = el.clientWidth;
+      // cell*n + gap*(n-1) = width, with gap ≈ cell/4
+      const cell = Math.floor((width * 4) / (5 * weeks.length - 1));
+      setFitCell(Math.max(baseCell, Math.min(28, cell)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fit, variant, weeks.length, baseCell]);
+
+  const cellPx = fitCell ?? baseCell;
+  const gapPx = fitCell ? Math.max(3, Math.round(cellPx / 4)) : 3;
+  const radiusPx = fitCell ? Math.max(3, Math.round(cellPx / 5)) : 3;
+  const cellBox = {width: cellPx, height: cellPx};
+
   const monthGrid = useMemo(
     () => (variant === 'month' ? buildMonthHeatmap({days, referenceDate: to, dailyGoalMinutes}) : null),
     [variant, days, to, dailyGoalMinutes]
@@ -144,7 +177,11 @@ export const Heatmap = ({
       onMouseLeave={hideTooltip}
       onFocus={(e) => showTooltip(e.currentTarget, cell.tooltip)}
       onBlur={hideTooltip}
-      style={{backgroundColor: LEVEL_BG_VAR[cell.level]}}
+      style={
+        isMonth
+          ? {backgroundColor: LEVEL_BG_VAR[cell.level]}
+          : {backgroundColor: LEVEL_BG_VAR[cell.level], ...cellBox, borderRadius: radiusPx}
+      }
       className={
         isMonth
           ? cn(
@@ -206,32 +243,31 @@ export const Heatmap = ({
         <div
           aria-hidden="true"
           className={cn(
-            'flex shrink-0 flex-col gap-[3px] pt-5 text-[10px] font-semibold text-ink-soft select-none',
-            size === 'sm' ? 'leading-[11px]' : 'leading-[13px]'
+            'flex shrink-0 flex-col pt-5 font-semibold text-ink-soft select-none',
+            cellPx >= 18 ? 'text-xs' : 'text-[10px]'
           )}
+          style={{gap: gapPx}}
         >
           {PERSIAN_WEEKDAYS_ALTERNATE.map((label, idx) => (
-            <span
-              key={idx}
-              className={cn('flex items-center justify-end', size === 'sm' ? 'h-[11px]' : 'h-[13px]')}
-            >
+            <span key={idx} className="flex items-center justify-end" style={{height: cellPx}}>
               {label ?? ''}
             </span>
           ))}
         </div>
 
         {/* Scrollable week columns: in RTL, scroll position 0 starts at the right (newest week) */}
-        <div className="min-w-0 flex-1 overflow-x-auto pb-1">
+        <div ref={scrollRef} className="min-w-0 flex-1 overflow-x-auto pb-1">
           <div className="inline-flex flex-col gap-1.5">
             {/* Jalali month labels */}
-            <div className="flex h-3.5 items-end gap-[3px]" aria-hidden="true">
+            <div className="flex h-3.5 items-end" style={{gap: gapPx}} aria-hidden="true">
               {weeks.map((week) => (
                 <div
                   key={week.key}
                   className={cn(
-                    'relative shrink-0 text-[10px] font-semibold whitespace-nowrap text-ink-soft',
-                    size === 'sm' ? 'w-[11px]' : 'w-[13px]'
+                    'relative shrink-0 font-semibold whitespace-nowrap text-ink-soft',
+                    cellPx >= 18 ? 'text-xs' : 'text-[10px]'
                   )}
+                  style={{width: cellPx}}
                 >
                   {week.monthLabel && <span className="absolute start-0 bottom-0">{week.monthLabel}</span>}
                 </div>
@@ -239,9 +275,9 @@ export const Heatmap = ({
             </div>
 
             {/* 7-row week columns */}
-            <div className="flex gap-[3px]">
+            <div className="flex" style={{gap: gapPx}}>
               {weeks.map((week) => (
-                <div key={week.key} className="flex shrink-0 flex-col gap-[3px]">
+                <div key={week.key} className="flex shrink-0 flex-col" style={{gap: gapPx}}>
                   {week.cells.map((cell) =>
                     cell.inRange ? (
                       renderCellButton(cell, false)
@@ -249,10 +285,8 @@ export const Heatmap = ({
                       <span
                         key={cell.iso}
                         aria-hidden="true"
-                        className={cn(
-                          'pointer-events-none block shrink-0 opacity-0',
-                          size === 'sm' ? 'size-[11px]' : 'size-[13px]'
-                        )}
+                        className="pointer-events-none block shrink-0 opacity-0"
+                        style={cellBox}
                       />
                     )
                   )}
