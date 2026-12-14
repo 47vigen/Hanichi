@@ -23,6 +23,17 @@ type AnnotationsCache = {
   headers: Headers;
 };
 
+export function sortAnnotations(list: Annotation[]): Annotation[] {
+  return [...list].sort((a, b) => {
+    if (!a.selector && !b.selector) {
+      return b.createdAt.localeCompare(a.createdAt);
+    }
+    if (!a.selector) return -1;
+    if (!b.selector) return 1;
+    return a.selector.start - b.selector.start;
+  });
+}
+
 export function getAnnotationsQueryKey(target: ReadingTarget) {
   return target.kind === 'document'
     ? getListDocumentAnnotationsQueryKey(target.documentId)
@@ -76,10 +87,11 @@ export function useAnnotations(target: ReadingTarget, projectId: string, options
         id: `temp-${crypto.randomUUID()}`,
         documentId: isDoc ? documentId : null,
         taskId: isDoc ? null : taskId,
+        translationLang: input.translationLang ?? null,
         projectId,
         kind: input.kind,
         color: input.color ?? (input.kind === 'highlight' || input.kind === 'note' ? 'yellow' : null),
-        selector: input.selector,
+        selector: input.selector ?? null,
         body: input.body ?? null,
         resolvedAt: null,
         createdAt: now,
@@ -87,7 +99,7 @@ export function useAnnotations(target: ReadingTarget, projectId: string, options
       };
 
       if (previous?.status === 200) {
-        const nextList = [...previous.data, optimistic].sort((a, b) => a.selector.start - b.selector.start);
+        const nextList = sortAnnotations([...previous.data, optimistic]);
         queryClient.setQueryData<AnnotationsCache>(listKey, {...previous, data: nextList});
       }
 

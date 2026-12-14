@@ -3,7 +3,6 @@ import {createFileRoute, Link, useNavigate} from '@tanstack/react-router';
 import {
   AlertCircle,
   ArrowRight,
-  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -36,8 +35,8 @@ import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
 import {WaitingPanel} from '@Plan/components/WaitingPanel';
 import {LESSON_WAITING_MESSAGES, TASK_KIND_META} from '@Plan/constants';
 import {useToggleTaskDone} from '@Plan/hooks';
+import {DocumentReader} from '@Reader/components/DocumentReader';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
-import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
 import {ReadingSurface} from '@Reader/components/ReadingSurface';
 import type {ReadingTarget} from '@Reader/types';
 
@@ -45,8 +44,7 @@ import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
-import {Logo} from '@components/ui/Logo';
-import {APP_NAME} from '@constants/app';
+import {AppBar} from '@components/widget/AppBar';
 import {toFaNumber} from '@utils/number';
 
 const taskSearchSchema = z.object({
@@ -134,45 +132,32 @@ function TaskNoteEditor({
   );
 }
 
-function ReadTaskBody({task}: {task: TaskDetail}) {
+function ReadTaskFocusCard({focus}: {focus: string}) {
+  return (
+    <Card className="flex flex-col gap-3 p-6 sm:p-7">
+      <span className="text-xs font-bold text-accent">به چه چیزهایی دقت کنی</span>
+      <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+        <MarkdownContent content={focus} />
+      </div>
+    </Card>
+  );
+}
+
+function ReadTaskMissingDocBody({task}: {task: TaskDetail}) {
   return (
     <div className="flex flex-col gap-6">
-      {task.focus && (
-        <Card className="flex flex-col gap-3 p-6 sm:p-8">
-          <span className="text-xs font-bold text-accent">به چه چیزهایی دقت کنی</span>
-          <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
-            <MarkdownContent content={task.focus} />
-          </div>
-        </Card>
-      )}
+      {task.focus && <ReadTaskFocusCard focus={task.focus} />}
 
-      {task.documentId ? (
-        <div className="flex flex-col items-start gap-3">
-          <Link
-            to="/projects/$projectId/documents/$documentId"
-            params={{projectId: task.projectId, documentId: task.documentId}}
-            search={{taskId: task.id}}
-            className="inline-flex h-14 items-center justify-center gap-2.5 rounded-full bg-ink px-8 text-base font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
-          >
-            <BookOpen className="size-5" />
-            باز کردن متن
-          </Link>
-          <p className="text-xs text-ink-soft">
-            متن همراه با نکته‌های این قدم باز می‌شود تا هر وقت تمام شد تیک بزنی.
+      <Card className="flex items-start gap-3 border-amber-200/80 bg-amber-50/50 p-5 text-sm text-ink">
+        <AlertCircle className="mt-0.5 size-5 shrink-0 text-accent" />
+        <div className="flex flex-col gap-1">
+          <p className="font-bold">سند مرتبط با این کار در دسترس نیست</p>
+          <p className="text-ink-soft">
+            ممکن است منبع این سند حذف شده باشد. می‌توانی پس از مطالعه، این کار را انجام‌شده علامت بزنی یا از
+            صفحه‌ی پروژه منابع را بررسی کنی.
           </p>
         </div>
-      ) : (
-        <Card className="flex items-start gap-3 border-amber-200/80 bg-amber-50/50 p-5 text-sm text-ink">
-          <AlertCircle className="mt-0.5 size-5 shrink-0 text-accent" />
-          <div className="flex flex-col gap-1">
-            <p className="font-bold">سند مرتبط با این کار در دسترس نیست</p>
-            <p className="text-ink-soft">
-              ممکن است منبع این سند حذف شده باشد. می‌توانی پس از مطالعه، این کار را انجام‌شده علامت بزنی یا از
-              صفحه‌ی پروژه منابع را بررسی کنی.
-            </p>
-          </div>
-        </Card>
-      )}
+      </Card>
     </div>
   );
 }
@@ -424,6 +409,38 @@ function TaskPage() {
     task && task.kind === 'lesson' && task.lessonStatus === 'ready' && task.lessonContent
   );
 
+  const readDocumentIds = useMemo(() => {
+    if (!task || task.kind !== 'read') return [];
+    return task.documentId ? [task.documentId] : [];
+  }, [task]);
+
+  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const activeReadDocId =
+    selectedDocId && readDocumentIds.includes(selectedDocId) ? selectedDocId : (readDocumentIds[0] ?? null);
+  const isInlineRead = Boolean(task && task.kind === 'read' && activeReadDocId);
+  const hasReadingSurface = isReadyLesson || isInlineRead;
+
+  const stepTasksPrimaryTab =
+    task && currentStep && currentStep.tasks.length > 0
+      ? {
+          label: 'کارهای قدم',
+          icon: <ListChecks className="size-3.5 shrink-0" />,
+          content: (
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-0.5">
+                <span className="text-xs font-bold text-[var(--reader-muted)]">
+                  قدم {toFaNumber(task.stepPosition)} از {toFaNumber(task.totalSteps)}
+                </span>
+                <h2 className="text-sm font-black text-[var(--reader-text)]">
+                  <BidiText>{currentStep.title}</BidiText>
+                </h2>
+              </div>
+              <StepTasksList tasks={currentStep.tasks} currentTaskId={task.id} />
+            </div>
+          )
+        }
+      : undefined;
+
   const taskHeaderBlock = task && (
     <div className="flex flex-col gap-3">
       <nav
@@ -523,44 +540,34 @@ function TaskPage() {
   );
 
   return (
-    <div className={cn('min-h-dvh bg-paper', isReadyLesson && 'pb-20 lg:pb-0')}>
-      <header className="sticky top-0 z-10 border-b border-line/80 bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-[1500px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Link
-              to="/"
-              aria-label={APP_NAME}
-              className="inline-flex shrink-0 rounded-full p-1 transition outline-none hover:opacity-80 focus-visible:ring-4 focus-visible:ring-accent/30"
-            >
-              <Logo variant="mark" size="sm" aria-hidden="true" />
-            </Link>
-            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
-            <Link
-              to="/"
-              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
-            >
-              <ArrowRight className="size-4" />
-              امروز
-            </Link>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2.5">
-            {task && kindMeta && (
-              <>
-                <Badge variant={kindMeta.tone}>
-                  <TaskKindIcon kind={task.kind} className="size-3.5" />
-                  {kindMeta.label}
-                </Badge>
-                <span className="hidden items-center gap-1 text-xs font-semibold text-ink-soft sm:inline-flex">
-                  <Clock className="size-3.5" />
-                  {toFaNumber(task.minutes)} دقیقه
-                </span>
-              </>
-            )}
-            <ReaderSettingsPopover />
-          </div>
-        </div>
-      </header>
+    <div className={cn('min-h-dvh bg-paper', hasReadingSurface && 'pb-20 lg:pb-0')}>
+      <AppBar
+        containerClassName="max-w-[1500px] lg:px-10"
+        back={
+          <Link
+            to="/"
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
+          >
+            <ArrowRight className="size-4" />
+            امروز
+          </Link>
+        }
+        title={task ? <BidiText>{task.title}</BidiText> : undefined}
+        actions={
+          task && kindMeta ? (
+            <div className="hidden items-center gap-2 md:flex">
+              <Badge variant={kindMeta.tone}>
+                <TaskKindIcon kind={task.kind} className="size-3.5" />
+                {kindMeta.label}
+              </Badge>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-soft">
+                <Clock className="size-3.5" />
+                {toFaNumber(task.minutes)} دقیقه
+              </span>
+            </div>
+          ) : undefined
+        }
+      />
 
       <div className="mx-auto w-full max-w-[1500px] px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
         {taskQuery.isPending && (
@@ -597,6 +604,53 @@ function TaskPage() {
           </Card>
         )}
 
+        {!taskQuery.isPending && task && isInlineRead && activeReadDocId && (
+          <DocumentReader
+            projectId={task.projectId}
+            documentId={activeReadDocId}
+            initialAnnotationId={annotationId}
+            embedded
+            defaultTab={annotationId ? 'notes' : stepTasksPrimaryTab ? 'primary' : 'notes'}
+            primaryTab={stepTasksPrimaryTab}
+            mobileQuickCompleteTask={task}
+            aboveHeader={
+              <div className="flex flex-col gap-6">
+                {taskHeaderBlock}
+                {task.focus && <ReadTaskFocusCard focus={task.focus} />}
+                {readDocumentIds.length > 1 && (
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    role="tablist"
+                    aria-label="سندهای این کار"
+                  >
+                    {readDocumentIds.map((docId, idx) => {
+                      const active = docId === activeReadDocId;
+                      return (
+                        <button
+                          key={docId}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setSelectedDocId(docId)}
+                          className={cn(
+                            'inline-flex h-8.5 cursor-pointer items-center rounded-full border px-3.5 text-xs font-bold transition outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
+                            active
+                              ? 'border-accent bg-accent-soft text-accent'
+                              : 'border-line bg-surface text-ink-soft hover:text-ink'
+                          )}
+                        >
+                          سند {toFaNumber(idx + 1)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            }
+            footer={taskFooterBlock}
+          />
+        )}
+
         {!taskQuery.isPending && task && isReadyLesson && task.lessonContent && (
           <ReadingSurface
             key={task.id}
@@ -605,30 +659,9 @@ function TaskPage() {
             content={task.lessonContent}
             contentKey={`lesson:${task.id}`}
             initialAnnotationId={annotationId}
-            defaultTab={
-              annotationId ? 'notes' : currentStep && currentStep.tasks.length > 0 ? 'primary' : 'notes'
-            }
-            primaryTab={
-              currentStep && currentStep.tasks.length > 0
-                ? {
-                    label: 'کارهای قدم',
-                    icon: <ListChecks className="size-3.5 shrink-0" />,
-                    content: (
-                      <div className="flex flex-col gap-3">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-xs font-bold text-[var(--reader-muted)]">
-                            قدم {toFaNumber(task.stepPosition)} از {toFaNumber(task.totalSteps)}
-                          </span>
-                          <h2 className="text-sm font-black text-[var(--reader-text)]">
-                            <BidiText>{currentStep.title}</BidiText>
-                          </h2>
-                        </div>
-                        <StepTasksList tasks={currentStep.tasks} currentTaskId={task.id} />
-                      </div>
-                    )
-                  }
-                : undefined
-            }
+            defaultTab={annotationId ? 'notes' : stepTasksPrimaryTab ? 'primary' : 'notes'}
+            primaryTab={stepTasksPrimaryTab}
+            mobileQuickCompleteTask={task}
             header={
               <div className="mb-8 flex flex-col gap-6">
                 {taskHeaderBlock}
@@ -646,12 +679,12 @@ function TaskPage() {
           />
         )}
 
-        {!taskQuery.isPending && task && !isReadyLesson && (
+        {!taskQuery.isPending && task && !hasReadingSurface && (
           <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem] xl:gap-12">
             <main className="flex w-full min-w-0 flex-col gap-8">
               {taskHeaderBlock}
 
-              {task.kind === 'read' && <ReadTaskBody task={task} />}
+              {task.kind === 'read' && <ReadTaskMissingDocBody task={task} />}
               {task.kind === 'lesson' && <LessonTaskBody task={task} />}
               {task.kind === 'exercise' && <ExerciseTaskBody key={task.id} task={task} />}
               {task.kind === 'recap' && <RecapTaskBody key={task.id} task={task} />}

@@ -38,7 +38,8 @@ export const AppearanceProvider = ({children}: {children: ReactNode}) => {
     () => ({
       ...DEFAULT_READER_SETTINGS,
       ...rawSettings,
-      ruled: Boolean(rawSettings.ruled)
+      ruled: Boolean(rawSettings.ruled),
+      translateTo: rawSettings.translateTo ?? DEFAULT_READER_SETTINGS.translateTo
     }),
     [rawSettings]
   );

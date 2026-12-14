@@ -278,6 +278,7 @@ export function applyAnnotationMarks(root: HTMLElement, annotations: Annotation[
 
   const resolved: ResolvedAnnotationSpan[] = [];
   for (const annotation of annotations) {
+    if (!annotation.selector) continue;
     const span = findSelectorOffsets(fullText, annotation.selector);
     if (span) {
       resolved.push({...span, annotation});

@@ -12,18 +12,22 @@ SELECT id FROM documents WHERE id = $1 AND user_id = $2;
 SELECT id FROM plan_tasks
 WHERE id = $1 AND user_id = $2 AND kind = 'lesson' AND lesson_status = 'ready';
 
+-- name: CheckReadyDocTranslation :one
+SELECT id FROM doc_translations
+WHERE user_id = $1 AND document_id = $2 AND lang = $3 AND status = 'ready' AND content IS NOT NULL;
+
 -- name: InsertAnnotation :one
-INSERT INTO annotations (user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body)
-SELECT d.user_id, d.project_id, d.id, sqlc.arg(kind), sqlc.narg(color), sqlc.arg(exact),
-       sqlc.narg(prefix), sqlc.narg(suffix), sqlc.arg(start_offset), sqlc.arg(end_offset), sqlc.narg(body)
+INSERT INTO annotations (user_id, project_id, document_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body, translation_lang)
+SELECT d.user_id, d.project_id, d.id, sqlc.arg(kind), sqlc.narg(color), sqlc.narg(exact),
+       sqlc.narg(prefix), sqlc.narg(suffix), sqlc.narg(start_offset), sqlc.narg(end_offset), sqlc.narg(body), sqlc.narg(translation_lang)
 FROM documents d WHERE d.id = sqlc.arg(source_id) AND d.user_id = sqlc.arg(user_id)
 FOR KEY SHARE
 RETURNING *;
 
 -- name: InsertTaskAnnotation :one
 INSERT INTO annotations (user_id, project_id, task_id, kind, color, exact, prefix, suffix, start_offset, end_offset, body)
-SELECT t.user_id, p.project_id, t.id, sqlc.arg(kind), sqlc.narg(color), sqlc.arg(exact),
-       sqlc.narg(prefix), sqlc.narg(suffix), sqlc.arg(start_offset), sqlc.arg(end_offset), sqlc.narg(body)
+SELECT t.user_id, p.project_id, t.id, sqlc.arg(kind), sqlc.narg(color), sqlc.narg(exact),
+       sqlc.narg(prefix), sqlc.narg(suffix), sqlc.narg(start_offset), sqlc.narg(end_offset), sqlc.narg(body)
 FROM plan_tasks t
 JOIN plans p ON p.id = t.plan_id AND p.user_id = t.user_id
 WHERE t.id = sqlc.arg(source_id) AND t.user_id = sqlc.arg(user_id)
@@ -33,11 +37,11 @@ RETURNING *;
 
 -- name: ListDocumentAnnotations :many
 SELECT * FROM annotations WHERE document_id = sqlc.arg(document_id)::uuid AND user_id = sqlc.arg(user_id)
-ORDER BY start_offset, created_at, id;
+ORDER BY start_offset NULLS LAST, created_at, id;
 
 -- name: ListTaskAnnotations :many
 SELECT * FROM annotations WHERE task_id = sqlc.arg(task_id)::uuid AND user_id = sqlc.arg(user_id)
-ORDER BY start_offset, created_at, id;
+ORDER BY start_offset NULLS LAST, created_at, id;
 
 -- name: LockAnnotation :one
 SELECT * FROM annotations WHERE id = $1 AND user_id = $2 FOR UPDATE;
@@ -80,9 +84,9 @@ ORDER BY a.created_at, a.id
 LIMIT 10;
 
 -- name: InsertDocQuestion :one
-INSERT INTO doc_questions (user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang)
+INSERT INTO doc_questions (user_id, project_id, document_id, mode, question, exact, prefix, suffix, start_offset, end_offset, target_lang, translation_lang)
 SELECT d.user_id, d.project_id, d.id, sqlc.arg(mode), sqlc.narg(question), sqlc.narg(exact),
-       sqlc.narg(prefix), sqlc.narg(suffix), sqlc.narg(start_offset), sqlc.narg(end_offset), sqlc.narg(target_lang)
+       sqlc.narg(prefix), sqlc.narg(suffix), sqlc.narg(start_offset), sqlc.narg(end_offset), sqlc.narg(target_lang), sqlc.narg(translation_lang)
 FROM documents d WHERE d.id = sqlc.arg(source_id) AND d.user_id = sqlc.arg(user_id)
 FOR KEY SHARE
 RETURNING *;
@@ -119,12 +123,16 @@ WHERE id = $1 AND user_id = $2 AND created_at = $3 AND status = 'pending'
 RETURNING *;
 
 -- name: GetDocQuestionContext :one
-SELECT d.title, d.content, ''::text AS step_title, p.goal, lp.known_topics, a.result AS assessment_result
+SELECT d.title, COALESCE(dt.content, d.content)::text AS content, ''::text AS step_title,
+       p.goal, lp.known_topics, a.result AS assessment_result
 FROM documents d
 JOIN projects p ON p.id = d.project_id AND p.user_id = d.user_id
 LEFT JOIN learner_profiles lp ON lp.user_id = d.user_id
 LEFT JOIN assessments a ON a.project_id = d.project_id AND a.user_id = d.user_id AND a.status = 'completed'
-WHERE d.id = $1 AND d.user_id = $2;
+LEFT JOIN doc_translations dt ON dt.document_id = d.id AND dt.user_id = d.user_id
+  AND dt.lang = sqlc.narg(translation_lang)::text AND dt.status = 'ready'
+WHERE d.id = sqlc.arg(id) AND d.user_id = sqlc.arg(user_id)
+  AND (sqlc.narg(translation_lang)::text IS NULL OR dt.content IS NOT NULL);
 
 -- name: GetTaskQuestionContext :one
 SELECT t.title, COALESCE(t.lesson_content, '')::text AS content, s.title AS step_title,

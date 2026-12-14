@@ -255,11 +255,11 @@ export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
           )}
 
           {firstUnfinishedTask && (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center justify-start gap-3">
               <Link
                 to="/tasks/$taskId"
                 params={{taskId: firstUnfinishedTask.id}}
-                className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+                className="inline-flex h-13 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
               >
                 {nextStep.status === 'in_progress' ? 'ادامه' : 'شروع'}
                 <ArrowLeft className="size-4" />

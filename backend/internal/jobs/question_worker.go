@@ -62,13 +62,16 @@ func (w *DocQuestionWorker) Work(ctx context.Context, job *river.Job[DocQuestion
 
 	params := sqlc.FinishDocQuestionParams{ID: row.ID, UserID: row.UserID, AttemptAt: row.AttemptAt}
 	source, err := w.questionContext(ctx, row)
-	if errors.Is(err, pgx.ErrNoRows) && !row.TaskID.Valid {
+	if errors.Is(err, pgx.ErrNoRows) && !row.TaskID.Valid && !row.TranslationLang.Valid {
 		return nil // The document and its question were deleted.
 	}
 	var message string
 	if errors.Is(err, pgx.ErrNoRows) {
-		// A lesson may have become unavailable after the question was queued.
-		message = "درس آماده نیست؛ دوباره تلاش کنید."
+		if row.TranslationLang.Valid {
+			message = "ترجمهٔ سند آماده نیست؛ دوباره تلاش کنید."
+		} else {
+			message = "درس آماده نیست؛ دوباره تلاش کنید."
+		}
 	} else if err != nil {
 		if job.Attempt < job.MaxAttempts || errors.Is(ctx.Err(), context.Canceled) {
 			return err
@@ -100,7 +103,7 @@ func (w *DocQuestionWorker) questionContext(ctx context.Context, row sqlc.DocQue
 		return sqlc.GetDocQuestionContextRow(lesson), err
 	}
 	return w.Queries.GetDocQuestionContext(ctx, sqlc.GetDocQuestionContextParams{
-		ID: uuid.UUID(row.DocumentID.Bytes), UserID: row.UserID,
+		ID: uuid.UUID(row.DocumentID.Bytes), UserID: row.UserID, TranslationLang: row.TranslationLang,
 	})
 }
 

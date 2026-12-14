@@ -1,7 +1,14 @@
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
-import type {HighlightColor, QuestionMode, TaskDetail, TextSelector} from '@API/Proxy/types';
+import type {
+  Annotation,
+  HighlightColor,
+  QuestionMode,
+  TaskDetail,
+  TextSelector,
+  TranslationLang
+} from '@API/Proxy/types';
 
 import {ApiError} from '@libs/Http';
 
@@ -20,8 +27,8 @@ export type ReadingSurfaceProps = {
   content: string;
   /** Key that remounts the Markdown subtree when switching target or view (e.g. original/translated). */
   contentKey: string;
-  /** Disable creating/rendering annotations (e.g. in translated document view). */
-  annotationsDisabled?: boolean;
+  /** Active translation language when viewing a document translation; null for original text or lessons. */
+  translationLang?: TranslationLang | null;
   /** Optional deep-linked annotation ID from `?annotationId=`. */
   initialAnnotationId?: string;
   /** Content rendered above the annotated article inside the main column. */
@@ -32,8 +39,8 @@ export type ReadingSurfaceProps = {
   primaryTab?: ReaderPrimaryTab;
   /** Default tab when no tab has been explicitly picked by the user. */
   defaultTab?: ReaderPanelTab;
-  /** Callback to switch back to the annotatable view (used in translated document mode). */
-  onSwitchToAnnotatableView?: () => void;
+  /** Callback to switch between original (`null`) and translated (`'fa' | 'en'`) view when jumping to a note. */
+  onSwitchTranslationView?: (lang: TranslationLang | null) => void;
   /** Optional task for the quick-complete button in the mobile bottom bar. */
   mobileQuickCompleteTask?: TaskDetail;
   /** Extra classes for the `<article>` element. */
@@ -50,13 +57,13 @@ export const ReadingSurface = ({
   projectId,
   content,
   contentKey,
-  annotationsDisabled = false,
+  translationLang = null,
   initialAnnotationId,
   header,
   footer,
   primaryTab,
   defaultTab,
-  onSwitchToAnnotatableView,
+  onSwitchTranslationView,
   mobileQuickCompleteTask,
   articleClassName
 }: ReadingSurfaceProps) => {
@@ -93,26 +100,46 @@ export const ReadingSurface = ({
 
   const activeTab: ReaderPanelTab = selectedTab ?? defaultTab ?? (primaryTab ? 'primary' : 'notes');
 
-  // Apply DOM highlight marks when annotations are enabled.
+  // Render only marks belonging to the active view (original vs matching translation).
+  const visibleAnnotations = useMemo(
+    () => annotations.filter((ann) => (ann.translationLang ?? null) === translationLang),
+    [annotations, translationLang]
+  );
+
+  // Apply DOM highlight marks for the active view.
   useEffect(() => {
     const root = articleBodyRef.current;
-    if (!root || annotationsDisabled) return;
-    applyAnnotationMarks(root, annotations);
+    if (!root) return;
+    applyAnnotationMarks(root, visibleAnnotations);
 
     if (pendingJumpAnnotationRef.current) {
       const targetId = pendingJumpAnnotationRef.current;
-      pendingJumpAnnotationRef.current = null;
-      window.requestAnimationFrame(() => {
-        scrollToAnnotation(root, targetId);
-      });
+      const isInCurrentView = visibleAnnotations.some((ann) => ann.id === targetId && ann.selector !== null);
+      if (isInCurrentView) {
+        pendingJumpAnnotationRef.current = null;
+        window.requestAnimationFrame(() => {
+          scrollToAnnotation(root, targetId);
+        });
+      }
     }
-  }, [annotations, annotationsDisabled, contentKey, settings]);
+  }, [contentKey, settings, visibleAnnotations]);
 
-  // Jump to and flash an annotation requested via `?annotationId=...`.
+  // Jump to and flash an annotation requested via `?annotationId=...` (switching view if needed).
   useEffect(() => {
-    if (!initialAnnotationId || annotationsPending || annotationsDisabled) return;
+    if (!initialAnnotationId || annotationsPending) return;
     const scrollKey = `${contentKey}:${initialAnnotationId}`;
     if (scrolledAnnotationRef.current === scrollKey) return;
+
+    const match = annotations.find((ann) => ann.id === initialAnnotationId);
+    if (!match || !match.selector) return;
+
+    const matchLang = match.translationLang ?? null;
+    if (matchLang !== translationLang && onSwitchTranslationView) {
+      pendingJumpAnnotationRef.current = initialAnnotationId;
+      onSwitchTranslationView(matchLang);
+      return;
+    }
+
     const root = articleBodyRef.current;
     if (!root) return;
 
@@ -122,15 +149,22 @@ export const ReadingSurface = ({
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [annotations, annotationsDisabled, annotationsPending, contentKey, initialAnnotationId]);
+  }, [
+    annotations,
+    annotationsPending,
+    contentKey,
+    initialAnnotationId,
+    onSwitchTranslationView,
+    translationLang
+  ]);
 
   // Keep the open mark popover synchronized if the annotation is edited.
   const activeMarkAnchor = useMemo<MarkAnchor | null>(() => {
-    if (!markAnchor || annotationsDisabled) return null;
-    const latest = annotations.find((a) => a.id === markAnchor.annotation.id);
+    if (!markAnchor) return null;
+    const latest = visibleAnnotations.find((a) => a.id === markAnchor.annotation.id);
     if (!latest) return null;
     return {annotation: latest, rect: markAnchor.rect};
-  }, [annotations, annotationsDisabled, markAnchor]);
+  }, [markAnchor, visibleAnnotations]);
 
   const clearSelection = useCallback(() => {
     setSelectionState(null);
@@ -163,7 +197,6 @@ export const ReadingSurface = ({
 
   const handleArticleClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (annotationsDisabled) return;
       const sel = window.getSelection();
       if (sel && !sel.isCollapsed && sel.toString().trim().length > 0) {
         return;
@@ -176,62 +209,71 @@ export const ReadingSurface = ({
       const id = mark.dataset.annotationId;
       if (!id) return;
 
-      const found = annotations.find((a) => a.id === id);
+      const found = visibleAnnotations.find((a) => a.id === id);
       if (!found) return;
 
       setSelectionState(null);
       setMarkState({contentKey, anchor: {annotation: found, rect: mark.getBoundingClientRect()}});
     },
-    [annotations, annotationsDisabled, contentKey]
+    [contentKey, visibleAnnotations]
   );
 
   const handleJumpToAnnotation = useCallback(
-    (id: string) => {
-      if (annotationsDisabled && onSwitchToAnnotatableView) {
-        pendingJumpAnnotationRef.current = id;
-        onSwitchToAnnotatableView();
+    (ann: Annotation) => {
+      if (!ann.selector) return;
+      const annLang = ann.translationLang ?? null;
+      if (annLang !== translationLang && onSwitchTranslationView) {
+        pendingJumpAnnotationRef.current = ann.id;
+        onSwitchTranslationView(annLang);
         return;
       }
       const root = articleBodyRef.current;
       if (!root) return;
-      scrollToAnnotation(root, id);
+      scrollToAnnotation(root, ann.id);
     },
-    [annotationsDisabled, onSwitchToAnnotatableView]
+    [onSwitchTranslationView, translationLang]
   );
 
   const handleHighlight = useCallback(
     (color: HighlightColor) => {
-      if (!selectionAnchor || annotationsDisabled) return;
+      if (!selectionAnchor) return;
       const {selector} = selectionAnchor;
       clearSelection();
-      void createAnnotation({kind: 'highlight', color, selector});
+      void createAnnotation({kind: 'highlight', color, selector, translationLang});
     },
-    [annotationsDisabled, clearSelection, createAnnotation, selectionAnchor]
+    [clearSelection, createAnnotation, selectionAnchor, translationLang]
   );
 
   const handleCreateNote = useCallback(
     (body: string, color: HighlightColor) => {
-      if (!selectionAnchor || annotationsDisabled) return;
+      if (!selectionAnchor) return;
       const {selector} = selectionAnchor;
       clearSelection();
-      void createAnnotation({kind: 'note', color, body, selector});
+      void createAnnotation({kind: 'note', color, body, selector, translationLang});
     },
-    [annotationsDisabled, clearSelection, createAnnotation, selectionAnchor]
+    [clearSelection, createAnnotation, selectionAnchor, translationLang]
+  );
+
+  const handleCreateFreeNote = useCallback(
+    (body: string) => {
+      void createAnnotation({kind: 'note', body, selector: null, translationLang});
+    },
+    [createAnnotation, translationLang]
   );
 
   const handleMarkWeak = useCallback(() => {
-    if (!selectionAnchor || annotationsDisabled) return;
+    if (!selectionAnchor) return;
     const {selector} = selectionAnchor;
     clearSelection();
-    void createAnnotation({kind: 'weak', selector});
-  }, [annotationsDisabled, clearSelection, createAnnotation, selectionAnchor]);
+    void createAnnotation({kind: 'weak', selector, translationLang});
+  }, [clearSelection, createAnnotation, selectionAnchor, translationLang]);
 
   const handleMarkReread = useCallback(() => {
-    if (!selectionAnchor || annotationsDisabled) return;
+    if (!selectionAnchor) return;
     const {selector} = selectionAnchor;
     clearSelection();
-    void createAnnotation({kind: 'reread', selector});
-  }, [annotationsDisabled, clearSelection, createAnnotation, selectionAnchor]);
+    void createAnnotation({kind: 'reread', selector, translationLang});
+  }, [clearSelection, createAnnotation, selectionAnchor, translationLang]);
 
   const handleAskFromToolbar = useCallback(
     async (mode: QuestionMode, selector: TextSelector) => {
@@ -247,12 +289,12 @@ export const ReadingSurface = ({
       }
 
       try {
-        await ask({mode, selector});
+        await ask({mode, selector, translationLang});
       } catch (err) {
         setAskError(err instanceof ApiError ? err.message : 'ارسال درخواست انجام نشد. دوباره تلاش کن.');
       }
     },
-    [ask, clearSelection]
+    [ask, clearSelection, translationLang]
   );
 
   return (
@@ -287,6 +329,7 @@ export const ReadingSurface = ({
 
         <ReaderSidePanel
           target={target}
+          translationLang={translationLang}
           primaryTab={primaryTab}
           mobileQuickCompleteTask={mobileQuickCompleteTask}
           activeTab={activeTab}
@@ -295,9 +338,8 @@ export const ReadingSurface = ({
           onMobileOpenChange={setMobilePanelOpen}
           annotations={annotations}
           annotationsPending={annotationsPending}
-          isTranslatedView={annotationsDisabled}
-          onSwitchToOriginal={onSwitchToAnnotatableView}
           questionsCount={questions.length}
+          onCreateFreeNote={handleCreateFreeNote}
           onJumpToAnnotation={handleJumpToAnnotation}
           onUpdateAnnotation={(id, data) => void updateAnnotation(id, data)}
           onDeleteAnnotation={(id) => void deleteAnnotation(id)}
@@ -312,7 +354,6 @@ export const ReadingSurface = ({
       {selectionAnchor && (
         <SelectionToolbar
           anchor={selectionAnchor}
-          annotationsDisabled={annotationsDisabled}
           onHighlight={handleHighlight}
           onCreateNote={handleCreateNote}
           onMarkWeak={handleMarkWeak}

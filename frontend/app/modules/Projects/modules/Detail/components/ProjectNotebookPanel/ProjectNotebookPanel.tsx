@@ -160,9 +160,11 @@ export const ProjectNotebookPanel = ({projectId}: ProjectNotebookPanelProps) => 
                             : HIGHLIGHT_DOT_COLORS.yellow;
                           const kindLabel = ANNOTATION_KIND_META[ann.kind].label || ann.kind;
 
+                          const isFreeNote = ann.selector === null;
+
                           const cardBody = (
                             <>
-                              <div className="flex items-center gap-1.5 text-[11px] font-bold text-ink-soft">
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-ink-soft">
                                 {ann.kind === 'highlight' && (
                                   <span
                                     className="size-2 shrink-0 rounded-full"
@@ -172,12 +174,19 @@ export const ProjectNotebookPanel = ({projectId}: ProjectNotebookPanelProps) => 
                                 {ann.kind === 'note' && <StickyNote className="size-3 text-amber-500" />}
                                 {ann.kind === 'weak' && <AlertTriangle className="size-3 text-rose-500" />}
                                 {ann.kind === 'reread' && <Bookmark className="size-3 text-sky-500" />}
-                                <span>{kindLabel}</span>
+                                <span>{isFreeNote ? 'یادداشت آزاد' : kindLabel}</span>
+                                {ann.translationLang && (
+                                  <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[10px] font-bold text-accent">
+                                    ترجمه
+                                  </span>
+                                )}
                               </div>
 
-                              <p className="line-clamp-2 text-xs leading-relaxed text-ink-soft">
-                                <BidiText>{ann.selector.exact}</BidiText>
-                              </p>
+                              {ann.selector && (
+                                <p className="line-clamp-2 text-xs leading-relaxed text-ink-soft">
+                                  <BidiText>{ann.selector.exact}</BidiText>
+                                </p>
+                              )}
 
                               {ann.body && (
                                 <p className="line-clamp-2 text-xs font-medium text-ink">

@@ -290,9 +290,16 @@ html[data-theme='green'] {
   animation: reader-mark-flash 1.4s ease-out;
 }
 
-/* Notebook-style ruled lines behind reading text when enabled */
+/* Notebook-style ruled lines between text lines (per block, never drifting across headings/margins) */
 html[data-ruled='true'] .reader-ruled {
   --reader-line-step: calc(var(--reader-font-size) * var(--reader-line-height));
+  border-inline-start: 1.5px solid var(--reader-margin-rule);
+  padding-inline-start: 1rem;
+}
+
+html[data-ruled='true'] .reader-ruled p,
+html[data-ruled='true'] .reader-ruled li:not(:has(> p, > ul, > ol)),
+html[data-ruled='true'] .reader-ruled dd {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
@@ -300,27 +307,7 @@ html[data-ruled='true'] .reader-ruled {
     var(--reader-rule-color) calc(var(--reader-line-step) - 1px),
     var(--reader-rule-color) var(--reader-line-step)
   );
-  background-size: 100% var(--reader-line-step);
+  background-size: 100% calc(100% - 2px);
+  background-repeat: no-repeat;
   background-position: 0 0;
-  background-attachment: local;
-  border-inline-start: 1.5px solid var(--reader-margin-rule);
-  padding-inline-start: 1rem;
-}
-
-html[data-ruled='true'] .reader-ruled p,
-html[data-ruled='true'] .reader-ruled ul,
-html[data-ruled='true'] .reader-ruled ol {
-  margin-block: var(--reader-line-step);
-}
-
-html[data-ruled='true'] .reader-ruled > *:first-child {
-  margin-top: 0;
-}
-
-html[data-ruled='true'] .reader-ruled > *:last-child {
-  margin-bottom: 0;
-}
-
-html[data-ruled='true'] .reader-ruled li + li {
-  margin-top: 0;
 }

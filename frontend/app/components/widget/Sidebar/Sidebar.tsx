@@ -1,22 +1,20 @@
 import {Link} from '@tanstack/react-router';
-import {CalendarCheck, LogOut, Plus, Settings} from 'lucide-react';
+import {CalendarCheck, Plus, Settings} from 'lucide-react';
 import {cn} from 'tailwind-variants';
 
 import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
-import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
 
 import {BidiText} from '@components/ui/BidiText';
-import {Button} from '@components/ui/Button';
 import {Logo} from '@components/ui/Logo';
 
-type SidebarProps = {userName: string; onLogout: () => void; isLoggingOut?: boolean; className?: string};
+type SidebarProps = {className?: string};
 
 const navItem =
   'flex h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-semibold text-ink-soft transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30';
 const navItemActive = 'bg-ink/[0.07] text-ink';
 
-/** Desktop navigation: app name, main sections, the learner's projects and the account footer. */
-export const Sidebar = ({userName, onLogout, isLoggingOut, className}: SidebarProps) => {
+/** Desktop navigation: app name, main sections, and the learner's projects. */
+export const Sidebar = ({className}: SidebarProps) => {
   const projectsQuery = useListProjects();
   const projects = projectsQuery.data?.status === 200 ? projectsQuery.data.data : [];
 
@@ -49,9 +47,9 @@ export const Sidebar = ({userName, onLogout, isLoggingOut, className}: SidebarPr
           <CalendarCheck className="size-4" />
           امروز
         </Link>
-        <Link to="/settings/models" activeProps={{className: navItemActive}} className={navItem}>
+        <Link to="/settings" activeProps={{className: navItemActive}} className={navItem}>
           <Settings className="size-4" />
-          مدل‌های هوش مصنوعی
+          تنظیمات
         </Link>
       </nav>
 
@@ -73,18 +71,6 @@ export const Sidebar = ({userName, onLogout, isLoggingOut, className}: SidebarPr
           ))}
         </nav>
       )}
-
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-4">
-        <span className="truncate px-3 text-sm text-ink-soft">
-          <BidiText>{userName}</BidiText>
-        </span>
-        <div className="flex shrink-0 items-center gap-1">
-          <ReaderSettingsPopover placement="top start" triggerClassName="h-8 px-2.5 text-xs" />
-          <Button variant="ghost" size="sm" onPress={onLogout} isDisabled={isLoggingOut} aria-label="خروج">
-            <LogOut className="size-4" />
-          </Button>
-        </div>
-      </div>
     </aside>
   );
 };

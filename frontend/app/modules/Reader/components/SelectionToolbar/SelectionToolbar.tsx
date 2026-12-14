@@ -28,7 +28,6 @@ export type SelectionAnchor = {
 
 export type SelectionToolbarProps = {
   anchor: SelectionAnchor;
-  annotationsDisabled?: boolean;
   onHighlight: (color: HighlightColor) => void;
   onCreateNote: (body: string, color: HighlightColor) => void;
   onMarkWeak: () => void;
@@ -69,7 +68,6 @@ function computeFloatingPosition(
  */
 export const SelectionToolbar = ({
   anchor,
-  annotationsDisabled = false,
   onHighlight,
   onCreateNote,
   onMarkWeak,
@@ -153,10 +151,7 @@ export const SelectionToolbar = ({
         <div className="flex flex-col items-center gap-1.5">
           <div className="flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-[#1c1b22] p-2 text-[#faf8f5] shadow-2xl">
             {/* Row 1: highlight dots + note + weak + reread */}
-            <div
-              className={cn('flex flex-wrap items-center gap-1', annotationsDisabled && 'opacity-40')}
-              title={annotationsDisabled ? 'یادداشت و هایلایت فقط روی متن اصلی فعال است' : undefined}
-            >
+            <div className="flex flex-wrap items-center gap-1">
               <div className="flex items-center gap-1.5 px-1.5" role="group" aria-label="رنگ هایلایت">
                 {HIGHLIGHT_COLORS.map((color) => {
                   const meta = HIGHLIGHT_COLOR_META[color];
@@ -164,16 +159,11 @@ export const SelectionToolbar = ({
                     <button
                       key={color}
                       type="button"
-                      disabled={annotationsDisabled}
-                      title={
-                        annotationsDisabled
-                          ? 'یادداشت و هایلایت فقط روی متن اصلی فعال است'
-                          : meta.label || color
-                      }
+                      title={meta.label || color}
                       aria-label={`هایلایت ${meta.label || color}`}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => onHighlight(color)}
-                      className="grid size-6 cursor-pointer place-items-center rounded-full transition hover:scale-115 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none disabled:cursor-not-allowed disabled:hover:scale-100"
+                      className="grid size-6 cursor-pointer place-items-center rounded-full transition hover:scale-115 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"
                     >
                       <span
                         className="size-4 rounded-full ring-1 ring-white/30"
@@ -188,10 +178,9 @@ export const SelectionToolbar = ({
 
               <button
                 type="button"
-                disabled={annotationsDisabled}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setMode('note')}
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-white/90 transition hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-white/90 transition hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
               >
                 <StickyNote className="size-3.5 text-amber-300" />
                 {ANNOTATION_KIND_META.note.label || 'یادداشت'}
@@ -199,15 +188,10 @@ export const SelectionToolbar = ({
 
               <button
                 type="button"
-                disabled={annotationsDisabled}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={onMarkWeak}
-                title={
-                  annotationsDisabled
-                    ? 'یادداشت و هایلایت فقط روی متن اصلی فعال است'
-                    : ANNOTATION_KIND_META.weak.description || undefined
-                }
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-white/90 transition hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                title={ANNOTATION_KIND_META.weak.description || undefined}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-white/90 transition hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
               >
                 <AlertTriangle className="size-3.5 text-rose-400" />
                 {ANNOTATION_KIND_META.weak.label || 'خوب یاد نگرفتم'}
@@ -215,15 +199,10 @@ export const SelectionToolbar = ({
 
               <button
                 type="button"
-                disabled={annotationsDisabled}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={onMarkReread}
-                title={
-                  annotationsDisabled
-                    ? 'یادداشت و هایلایت فقط روی متن اصلی فعال است'
-                    : ANNOTATION_KIND_META.reread.description || undefined
-                }
-                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-white/90 transition hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                title={ANNOTATION_KIND_META.reread.description || undefined}
+                className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-white/90 transition hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none"
               >
                 <Bookmark className="size-3.5 text-sky-400" />
                 {ANNOTATION_KIND_META.reread.label || 'بعداً دوباره بخوان'}

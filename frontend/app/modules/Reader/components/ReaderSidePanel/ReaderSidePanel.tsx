@@ -13,7 +13,7 @@ import {
 } from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
-import type {Annotation, AnnotationUpdate, TaskDetail, TextSelector} from '@API/Proxy/types';
+import type {Annotation, AnnotationUpdate, TaskDetail, TextSelector, TranslationLang} from '@API/Proxy/types';
 import {useToggleTaskDone} from '@Plan/hooks';
 
 import {Button} from '@components/ui/Button';
@@ -33,6 +33,7 @@ export type ReaderPrimaryTab = {
 
 export type ReaderSidePanelProps = {
   target: ReadingTarget;
+  translationLang?: TranslationLang | null;
   primaryTab?: ReaderPrimaryTab;
   mobileQuickCompleteTask?: TaskDetail;
   activeTab: ReaderPanelTab;
@@ -41,10 +42,9 @@ export type ReaderSidePanelProps = {
   onMobileOpenChange: (open: boolean) => void;
   annotations: Annotation[];
   annotationsPending: boolean;
-  isTranslatedView?: boolean;
-  onSwitchToOriginal?: () => void;
   questionsCount: number;
-  onJumpToAnnotation: (annotationId: string) => void;
+  onCreateFreeNote: (body: string) => void;
+  onJumpToAnnotation: (annotation: Annotation) => void;
   onUpdateAnnotation: (annotationId: string, data: AnnotationUpdate) => void;
   onDeleteAnnotation: (annotationId: string) => void;
   draftPassage: TextSelector | null;
@@ -61,6 +61,7 @@ export type ReaderSidePanelProps = {
  */
 export const ReaderSidePanel = ({
   target,
+  translationLang = null,
   primaryTab,
   mobileQuickCompleteTask,
   activeTab,
@@ -69,9 +70,8 @@ export const ReaderSidePanel = ({
   onMobileOpenChange,
   annotations,
   annotationsPending,
-  isTranslatedView,
-  onSwitchToOriginal,
   questionsCount,
+  onCreateFreeNote,
   onJumpToAnnotation,
   onUpdateAnnotation,
   onDeleteAnnotation,
@@ -86,8 +86,8 @@ export const ReaderSidePanel = ({
 
   const resolvedTab: ReaderPanelTab = !primaryTab && activeTab === 'primary' ? 'notes' : activeTab;
 
-  const handleJump = (annotationId: string) => {
-    onJumpToAnnotation(annotationId);
+  const handleJump = (annotation: Annotation) => {
+    onJumpToAnnotation(annotation);
     onMobileOpenChange(false);
   };
 
@@ -180,8 +180,7 @@ export const ReaderSidePanel = ({
         <ReaderNotesTab
           annotations={annotations}
           isPending={annotationsPending}
-          isTranslatedView={isTranslatedView}
-          onSwitchToOriginal={onSwitchToOriginal}
+          onCreateFreeNote={onCreateFreeNote}
           onJumpTo={handleJump}
           onUpdate={onUpdateAnnotation}
           onDelete={onDeleteAnnotation}
@@ -191,6 +190,7 @@ export const ReaderSidePanel = ({
       <TabPanel id="ask" className="min-h-0 flex-1 overflow-y-auto p-4 outline-none">
         <ReaderAskTab
           target={target}
+          translationLang={translationLang}
           draftPassage={draftPassage}
           focusCounter={askFocusCounter}
           onClearDraftPassage={onClearDraftPassage}

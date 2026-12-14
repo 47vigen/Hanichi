@@ -10,23 +10,31 @@ import {
   RadioGroup,
   Slider,
   SliderThumb,
-  SliderTrack,
-  Switch
+  SliderTrack
 } from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
-import type {ReaderSettings, ReaderTheme} from '@API/Proxy/types';
+import type {ReaderSettings, ReaderTheme, TranslationLang} from '@API/Proxy/types';
 
+import {Switch} from '@components/ui/Switch';
 import {useAppearance} from '@libs/Appearance';
 import {toFaNumber} from '@utils/number';
 
-import {FA_FONT_META, LATIN_FONT_META, RULED_LINES_META, THEME_META, WIDTH_META} from '../../constants';
+import {
+  FA_FONT_META,
+  LATIN_FONT_META,
+  RULED_LINES_META,
+  THEME_META,
+  TRANSLATE_TO_META,
+  WIDTH_META
+} from '../../constants';
 import {THEME_SWATCHES} from '../../utils/themes';
 
 const THEMES: ReaderTheme[] = ['light', 'sepia', 'night', 'contrast', 'green'];
 const FA_FONTS: ReaderSettings['faFont'][] = ['pelak', 'vazirmatn'];
 const LATIN_FONTS: ReaderSettings['latinFont'][] = ['inter', 'literata', 'system'];
 const WIDTHS: ReaderSettings['width'][] = ['narrow', 'medium', 'wide'];
+const TRANSLATE_LANGS: TranslationLang[] = ['fa', 'en'];
 
 const FALLBACK_WIDTH_LABEL: Record<ReaderSettings['width'], string> = {
   narrow: 'باریک',
@@ -298,37 +306,41 @@ export const ReaderSettingsControls = ({settings, onUpdate, className}: ReaderSe
         </div>
       </RadioGroup>
 
+      {/* Translation language */}
+      <RadioGroup
+        aria-label="زبان ترجمه"
+        value={settings.translateTo ?? 'fa'}
+        onChange={(val) => onUpdate({translateTo: val as TranslationLang})}
+        className="flex flex-col gap-2"
+      >
+        <Label className="text-xs font-bold text-ink-soft">زبان ترجمه</Label>
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-paper p-1">
+          {TRANSLATE_LANGS.map((langKey) => (
+            <Radio
+              key={langKey}
+              value={langKey}
+              className={({isSelected, isFocusVisible}) =>
+                cn(
+                  'cursor-pointer rounded-xl px-3 py-2 text-center text-xs font-bold transition outline-none',
+                  isSelected ? 'bg-surface text-ink shadow-xs' : 'text-ink-soft hover:text-ink',
+                  isFocusVisible && 'ring-2 ring-accent/40'
+                )
+              }
+            >
+              {TRANSLATE_TO_META[langKey].label}
+            </Radio>
+          ))}
+        </div>
+      </RadioGroup>
+
       {/* Notebook-style ruled lines */}
       <Switch
         isSelected={Boolean(settings.ruled)}
         onChange={(ruled) => onUpdate({ruled})}
-        className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-line bg-paper/70 px-3.5 py-2.5 transition outline-none hover:border-ink/30 focus-visible:ring-2 focus-visible:ring-accent/40"
-      >
-        {({isSelected}) => (
-          <>
-            <span className="flex min-w-0 flex-col gap-0.5 text-start">
-              <span className="text-xs font-bold text-ink">{RULED_LINES_META.label}</span>
-              <span className="text-[11px] leading-snug text-ink-soft">{RULED_LINES_META.hint}</span>
-            </span>
-            <span
-              aria-hidden="true"
-              className={cn(
-                'relative inline-flex h-6 w-10.5 shrink-0 items-center rounded-full border transition-colors',
-                isSelected ? 'border-accent bg-accent' : 'border-line bg-surface'
-              )}
-            >
-              <span
-                className={cn(
-                  'size-4.5 rounded-full shadow-xs transition-transform',
-                  isSelected
-                    ? '-translate-x-5 bg-on-accent'
-                    : '-translate-x-0.5 bg-ink-soft/60 group-hover:bg-ink-soft'
-                )}
-              />
-            </span>
-          </>
-        )}
-      </Switch>
+        label={RULED_LINES_META.label}
+        description={RULED_LINES_META.hint}
+        className="rounded-2xl border border-line bg-paper/70 px-3.5 py-2.5 transition hover:border-ink/30"
+      />
     </div>
   );
 };

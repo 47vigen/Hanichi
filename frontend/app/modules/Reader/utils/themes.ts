@@ -1,6 +1,6 @@
 import type {CSSProperties} from 'react';
 
-import type {HighlightColor, ReaderSettings, ReaderTheme} from '@API/Proxy/types';
+import type {HighlightColor, ReaderSettings, ReaderTheme, TranslationLang} from '@API/Proxy/types';
 
 export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   theme: 'light',
@@ -9,7 +9,8 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = {
   fontSize: 17,
   lineHeight: 1.9,
   width: 'medium',
-  ruled: false
+  ruled: false,
+  translateTo: 'fa'
 };
 
 export const APPEARANCE_STORAGE_KEY = 'hanichishi:appearance-settings';
@@ -55,6 +56,7 @@ const VALID_THEMES = new Set<ReaderTheme>(['light', 'sepia', 'night', 'contrast'
 const VALID_FA_FONTS = new Set<ReaderSettings['faFont']>(['pelak', 'vazirmatn']);
 const VALID_LATIN_FONTS = new Set<ReaderSettings['latinFont']>(['inter', 'literata', 'system']);
 const VALID_WIDTHS = new Set<ReaderSettings['width']>(['narrow', 'medium', 'wide']);
+const VALID_TRANSLATE_TO = new Set<TranslationLang>(['fa', 'en']);
 
 /**
  * Maps fontSize (14–28px) to a safe root `html` font-size percentage (87.5%–125%)
@@ -155,7 +157,11 @@ export function readStoredAppearance(): ReaderSettings | null {
           ? Math.round(Math.min(2.4, Math.max(1.4, parsed.lineHeight)) * 10) / 10
           : DEFAULT_READER_SETTINGS.lineHeight,
       width: parsed.width && VALID_WIDTHS.has(parsed.width) ? parsed.width : DEFAULT_READER_SETTINGS.width,
-      ruled: typeof parsed.ruled === 'boolean' ? parsed.ruled : Boolean(DEFAULT_READER_SETTINGS.ruled)
+      ruled: typeof parsed.ruled === 'boolean' ? parsed.ruled : Boolean(DEFAULT_READER_SETTINGS.ruled),
+      translateTo:
+        parsed.translateTo && VALID_TRANSLATE_TO.has(parsed.translateTo)
+          ? parsed.translateTo
+          : DEFAULT_READER_SETTINGS.translateTo
     };
   } catch {
     return null;

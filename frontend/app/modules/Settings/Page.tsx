@@ -1,7 +1,11 @@
-import {createFileRoute, redirect} from '@tanstack/react-router';
+import {createFileRoute} from '@tanstack/react-router';
+
+import {SettingsContent} from './modules/Models/Page';
 
 export const Route = createFileRoute('/_protected/_page/settings')({
-  beforeLoad: () => {
-    throw redirect({to: '/settings/models'});
-  }
+  component: SettingsPage
 });
+
+function SettingsPage() {
+  return <SettingsContent defaultTab="appearance" />;
+}

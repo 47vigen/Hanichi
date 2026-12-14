@@ -40,7 +40,13 @@ export const WIDTH_META: WidthMetaMap = {
 /** How the notebook-style ruled-lines toggle is shown in the settings panel. */
 export const RULED_LINES_META = {
   label: 'خط‌کشی دفتری',
-  hint: 'خط‌های کمرنگ زیر سطرها، مثل برگه‌ی دفتر'
+  hint: 'خط‌های کمرنگ بین سطرها، برای تمرکز بیشتر'
+} as const;
+
+/** Target language choices for the document translate button. */
+export const TRANSLATE_TO_META = {
+  fa: {label: 'فارسی'},
+  en: {label: 'انگلیسی'}
 } as const;
 
 /** How each highlight colour is shown in the selection toolbar. */
@@ -86,7 +92,7 @@ export const QUESTION_MODE_META: QuestionModeMetaMap = {
 
 /** Shown in the notebook when the document has no notes yet. */
 export const EMPTY_NOTEBOOK_TEXT =
-  'هنوز چیزی یادداشت نکردی؛ بخشی از متن رو انتخاب کن و یه یادداشت یا هایلایت بهش اضافه کن.';
+  'هنوز یادداشتی ثبت نکرده‌ای؛ بخشی از متن را انتخاب کن یا همین بالا یک یادداشت آزاد بنویس.';
 
 /** Shown under the selection toolbar the first time (one line). */
 export const SELECTION_TIP = 'بخشی از متن رو انتخاب کن تا هایلایت کنی، یادداشت بذاری یا سؤال بپرسی.';

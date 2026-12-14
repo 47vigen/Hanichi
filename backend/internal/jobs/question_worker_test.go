@@ -180,3 +180,54 @@ SELECT plan_id, id, user_id, 1, 'lesson', 'Query invalidation', 10, 'ready', $3 
 		t.Fatalf("lesson prompt = %+v", input)
 	}
 }
+
+func TestTranslationQuestionWorker(t *testing.T) {
+	ctx := context.Background()
+	e := newAssessEnv(t)
+	const original = "A sentence from the original document."
+	sourceID := e.source(t, "text", "Cache handbook", original)
+	ingest := &IngestWorker{Pool: e.runner.Pool, Queries: e.q, Log: discard}
+	if err := ingest.Work(ctx, job(IngestArgs{SourceID: sourceID, UserID: e.user})); err != nil {
+		t.Fatal(err)
+	}
+	docs, err := e.q.ListDocuments(ctx, sqlc.ListDocumentsParams{ProjectID: e.project, UserID: e.user})
+	if err != nil || len(docs) != 1 {
+		t.Fatalf("documents: %v, %v", docs, err)
+	}
+	const passage = "حافظهٔ نهان"
+	translated := strings.Repeat("Unrelated background. ", 600) +
+		"\n\n## پیش از انتخاب\n\nاز **" + passage + "** استفاده کنید."
+	e.exec(`INSERT INTO doc_translations (document_id, user_id, lang, status, content)
+		VALUES ($1, $2, 'en', 'ready', 'Wrong language version.'),
+		       ($1, $2, 'fa', 'ready', $3)`, docs[0].ID, e.user, translated)
+
+	row, err := e.q.InsertDocQuestion(ctx, sqlc.InsertDocQuestionParams{
+		UserID: e.user, SourceID: docs[0].ID, Mode: "explain", Exact: textVal(passage), TranslationLang: textVal("fa"),
+		StartOffset: pgtype.Int8{Int64: 0, Valid: true}, EndOffset: pgtype.Int8{Int64: int64(len([]rune(passage))), Valid: true},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake := &scriptedAI{replies: []any{"پاسخ"}}
+	worker := &DocQuestionWorker{Queries: e.q, AI: fake}
+	if err := worker.Work(ctx, job(DocQuestionArgs{UserID: e.user, QuestionID: row.ID, CreatedAt: row.CreatedAt})); err != nil {
+		t.Fatal(err)
+	}
+	got, err := e.q.GetDocQuestion(ctx, sqlc.GetDocQuestionParams{ID: row.ID, UserID: e.user})
+	if err != nil || got.Status != "ready" || got.Answer.String != "پاسخ" || got.TranslationLang.String != "fa" {
+		t.Fatalf("translated question = %+v, error = %v", got, err)
+	}
+	if len(fake.reqs) != 1 {
+		t.Fatalf("model calls = %d, want 1", len(fake.reqs))
+	}
+	_, payload, _ := strings.Cut(fake.reqs[0].User, "\n\n")
+	var input reading.QuestionInput
+	if err := json.Unmarshal([]byte(payload), &input); err != nil {
+		t.Fatal(err)
+	}
+	if input.Passage != passage || !strings.Contains(input.Context, "پیش از انتخاب") ||
+		!strings.Contains(input.Context, passage+" استفاده کنید.") ||
+		strings.Contains(input.Context, original) || strings.Contains(input.Context, "Wrong language version.") {
+		t.Fatalf("translation prompt = %+v", input)
+	}
+}

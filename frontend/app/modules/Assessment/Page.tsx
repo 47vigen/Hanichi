@@ -10,8 +10,7 @@ import type {Assessment, AssessmentStatus} from '@API/Proxy/types';
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
-import {Logo} from '@components/ui/Logo';
-import {APP_NAME} from '@constants/app';
+import {AppBar} from '@components/widget/AppBar';
 
 import {AnsweringView} from './components/AnsweringView';
 import {FailedView} from './components/FailedView';
@@ -59,35 +58,23 @@ function AssessmentPage() {
   const isNotFound = assessmentQuery.error?.status === 404;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-      <header className="mb-8 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <Link
-            to="/"
-            aria-label={APP_NAME}
-            className="inline-flex shrink-0 rounded-full p-1 transition outline-none hover:opacity-80 focus-visible:ring-4 focus-visible:ring-accent/30"
-          >
-            <Logo variant="mark" size="sm" aria-hidden="true" />
-          </Link>
-          <span aria-hidden="true" className="h-4 w-px bg-line" />
+    <div className="flex min-h-dvh flex-col bg-paper">
+      <AppBar
+        containerClassName="max-w-6xl lg:px-10"
+        back={
           <Link
             to="/projects/$projectId"
             params={{projectId}}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-ink-soft transition hover:bg-ink/5 hover:text-ink"
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
           >
             <ArrowRight className="size-4" />
             بازگشت به پروژه
           </Link>
-        </div>
+        }
+        title={projectTitle ? <BidiText>{projectTitle}</BidiText> : undefined}
+      />
 
-        {projectTitle && (
-          <span className="max-w-[55%] truncate text-xs font-semibold text-ink-soft">
-            <BidiText>{projectTitle}</BidiText>
-          </span>
-        )}
-      </header>
-
-      <main className="flex flex-1 flex-col justify-center pb-10">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
         {assessmentQuery.isPending && (
           <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
             <div className="h-9 w-48 animate-pulse rounded-2xl bg-line/60" />

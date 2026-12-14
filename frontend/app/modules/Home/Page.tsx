@@ -160,7 +160,6 @@ function TodayStepCard({
         <ul className="flex flex-col divide-y divide-line/60 border-t border-line/70 pt-2">
           {orderedTasks.map((task) => {
             const isDone = Boolean(task.doneAt);
-            const isPrimary = firstUnfinishedTask?.id === task.id;
             const kindMeta = TASK_KIND_META[task.kind];
             const kindLabel = kindMeta?.label || task.kind;
 
@@ -194,18 +193,27 @@ function TodayStepCard({
                       <span>{toFaNumber(task.minutes)} دقیقه</span>
                     </span>
                   </div>
-
-                  {isPrimary && (
-                    <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 text-xs font-bold text-paper transition group-hover:bg-ink/90 sm:text-sm">
-                      {doneCount > 0 ? 'ادامه' : 'شروع'}
-                      <ArrowLeft className="size-3.5" />
-                    </span>
-                  )}
                 </Link>
               </li>
             );
           })}
         </ul>
+      )}
+
+      {firstUnfinishedTask && (
+        <div className="flex flex-wrap items-center justify-start gap-3 border-t border-line/70 pt-4">
+          <Link
+            to="/tasks/$taskId"
+            params={{taskId: firstUnfinishedTask.id}}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+          >
+            {doneCount > 0 ? 'ادامه' : 'شروع'}
+            <ArrowLeft className="size-4" />
+          </Link>
+          <span className="text-sm text-ink-soft">
+            <BidiText>{firstUnfinishedTask.title}</BidiText>
+          </span>
+        </div>
       )}
     </Card>
   );
@@ -482,7 +490,7 @@ function HomePage() {
           {/* Main column: today's steps */}
           <div className="flex min-w-0 flex-col gap-5">
             {allDoneToday && (
-              <Card className="flex flex-wrap items-center justify-between gap-4 border-emerald-200/90 bg-emerald-50/50 p-6">
+              <Card className="flex flex-col items-start gap-4 border-emerald-200/90 bg-emerald-50/50 p-6">
                 <div className="flex items-start gap-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700">
                     <Sparkles className="size-5" />

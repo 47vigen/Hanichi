@@ -1,42 +1,226 @@
-import {Link} from '@tanstack/react-router';
-import {LogOut, Settings} from 'lucide-react';
+import {useQueryClient} from '@tanstack/react-query';
+import {Link, useNavigate} from '@tanstack/react-router';
+import {ChevronDown, LogOut, Settings} from 'lucide-react';
+import {type ReactNode, useMemo} from 'react';
+import {Button as AriaButton, Dialog, DialogTrigger, Popover} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
+import {useLogout} from '@API/Proxy/endpoints/auth/auth';
+import {useGetToday} from '@API/Proxy/endpoints/today/today';
 import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
 
 import {BidiText} from '@components/ui/BidiText';
-import {Button} from '@components/ui/Button';
 import {Logo} from '@components/ui/Logo';
+import {APP_NAME} from '@constants/app';
+import {useCurrentUser} from '@libs/Authentication';
+import {getUserTimeZone} from '@utils/date';
+import {toFaNumber} from '@utils/number';
 
-type AppBarProps = {userName: string; onLogout: () => void; isLoggingOut?: boolean; className?: string};
+function CompactTodayProgress() {
+  const tz = useMemo(() => getUserTimeZone(), []);
+  const todayQuery = useGetToday({tz}, {query: {staleTime: 60_000}});
+  const today = todayQuery.data?.status === 200 ? todayQuery.data.data : undefined;
 
-export const AppBar = ({userName, onLogout, isLoggingOut, className}: AppBarProps) => (
-  <header className={cn('sticky top-0 z-20 border-b border-line bg-paper/80 backdrop-blur', className)}>
-    <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
-      <Link
-        to="/"
-        className="inline-flex shrink-0 rounded-xl py-1 transition outline-none hover:opacity-85 focus-visible:ring-4 focus-visible:ring-accent/30"
+  if (!today || today.plannedMinutes <= 0) return null;
+
+  const ratio = Math.min(1, today.doneMinutes / today.plannedMinutes);
+  const radius = 9;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference * (1 - ratio);
+  const isComplete = today.doneMinutes >= today.plannedMinutes;
+
+  return (
+    <Link
+      to="/"
+      title="پیشرفت امروز"
+      aria-label={`پیشرفت امروز: ${toFaNumber(today.doneMinutes)} از ${toFaNumber(today.plannedMinutes)} دقیقه`}
+      className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30 sm:px-3"
+    >
+      <svg className="size-5 shrink-0 -rotate-90" viewBox="0 0 24 24" aria-hidden="true">
+        <circle
+          cx="12"
+          cy="12"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          className="text-line"
+        />
+        <circle
+          cx="12"
+          cy="12"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          className={cn(
+            'transition-[stroke-dashoffset] duration-500 ease-out',
+            isComplete ? 'text-emerald-600' : 'text-accent'
+          )}
+        />
+      </svg>
+      <span className="hidden sm:inline">
+        {toFaNumber(today.doneMinutes)} از {toFaNumber(today.plannedMinutes)} دقیقه
+      </span>
+    </Link>
+  );
+}
+
+function UserMenu() {
+  const user = useCurrentUser();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  const logout = useLogout({
+    mutation: {
+      onSuccess: async () => {
+        queryClient.removeQueries();
+        await navigate({to: '/login'});
+      }
+    }
+  });
+
+  const initial = user.name.trim().charAt(0) || 'ک';
+
+  return (
+    <DialogTrigger>
+      <AriaButton
+        type="button"
+        aria-label="منوی حساب کاربری"
+        className="inline-flex h-9 max-w-44 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface ps-1.5 pe-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
       >
-        <Logo variant="full" size="sm" />
-      </Link>
-      <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-        <span className="hidden max-w-36 truncate text-sm text-ink-soft sm:inline">
-          <BidiText>{userName}</BidiText>
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-[11px] font-black text-accent">
+          {initial}
         </span>
-        <ReaderSettingsPopover placement="bottom end" triggerClassName="h-8 px-2.5 text-xs" />
+        <span className="hidden truncate sm:inline">
+          <BidiText>{user.name}</BidiText>
+        </span>
+        <ChevronDown className="size-3.5 shrink-0 text-ink-soft" />
+      </AriaButton>
+
+      <Popover
+        placement="bottom end"
+        offset={8}
+        className="z-50 w-56 rounded-2xl border border-line bg-surface p-2 text-ink shadow-xl outline-none"
+      >
+        <Dialog aria-label="حساب کاربری" className="flex flex-col gap-1 outline-none">
+          {({close}) => (
+            <>
+              <div className="border-b border-line px-3 py-2">
+                <p className="truncate text-sm font-bold text-ink">
+                  <BidiText>{user.name}</BidiText>
+                </p>
+                {user.email && (
+                  <p dir="ltr" className="truncate text-end text-xs text-ink-soft">
+                    {user.email}
+                  </p>
+                )}
+              </div>
+
+              <Link
+                to="/settings"
+                onClick={close}
+                className="flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+              >
+                <Settings className="size-4 text-ink-soft" />
+                تنظیمات
+              </Link>
+
+              <button
+                type="button"
+                disabled={logout.isPending}
+                onClick={() => {
+                  close();
+                  logout.mutate();
+                }}
+                className="flex h-9 cursor-pointer items-center gap-2 rounded-xl px-3 text-xs font-semibold text-danger transition outline-none hover:bg-danger-soft focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-50"
+              >
+                <LogOut className="size-4" />
+                خروج
+              </button>
+            </>
+          )}
+        </Dialog>
+      </Popover>
+    </DialogTrigger>
+  );
+}
+
+export type AppBarProps = {
+  /** Back link/button placed consistently on the start side (used by focus pages). */
+  back?: ReactNode;
+  /** Optional page title, breadcrumb, or status badges in the start-middle area. */
+  title?: ReactNode;
+  /** Optional extra actions placed before the shared controls on the end side. */
+  actions?: ReactNode;
+  /** Hide the logo on desktop when the Sidebar already shows it. */
+  hideLogoOnDesktop?: boolean;
+  /** Hide the compact today-progress indicator (e.g. during initial onboarding). */
+  hideTodayProgress?: boolean;
+  className?: string;
+  containerClassName?: string;
+};
+
+/**
+ * Shared top app header used identically across every protected page (both `_page` and `_focus` layouts).
+ * Start: logo and/or back button + title/breadcrumb.
+ * End: compact today's progress indicator, «Aa» appearance popover, and user menu.
+ */
+export const AppBar = ({
+  back,
+  title,
+  actions,
+  hideLogoOnDesktop = false,
+  hideTodayProgress = false,
+  className,
+  containerClassName
+}: AppBarProps) => (
+  <header className={cn('sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur', className)}>
+    <div
+      className={cn(
+        'mx-auto flex h-14 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8',
+        containerClassName
+      )}
+    >
+      {/* Start side: logo / back + title */}
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
         <Link
-          to="/settings/models"
-          aria-label="تنظیمات مدل‌های هوش مصنوعی"
-          title="تنظیمات مدل‌ها"
-          activeProps={{className: 'bg-ink/10 text-ink'}}
-          className="inline-flex size-9 items-center justify-center rounded-full text-ink-soft transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+          to="/"
+          aria-label={APP_NAME}
+          className={cn(
+            'inline-flex shrink-0 rounded-full p-1 transition outline-none hover:opacity-85 focus-visible:ring-4 focus-visible:ring-accent/30',
+            hideLogoOnDesktop && 'lg:hidden'
+          )}
         >
-          <Settings className="size-4" />
+          {back ? <Logo variant="mark" size="sm" aria-hidden="true" /> : <Logo variant="full" size="sm" />}
         </Link>
-        <Button variant="ghost" size="sm" onPress={onLogout} isDisabled={isLoggingOut} aria-label="خروج">
-          <LogOut className="size-4" />
-          <span className="hidden sm:inline">خروج</span>
-        </Button>
+
+        {back && (
+          <>
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
+            <div className="flex shrink-0 items-center">{back}</div>
+          </>
+        )}
+
+        {title && (
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+            {(back || !hideLogoOnDesktop) && (
+              <span aria-hidden="true" className="hidden h-4 w-px shrink-0 bg-line sm:inline-block" />
+            )}
+            <div className="min-w-0 truncate text-xs font-semibold text-ink-soft sm:text-sm">{title}</div>
+          </div>
+        )}
+      </div>
+
+      {/* End side: optional actions, compact today progress, Aa appearance popover, user menu */}
+      <div className="flex shrink-0 items-center gap-2">
+        {actions}
+        {!hideTodayProgress && <CompactTodayProgress />}
+        <ReaderSettingsPopover placement="bottom end" />
+        <UserMenu />
       </div>
     </div>
   </header>

@@ -34,22 +34,23 @@ type AiUsage struct {
 }
 
 type Annotation struct {
-	ID          uuid.UUID
-	UserID      uuid.UUID
-	ProjectID   uuid.UUID
-	DocumentID  pgtype.UUID
-	Kind        string
-	Color       pgtype.Text
-	Exact       string
-	Prefix      pgtype.Text
-	Suffix      pgtype.Text
-	StartOffset int64
-	EndOffset   int64
-	Body        pgtype.Text
-	ResolvedAt  *time.Time
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	TaskID      pgtype.UUID
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	ProjectID       uuid.UUID
+	DocumentID      pgtype.UUID
+	Kind            string
+	Color           pgtype.Text
+	Exact           pgtype.Text
+	Prefix          pgtype.Text
+	Suffix          pgtype.Text
+	StartOffset     pgtype.Int8
+	EndOffset       pgtype.Int8
+	Body            pgtype.Text
+	ResolvedAt      *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	TaskID          pgtype.UUID
+	TranslationLang pgtype.Text
 }
 
 type Assessment struct {
@@ -108,24 +109,25 @@ type Chunk struct {
 }
 
 type DocQuestion struct {
-	ID          uuid.UUID
-	UserID      uuid.UUID
-	ProjectID   uuid.UUID
-	DocumentID  pgtype.UUID
-	Mode        string
-	Question    pgtype.Text
-	Exact       pgtype.Text
-	Prefix      pgtype.Text
-	Suffix      pgtype.Text
-	StartOffset pgtype.Int8
-	EndOffset   pgtype.Int8
-	TargetLang  pgtype.Text
-	Status      string
-	Answer      pgtype.Text
-	Error       pgtype.Text
-	CreatedAt   time.Time
-	AttemptAt   *time.Time
-	TaskID      pgtype.UUID
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	ProjectID       uuid.UUID
+	DocumentID      pgtype.UUID
+	Mode            string
+	Question        pgtype.Text
+	Exact           pgtype.Text
+	Prefix          pgtype.Text
+	Suffix          pgtype.Text
+	StartOffset     pgtype.Int8
+	EndOffset       pgtype.Int8
+	TargetLang      pgtype.Text
+	Status          string
+	Answer          pgtype.Text
+	Error           pgtype.Text
+	CreatedAt       time.Time
+	AttemptAt       *time.Time
+	TaskID          pgtype.UUID
+	TranslationLang pgtype.Text
 }
 
 type DocTranslation struct {

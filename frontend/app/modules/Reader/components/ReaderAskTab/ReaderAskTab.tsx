@@ -5,7 +5,7 @@ import {useEffect, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import {useGetQuestion} from '@API/Proxy/endpoints/reader/reader';
-import type {DocQuestion, QuestionCreate, TextSelector} from '@API/Proxy/types';
+import type {DocQuestion, QuestionCreate, TextSelector, TranslationLang} from '@API/Proxy/types';
 
 import {BidiText} from '@components/ui/BidiText';
 import {ApiError} from '@libs/Http';
@@ -47,6 +47,7 @@ function PendingQuestionPoller({target, questionId}: {target: ReadingTarget; que
 
 export type ReaderAskTabProps = {
   target: ReadingTarget;
+  translationLang?: TranslationLang | null;
   draftPassage: TextSelector | null;
   focusCounter: number;
   onClearDraftPassage: () => void;
@@ -60,6 +61,7 @@ export type ReaderAskTabProps = {
  */
 export const ReaderAskTab = ({
   target,
+  translationLang = null,
   draftPassage,
   focusCounter,
   onClearDraftPassage,
@@ -107,7 +109,8 @@ export const ReaderAskTab = ({
     const ok = await submitQuestion({
       mode: 'ask',
       question: trimmed,
-      selector: draftPassage
+      selector: draftPassage,
+      translationLang
     });
     if (ok) {
       setQuestionText('');
@@ -119,7 +122,8 @@ export const ReaderAskTab = ({
     await submitQuestion({
       mode: q.mode,
       question: q.question,
-      selector: q.selector
+      selector: q.selector,
+      translationLang: q.translationLang
     });
   };
 

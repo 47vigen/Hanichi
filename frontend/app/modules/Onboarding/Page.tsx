@@ -10,9 +10,8 @@ import type {LearnerProfileInput} from '@API/Proxy/types';
 import {PutProfileBody} from '@API/Proxy/zod/profile/profile.zod';
 
 import {Button} from '@components/ui/Button';
-import {Logo} from '@components/ui/Logo';
 import {ProgressBar} from '@components/ui/ProgressBar';
-import {APP_NAME} from '@constants/app';
+import {AppBar} from '@components/widget/AppBar';
 import {meQueryOptions, useCurrentUser} from '@libs/Authentication';
 import {toFaNumber} from '@utils/number';
 
@@ -119,43 +118,30 @@ function OnboardingPage() {
   const progressText = isSummary ? 'مرور نهایی' : `${toFaNumber(step + 1)} از ${toFaNumber(totalQuestions)}`;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 py-6 sm:py-10 md:max-w-3xl lg:max-w-4xl">
-      <header className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+    <div className="flex min-h-dvh flex-col bg-paper">
+      <AppBar
+        containerClassName="max-w-4xl"
+        hideTodayProgress={!user.onboardedAt}
+        back={
+          step > 0 ? (
+            <Button type="button" variant="ghost" size="sm" onPress={handleBack} className="px-2.5">
+              <ArrowRight className="size-4" />
+              بازگشت
+            </Button>
+          ) : user.onboardedAt ? (
             <Link
               to="/"
-              aria-label={APP_NAME}
-              className="inline-flex shrink-0 rounded-full p-1 transition outline-none hover:opacity-80 focus-visible:ring-4 focus-visible:ring-accent/30"
+              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
             >
-              <Logo variant="mark" size="sm" aria-hidden="true" />
+              <ArrowRight className="size-4" />
+              انصراف
             </Link>
+          ) : undefined
+        }
+        title={<span>{progressText}</span>}
+      />
 
-            {step > 0 ? (
-              <>
-                <span aria-hidden="true" className="h-4 w-px bg-line" />
-                <Button type="button" variant="ghost" size="sm" onPress={handleBack} className="px-3">
-                  <ArrowRight className="size-4" />
-                  بازگشت
-                </Button>
-              </>
-            ) : user.onboardedAt ? (
-              <>
-                <span aria-hidden="true" className="h-4 w-px bg-line" />
-                <Link
-                  to="/"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-ink-soft transition hover:bg-ink/5 hover:text-ink"
-                >
-                  <ArrowRight className="size-4" />
-                  انصراف
-                </Link>
-              </>
-            ) : null}
-          </div>
-
-          <span className="text-xs font-bold text-ink-soft">{progressText}</span>
-        </div>
-
+      <div className="mx-auto w-full max-w-xl px-4 pt-4 md:max-w-3xl lg:max-w-4xl">
         <ProgressBar
           aria-label="پیشرفت آشنایی"
           value={progressValue}
@@ -163,9 +149,9 @@ function OnboardingPage() {
           size="xs"
           tone="accent"
         />
-      </header>
+      </div>
 
-      <main className="flex flex-1 flex-col justify-center py-8 sm:py-12">
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-8 sm:py-12 md:max-w-3xl lg:max-w-4xl">
         {currentQuestion ? (
           <div className="flex flex-col gap-7">
             <div className="flex flex-col gap-2">

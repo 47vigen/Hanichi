@@ -44,7 +44,7 @@ func (s *Service) Settings(ctx context.Context, userID uuid.UUID) (api.ReaderSet
 	raw, err := s.q.GetReaderSettings(ctx, userID)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return api.ReaderSettings{Theme: api.ReaderThemeSepia, FaFont: api.Pelak, LatinFont: api.Inter, FontSize: 18, LineHeight: 1.9, Width: api.ReaderSettingsWidthMedium, Ruled: new(false)}, nil
+		return api.ReaderSettings{Theme: api.ReaderThemeSepia, FaFont: api.Pelak, LatinFont: api.Inter, FontSize: 18, LineHeight: 1.9, Width: api.ReaderSettingsWidthMedium, Ruled: new(false), TranslateTo: new(api.Fa)}, nil
 	case err != nil:
 		return api.ReaderSettings{}, err
 	}
@@ -52,6 +52,9 @@ func (s *Service) Settings(ctx context.Context, userID uuid.UUID) (api.ReaderSet
 	err = json.Unmarshal(raw, &out)
 	if out.Ruled == nil {
 		out.Ruled = new(false)
+	}
+	if out.TranslateTo == nil {
+		out.TranslateTo = new(api.Fa)
 	}
 	return out, err
 }
@@ -64,6 +67,11 @@ func (s *Service) SaveSettings(ctx context.Context, userID uuid.UUID, settings a
 	if settings.Ruled == nil {
 		settings.Ruled = new(false)
 	}
+	if settings.TranslateTo == nil {
+		settings.TranslateTo = new(api.Fa)
+	} else if !settings.TranslateTo.Valid() {
+		return api.ReaderSettings{}, invalidInput("زبان ترجمه معتبر نیست.")
+	}
 	raw, err := json.Marshal(settings)
 	if err != nil {
 		return api.ReaderSettings{}, err
@@ -72,11 +80,23 @@ func (s *Service) SaveSettings(ctx context.Context, userID uuid.UUID, settings a
 	return settings, err
 }
 
-func validateSelector(sel api.TextSelector) error {
-	if strings.TrimSpace(sel.Exact) == "" || sel.Start < 0 || sel.End <= sel.Start {
-		return invalidInput("متن و محدودهٔ انتخاب‌شده معتبر نیست.")
+type selectorFields struct {
+	exact, prefix, suffix pgtype.Text
+	start, end            pgtype.Int8
+}
+
+func selectorColumns(sel *api.TextSelector) (selectorFields, error) {
+	if sel == nil {
+		return selectorFields{}, nil
 	}
-	return nil
+	if strings.TrimSpace(sel.Exact) == "" || sel.Start < 0 || sel.End <= sel.Start {
+		return selectorFields{}, invalidInput("متن و محدودهٔ انتخاب‌شده معتبر نیست.")
+	}
+	return selectorFields{
+		exact: text(&sel.Exact), prefix: text(sel.Prefix), suffix: text(sel.Suffix),
+		start: pgtype.Int8{Int64: int64(sel.Start), Valid: true},
+		end:   pgtype.Int8{Int64: int64(sel.End), Valid: true},
+	}, nil
 }
 
 func text(s *string) pgtype.Text {
@@ -128,6 +148,32 @@ func (src readingSource) check(ctx context.Context, q *sqlc.Queries, userID uuid
 	return err
 }
 
+func (s *Service) checkTranslation(ctx context.Context, userID uuid.UUID, src readingSource, lang *api.TranslationLang) (pgtype.Text, error) {
+	if lang == nil {
+		return pgtype.Text{}, nil
+	}
+	if src.lesson {
+		return pgtype.Text{}, invalidInput("زبان ترجمه فقط برای سند قابل انتخاب است.")
+	}
+	if !lang.Valid() {
+		return pgtype.Text{}, invalidInput("زبان ترجمه معتبر نیست.")
+	}
+	_, err := s.q.CheckReadyDocTranslation(ctx, sqlc.CheckReadyDocTranslationParams{
+		UserID: userID, DocumentID: src.id, Lang: string(*lang),
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return pgtype.Text{}, invalidInput("ترجمهٔ سند به این زبان آماده نیست.")
+	}
+	return pgtype.Text{String: string(*lang), Valid: true}, err
+}
+
+func translationLang(value pgtype.Text) *api.TranslationLang {
+	if !value.Valid {
+		return nil
+	}
+	return new(api.TranslationLang(value.String))
+}
+
 func validateAnnotation(kind api.AnnotationKind, color *api.HighlightColor, body *string, resolved *bool) error {
 	colored := kind == api.AnnotationKindHighlight || kind == api.AnnotationKindNote
 	if color != nil && !colored {
@@ -149,8 +195,12 @@ func (s *Service) CreateAnnotation(ctx context.Context, userID uuid.UUID, src re
 	if err := src.check(ctx, s.q, userID); err != nil {
 		return api.Annotation{}, err
 	}
-	if err := validateSelector(input.Selector); err != nil {
+	lang, err := s.checkTranslation(ctx, userID, src, input.TranslationLang)
+	if err != nil {
 		return api.Annotation{}, err
+	}
+	if input.Selector == nil && input.Kind != api.AnnotationKindNote {
+		return api.Annotation{}, invalidInput("ابتدا بخشی از متن را انتخاب کنید.")
 	}
 	if err := validateAnnotation(input.Kind, input.Color, input.Body, nil); err != nil {
 		return api.Annotation{}, err
@@ -161,16 +211,23 @@ func (s *Service) CreateAnnotation(ctx context.Context, userID uuid.UUID, src re
 	} else if input.Kind == api.AnnotationKindHighlight || input.Kind == api.AnnotationKindNote {
 		color = pgtype.Text{String: string(api.HighlightColorYellow), Valid: true}
 	}
-	sel := input.Selector
-	params := sqlc.InsertAnnotationParams{
-		UserID: userID, SourceID: src.id, Kind: string(input.Kind), Color: color, Body: text(input.Body),
-		Exact: sel.Exact, Prefix: text(sel.Prefix), Suffix: text(sel.Suffix), StartOffset: int64(sel.Start), EndOffset: int64(sel.End),
+	sel, err := selectorColumns(input.Selector)
+	if err != nil {
+		return api.Annotation{}, err
 	}
+	body := text(input.Body)
 	if src.lesson {
-		row, err := s.q.InsertTaskAnnotation(ctx, sqlc.InsertTaskAnnotationParams(params))
+		row, err := s.q.InsertTaskAnnotation(ctx, sqlc.InsertTaskAnnotationParams{
+			UserID: userID, SourceID: src.id, Kind: string(input.Kind), Color: color, Body: body,
+			Exact: sel.exact, Prefix: sel.prefix, Suffix: sel.suffix, StartOffset: sel.start, EndOffset: sel.end,
+		})
 		return annotation(row), err
 	}
-	row, err := s.q.InsertAnnotation(ctx, params)
+	row, err := s.q.InsertAnnotation(ctx, sqlc.InsertAnnotationParams{
+		UserID: userID, SourceID: src.id, Kind: string(input.Kind), Color: color, Body: body,
+		Exact: sel.exact, Prefix: sel.prefix, Suffix: sel.suffix, StartOffset: sel.start, EndOffset: sel.end,
+		TranslationLang: lang,
+	})
 	return annotation(row), err
 }
 
@@ -254,7 +311,7 @@ func (s *Service) ProjectAnnotations(ctx context.Context, userID, id uuid.UUID, 
 			a := annotation(row.Annotation)
 			out[i] = api.ProjectAnnotation{
 				Id: a.Id, DocumentId: a.DocumentId, TaskId: a.TaskId, ProjectId: a.ProjectId, Kind: a.Kind,
-				Color: a.Color, Body: a.Body, Selector: a.Selector, ResolvedAt: a.ResolvedAt,
+				Color: a.Color, Body: a.Body, Selector: a.Selector, ResolvedAt: a.ResolvedAt, TranslationLang: a.TranslationLang,
 				CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt, DocumentTitle: pointer(row.DocumentTitle), TaskTitle: pointer(row.TaskTitle),
 			}
 		}
@@ -266,8 +323,8 @@ func (s *Service) ProjectAnnotations(ctx context.Context, userID, id uuid.UUID, 
 func annotation(row sqlc.Annotation) api.Annotation {
 	out := api.Annotation{
 		Id: row.ID, ProjectId: row.ProjectID, DocumentId: uuidPointer(row.DocumentID), TaskId: uuidPointer(row.TaskID), Kind: api.AnnotationKind(row.Kind),
-		Selector: selector(row.Exact, row.Prefix, row.Suffix, row.StartOffset, row.EndOffset),
-		Body:     pointer(row.Body), ResolvedAt: row.ResolvedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
+		TranslationLang: translationLang(row.TranslationLang), Selector: selector(row.Exact, row.Prefix, row.Suffix, row.StartOffset, row.EndOffset),
+		Body: pointer(row.Body), ResolvedAt: row.ResolvedAt, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt,
 	}
 	if row.Color.Valid {
 		color := api.HighlightColor(row.Color.String)
@@ -276,12 +333,19 @@ func annotation(row sqlc.Annotation) api.Annotation {
 	return out
 }
 
-func selector(exact string, prefix, suffix pgtype.Text, start, end int64) api.TextSelector {
-	return api.TextSelector{Exact: exact, Prefix: pointer(prefix), Suffix: pointer(suffix), Start: int(start), End: int(end)}
+func selector(exact, prefix, suffix pgtype.Text, start, end pgtype.Int8) *api.TextSelector {
+	if !exact.Valid {
+		return nil
+	}
+	return &api.TextSelector{Exact: exact.String, Prefix: pointer(prefix), Suffix: pointer(suffix), Start: int(start.Int64), End: int(end.Int64)}
 }
 
 func (s *Service) Ask(ctx context.Context, userID uuid.UUID, src readingSource, input api.QuestionCreate) (api.DocQuestion, error) {
 	if err := src.check(ctx, s.q, userID); err != nil {
+		return api.DocQuestion{}, err
+	}
+	lang, err := s.checkTranslation(ctx, userID, src, input.TranslationLang)
+	if err != nil {
 		return api.DocQuestion{}, err
 	}
 	tier := jobs.DocQuestionTier(string(input.Mode))
@@ -291,30 +355,30 @@ func (s *Service) Ask(ctx context.Context, userID uuid.UUID, src readingSource, 
 	if tier == ai.Weak && input.Selector == nil {
 		return api.DocQuestion{}, invalidInput("ابتدا بخشی از متن را انتخاب کنید.")
 	}
-	params := sqlc.InsertDocQuestionParams{
-		UserID: userID, SourceID: src.id, Mode: string(input.Mode), Question: text(input.Question), TargetLang: text(input.TargetLang),
+	sel, err := selectorColumns(input.Selector)
+	if err != nil {
+		return api.DocQuestion{}, err
 	}
-	if sel := input.Selector; sel != nil {
-		if err := validateSelector(*sel); err != nil {
-			return api.DocQuestion{}, err
-		}
-		params.Exact = pgtype.Text{String: sel.Exact, Valid: true}
-		params.Prefix, params.Suffix = text(sel.Prefix), text(sel.Suffix)
-		params.StartOffset = pgtype.Int8{Int64: int64(sel.Start), Valid: true}
-		params.EndOffset = pgtype.Int8{Int64: int64(sel.End), Valid: true}
-	}
+	questionText, target := text(input.Question), text(input.TargetLang)
 	if err := s.ai.Preflight(ctx, userID, tier); err != nil {
 		return api.DocQuestion{}, err
 	}
 	var out api.DocQuestion
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		var row sqlc.DocQuestion
 		var err error
 		if src.lesson {
-			row, err = q.InsertTaskQuestion(ctx, sqlc.InsertTaskQuestionParams(params))
+			row, err = q.InsertTaskQuestion(ctx, sqlc.InsertTaskQuestionParams{
+				UserID: userID, SourceID: src.id, Mode: string(input.Mode), Question: questionText, TargetLang: target,
+				Exact: sel.exact, Prefix: sel.prefix, Suffix: sel.suffix, StartOffset: sel.start, EndOffset: sel.end,
+			})
 		} else {
-			row, err = q.InsertDocQuestion(ctx, params)
+			row, err = q.InsertDocQuestion(ctx, sqlc.InsertDocQuestionParams{
+				UserID: userID, SourceID: src.id, Mode: string(input.Mode), Question: questionText, TargetLang: target,
+				Exact: sel.exact, Prefix: sel.prefix, Suffix: sel.suffix, StartOffset: sel.start, EndOffset: sel.end,
+				TranslationLang: lang,
+			})
 		}
 		if err != nil {
 			return err
@@ -360,13 +424,9 @@ func (s *Service) DeleteQuestion(ctx context.Context, userID, id uuid.UUID) erro
 }
 
 func question(row sqlc.DocQuestion) api.DocQuestion {
-	out := api.DocQuestion{
+	return api.DocQuestion{
 		Id: row.ID, DocumentId: uuidPointer(row.DocumentID), TaskId: uuidPointer(row.TaskID), Mode: api.QuestionMode(row.Mode), Status: api.QuestionStatus(row.Status),
 		Question: pointer(row.Question), Answer: pointer(row.Answer), Error: pointer(row.Error), CreatedAt: row.CreatedAt,
+		TranslationLang: translationLang(row.TranslationLang), Selector: selector(row.Exact, row.Prefix, row.Suffix, row.StartOffset, row.EndOffset),
 	}
-	if row.Exact.Valid {
-		sel := selector(row.Exact.String, row.Prefix, row.Suffix, row.StartOffset.Int64, row.EndOffset.Int64)
-		out.Selector = &sel
-	}
-	return out
 }

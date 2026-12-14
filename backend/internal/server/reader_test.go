@@ -55,7 +55,7 @@ func TestReaderAPI(t *testing.T) {
 
 	const settings = "/api/me/reader-settings"
 	check(anon, "GET", settings, nil, 401, "")
-	defaults := map[string]any{"theme": "sepia", "faFont": "pelak", "latinFont": "inter", "fontSize": float64(18), "lineHeight": 1.9, "width": "medium", "ruled": false}
+	defaults := map[string]any{"theme": "sepia", "faFont": "pelak", "latinFont": "inter", "fontSize": float64(18), "lineHeight": 1.9, "width": "medium", "ruled": false, "translateTo": "fa"}
 	if got := check(alice, "GET", settings, nil, 200, ""); !reflect.DeepEqual(got, defaults) {
 		t.Fatalf("settings = %v", got)
 	}
@@ -63,7 +63,7 @@ func TestReaderAPI(t *testing.T) {
 	check(alice, "PUT", settings, preferences, 400, "invalid_request")
 	preferences["fontSize"], preferences["lineHeight"] = float64(14), 2.5
 	check(alice, "PUT", settings, preferences, 400, "invalid_request")
-	preferences["lineHeight"], preferences["ruled"] = 2.4, true
+	preferences["lineHeight"], preferences["ruled"], preferences["translateTo"] = 2.4, true, "en"
 	for _, method := range []string{"PUT", "GET"} {
 		got := check(alice, method, settings, preferences, 200, "")
 		if !reflect.DeepEqual(got, preferences) {
@@ -75,8 +75,9 @@ func TestReaderAPI(t *testing.T) {
 	}
 
 	delete(preferences, "ruled")
+	delete(preferences, "translateTo")
 	for _, method := range []string{"PUT", "GET"} {
-		if got := check(alice, method, settings, preferences, 200, ""); got["ruled"] != false {
+		if got := check(alice, method, settings, preferences, 200, ""); got["ruled"] != false || got["translateTo"] != "fa" {
 			t.Fatalf("omitted ruled setting = %v", got)
 		}
 	}
@@ -89,10 +90,10 @@ func TestReaderAPI(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, "UPDATE reader_settings SET settings = settings - 'ruled' WHERE user_id = $1", owner.ID); err != nil {
+	if _, err := pool.Exec(ctx, "UPDATE reader_settings SET settings = settings - 'ruled' - 'translateTo' WHERE user_id = $1", owner.ID); err != nil {
 		t.Fatal(err)
 	}
-	if got := check(alice, "GET", settings, nil, 200, ""); got["ruled"] != false || got["theme"] != preferences["theme"] {
+	if got := check(alice, "GET", settings, nil, 200, ""); got["ruled"] != false || got["translateTo"] != "fa" || got["theme"] != preferences["theme"] {
 		t.Fatalf("legacy settings = %v", got)
 	}
 	var docID string
@@ -385,4 +386,85 @@ WHERE kind = 'doc_question' AND queue = 'ai' AND args->>'question_id' = $1`, les
 	}
 	check(alice, "DELETE", lessonQuestionPath, nil, 204, "")
 	check(alice, "GET", lessonQuestionPath, nil, 404, "question_not_found")
+
+	translated := map[string]any{"kind": "reread", "selector": sel("translated passage", 40, 58), "translationLang": "fa"}
+	translatedQuestion := map[string]any{"mode": "explain", "selector": translated["selector"], "translationLang": "fa"}
+	check(alice, "POST", lessonAnnotations, translated, 400, "invalid_request")
+	check(alice, "POST", lessonQuestions, translatedQuestion, 400, "invalid_request")
+	check(alice, "POST", annotations, translated, 400, "invalid_request") // Pending retry.
+	check(alice, "POST", questions, translatedQuestion, 400, "invalid_request")
+	check(alice, "POST", annotations, map[string]any{"kind": "note", "body": " "}, 400, "invalid_request")
+	check(alice, "POST", annotations, map[string]any{"kind": "highlight", "selector": nil}, 400, "invalid_request")
+	if _, err := pool.Exec(ctx, `UPDATE doc_translations SET status = 'ready',
+		content = 'translated passage', progress = 100 WHERE user_id = $1 AND document_id = $2 AND lang = 'fa'`, owner.ID, docID); err != nil {
+		t.Fatal(err)
+	}
+
+	free := check(alice, "POST", annotations, map[string]any{"kind": "note", "body": "Document thought"}, 201, "")
+	freeLesson := check(alice, "POST", lessonAnnotations, map[string]any{"kind": "note", "selector": nil, "body": "Lesson thought"}, 201, "")
+	for _, note := range []map[string]any{free, freeLesson} {
+		if value, present := note["selector"]; !present || value != nil || note["translationLang"] != nil {
+			t.Fatalf("free note = %v", note)
+		}
+	}
+	translationMark := check(alice, "POST", annotations, translated, 201, "")
+	translationID := translationMark["id"].(string)
+	anchoredLesson := check(alice, "POST", lessonAnnotations, noteInput, 201, "")
+	if got := list(annotations); len(got) != 4 || got[2]["id"] != translationID || got[2]["translationLang"] != "fa" ||
+		!reflect.DeepEqual(got[2]["selector"], translationMark["selector"]) || got[3]["id"] != free["id"] || got[0]["translationLang"] != nil {
+		t.Fatalf("document annotations with translated mark and free note = %v", got)
+	}
+	if got := list(lessonAnnotations); len(got) != 2 || got[0]["id"] != anchoredLesson["id"] || got[1]["id"] != freeLesson["id"] {
+		t.Fatalf("lesson annotations with free note = %v", got)
+	}
+	notebookByID := make(map[any]map[string]any)
+	for _, row := range list(notebook) {
+		notebookByID[row["id"]] = row
+	}
+	if notebookByID[translationID]["translationLang"] != "fa" || notebookByID[free["id"]]["body"] != "Document thought" ||
+		notebookByID[freeLesson["id"]]["body"] != "Lesson thought" {
+		t.Fatalf("notebook with translated mark and free notes = %v", notebookByID)
+	}
+
+	if _, err := pool.Exec(ctx, "UPDATE annotations SET created_at = now() - interval '2 days' WHERE id IN ($1, $2, $3, $4)",
+		translationID, free["id"], freeLesson["id"], read["id"]); err != nil {
+		t.Fatal(err)
+	}
+	today := check(alice, "GET", "/api/today?tz=UTC", nil, 200, "")
+	rereads := today["rereads"].([]any)
+	quotes := make(map[any]any)
+	for _, entry := range rereads {
+		item := entry.(map[string]any)
+		quotes[item["annotationId"]] = item["quote"]
+	}
+	if len(rereads) != 2 || quotes[translationID] != "translated passage" || quotes[read["id"]] != "آزمون" {
+		t.Fatalf("Today rereads = %v", rereads)
+	}
+	freePath := "/api/annotations/" + free["id"].(string)
+	if got := check(alice, "PATCH", freePath, map[string]string{"body": "Updated thought"}, 200, ""); got["body"] != "Updated thought" || got["selector"] != nil {
+		t.Fatalf("updated free note = %v", got)
+	}
+	check(alice, "DELETE", freePath, nil, 204, "")
+
+	queued := check(alice, "POST", questions, translatedQuestion, 202, "")
+	if queued["translationLang"] != "fa" || queued["status"] != "pending" {
+		t.Fatalf("queued translation question = %v", queued)
+	}
+	if got := check(alice, "GET", "/api/questions/"+queued["id"].(string), nil, 200, ""); !reflect.DeepEqual(got, queued) {
+		t.Fatalf("saved translation question = %v", got)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE doc_translations SET status = 'failed', content = NULL WHERE document_id = $1 AND lang = 'fa'", docID); err != nil {
+		t.Fatal(err)
+	}
+	check(alice, "PUT", "/api/settings/ai/weak", map[string]string{"provider": "openai", "model": "test", "apiKey": "placeholder"}, 200, "")
+	check(alice, "POST", docPath+"/translation", map[string]string{"lang": "fa"}, 202, "")
+	translationPath := "/api/annotations/" + translationID
+	if got := check(alice, "PATCH", translationPath, map[string]bool{"resolved": true}, 200, ""); got["resolvedAt"] == nil ||
+		got["translationLang"] != "fa" || !reflect.DeepEqual(got["selector"], translationMark["selector"]) {
+		t.Fatalf("updated mark after translation retry = %v", got)
+	}
+	check(alice, "DELETE", translationPath, nil, 204, "")
+	if got := list(annotations); len(got) != 2 {
+		t.Fatalf("document annotations after deletion = %v", got)
+	}
 }
