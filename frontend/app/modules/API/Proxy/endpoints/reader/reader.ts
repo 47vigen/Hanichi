@@ -33,13 +33,16 @@ import type {
   AnnotationUpdate,
   BadRequestResponse,
   DocQuestion,
+  DocTranslation,
   Error,
+  GetDocumentTranslationParams,
   ListProjectAnnotationsParams,
   NotFoundResponse,
   ProjectAnnotation,
   QuestionCreate,
   QuotaExceededResponse,
   ReaderSettings,
+  TranslationCreate,
   UnauthorizedResponse
 } from '../../types';
 
@@ -1100,6 +1103,268 @@ export const useAskDocument = <TError = ErrorType<BadRequestResponse | Unauthori
         TContext
       > => {
       return useMutation(getAskDocumentMutationOptions(options), queryClient);
+    }
+    export type getDocumentTranslationResponse200 = {
+  data: DocTranslation
+  status: 200
+}
+
+export type getDocumentTranslationResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type getDocumentTranslationResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getDocumentTranslationResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getDocumentTranslationResponseSuccess = (getDocumentTranslationResponse200) & {
+  headers: Headers;
+};
+export type getDocumentTranslationResponseError = (getDocumentTranslationResponse400 | getDocumentTranslationResponse401 | getDocumentTranslationResponse404) & {
+  headers: Headers;
+};
+
+export type getDocumentTranslationResponse = (getDocumentTranslationResponseSuccess | getDocumentTranslationResponseError)
+
+export const getGetDocumentTranslationUrl = (documentId: string,
+    params: GetDocumentTranslationParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/documents/${documentId}/translation?${stringifiedParams}` : `/api/documents/${documentId}/translation`
+}
+
+/**
+ * @summary The whole-document translation into a language (status none when never requested)
+ */
+export const getDocumentTranslation = async (documentId: string,
+    params: GetDocumentTranslationParams, options?: Parameters<typeof customFetch>[1]): Promise<getDocumentTranslationResponse> => {
+
+  return customFetch<getDocumentTranslationResponse>(getGetDocumentTranslationUrl(documentId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDocumentTranslationQueryKey = (documentId: string,
+    params?: GetDocumentTranslationParams,) => {
+    const queryKey = [
+    `/api/documents/${documentId}/translation`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getDocumentTranslation>>, ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getGetDocumentTranslationQueryOptions = <TData = Awaited<ReturnType<typeof getDocumentTranslation>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(documentId: string,
+    params: GetDocumentTranslationParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocumentTranslation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDocumentTranslationQueryKey(documentId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDocumentTranslation>>> = ({ signal }) => getDocumentTranslation(documentId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: documentId !== null && documentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDocumentTranslation>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDocumentTranslation>>, TError> }
+}
+
+export type GetDocumentTranslationQueryResult = NonNullable<Awaited<ReturnType<typeof getDocumentTranslation>>>
+export type GetDocumentTranslationQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary The whole-document translation into a language (status none when never requested) */
+export function useGetDocumentTranslation<TData = Awaited<ReturnType<typeof getDocumentTranslation>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(
+ documentId: string,
+    params: GetDocumentTranslationParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocumentTranslation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDocumentTranslation>>,
+          TError,
+          Awaited<ReturnType<typeof getDocumentTranslation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDocumentTranslation>>, TError> }
+/** @summary The whole-document translation into a language (status none when never requested) */
+export function useGetDocumentTranslation<TData = Awaited<ReturnType<typeof getDocumentTranslation>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(
+ documentId: string,
+    params: GetDocumentTranslationParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocumentTranslation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDocumentTranslation>>,
+          TError,
+          Awaited<ReturnType<typeof getDocumentTranslation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDocumentTranslation>>, TError> }
+/** @summary The whole-document translation into a language (status none when never requested) */
+export function useGetDocumentTranslation<TData = Awaited<ReturnType<typeof getDocumentTranslation>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(
+ documentId: string,
+    params: GetDocumentTranslationParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocumentTranslation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDocumentTranslation>>, TError> }
+/** @summary The whole-document translation into a language (status none when never requested) */
+export function useGetDocumentTranslation<TData = Awaited<ReturnType<typeof getDocumentTranslation>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(
+ documentId: string,
+    params: GetDocumentTranslationParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDocumentTranslation>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDocumentTranslation>>, TError> } {
+
+  const queryOptions = getGetDocumentTranslationQueryOptions(documentId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDocumentTranslation>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type translateDocumentResponse202 = {
+  data: DocTranslation
+  status: 202
+}
+
+export type translateDocumentResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type translateDocumentResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type translateDocumentResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type translateDocumentResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type translateDocumentResponse429 = {
+  data: QuotaExceededResponse
+  status: 429
+}
+
+export type translateDocumentResponseSuccess = (translateDocumentResponse202) & {
+  headers: Headers;
+};
+export type translateDocumentResponseError = (translateDocumentResponse400 | translateDocumentResponse401 | translateDocumentResponse404 | translateDocumentResponse409 | translateDocumentResponse429) & {
+  headers: Headers;
+};
+
+export type translateDocumentResponse = (translateDocumentResponseSuccess | translateDocumentResponseError)
+
+export const getTranslateDocumentUrl = (documentId: string,) => {
+
+
+
+
+  return `/api/documents/${documentId}/translation`
+}
+
+/**
+ * Idempotent: a pending or ready translation is returned as is; a failed one is retried.
+ * Markdown structure, code blocks, inline code, URLs and technical terms are kept.
+ * @summary Translate the whole document in the background (weak tier); poll getDocumentTranslation
+ */
+export const translateDocument = async (documentId: string,
+    translationCreate: TranslationCreate, options?: Parameters<typeof customFetch>[1]): Promise<translateDocumentResponse> => {
+
+  return customFetch<translateDocumentResponse>(getTranslateDocumentUrl(documentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(translationCreate)
+  }
+);}
+
+
+
+
+
+export const getTranslateDocumentMutationKey = () => ['translateDocument'] as const;
+
+export const getTranslateDocumentMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof translateDocument>>, TError,TranslateDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof translateDocument>>, TError,TranslateDocumentMutationVariables, TContext> => {
+
+const mutationKey = getTranslateDocumentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof translateDocument>>, TranslateDocumentMutationVariables> = (props) => {
+          const {documentId,data} = props ?? {};
+
+          return  translateDocument(documentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TranslateDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof translateDocument>>>
+    export type TranslateDocumentMutationBody = TranslationCreate
+    export type TranslateDocumentMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>
+    export type TranslateDocumentMutationVariables = {documentId: string;data: TranslationCreate}
+
+    /**
+ * Idempotent: a pending or ready translation is returned as is; a failed one is retried.
+ * Markdown structure, code blocks, inline code, URLs and technical terms are kept.
+ * @summary Translate the whole document in the background (weak tier); poll getDocumentTranslation
+ */
+export const useTranslateDocument = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof translateDocument>>, TError,TranslateDocumentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof translateDocument>>,
+        TError,
+        TranslateDocumentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTranslateDocumentMutationOptions(options), queryClient);
     }
     export type getQuestionResponse200 = {
   data: DocQuestion

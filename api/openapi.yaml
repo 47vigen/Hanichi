@@ -1005,6 +1005,67 @@ paths:
         '429':
           $ref: '#/components/responses/QuotaExceeded'
 
+  /documents/{documentId}/translation:
+    parameters:
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      tags: [reader]
+      operationId: getDocumentTranslation
+      summary: The whole-document translation into a language (status none when never requested)
+      parameters:
+        - name: lang
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/TranslationLang'
+      responses:
+        '200':
+          description: Translation state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocTranslation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [reader]
+      operationId: translateDocument
+      summary: Translate the whole document in the background (weak tier); poll getDocumentTranslation
+      description: |
+        Idempotent: a pending or ready translation is returned as is; a failed one is retried.
+        Markdown structure, code blocks, inline code, URLs and technical terms are kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TranslationCreate'
+      responses:
+        '202':
+          description: Accepted, or already pending/ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocTranslation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
   /questions/{questionId}:
     parameters:
       - $ref: '#/components/parameters/QuestionId'
@@ -2329,6 +2390,48 @@ components:
         body:
           type: string
           maxLength: 20000
+
+    TranslationLang:
+      type: string
+      enum: [fa, en]
+      description: Target language of a whole-document translation
+
+    TranslationStatus:
+      type: string
+      enum: [none, pending, ready, failed]
+
+    TranslationCreate:
+      type: object
+      required: [lang]
+      properties:
+        lang:
+          $ref: '#/components/schemas/TranslationLang'
+
+    DocTranslation:
+      type: object
+      required: [documentId, lang, status]
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        lang:
+          $ref: '#/components/schemas/TranslationLang'
+        status:
+          $ref: '#/components/schemas/TranslationStatus'
+        content:
+          type: string
+          description: Translated Markdown, present when ready
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Percent of chunks translated while pending
+        error:
+          type: string
+          description: Persian, user-facing; present when failed
+        updatedAt:
+          type: string
+          format: date-time
 
     RereadItem:
       type: object

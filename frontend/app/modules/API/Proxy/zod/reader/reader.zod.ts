@@ -385,6 +385,60 @@ export const AskDocumentResponse = zod.object({
   "createdAt": zod.iso.datetime({"offset":true})
 })
 
+/**
+ * @summary The whole-document translation into a language (status none when never requested)
+ */
+export const GetDocumentTranslationParams = zod.object({
+  "documentId": zod.uuid()
+})
+
+export const GetDocumentTranslationQueryParams = zod.object({
+  "lang": zod.enum(['fa', 'en'])
+})
+
+export const getDocumentTranslationResponseProgressMin = 0;
+export const getDocumentTranslationResponseProgressMax = 100;
+
+
+
+export const GetDocumentTranslationResponse = zod.object({
+  "documentId": zod.uuid(),
+  "lang": zod.enum(['fa', 'en']).describe('Target language of a whole-document translation'),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed']),
+  "content": zod.string().optional().describe('Translated Markdown, present when ready'),
+  "progress": zod.int().min(getDocumentTranslationResponseProgressMin).max(getDocumentTranslationResponseProgressMax).optional().describe('Percent of chunks translated while pending'),
+  "error": zod.string().optional().describe('Persian, user-facing; present when failed'),
+  "updatedAt": zod.iso.datetime({"offset":true}).optional()
+})
+
+/**
+ * Idempotent: a pending or ready translation is returned as is; a failed one is retried.
+ * Markdown structure, code blocks, inline code, URLs and technical terms are kept.
+ * @summary Translate the whole document in the background (weak tier); poll getDocumentTranslation
+ */
+export const TranslateDocumentParams = zod.object({
+  "documentId": zod.uuid()
+})
+
+export const TranslateDocumentBody = zod.object({
+  "lang": zod.enum(['fa', 'en']).describe('Target language of a whole-document translation')
+})
+
+export const translateDocumentResponseProgressMin = 0;
+export const translateDocumentResponseProgressMax = 100;
+
+
+
+export const TranslateDocumentResponse = zod.object({
+  "documentId": zod.uuid(),
+  "lang": zod.enum(['fa', 'en']).describe('Target language of a whole-document translation'),
+  "status": zod.enum(['none', 'pending', 'ready', 'failed']),
+  "content": zod.string().optional().describe('Translated Markdown, present when ready'),
+  "progress": zod.int().min(translateDocumentResponseProgressMin).max(translateDocumentResponseProgressMax).optional().describe('Percent of chunks translated while pending'),
+  "error": zod.string().optional().describe('Persian, user-facing; present when failed'),
+  "updatedAt": zod.iso.datetime({"offset":true}).optional()
+})
+
 export const GetQuestionParams = zod.object({
   "questionId": zod.uuid()
 })

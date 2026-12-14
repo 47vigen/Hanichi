@@ -23,24 +23,28 @@ import type {
   AnnotationCreate,
   AnnotationUpdate,
   DocQuestion,
+  DocTranslation,
   ProjectAnnotation,
   QuestionCreate,
-  ReaderSettings
+  ReaderSettings,
+  TranslationCreate
 } from '../../types';
 
 import {
   getAskDocumentResponseMock,
   getCreateAnnotationResponseMock,
+  getGetDocumentTranslationResponseMock,
   getGetQuestionResponseMock,
   getGetReaderSettingsResponseMock,
   getListDocumentAnnotationsResponseMock,
   getListDocumentQuestionsResponseMock,
   getListProjectAnnotationsResponseMock,
   getPutReaderSettingsResponseMock,
+  getTranslateDocumentResponseMock,
   getUpdateAnnotationResponseMock
 } from './reader.faker';
 
-export { getGetReaderSettingsResponseMock, getPutReaderSettingsResponseMock, getListDocumentAnnotationsResponseMock, getCreateAnnotationResponseMock, getUpdateAnnotationResponseMock, getListProjectAnnotationsResponseMock, getListDocumentQuestionsResponseMock, getAskDocumentResponseMock, getGetQuestionResponseMock } from './reader.faker';
+export { getGetReaderSettingsResponseMock, getPutReaderSettingsResponseMock, getListDocumentAnnotationsResponseMock, getCreateAnnotationResponseMock, getUpdateAnnotationResponseMock, getListProjectAnnotationsResponseMock, getListDocumentQuestionsResponseMock, getAskDocumentResponseMock, getGetDocumentTranslationResponseMock, getTranslateDocumentResponseMock, getGetQuestionResponseMock } from './reader.faker';
 
 
 export const getGetReaderSettingsMockHandler = (overrideResponse?: ReaderSettings | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ReaderSettings> | ReaderSettings), options?: RequestHandlerOptions) => {
@@ -149,6 +153,30 @@ export const getAskDocumentMockHandler = (overrideResponse?: DocQuestion | ((inf
   }, options)
 }
 
+export const getGetDocumentTranslationMockHandler = (overrideResponse?: DocTranslation | ((info: Parameters<HttpResponseResolver<{ documentId: string }>>[0]) => Promise<DocTranslation> | DocTranslation), options?: RequestHandlerOptions) => {
+  return http.get<{ documentId: string }>('*/documents/:documentId/translation', async (info: Parameters<HttpResponseResolver<{ documentId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetDocumentTranslationResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getTranslateDocumentMockHandler = (overrideResponse?: DocTranslation | ((info: Parameters<HttpResponseResolver<{ documentId: string }, TranslationCreate>>[0]) => Promise<DocTranslation> | DocTranslation), options?: RequestHandlerOptions) => {
+  return http.post<{ documentId: string }, TranslationCreate>('*/documents/:documentId/translation', async (info: Parameters<HttpResponseResolver<{ documentId: string }, TranslationCreate>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getTranslateDocumentResponseMock(),
+      { status: 202
+      })
+  }, options)
+}
+
 export const getGetQuestionMockHandler = (overrideResponse?: DocQuestion | ((info: Parameters<HttpResponseResolver<{ questionId: string }>>[0]) => Promise<DocQuestion> | DocQuestion), options?: RequestHandlerOptions) => {
   return http.get<{ questionId: string }>('*/questions/:questionId', async (info: Parameters<HttpResponseResolver<{ questionId: string }>>[0]) => {
 
@@ -180,6 +208,8 @@ export const getReaderMock = () => [
   getListProjectAnnotationsMockHandler(),
   getListDocumentQuestionsMockHandler(),
   getAskDocumentMockHandler(),
+  getGetDocumentTranslationMockHandler(),
+  getTranslateDocumentMockHandler(),
   getGetQuestionMockHandler(),
   getDeleteQuestionMockHandler()
 ]

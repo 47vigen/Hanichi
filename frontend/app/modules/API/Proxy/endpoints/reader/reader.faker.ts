@@ -17,11 +17,14 @@ import {
   HighlightColor,
   QuestionMode,
   QuestionStatus,
-  ReaderTheme
+  ReaderTheme,
+  TranslationLang,
+  TranslationStatus
 } from '../../types';
 import type {
   Annotation,
   DocQuestion,
+  DocTranslation,
   ProjectAnnotation,
   ReaderSettings
 } from '../../types';
@@ -42,6 +45,10 @@ export const getListProjectAnnotationsResponseMock = (overrideResponse?: Project
 export const getListDocumentQuestionsResponseMock = (overrideResponse?: DocQuestion[]): DocQuestion[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), documentId: faker.string.uuid(), mode: faker.helpers.arrayElement(Object.values(QuestionMode)), question: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), selector: faker.helpers.arrayElement([{exact: faker.string.alpha({length: {min: 1, max: 4000}}), prefix: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 64}}), undefined]), suffix: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 64}}), undefined]), start: faker.number.int({min: 0}), end: faker.number.int({min: 1})},null,]), status: faker.helpers.arrayElement(Object.values(QuestionStatus)), answer: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z'})))
 
 export const getAskDocumentResponseMock = (overrideResponse: Partial<Extract<DocQuestion, object>> = {}): DocQuestion => ({id: faker.string.uuid(), documentId: faker.string.uuid(), mode: faker.helpers.arrayElement(Object.values(QuestionMode)), question: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), selector: faker.helpers.arrayElement([{exact: faker.string.alpha({length: {min: 1, max: 4000}}), prefix: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 64}}), undefined]), suffix: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 64}}), undefined]), start: faker.number.int({min: 0}), end: faker.number.int({min: 1})},null,]), status: faker.helpers.arrayElement(Object.values(QuestionStatus)), answer: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', ...overrideResponse})
+
+export const getGetDocumentTranslationResponseMock = (overrideResponse: Partial<Extract<DocTranslation, object>> = {}): DocTranslation => ({documentId: faker.string.uuid(), lang: faker.helpers.arrayElement(Object.values(TranslationLang)), status: faker.helpers.arrayElement(Object.values(TranslationStatus)), content: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), progress: faker.helpers.arrayElement([faker.number.int({min: 0, max: 100}), undefined]), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
+
+export const getTranslateDocumentResponseMock = (overrideResponse: Partial<Extract<DocTranslation, object>> = {}): DocTranslation => ({documentId: faker.string.uuid(), lang: faker.helpers.arrayElement(Object.values(TranslationLang)), status: faker.helpers.arrayElement(Object.values(TranslationStatus)), content: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), progress: faker.helpers.arrayElement([faker.number.int({min: 0, max: 100}), undefined]), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', undefined]), ...overrideResponse})
 
 export const getGetQuestionResponseMock = (overrideResponse: Partial<Extract<DocQuestion, object>> = {}): DocQuestion => ({id: faker.string.uuid(), documentId: faker.string.uuid(), mode: faker.helpers.arrayElement(Object.values(QuestionMode)), question: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), selector: faker.helpers.arrayElement([{exact: faker.string.alpha({length: {min: 1, max: 4000}}), prefix: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 64}}), undefined]), suffix: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 64}}), undefined]), start: faker.number.int({min: 0}), end: faker.number.int({min: 1})},null,]), status: faker.helpers.arrayElement(Object.values(QuestionStatus)), answer: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', ...overrideResponse})
 
