@@ -1,0 +1,156 @@
+package plan
+
+import (
+	"context"
+	"errors"
+
+	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichishi/backend/internal/api"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
+)
+
+type PlanHandler struct{ svc *Service }
+
+func NewHandler(svc *Service) *PlanHandler { return &PlanHandler{svc: svc} }
+
+var (
+	unauthorized = api.UnauthorizedJSONResponse{Code: "unauthorized", Message: "ابتدا وارد شوید."}
+	strongQuota  = api.QuotaExceededJSONResponse{Code: "quota_exceeded", Message: "سهمیه‌ی رایگان امروز برای مدل قوی تمام شده است؛ کلید API خودتان را وارد کنید یا فردا دوباره تلاش کنید."}
+	mediumQuota  = api.QuotaExceededJSONResponse{Code: "quota_exceeded", Message: "سهمیه‌ی رایگان امروز برای مدل متوسط تمام شده است؛ کلید API خودتان را وارد کنید یا فردا دوباره تلاش کنید."}
+)
+
+func errorBody(err error, expected ...*apiError) (api.Error, bool) {
+	for _, e := range expected {
+		if errors.Is(err, e) {
+			return api.Error{Code: e.code, Message: e.message}, true
+		}
+	}
+	return api.Error{}, false
+}
+
+func (h *PlanHandler) GetPlan(ctx context.Context, req api.GetPlanRequestObject) (api.GetPlanResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.GetPlan401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	p, err := h.svc.Get(ctx, u.ID, req.ProjectId)
+	if body, ok := errorBody(err, errProject, errPlan); ok {
+		return api.GetPlan404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.GetPlan200JSONResponse(p), nil
+}
+
+func (h *PlanHandler) CreatePlan(ctx context.Context, req api.CreatePlanRequestObject) (api.CreatePlanResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.CreatePlan401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	p, err := h.svc.Start(ctx, u.ID, req.ProjectId, false)
+	if body, ok := errorBody(err, errProject); ok {
+		return api.CreatePlan404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if body, ok := errorBody(err, errAssessment, errGenerating, errStrongKey); ok {
+		return api.CreatePlan409JSONResponse(body), nil
+	}
+	if errors.Is(err, ai.ErrQuotaExceeded) {
+		return api.CreatePlan429JSONResponse{QuotaExceededJSONResponse: strongQuota}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.CreatePlan202JSONResponse(p), nil
+}
+
+func (h *PlanHandler) RetryPlan(ctx context.Context, req api.RetryPlanRequestObject) (api.RetryPlanResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.RetryPlan401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	p, err := h.svc.Start(ctx, u.ID, req.ProjectId, true)
+	if body, ok := errorBody(err, errProject, errPlan); ok {
+		return api.RetryPlan404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if body, ok := errorBody(err, errWrongStage, errRetryAssessment, errStrongKey); ok {
+		return api.RetryPlan409JSONResponse(body), nil
+	}
+	if errors.Is(err, ai.ErrQuotaExceeded) {
+		return api.RetryPlan429JSONResponse{QuotaExceededJSONResponse: strongQuota}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.RetryPlan202JSONResponse(p), nil
+}
+
+func (h *PlanHandler) GetTask(ctx context.Context, req api.GetTaskRequestObject) (api.GetTaskResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.GetTask401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	task, err := h.svc.GetTask(ctx, u.ID, req.TaskId)
+	if body, ok := errorBody(err, errTask); ok {
+		return api.GetTask404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.GetTask200JSONResponse(task), nil
+}
+
+func (h *PlanHandler) SetTaskDone(ctx context.Context, req api.SetTaskDoneRequestObject) (api.SetTaskDoneResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.SetTaskDone401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	task, err := h.svc.SetDone(ctx, u.ID, req.TaskId, req.Body.Done)
+	if body, ok := errorBody(err, errTask); ok {
+		return api.SetTaskDone404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.SetTaskDone200JSONResponse(task), nil
+}
+
+func (h *PlanHandler) GenerateLesson(ctx context.Context, req api.GenerateLessonRequestObject) (api.GenerateLessonResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.GenerateLesson401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	task, err := h.svc.GenerateLesson(ctx, u.ID, req.TaskId)
+	if body, ok := errorBody(err, errTask); ok {
+		return api.GenerateLesson404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if body, ok := errorBody(err, errNotLesson, errMediumKey); ok {
+		return api.GenerateLesson409JSONResponse(body), nil
+	}
+	if errors.Is(err, ai.ErrQuotaExceeded) {
+		return api.GenerateLesson429JSONResponse{QuotaExceededJSONResponse: mediumQuota}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.GenerateLesson202JSONResponse(task), nil
+}
+
+func (h *PlanHandler) GetToday(ctx context.Context, req api.GetTodayRequestObject) (api.GetTodayResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.GetToday401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	zone := defaultZone
+	if req.Params.Tz != nil {
+		zone = *req.Params.Tz
+	}
+	today, err := h.svc.Today(ctx, u.ID, zone)
+	if body, ok := errorBody(err, errTimezone); ok {
+		return api.GetToday400JSONResponse{BadRequestJSONResponse: api.BadRequestJSONResponse(body)}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.GetToday200JSONResponse(today), nil
+}

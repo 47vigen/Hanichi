@@ -26,18 +26,22 @@ const (
 	OpenAI           Kind = "openai"
 	Google           Kind = "google"
 	OpenRouter       Kind = "openrouter"
+	TokenHarbor      Kind = "tokenharbor"
 	OpenAICompatible Kind = "openai_compatible"
 )
 
 func (k Kind) Valid() bool {
 	switch k {
-	case Anthropic, OpenAI, Google, OpenRouter, OpenAICompatible:
+	case Anthropic, OpenAI, Google, OpenRouter, TokenHarbor, OpenAICompatible:
 		return true
 	}
 	return false
 }
 
-const openRouterBaseURL = "https://openrouter.ai/api/v1"
+const (
+	openRouterBaseURL  = "https://openrouter.ai/api/v1"
+	tokenHarborBaseURL = "https://tokenharbor.ai/v1"
+)
 
 // Setting is everything needed to reach one model. APIKey is a secret: never log or return it.
 type Setting struct {
@@ -91,7 +95,7 @@ func newProvider(ctx context.Context, s Setting, allowPrivate bool) (Provider, e
 	switch s.Kind {
 	case Anthropic:
 		return newAnthropic(s), nil
-	case OpenAI, OpenRouter:
+	case OpenAI, OpenRouter, TokenHarbor:
 		return newOpenAI(s, nil), nil
 	case OpenAICompatible:
 		return newOpenAI(s, endpointClient(s.BaseURL, allowPrivate)), nil

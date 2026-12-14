@@ -13,6 +13,7 @@ export type AiProvider = typeof AiProvider[keyof typeof AiProvider];
 
 
 export const AiProvider = {
+  tokenharbor: 'tokenharbor',
   anthropic: 'anthropic',
   openai: 'openai',
   google: 'google',

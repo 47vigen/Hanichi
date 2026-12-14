@@ -45,6 +45,8 @@ func (f *scriptedAI) Complete(_ context.Context, _ uuid.UUID, t ai.Tier, r ai.Re
 	switch v := f.replies[n-1].(type) {
 	case error:
 		return ai.Response{}, v
+	case ai.Response:
+		return v, nil
 	case string:
 		return ai.Response{Text: v, InputTokens: 10, OutputTokens: 20}, nil
 	}

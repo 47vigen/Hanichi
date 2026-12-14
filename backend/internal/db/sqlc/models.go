@@ -115,6 +115,49 @@ type LearnerProfile struct {
 	UpdatedAt      time.Time
 }
 
+type Plan struct {
+	ID        uuid.UUID
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+	Status    string
+	Error     pgtype.Text
+	Overview  pgtype.Text
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type PlanStep struct {
+	ID          uuid.UUID
+	PlanID      uuid.UUID
+	UserID      uuid.UUID
+	Position    int32
+	Title       string
+	Summary     string
+	ConceptIds  []uuid.UUID
+	CompletedAt *time.Time
+}
+
+type PlanTask struct {
+	ID              uuid.UUID
+	StepID          uuid.UUID
+	PlanID          uuid.UUID
+	UserID          uuid.UUID
+	Position        int32
+	Kind            string
+	Title           string
+	Minutes         int32
+	DocumentID      pgtype.UUID
+	Focus           pgtype.Text
+	Prompt          pgtype.Text
+	Hint            pgtype.Text
+	Solution        pgtype.Text
+	LessonStatus    string
+	LessonContent   pgtype.Text
+	LessonError     pgtype.Text
+	DoneAt          *time.Time
+	LessonUpdatedAt time.Time
+}
+
 type Project struct {
 	ID             uuid.UUID
 	UserID         uuid.UUID

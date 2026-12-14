@@ -18,6 +18,7 @@ import { Route as modulesLayoutsModulesPageLayoutRouteImport } from './modules/L
 import { Route as modulesOnboardingPageRouteImport } from './modules/Onboarding/Page'
 import { Route as modulesHomePageRouteImport } from './modules/Home/Page'
 import { Route as modulesSettingsPageRouteImport } from './modules/Settings/Page'
+import { Route as modulesPlanModulesTaskPageRouteImport } from './modules/Plan/modules/Task/Page'
 import { Route as modulesProjectsModulesDetailPageRouteImport } from './modules/Projects/modules/Detail/Page'
 import { Route as modulesProjectsModulesNewPageRouteImport } from './modules/Projects/modules/New/Page'
 import { Route as modulesSettingsModulesModelsPageRouteImport } from './modules/Settings/modules/Models/Page'
@@ -69,6 +70,12 @@ const modulesSettingsPageRoute = modulesSettingsPageRouteImport.update({
   path: '/settings',
   getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
 } as any)
+const modulesPlanModulesTaskPageRoute =
+  modulesPlanModulesTaskPageRouteImport.update({
+    id: '/tasks/$taskId',
+    path: '/tasks/$taskId',
+    getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
+  } as any)
 const modulesProjectsModulesDetailPageRoute =
   modulesProjectsModulesDetailPageRouteImport.update({
     id: '/projects/$projectId',
@@ -104,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof modulesLoginModulesRegisterPageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/settings': typeof modulesSettingsPageRoute
+  '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
@@ -116,6 +124,7 @@ export interface FileRoutesByTo {
   '/register': typeof modulesLoginModulesRegisterPageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/settings': typeof modulesSettingsPageRoute
+  '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
@@ -133,6 +142,7 @@ export interface FileRoutesById {
   '/_protected/_page/': typeof modulesHomePageRoute
   '/_protected/_focus/onboarding': typeof modulesOnboardingPageRoute
   '/_protected/_page/settings': typeof modulesSettingsPageRoute
+  '/_protected/_focus/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
   '/_protected/_page/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/_protected/_page/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/_protected/_page/settings/models': typeof modulesSettingsModulesModelsPageRoute
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/onboarding'
     | '/settings'
+    | '/tasks/$taskId'
     | '/projects/$projectId'
     | '/projects/new'
     | '/settings/models'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/onboarding'
     | '/settings'
+    | '/tasks/$taskId'
     | '/projects/$projectId'
     | '/projects/new'
     | '/settings/models'
@@ -175,6 +187,7 @@ export interface FileRouteTypes {
     | '/_protected/_page/'
     | '/_protected/_focus/onboarding'
     | '/_protected/_page/settings'
+    | '/_protected/_focus/tasks/$taskId'
     | '/_protected/_page/projects/$projectId'
     | '/_protected/_page/projects/new'
     | '/_protected/_page/settings/models'
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesSettingsPageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
+    '/_protected/_focus/tasks/$taskId': {
+      id: '/_protected/_focus/tasks/$taskId'
+      path: '/tasks/$taskId'
+      fullPath: '/tasks/$taskId'
+      preLoaderRoute: typeof modulesPlanModulesTaskPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
+    }
     '/_protected/_page/projects/$projectId': {
       id: '/_protected/_page/projects/$projectId'
       path: '/projects/$projectId'
@@ -305,6 +325,7 @@ const modulesLoginLayoutRouteWithChildren =
 
 interface modulesLayoutsModulesFocusLayoutRouteChildren {
   modulesOnboardingPageRoute: typeof modulesOnboardingPageRoute
+  modulesPlanModulesTaskPageRoute: typeof modulesPlanModulesTaskPageRoute
   modulesAssessmentPageRoute: typeof modulesAssessmentPageRoute
   modulesReaderPageRoute: typeof modulesReaderPageRoute
 }
@@ -312,6 +333,7 @@ interface modulesLayoutsModulesFocusLayoutRouteChildren {
 const modulesLayoutsModulesFocusLayoutRouteChildren: modulesLayoutsModulesFocusLayoutRouteChildren =
   {
     modulesOnboardingPageRoute: modulesOnboardingPageRoute,
+    modulesPlanModulesTaskPageRoute: modulesPlanModulesTaskPageRoute,
     modulesAssessmentPageRoute: modulesAssessmentPageRoute,
     modulesReaderPageRoute: modulesReaderPageRoute,
   }

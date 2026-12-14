@@ -1,8 +1,10 @@
 import {createFileRoute, Link} from '@tanstack/react-router';
 import {AlertCircle, Clock, ExternalLink, RefreshCw} from 'lucide-react';
-import {useMemo} from 'react';
+import {cn} from 'tailwind-variants';
+import {z} from 'zod';
 
-import {useGetDocument, useListDocuments} from '@API/Proxy/endpoints/projects/projects';
+import {useGetPlan, useGetTask} from '@API/Proxy/endpoints/plan/plan';
+import {useGetDocument} from '@API/Proxy/endpoints/projects/projects';
 import {estimateReadingMinutes, formatLangLabel} from '@Projects/utils/helpers';
 
 import {Badge} from '@components/ui/Badge';
@@ -10,52 +12,51 @@ import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {toFaNumber} from '@utils/number';
 
-import {DocumentNav} from './components/DocumentNav';
 import {MarkdownContent} from './components/MarkdownContent';
-import {ReaderFooter} from './components/ReaderFooter';
 import {ReaderHeader} from './components/ReaderHeader';
+import {ReaderTaskPanel} from './components/ReaderTaskPanel';
+
+const readerSearchSchema = z.object({
+  taskId: z.string().optional()
+});
 
 export const Route = createFileRoute('/_protected/_focus/projects/$projectId/documents/$documentId')({
+  validateSearch: readerSearchSchema,
   component: ReaderPage
 });
 
 function ReaderPage() {
   const {projectId, documentId} = Route.useParams();
+  const {taskId} = Route.useSearch();
 
   const documentQuery = useGetDocument(documentId);
-  const documentsQuery = useListDocuments(projectId);
+  const taskQuery = useGetTask(taskId ?? '', {
+    query: {
+      enabled: Boolean(taskId),
+      retry: (count, error) => error.status !== 404 && count < 2
+    }
+  });
 
-  const orderedDocs = useMemo(() => {
-    if (documentsQuery.data?.status !== 200) return [];
-    return [...documentsQuery.data.data].sort((a, b) => a.position - b.position);
-  }, [documentsQuery.data]);
+  const task = taskQuery.data?.status === 200 ? taskQuery.data.data : undefined;
 
-  const currentIndex = orderedDocs.findIndex((item) => item.id === documentId);
-  const prevDoc = currentIndex > 0 ? orderedDocs[currentIndex - 1] : undefined;
-  const nextDoc =
-    currentIndex >= 0 && currentIndex < orderedDocs.length - 1 ? orderedDocs[currentIndex + 1] : undefined;
+  const planQuery = useGetPlan(task?.projectId ?? '', {
+    query: {
+      enabled: Boolean(task?.projectId),
+      retry: (count, error) => error.status !== 404 && count < 2
+    }
+  });
+
+  const plan = planQuery.data?.status === 200 ? planQuery.data.data : undefined;
+  const currentStep = plan?.steps.find((step) => step.id === task?.stepId);
 
   const doc = documentQuery.data?.status === 200 ? documentQuery.data.data : undefined;
 
   return (
-    <div className="min-h-dvh bg-paper">
-      <ReaderHeader
-        projectId={projectId}
-        currentIndex={currentIndex >= 0 ? currentIndex : undefined}
-        totalCount={orderedDocs.length > 0 ? orderedDocs.length : undefined}
-      />
+    <div className={cn('min-h-dvh bg-paper', task && 'pb-24 lg:pb-0')}>
+      <ReaderHeader projectId={projectId} taskId={taskId} />
 
-      {/* The text column stays ~70ch for comfortable reading; desktop adds the document list beside it. */}
-      <div className="mx-auto flex max-w-6xl justify-center gap-12 px-4 sm:px-6 lg:px-10">
-        {orderedDocs.length > 1 && (
-          <DocumentNav
-            projectId={projectId}
-            documents={orderedDocs}
-            currentId={documentId}
-            className="sticky top-20 hidden max-h-[calc(100dvh-6rem)] w-64 shrink-0 self-start overflow-y-auto py-12 xl:flex"
-          />
-        )}
-        <main className="w-full max-w-[70ch] min-w-0 py-8 sm:py-12">
+      <div className="mx-auto flex max-w-6xl justify-center gap-12 px-4 py-8 sm:px-6 sm:py-12 lg:px-10">
+        <main className="w-full max-w-[70ch] min-w-0">
           {documentQuery.isPending && (
             <div className="flex flex-col gap-5">
               <div className="h-9 w-3/4 animate-pulse rounded-2xl bg-line/60" />
@@ -130,11 +131,11 @@ function ReaderPage() {
               </header>
 
               <MarkdownContent content={doc.content} />
-
-              <ReaderFooter projectId={projectId} prevDoc={prevDoc} nextDoc={nextDoc} />
             </article>
           )}
         </main>
+
+        {task && <ReaderTaskPanel task={task} step={currentStep} />}
       </div>
     </div>
   );

@@ -1,0 +1,140 @@
+package server_test
+
+import (
+	"context"
+	"encoding/base64"
+	"log/slog"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichishi/backend/internal/config"
+	"github.com/mahtifarahani/hanichishi/backend/internal/db/dbtest"
+	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichishi/backend/internal/server"
+)
+
+func TestPlanAPI(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.New(t)
+	q := sqlc.New(pool)
+	srv, err := server.New(config.Config{
+		AIMasterKey: base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))),
+		UploadDir:   t.TempDir(), SessionTTL: time.Hour,
+		AI: ai.Config{
+			Defaults:    map[ai.Tier]ai.Default{ai.Medium: {Kind: ai.OpenAI, APIKey: "test-key", Model: "test-medium"}},
+			DailyLimits: map[ai.Tier]int{ai.Medium: 0},
+		},
+	}, pool, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, bob, anon := newClient(t, srv.Handler), newClient(t, srv.Handler), newClient(t, srv.Handler)
+	alice.register("alice@example.com")
+	bob.register("bob@example.com")
+	if rec, _ := anon.do("GET", "/api/today", "", nil); rec.Code != 401 {
+		t.Fatalf("anonymous Today = %d", rec.Code)
+	}
+	check := func(c *client, method, path string, body any, status int, code string) map[string]any {
+		t.Helper()
+		rec, got := c.json(method, path, body)
+		if rec.Code != status || (code != "" && got["code"] != code) {
+			t.Fatalf("%s %s: got %d %s, want %d %s", method, path, rec.Code, rec.Body, status, code)
+		}
+		return got
+	}
+
+	p := check(alice, "POST", "/api/projects", map[string]string{"goal": "یادگیری"}, 201, "")
+	pid := p["id"].(string)
+	projectPath := "/api/projects/" + pid
+	planPath := projectPath + "/plan"
+	check(alice, "GET", "/api/today?tz=Mars%2FOlympus", nil, 400, "invalid_timezone")
+	check(alice, "GET", planPath, nil, 404, "plan_not_found")
+	check(alice, "POST", planPath, nil, 409, "assessment_incomplete")
+
+	u, err := q.GetUserByEmail(ctx, "alice@example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec("INSERT INTO assessments (project_id, user_id, status, result) VALUES ($1, $2, 'completed', '{\"level\":\"beginner\"}')", pid, u.ID)
+	check(alice, "POST", planPath, nil, 409, "ai_not_configured")
+	var planID, step1, step2, recap, lesson, last string
+	insert := func(dst *string, query string, args ...any) {
+		t.Helper()
+		if err := pool.QueryRow(ctx, query+" RETURNING id::text", args...).Scan(dst); err != nil {
+			t.Fatal(err)
+		}
+	}
+	insert(&planID, "INSERT INTO plans (project_id,user_id) VALUES ($1,$2)", pid, u.ID)
+	check(alice, "POST", planPath, nil, 409, "plan_generating")
+	check(alice, "POST", planPath+"/retry", nil, 409, "wrong_stage")
+	exec("UPDATE plans SET status = 'failed' WHERE id = $1 AND user_id = $2", planID, u.ID)
+	check(alice, "POST", planPath+"/retry", nil, 409, "ai_not_configured")
+	setting := map[string]string{"provider": "openai", "model": "test", "apiKey": "placeholder"}
+	check(alice, "PUT", "/api/settings/ai/strong", setting, 200, "")
+	retried := check(alice, "POST", planPath+"/retry", nil, 202, "")
+	if retried["id"] != planID || retried["status"] != "generating" || retried["error"] != nil {
+		t.Fatalf("retry=%v", retried)
+	}
+	exec("UPDATE plans SET status = 'ready' WHERE id = $1 AND user_id = $2", planID, u.ID)
+	exec("UPDATE projects SET status = 'planned' WHERE id = $1 AND user_id = $2", pid, u.ID)
+	const stepSQL = "INSERT INTO plan_steps (plan_id,user_id,position,title,summary) VALUES ($1,$2,$3,'قدم','خلاصه')"
+	insert(&step1, stepSQL, planID, u.ID, 1)
+	insert(&step2, stepSQL, planID, u.ID, 2)
+	const taskSQL = "INSERT INTO plan_tasks (plan_id,step_id,user_id,position,kind,title,minutes) VALUES ($1,$2,$3,$4,$5,'کار',$6)"
+	insert(&recap, taskSQL, planID, step1, u.ID, 1, "recap", 8)
+	insert(&lesson, taskSQL, planID, step1, u.ID, 2, "lesson", 12)
+	insert(&last, taskSQL, planID, step2, u.ID, 1, "exercise", 15)
+
+	taskPath := "/api/tasks/" + lesson
+	done := map[string]bool{"done": true}
+	for _, path := range []string{planPath, taskPath} {
+		check(bob, "GET", path, nil, 404, "")
+	}
+	check(bob, "POST", planPath, nil, 404, "project_not_found")
+	check(bob, "POST", planPath+"/retry", nil, 404, "project_not_found")
+	check(bob, "POST", taskPath+"/lesson", nil, 404, "task_not_found")
+	check(bob, "PUT", taskPath+"/done", done, 404, "task_not_found")
+	check(alice, "POST", "/api/tasks/"+recap+"/lesson", nil, 409, "not_a_lesson")
+	check(alice, "POST", taskPath+"/lesson", nil, 429, "quota_exceeded")
+	check(alice, "PUT", "/api/settings/ai/medium", setting, 200, "")
+	got := check(alice, "POST", taskPath+"/lesson", nil, 202, "")
+	if got["lessonStatus"] != "generating" || got["prevTaskId"] != recap || got["nextTaskId"] != last || got["totalSteps"] != float64(2) {
+		t.Fatalf("lesson detail=%v", got)
+	}
+	check(alice, "DELETE", "/api/settings/ai/medium", nil, 204, "")
+	check(alice, "POST", taskPath+"/lesson", nil, 202, "")
+	exec("UPDATE plan_tasks SET lesson_status = 'ready', lesson_content = 'درس' WHERE id = $1 AND user_id = $2", lesson, u.ID)
+	if got := check(alice, "POST", taskPath+"/lesson", nil, 202, ""); got["lessonStatus"] != "ready" || got["lessonContent"] != "درس" {
+		t.Fatalf("ready lesson=%v", got)
+	}
+	first := check(alice, "PUT", taskPath+"/done", done, 200, "")
+	again := check(alice, "PUT", taskPath+"/done", done, 200, "")
+	if first["doneAt"] == nil || first["doneAt"] != again["doneAt"] {
+		t.Fatalf("done timestamp changed: %v / %v", first, again)
+	}
+	progress := check(alice, "GET", planPath, nil, 200, "")
+	if progress["remainingMinutes"] != float64(23) || progress["steps"].([]any)[0].(map[string]any)["status"] != "in_progress" {
+		t.Fatalf("partial progress=%v", progress)
+	}
+	check(alice, "PUT", "/api/tasks/"+recap+"/done", done, 200, "")
+	progress = check(alice, "GET", planPath, nil, 200, "")
+	if progress["completedSteps"] != float64(1) || progress["steps"].([]any)[0].(map[string]any)["completedAt"] == nil {
+		t.Fatalf("step completion=%v", progress)
+	}
+	if got := check(alice, "GET", projectPath, nil, 200, ""); got["status"] != "active" {
+		t.Fatalf("project did not become active: %v", got)
+	}
+	check(alice, "PUT", taskPath+"/done", map[string]bool{"done": false}, 200, "")
+	progress = check(alice, "GET", planPath, nil, 200, "")
+	if progress["completedSteps"] != float64(0) || progress["steps"].([]any)[0].(map[string]any)["completedAt"] != nil {
+		t.Fatalf("step completion did not clear: %v", progress)
+	}
+}

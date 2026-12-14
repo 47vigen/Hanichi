@@ -16,7 +16,8 @@ export const routes = rootRoute('root.tsx', [
     layout('focus', 'modules/Layouts/modules/Focus/Layout.tsx', [
       route('/onboarding', 'modules/Onboarding/Page.tsx'),
       route('/projects/$projectId/documents/$documentId', 'modules/Reader/Page.tsx'),
-      route('/projects/$projectId/assessment', 'modules/Assessment/Page.tsx')
+      route('/projects/$projectId/assessment', 'modules/Assessment/Page.tsx'),
+      route('/tasks/$taskId', 'modules/Plan/modules/Task/Page.tsx')
     ]),
     layout('page', 'modules/Layouts/modules/Page/Layout.tsx', [
       index('modules/Home/Page.tsx'),

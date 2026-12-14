@@ -463,6 +463,22 @@ func (q *Queries) ListSources(ctx context.Context, arg ListSourcesParams) ([]Lis
 	return items, nil
 }
 
+const lockProject = `-- name: LockProject :one
+SELECT id FROM projects WHERE id = $1 AND user_id = $2 FOR NO KEY UPDATE
+`
+
+type LockProjectParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) LockProject(ctx context.Context, arg LockProjectParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockProject, arg.ID, arg.UserID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const requeueFailedSource = `-- name: RequeueFailedSource :execrows
 UPDATE sources SET status = 'queued', error = NULL, progress = NULL, updated_at = now()
 WHERE id = $1 AND project_id = $2 AND user_id = $3 AND status = 'failed'

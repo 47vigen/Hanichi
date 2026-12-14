@@ -92,3 +92,13 @@ func (i *Inserter) EnqueueAssess(ctx context.Context, tx pgx.Tx, stage string, u
 	_, err := i.client.InsertTx(ctx, tx, args, nil)
 	return err
 }
+
+func (i *Inserter) EnqueuePlan(ctx context.Context, tx pgx.Tx, args PlanGenerateArgs) error {
+	_, err := i.client.InsertTx(ctx, tx, args, nil)
+	return err
+}
+
+func (i *Inserter) EnqueueLesson(ctx context.Context, tx pgx.Tx, args LessonGenerateArgs) error {
+	_, err := i.client.InsertTx(ctx, tx, args, nil)
+	return err
+}

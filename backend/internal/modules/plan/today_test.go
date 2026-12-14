@@ -1,0 +1,160 @@
+package plan
+
+import (
+	"context"
+	"reflect"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/mahtifarahani/hanichishi/backend/internal/api"
+	"github.com/mahtifarahani/hanichishi/backend/internal/db/dbtest"
+	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+)
+
+func TestTodayAndEstimatedFinish(t *testing.T) {
+	ctx := context.Background()
+	pool := dbtest.New(t)
+	svc := NewService(pool, nil, nil)
+	user := dbtest.User(t, svc.q, "today@example.com")
+	other := dbtest.User(t, svc.q, "other@example.com")
+	now := time.Date(2026, 12, 14, 23, 40, 0, 0, time.UTC)
+	svc.now = func() time.Time { return now }
+	tehranYesterday := time.Date(2026, 12, 14, 19, 30, 0, 0, time.UTC)
+	tehranToday := now.Add(-time.Hour)
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	project := func(owner uuid.UUID, title string) uuid.UUID {
+		t.Helper()
+		p, err := svc.q.CreateProject(ctx, sqlc.CreateProjectParams{UserID: owner, Title: title, Goal: title})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.ID
+	}
+	makePlan := func(projectID uuid.UUID, status string) uuid.UUID {
+		t.Helper()
+		p, err := svc.q.CreatePlan(ctx, sqlc.CreatePlanParams{ProjectID: projectID, UserID: user})
+		if err != nil {
+			t.Fatal(err)
+		}
+		exec("UPDATE plans SET status = $3, created_at = $4 WHERE id = $1 AND user_id = $2", p.ID, user, status, now.Add(-24*time.Hour))
+		return p.ID
+	}
+	step := func(planID, projectID uuid.UUID, pos, minutes int32, done *time.Time) uuid.UUID {
+		t.Helper()
+		id, err := svc.q.InsertPlanStep(ctx, sqlc.InsertPlanStepParams{
+			PlanID: planID, UserID: user, Position: pos, Title: "قدم", Summary: "مرور", ConceptIds: []uuid.UUID{},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = svc.q.InsertPlanTask(ctx, sqlc.InsertPlanTaskParams{
+			PlanID: planID, StepID: id, UserID: user, ProjectID: projectID, Position: 1,
+			Kind: "recap", Title: "مرور", Minutes: minutes,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if done != nil {
+			exec("UPDATE plan_tasks SET done_at = $3 WHERE step_id = $1 AND user_id = $2", id, user, done)
+			if err := svc.q.RefreshStepCompletion(ctx, sqlc.RefreshStepCompletionParams{ID: id, UserID: user}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return id
+	}
+
+	empty, err := svc.Today(ctx, user, defaultZone)
+	if err != nil || empty.DailyMinutes != 30 || empty.Date.Format(time.DateOnly) != "2026-12-15" {
+		t.Fatalf("default Today=%+v err=%v", empty, err)
+	}
+	if _, err := svc.q.UpsertLearnerProfile(ctx, sqlc.UpsertLearnerProfileParams{
+		UserID: user, DailyMinutes: 60, StudyHabit: "moderate", PreferredTimes: []string{"night"},
+		Seriousness: "career", Structure: "flexible", Methods: []string{"practice"}, KnownTopics: []string{},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	main := project(user, "main")
+	mainPlan := makePlan(main, "ready")
+	doneStep := step(mainPlan, main, 1, 7, &tehranYesterday)
+	nextStep := step(mainPlan, main, 2, 20, nil)
+	extraStep := step(mainPlan, main, 3, 41, nil)
+	second := project(user, "second")
+	secondPlan := makePlan(second, "ready")
+	secondNext := step(secondPlan, second, 1, 12, nil)
+	step(secondPlan, second, 2, 12, nil)
+
+	finished := project(user, "finished")
+	step(makePlan(finished, "ready"), finished, 1, 5, &tehranToday)
+	failed := project(user, "failed")
+	makePlan(failed, "failed")
+	generating := project(user, "generating")
+	makePlan(generating, "generating")
+	draft := project(user, "draft")
+	processing := project(user, "processing")
+	if _, err := svc.q.CreateSource(ctx, sqlc.CreateSourceParams{
+		ProjectID: processing, UserID: user, Kind: "text", Title: "منبع", RawText: pgtype.Text{String: "متن", Valid: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	assessing, assessed := project(user, "assessing"), project(user, "assessed")
+	exec("INSERT INTO assessments (project_id, user_id, status) VALUES ($1,$3,'mapping'), ($2,$3,'completed')", assessing, assessed, user)
+	project(other, "invisible")
+
+	wantReasons := map[uuid.UUID]api.AttentionReason{
+		finished: api.Finished, failed: api.PlanFailed, generating: api.PlanGenerating,
+		draft: api.NeedsAssessment, processing: api.SourcesProcessing, assessing: api.AssessmentInProgress, assessed: api.NeedsPlan,
+	}
+	for _, tc := range []struct {
+		zone, date    string
+		items         []uuid.UUID
+		planned, done int
+	}{
+		{defaultZone, "2026-12-15", []uuid.UUID{nextStep, secondNext, extraStep}, 73, 5},
+		{"UTC", "2026-12-14", []uuid.UUID{doneStep, nextStep, secondNext, extraStep}, 80, 12},
+	} {
+		t.Run(tc.zone, func(t *testing.T) {
+			got, err := svc.Today(ctx, user, tc.zone)
+			if err != nil || got.Date.Format(time.DateOnly) != tc.date || got.DailyMinutes != 60 || got.PlannedMinutes != tc.planned || got.DoneMinutes != tc.done {
+				t.Fatalf("Today=%+v err=%v", got, err)
+			}
+			var items []uuid.UUID
+			for _, item := range got.Items {
+				items = append(items, item.Step.Id)
+				if item.Step.Id == doneStep && (item.Step.Status != api.Done || item.CompletedSteps != 1) {
+					t.Errorf("done item=%+v", item)
+				}
+			}
+			if !reflect.DeepEqual(items, tc.items) {
+				t.Errorf("items=%v want %v", items, tc.items)
+			}
+			reasons := make(map[uuid.UUID]api.AttentionReason)
+			for _, row := range got.Attention {
+				reasons[row.ProjectId] = row.Reason
+			}
+			if !reflect.DeepEqual(reasons, wantReasons) || len(got.Attention) != len(wantReasons) {
+				t.Errorf("attention=%v want %v", reasons, wantReasons)
+			}
+		})
+	}
+
+	got, err := svc.Get(ctx, user, main)
+	if err != nil || got.RemainingMinutes != 61 || got.TotalMinutes != 68 || got.CompletedSteps != 1 ||
+		got.EstimatedFinish == nil || got.EstimatedFinish.Format(time.DateOnly) != "2026-12-16" {
+		t.Fatalf("plan=%+v err=%v", got, err)
+	}
+	for _, id := range []uuid.UUID{finished, failed, generating} {
+		got, err := svc.Get(ctx, user, id)
+		if err != nil || got.EstimatedFinish != nil {
+			t.Errorf("no estimated finish for plan %s: %+v %v", id, got, err)
+		}
+	}
+}

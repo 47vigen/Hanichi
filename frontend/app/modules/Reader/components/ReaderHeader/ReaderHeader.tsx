@@ -3,15 +3,13 @@ import {ArrowRight} from 'lucide-react';
 
 import {Logo} from '@components/ui/Logo';
 import {APP_NAME} from '@constants/app';
-import {toFaNumber} from '@utils/number';
 
 export type ReaderHeaderProps = {
   projectId: string;
-  currentIndex?: number;
-  totalCount?: number;
+  taskId?: string;
 };
 
-export const ReaderHeader = ({projectId, currentIndex, totalCount}: ReaderHeaderProps) => (
+export const ReaderHeader = ({projectId, taskId}: ReaderHeaderProps) => (
   <header className="sticky top-0 z-10 border-b border-line/80 bg-paper/90 backdrop-blur">
     <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
       <div className="flex items-center gap-2.5">
@@ -23,20 +21,35 @@ export const ReaderHeader = ({projectId, currentIndex, totalCount}: ReaderHeader
           <Logo variant="mark" size="sm" aria-hidden="true" />
         </Link>
         <span aria-hidden="true" className="h-4 w-px bg-line" />
+        {taskId ? (
+          <Link
+            to="/tasks/$taskId"
+            params={{taskId}}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
+          >
+            <ArrowRight className="size-4" />
+            بازگشت به کار
+          </Link>
+        ) : (
+          <Link
+            to="/projects/$projectId"
+            params={{projectId}}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
+          >
+            <ArrowRight className="size-4" />
+            بازگشت به پروژه
+          </Link>
+        )}
+      </div>
+
+      {taskId && (
         <Link
           to="/projects/$projectId"
           params={{projectId}}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
+          className="text-xs font-semibold text-ink-soft transition hover:text-ink"
         >
-          <ArrowRight className="size-4" />
-          بازگشت به پروژه
+          صفحه‌ی پروژه
         </Link>
-      </div>
-
-      {currentIndex !== undefined && totalCount !== undefined && totalCount > 0 && (
-        <span className="text-xs font-semibold text-ink-soft">
-          سند {toFaNumber(currentIndex + 1)} از {toFaNumber(totalCount)}
-        </span>
       )}
     </div>
   </header>

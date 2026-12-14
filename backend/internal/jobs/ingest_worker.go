@@ -188,6 +188,11 @@ func (w *IngestWorker) store(ctx context.Context, src sqlc.GetSourceForIngestRow
 	defer func() { _ = tx.Rollback(context.Background()) }()
 	q := w.Queries.WithTx(tx)
 
+	if _, err := q.LockProject(ctx, sqlc.LockProjectParams{ID: src.ProjectID, UserID: src.UserID}); errors.Is(err, pgx.ErrNoRows) {
+		return errSourceGone
+	} else if err != nil {
+		return infraError{err}
+	}
 	if _, err := q.LockSource(ctx, sqlc.LockSourceParams{ID: src.ID, UserID: src.UserID}); errors.Is(err, pgx.ErrNoRows) {
 		return errSourceGone
 	} else if err != nil {

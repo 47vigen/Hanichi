@@ -1,0 +1,373 @@
+import {Link} from '@tanstack/react-router';
+import {ArrowLeft, Calendar, Check, CheckCircle2, ChevronDown, Clock, Sparkles} from 'lucide-react';
+import {useMemo} from 'react';
+import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-components';
+import {cn} from 'tailwind-variants';
+
+import type {Plan, PlanStep, PlanTask} from '@API/Proxy/types';
+import {TaskCheckButton} from '@Plan/components/TaskCheckButton';
+import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
+import {STEP_STATUS_META, TASK_KIND_META} from '@Plan/constants';
+import {useToggleTaskDone} from '@Plan/hooks';
+import {MarkdownContent} from '@Reader/components/MarkdownContent';
+
+import {Badge} from '@components/ui/Badge';
+import {Card} from '@components/ui/Card';
+import {ProgressBar} from '@components/ui/ProgressBar';
+import {formatJalaliDateFa} from '@utils/date';
+import {formatMinutesFa, toFaNumber} from '@utils/number';
+
+export type ProjectPlanViewProps = {
+  projectId: string;
+  plan: Plan;
+};
+
+function PlanTaskItem({
+  task,
+  projectId,
+  onToggle,
+  disabled
+}: {
+  task: PlanTask;
+  projectId: string;
+  onToggle: (task: PlanTask) => void;
+  disabled: boolean;
+}) {
+  const isDone = Boolean(task.doneAt);
+  const kindMeta = TASK_KIND_META[task.kind];
+  const kindLabel = kindMeta?.label || task.kind;
+
+  return (
+    <div className="group flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-paper/80">
+      <TaskCheckButton
+        done={isDone}
+        disabled={disabled}
+        label={isDone ? `لغو انجام ${task.title}` : `انجام شد: ${task.title}`}
+        onToggle={() => onToggle(task)}
+        size="sm"
+      />
+
+      <Link
+        to="/tasks/$taskId"
+        params={{taskId: task.id}}
+        data-project-id={projectId}
+        className="flex min-w-0 flex-1 items-center justify-between gap-3 outline-none focus-visible:ring-4 focus-visible:ring-accent/30"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <TaskKindIcon
+            kind={task.kind}
+            className={cn('size-4 shrink-0', isDone ? 'text-ink-soft/50' : 'text-ink-soft')}
+          />
+          <span
+            dir="auto"
+            className={cn(
+              'truncate text-sm font-semibold transition group-hover:text-accent',
+              isDone ? 'text-ink-soft line-through decoration-ink-soft/40' : 'text-ink'
+            )}
+          >
+            {task.title}
+          </span>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 text-xs text-ink-soft">
+          <span className="hidden sm:inline">{kindLabel}</span>
+          <span>{toFaNumber(task.minutes)} دقیقه</span>
+        </div>
+      </Link>
+    </div>
+  );
+}
+
+function StepTimelineRow({
+  step,
+  projectId,
+  isCurrent,
+  isLast,
+  onToggleTask,
+  pendingTaskId
+}: {
+  step: PlanStep;
+  projectId: string;
+  isCurrent: boolean;
+  isLast: boolean;
+  onToggleTask: (task: PlanTask) => void;
+  pendingTaskId?: string;
+}) {
+  const statusMeta = STEP_STATUS_META[step.status];
+  const orderedTasks = useMemo(() => [...step.tasks].sort((a, b) => a.position - b.position), [step.tasks]);
+  const doneCount = orderedTasks.filter((t) => Boolean(t.doneAt)).length;
+  const isDone = step.status === 'done';
+
+  return (
+    <li className="relative flex gap-4 pb-5 last:pb-0">
+      {/* Vertical connector line */}
+      {!isLast && (
+        <span
+          aria-hidden="true"
+          className={cn('absolute start-[15px] top-9 bottom-0 w-px', isDone ? 'bg-emerald-300' : 'bg-line')}
+        />
+      )}
+
+      {/* Node dot */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'relative z-10 mt-1 grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold transition',
+          isDone && 'bg-emerald-600 text-white',
+          !isDone && isCurrent && 'bg-accent text-white ring-4 ring-accent-soft',
+          !isDone && !isCurrent && 'border border-line bg-surface text-ink-soft'
+        )}
+      >
+        {isDone ? <Check className="size-4 stroke-[2.5]" /> : toFaNumber(step.position)}
+      </span>
+
+      {/* Expandable step content */}
+      <Disclosure defaultExpanded={isCurrent} className="min-w-0 flex-1">
+        {({isExpanded}) => (
+          <div
+            className={cn(
+              'rounded-2xl transition',
+              isCurrent ? 'bg-surface px-4 py-3.5 ring-1 ring-line' : 'px-2 py-1 hover:bg-surface/60'
+            )}
+          >
+            <AriaButton
+              slot="trigger"
+              className="flex w-full cursor-pointer items-start justify-between gap-3 text-start outline-none focus-visible:ring-4 focus-visible:ring-accent/30"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3
+                    dir="auto"
+                    className={cn('text-base font-bold leading-snug', isDone ? 'text-ink-soft' : 'text-ink')}
+                  >
+                    {step.title}
+                  </h3>
+                  {isCurrent && !isDone && (
+                    <Badge variant={statusMeta?.tone ?? 'accent'}>
+                      {statusMeta?.label || 'در حال انجام'}
+                    </Badge>
+                  )}
+                </div>
+                <p dir="auto" className="text-sm leading-relaxed text-ink-soft">
+                  {step.summary}
+                </p>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2.5 pt-0.5 text-xs text-ink-soft">
+                <span>{toFaNumber(step.minutes)} دقیقه</span>
+                {orderedTasks.length > 0 && (
+                  <span className="hidden sm:inline">
+                    ({toFaNumber(doneCount)}/{toFaNumber(orderedTasks.length)})
+                  </span>
+                )}
+                <ChevronDown
+                  className={cn(
+                    'size-4 text-ink-soft transition-transform duration-200',
+                    isExpanded && 'rotate-180'
+                  )}
+                />
+              </div>
+            </AriaButton>
+
+            <DisclosurePanel className="mt-3 border-t border-line/70 pt-2">
+              <div className="flex flex-col gap-0.5">
+                {orderedTasks.map((task) => (
+                  <PlanTaskItem
+                    key={task.id}
+                    task={task}
+                    projectId={projectId}
+                    disabled={pendingTaskId === task.id}
+                    onToggle={onToggleTask}
+                  />
+                ))}
+              </div>
+            </DisclosurePanel>
+          </div>
+        )}
+      </Disclosure>
+    </li>
+  );
+}
+
+/** Plan-first main view for a project whose learning plan is ready. */
+export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
+  const {toggle, pendingTaskId} = useToggleTaskDone();
+
+  const orderedSteps = useMemo(() => [...plan.steps].sort((a, b) => a.position - b.position), [plan.steps]);
+
+  const nextStep = useMemo(() => orderedSteps.find((step) => step.status !== 'done'), [orderedSteps]);
+
+  const nextStepTasks = useMemo(
+    () => (nextStep ? [...nextStep.tasks].sort((a, b) => a.position - b.position) : []),
+    [nextStep]
+  );
+
+  const firstUnfinishedTask = useMemo(
+    () => nextStepTasks.find((task) => !task.doneAt) ?? nextStepTasks[0],
+    [nextStepTasks]
+  );
+
+  const handleToggleTask = (task: PlanTask) => {
+    toggle({taskId: task.id, done: !task.doneAt, projectId});
+  };
+
+  const remainingSteps = Math.max(0, plan.totalSteps - plan.completedSteps);
+  const progressPercent = plan.totalSteps > 0 ? Math.round((plan.completedSteps / plan.totalSteps) * 100) : 0;
+  const finishDateLabel = plan.estimatedFinish ? formatJalaliDateFa(plan.estimatedFinish) : null;
+  const isAllDone = plan.totalSteps > 0 && remainingSteps === 0;
+
+  return (
+    <div className="flex flex-col gap-8">
+      {/* Hero: next step or completion celebration */}
+      {nextStep ? (
+        <Card className="flex flex-col gap-6 border-ink/15 p-6 sm:p-8">
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-accent">
+                <Sparkles className="size-3.5" />
+                قدم بعدی · قدم {toFaNumber(nextStep.position)} از {toFaNumber(plan.totalSteps)}
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-soft">
+                <Clock className="size-3.5" />
+                {toFaNumber(nextStep.minutes)} دقیقه
+              </span>
+            </div>
+
+            <h2 dir="auto" className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+              {nextStep.title}
+            </h2>
+            <p dir="auto" className="max-w-prose text-base leading-relaxed text-ink-soft">
+              {nextStep.summary}
+            </p>
+          </div>
+
+          {nextStepTasks.length > 0 && (
+            <div className="flex flex-col gap-0.5 border-y border-line/70 py-2">
+              {nextStepTasks.map((task) => (
+                <PlanTaskItem
+                  key={task.id}
+                  task={task}
+                  projectId={projectId}
+                  disabled={pendingTaskId === task.id}
+                  onToggle={handleToggleTask}
+                />
+              ))}
+            </div>
+          )}
+
+          {firstUnfinishedTask && (
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/tasks/$taskId"
+                params={{taskId: firstUnfinishedTask.id}}
+                className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-ink px-8 text-base font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+              >
+                {nextStep.status === 'in_progress' ? 'ادامه' : 'شروع'}
+                <ArrowLeft className="size-4" />
+              </Link>
+              <span dir="auto" className="text-sm text-ink-soft">
+                {firstUnfinishedTask.title}
+              </span>
+            </div>
+          )}
+        </Card>
+      ) : isAllDone ? (
+        <Card className="flex flex-col items-start gap-4 border-emerald-200/90 bg-emerald-50/40 p-6 sm:p-8">
+          <span className="inline-flex items-center gap-2 text-sm font-bold text-emerald-800">
+            <CheckCircle2 className="size-5" />
+            برنامه کامل شد
+          </span>
+          <h2 className="text-2xl font-black tracking-tight text-ink">
+            آفرین! همه‌ی {toFaNumber(plan.totalSteps)} قدم این برنامه را تمام کردی 🎉
+          </h2>
+          <p className="max-w-prose text-sm leading-relaxed text-ink-soft">
+            هر وقت خواستی می‌توانی هر قدم را دوباره مرور کنی یا از منوی بالا برنامه‌ی تازه‌ای بسازی.
+          </p>
+        </Card>
+      ) : null}
+
+      {/* Progress summary strip */}
+      <section aria-label="پیشرفت برنامه" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-base font-bold text-ink">
+            قدم {toFaNumber(Math.min(plan.completedSteps + (isAllDone ? 0 : 1), plan.totalSteps))} از{' '}
+            {toFaNumber(plan.totalSteps)}
+            {!isAllDone && (
+              <span className="font-medium text-ink-soft"> — {toFaNumber(remainingSteps)} قدم مانده</span>
+            )}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-ink-soft">
+            {plan.remainingMinutes > 0 && (
+              <span className="inline-flex items-center gap-1">
+                <Clock className="size-3.5" />
+                {formatMinutesFa(plan.remainingMinutes)} باقی‌مانده
+              </span>
+            )}
+            {finishDateLabel && !isAllDone && (
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="size-3.5" />
+                پایان تقریبی: {finishDateLabel}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <ProgressBar aria-label="درصد پیشرفت برنامه" value={progressPercent} size="sm" tone="accent" />
+      </section>
+
+      {/* Collapsible plan overview */}
+      {plan.overview && (
+        <Disclosure className="rounded-card border border-line bg-surface">
+          {({isExpanded}) => (
+            <>
+              <AriaButton
+                slot="trigger"
+                className="flex w-full cursor-pointer items-center justify-between gap-3 px-6 py-4 text-start transition outline-none hover:bg-paper/50 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/30"
+              >
+                <span className="text-base font-bold text-ink">رویکرد این برنامه</span>
+                <ChevronDown
+                  className={cn(
+                    'size-4 text-ink-soft transition-transform duration-200',
+                    isExpanded && 'rotate-180'
+                  )}
+                />
+              </AriaButton>
+              <DisclosurePanel className="border-t border-line px-6 py-5">
+                <div className="max-w-[70ch] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                  <MarkdownContent content={plan.overview ?? ''} />
+                </div>
+              </DisclosurePanel>
+            </>
+          )}
+        </Disclosure>
+      )}
+
+      {/* Vertical timeline of all steps */}
+      {orderedSteps.length > 0 && (
+        <section className="flex flex-col gap-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-xl font-black tracking-tight text-ink">مسیر قدم‌به‌قدم</h2>
+            <span className="text-xs font-semibold text-ink-soft">
+              {toFaNumber(plan.completedSteps)} از {toFaNumber(plan.totalSteps)} انجام‌شده
+            </span>
+          </div>
+
+          <ol className="flex flex-col">
+            {orderedSteps.map((step, index) => (
+              <StepTimelineRow
+                key={step.id}
+                step={step}
+                projectId={projectId}
+                isCurrent={nextStep?.id === step.id}
+                isLast={index === orderedSteps.length - 1}
+                onToggleTask={handleToggleTask}
+                pendingTaskId={pendingTaskId}
+              />
+            ))}
+          </ol>
+        </section>
+      )}
+    </div>
+  );
+};

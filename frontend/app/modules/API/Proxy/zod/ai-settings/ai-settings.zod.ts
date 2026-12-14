@@ -16,7 +16,7 @@ import * as zod from 'zod';
  */
 export const GetAiCatalogResponse = zod.object({
   "providers": zod.array(zod.object({
-  "id": zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']),
+  "id": zod.enum(['tokenharbor', 'anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']),
   "name": zod.string(),
   "requiresBaseUrl": zod.boolean(),
   "keyUrl": zod.string().nullish().describe('Where the user can create an API key'),
@@ -40,7 +40,7 @@ export const GetAiSettingsResponse = zod.object({
   "tiers": zod.array(zod.object({
   "tier": zod.enum(['strong', 'medium', 'weak']),
   "source": zod.enum(['user', 'default', 'none']).describe('user = the user\'s own key; default = the server\'s shared key (daily quota applies);\nnone = no key configured anywhere, the tier cannot be used\n'),
-  "provider": zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']).optional(),
+  "provider": zod.enum(['tokenharbor', 'anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']).optional(),
   "model": zod.string().optional(),
   "baseUrl": zod.string().nullish(),
   "keyHint": zod.string().nullish().describe('Last 4 characters of the user\'s key, e.g. `…a1B2`. Never the key itself. Null unless source=user.'),
@@ -70,7 +70,7 @@ export const putAiTierSettingBodyBaseUrlMax = 300;
 
 
 export const PutAiTierSettingBody = zod.object({
-  "provider": zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']),
+  "provider": zod.enum(['tokenharbor', 'anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']),
   "model": zod.string().min(putAiTierSettingBodyModelMin).max(putAiTierSettingBodyModelMax),
   "apiKey": zod.string().min(putAiTierSettingBodyApiKeyMin).max(putAiTierSettingBodyApiKeyMax).optional().describe('Omit to keep the stored key (allowed only if one is stored and the provider is unchanged)'),
   "baseUrl": zod.string().max(putAiTierSettingBodyBaseUrlMax).nullish().describe('Required for openai_compatible; must be https (http allowed only for localhost)')
@@ -79,7 +79,7 @@ export const PutAiTierSettingBody = zod.object({
 export const PutAiTierSettingResponse = zod.object({
   "tier": zod.enum(['strong', 'medium', 'weak']),
   "source": zod.enum(['user', 'default', 'none']).describe('user = the user\'s own key; default = the server\'s shared key (daily quota applies);\nnone = no key configured anywhere, the tier cannot be used\n'),
-  "provider": zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']).optional(),
+  "provider": zod.enum(['tokenharbor', 'anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']).optional(),
   "model": zod.string().optional(),
   "baseUrl": zod.string().nullish(),
   "keyHint": zod.string().nullish().describe('Last 4 characters of the user\'s key, e.g. `…a1B2`. Never the key itself. Null unless source=user.'),

@@ -26,9 +26,10 @@ const TABS: Array<{id: SourceTab; label: string; icon: typeof Link2}> = [
 
 export type AddSourceProps = {
   projectId: string;
+  flat?: boolean;
 };
 
-export const AddSource = ({projectId}: AddSourceProps) => {
+export const AddSource = ({projectId, flat = false}: AddSourceProps) => {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -154,10 +155,10 @@ export const AddSource = ({projectId}: AddSourceProps) => {
     }
   };
 
-  return (
-    <Card className="flex flex-col gap-5 p-5 sm:p-6">
+  const content = (
+    <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-base font-bold text-ink">افزودن منبع تازه</h3>
+        {!flat && <h3 className="text-base font-bold text-ink">افزودن منبع تازه</h3>}
 
         <div
           role="tablist"
@@ -359,6 +360,12 @@ export const AddSource = ({projectId}: AddSourceProps) => {
           </div>
         </form>
       )}
-    </Card>
+    </>
   );
+
+  if (flat) {
+    return <div className="flex flex-col gap-4">{content}</div>;
+  }
+
+  return <Card className="flex flex-col gap-5 p-5 sm:p-6">{content}</Card>;
 };

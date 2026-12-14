@@ -42,6 +42,9 @@ func NewWorkerClient(pool *pgxpool.Pool, cfg WorkerConfig, log *slog.Logger) (*r
 	river.AddWorker(workers, &AssessMapWorker{R: assessRunner})
 	river.AddWorker(workers, &AssessQuestionsWorker{R: assessRunner})
 	river.AddWorker(workers, &AssessGradeWorker{R: assessRunner})
+	planningRunner := &PlanningRunner{Pool: pool, Queries: q, AI: cfg.AI, Log: log}
+	river.AddWorker(workers, &PlanGenerateWorker{R: planningRunner})
+	river.AddWorker(workers, &LessonGenerateWorker{R: planningRunner})
 
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Queues: map[string]river.QueueConfig{

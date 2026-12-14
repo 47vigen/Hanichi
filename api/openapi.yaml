@@ -676,7 +676,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: '`wrong_stage`: the plan has not failed'
+          description: '`wrong_stage` (the plan has not failed) or `ai_not_configured`'
           content:
             application/json:
               schema:
@@ -1029,7 +1029,7 @@ components:
 
     AiProvider:
       type: string
-      enum: [anthropic, openai, google, openrouter, openai_compatible]
+      enum: [tokenharbor, anthropic, openai, google, openrouter, openai_compatible]
 
     AiSettingSource:
       type: string

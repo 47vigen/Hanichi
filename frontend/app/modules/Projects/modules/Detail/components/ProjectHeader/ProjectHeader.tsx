@@ -1,28 +1,46 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {AlertCircle, ArrowRight, Check, Loader2, MoreVertical, Pencil, Trash2, X} from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Check,
+  Compass,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  RefreshCw,
+  Trash2,
+  X
+} from 'lucide-react';
 import {type FormEvent, useEffect, useRef, useState} from 'react';
 
+import {getGetPlanQueryKey, useCreatePlan} from '@API/Proxy/endpoints/plan/plan';
 import {
   getGetProjectQueryKey,
   getListProjectsQueryKey,
   useDeleteProject,
   useUpdateProject
 } from '@API/Proxy/endpoints/projects/projects';
-import type {Project} from '@API/Proxy/types';
-import {PROJECT_STATUS_META} from '@Projects/utils/statusMeta';
+import type {Plan, Project} from '@API/Proxy/types';
+import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 
-import {Badge} from '@components/ui/Badge';
 import {Button} from '@components/ui/Button';
 import {Dialog} from '@components/ui/Dialog';
 import {ApiError} from '@libs/Http';
-import {formatRelativeTimeFa} from '@utils/date';
 
 export type ProjectHeaderProps = {
   project: Project;
+  hasCompletedAssessment?: boolean;
+  canRebuildPlan?: boolean;
+  onPlanCreated?: (plan: Plan, headers: Headers) => void;
 };
 
-export const ProjectHeader = ({project}: ProjectHeaderProps) => {
+export const ProjectHeader = ({
+  project,
+  hasCompletedAssessment = false,
+  canRebuildPlan = false,
+  onPlanCreated
+}: ProjectHeaderProps) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -34,11 +52,28 @@ export const ProjectHeader = ({project}: ProjectHeaderProps) => {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const [isRebuildOpen, setIsRebuildOpen] = useState(false);
+
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
+  const rebuildPlan = useCreatePlan({
+    mutation: {
+      onSuccess: async (res) => {
+        if (res.status === 202) {
+          onPlanCreated?.(res.data, res.headers);
+          setIsRebuildOpen(false);
+          await Promise.all([
+            queryClient.invalidateQueries({queryKey: ['/api/today']}),
+            queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)}),
+            queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()})
+          ]);
+        }
+      }
+    }
+  });
 
   useEffect(() => {
     if (isEditingTitle) {
@@ -95,7 +130,8 @@ export const ProjectHeader = ({project}: ProjectHeaderProps) => {
       await updateProject.mutateAsync({projectId: project.id, data: {title: trimmed}});
       await Promise.all([
         queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)}),
-        queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()})
+        queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()}),
+        queryClient.invalidateQueries({queryKey: ['/api/today']})
       ]);
       setIsEditingTitle(false);
     } catch (err) {
@@ -108,7 +144,11 @@ export const ProjectHeader = ({project}: ProjectHeaderProps) => {
     try {
       await deleteProject.mutateAsync({projectId: project.id});
       queryClient.removeQueries({queryKey: getGetProjectQueryKey(project.id)});
-      await queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()});
+      queryClient.removeQueries({queryKey: getGetPlanQueryKey(project.id)});
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()}),
+        queryClient.invalidateQueries({queryKey: ['/api/today']})
+      ]);
       setIsDeleteOpen(false);
       await navigate({to: '/'});
     } catch (err) {
@@ -116,17 +156,15 @@ export const ProjectHeader = ({project}: ProjectHeaderProps) => {
     }
   };
 
-  const statusMeta = PROJECT_STATUS_META[project.status];
-
   return (
-    <header className="flex flex-col gap-4">
+    <header className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-4">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
         >
           <ArrowRight className="size-4" />
-          همه‌ی پروژه‌ها
+          امروز
         </Link>
 
         <div ref={menuRef} className="relative">
@@ -143,7 +181,7 @@ export const ProjectHeader = ({project}: ProjectHeaderProps) => {
           {isMenuOpen && (
             <div
               role="menu"
-              className="absolute end-0 top-11 z-20 min-w-44 rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
+              className="absolute end-0 top-11 z-20 min-w-52 rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
             >
               <button
                 type="button"
@@ -154,6 +192,38 @@ export const ProjectHeader = ({project}: ProjectHeaderProps) => {
                 <Pencil className="size-4 text-ink-soft" />
                 تغییر نام
               </button>
+
+              {hasCompletedAssessment && (
+                <Link
+                  to="/projects/$projectId/assessment"
+                  params={{projectId: project.id}}
+                  role="menuitem"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
+                >
+                  <Compass className="size-4 text-ink-soft" />
+                  نتیجه‌ی تعیین سطح
+                </Link>
+              )}
+
+              {canRebuildPlan && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    rebuildPlan.reset();
+                    setIsRebuildOpen(true);
+                  }}
+                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
+                >
+                  <RefreshCw className="size-4 text-ink-soft" />
+                  ساختن دوباره‌ی برنامه
+                </button>
+              )}
+
+              <div className="my-1 border-t border-line/70" />
+
               <button
                 type="button"
                 role="menuitem"
@@ -172,7 +242,7 @@ export const ProjectHeader = ({project}: ProjectHeaderProps) => {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         {isEditingTitle ? (
           <form onSubmit={handleRenameSubmit} className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -212,8 +282,8 @@ export const ProjectHeader = ({project}: ProjectHeaderProps) => {
             {renameError && <p className="text-sm text-danger">{renameError}</p>}
           </form>
         ) : (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 dir="auto" className="text-2xl font-black tracking-tight sm:text-3xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 dir="auto" className="text-3xl font-black tracking-tight text-ink sm:text-4xl">
               {project.title}
             </h1>
             <button
@@ -221,26 +291,58 @@ export const ProjectHeader = ({project}: ProjectHeaderProps) => {
               onClick={startEditing}
               aria-label="ویرایش عنوان پروژه"
               title="ویرایش عنوان"
-              className="grid size-8 cursor-pointer place-items-center rounded-full text-ink-soft transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+              className="grid size-8 cursor-pointer place-items-center rounded-full text-ink-soft/70 transition outline-none hover:bg-ink/5 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
             >
               <Pencil className="size-4" />
             </button>
-            <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
           </div>
         )}
 
         <p dir="auto" className="max-w-prose text-base leading-relaxed text-ink-soft">
           {project.goal}
         </p>
-
-        <p className="text-xs text-ink-soft">آخرین تغییر: {formatRelativeTimeFa(project.updatedAt)}</p>
       </div>
 
+      {/* Confirm rebuild plan dialog */}
+      <Dialog
+        isOpen={isRebuildOpen}
+        onOpenChange={(open) => {
+          if (!open) rebuildPlan.reset();
+          setIsRebuildOpen(open);
+        }}
+        title="ساختن دوباره‌ی برنامه؟"
+        description="برنامه‌ی فعلی جایگزین می‌شود و پیشرفت قدم‌های انجام‌شده از صفر شروع خواهد شد."
+      >
+        {rebuildPlan.error && <PlanErrorAlert error={rebuildPlan.error} projectId={project.id} />}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="md"
+            isDisabled={rebuildPlan.isPending}
+            onPress={() => setIsRebuildOpen(false)}
+          >
+            انصراف
+          </Button>
+          <Button
+            type="button"
+            variant="accent"
+            size="md"
+            isDisabled={rebuildPlan.isPending}
+            onPress={() => rebuildPlan.mutate({projectId: project.id})}
+          >
+            {rebuildPlan.isPending && <Loader2 className="size-4 animate-spin" />}
+            بله، دوباره بساز
+          </Button>
+        </div>
+      </Dialog>
+
+      {/* Confirm delete project dialog */}
       <Dialog
         isOpen={isDeleteOpen}
         onOpenChange={setIsDeleteOpen}
         title="حذف پروژه؟"
-        description="با حذف این پروژه، همه‌ی منابع، فایل‌های PDF و اسناد خوانده‌شده‌ی آن برای همیشه پاک می‌شوند."
+        description="با حذف این پروژه، همه‌ی منابع، برنامه‌ی یادگیری و پیشرفت آن برای همیشه پاک می‌شوند."
       >
         {deleteError && (
           <div className="flex items-start gap-2 rounded-2xl border border-danger/20 bg-red-50 px-4 py-3 text-sm text-danger">

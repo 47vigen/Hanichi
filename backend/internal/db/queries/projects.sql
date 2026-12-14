@@ -37,6 +37,9 @@ WHERE id = $1 AND user_id = $2 AND title_generated;
 -- name: GetProjectGoal :one
 SELECT goal, title_generated FROM projects WHERE id = $1 AND user_id = $2;
 
+-- name: LockProject :one
+SELECT id FROM projects WHERE id = $1 AND user_id = $2 FOR NO KEY UPDATE;
+
 -- name: TouchProject :exec
 UPDATE projects SET updated_at = now() WHERE id = $1 AND user_id = $2;
 

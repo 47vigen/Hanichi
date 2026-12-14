@@ -1,12 +1,15 @@
-import {Link} from '@tanstack/react-router';
+import {useQueryClient} from '@tanstack/react-query';
+import {Link, useNavigate} from '@tanstack/react-router';
 import {
   AlertCircle,
+  ArrowLeft,
   CalendarPlus,
   Check,
   CheckCircle2,
   ChevronDown,
   Flag,
   Lightbulb,
+  Loader2,
   RotateCcw,
   Target
 } from 'lucide-react';
@@ -15,8 +18,11 @@ import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-comp
 import {cn} from 'tailwind-variants';
 
 import {useStartAssessment} from '@API/Proxy/endpoints/assessment/assessment';
+import {getGetPlanQueryKey, useCreatePlan, useGetPlan} from '@API/Proxy/endpoints/plan/plan';
+import {getGetProjectQueryKey, getListProjectsQueryKey} from '@API/Proxy/endpoints/projects/projects';
 import type {Assessment, AssessmentQuestion, Concept, LearnerLevel, Mastery} from '@API/Proxy/types';
 import {LEVEL_META, MASTERY_META} from '@Assessment/constants';
+import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
 
 import {Badge} from '@components/ui/Badge';
@@ -166,7 +172,36 @@ export type ResultViewProps = {
 };
 
 export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps) => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
+
+  const planQuery = useGetPlan(projectId, {
+    query: {
+      retry: (failureCount, error) => error.status !== 404 && failureCount < 2
+    }
+  });
+  const hasExistingPlan = planQuery.data?.status === 200;
+
+  const createPlanMutation = useCreatePlan({
+    mutation: {
+      onSuccess: async (res) => {
+        if (res.status === 202) {
+          queryClient.setQueryData(getGetPlanQueryKey(projectId), {
+            status: 200 as const,
+            data: res.data,
+            headers: res.headers
+          });
+          await Promise.all([
+            queryClient.invalidateQueries({queryKey: ['/api/today']}),
+            queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(projectId)}),
+            queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()})
+          ]);
+          await navigate({to: '/projects/$projectId', params: {projectId}});
+        }
+      }
+    }
+  });
 
   const sortedConcepts = useMemo(
     () => [...assessment.concepts].sort((a, b) => a.position - b.position),
@@ -384,22 +419,49 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
         </section>
       )}
 
-      <Card className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-        <Button type="button" variant="primary" size="md" isDisabled>
-          <CalendarPlus className="size-4" />
-          ساختن برنامه‌ی روزانه — به‌زودی
-        </Button>
+      <Card className="flex flex-col gap-4 p-5 sm:p-6">
+        {createPlanMutation.error && (
+          <PlanErrorAlert error={createPlanMutation.error} projectId={projectId} />
+        )}
 
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          isDisabled={restartMutation.isPending}
-          onPress={() => setConfirmRestartOpen(true)}
-        >
-          <RotateCcw className="size-4" />
-          تعیین سطح دوباره
-        </Button>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          {hasExistingPlan ? (
+            <Link
+              to="/projects/$projectId"
+              params={{projectId}}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-base font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+            >
+              دیدن برنامه
+              <ArrowLeft className="size-4" />
+            </Link>
+          ) : (
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              isDisabled={createPlanMutation.isPending || planQuery.isPending}
+              onPress={() => createPlanMutation.mutate({projectId})}
+            >
+              {createPlanMutation.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <CalendarPlus className="size-4" />
+              )}
+              ساختن برنامه‌ی روزانه
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            isDisabled={restartMutation.isPending || createPlanMutation.isPending}
+            onPress={() => setConfirmRestartOpen(true)}
+          >
+            <RotateCcw className="size-4" />
+            تعیین سطح دوباره
+          </Button>
+        </div>
       </Card>
 
       <Dialog

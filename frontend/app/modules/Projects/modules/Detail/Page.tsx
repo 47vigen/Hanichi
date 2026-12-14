@@ -1,23 +1,21 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {createFileRoute, Link} from '@tanstack/react-router';
 import {AlertCircle, ArrowRight, RefreshCw} from 'lucide-react';
-import {useEffect, useRef} from 'react';
+import {useCallback} from 'react';
 
-import {
-  getListDocumentsQueryKey,
-  useGetProject,
-  useListDocuments
-} from '@API/Proxy/endpoints/projects/projects';
+import {useGetAssessment} from '@API/Proxy/endpoints/assessment/assessment';
+import {getGetPlanQueryKey, useGetPlan} from '@API/Proxy/endpoints/plan/plan';
+import {useGetProject} from '@API/Proxy/endpoints/projects/projects';
+import type {Plan} from '@API/Proxy/types';
 
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
-import {toFaNumber} from '@utils/number';
 
-import {AddSource} from './components/AddSource';
-import {AssessmentCard} from './components/AssessmentCard';
-import {DocumentList} from './components/DocumentList';
 import {ProjectHeader} from './components/ProjectHeader';
-import {SourceList} from './components/SourceList';
+import {ProjectJourney} from './components/ProjectJourney';
+import {ProjectNextAction} from './components/ProjectNextAction';
+import {ProjectPlanView} from './components/ProjectPlanView';
+import {SourcesSidePanel} from './components/SourcesSidePanel';
 
 export const Route = createFileRoute('/_protected/_page/projects/$projectId')({
   component: ProjectDetailPage
@@ -40,35 +38,57 @@ function ProjectDetailPage() {
     }
   });
 
-  const documentsQuery = useListDocuments(projectId);
+  const assessmentQuery = useGetAssessment(projectId, {
+    query: {
+      retry: (failureCount, error) => error.status !== 404 && failureCount < 3,
+      refetchInterval: (query) => {
+        const res = query.state.data;
+        if (res?.status !== 200) return false;
+        const {status} = res.data;
+        return status === 'mapping' || status === 'questioning' || status === 'grading' ? 3000 : false;
+      }
+    }
+  });
+
+  const planQuery = useGetPlan(projectId, {
+    query: {
+      retry: (failureCount, error) => error.status !== 404 && failureCount < 3,
+      refetchInterval: (query) => {
+        const res = query.state.data;
+        if (res?.status !== 200) return false;
+        return res.data.status === 'generating' ? 2500 : false;
+      }
+    }
+  });
+
+  const setPlanData = useCallback(
+    (plan: Plan, headers: Headers) => {
+      queryClient.setQueryData(getGetPlanQueryKey(projectId), {
+        status: 200 as const,
+        data: plan,
+        headers
+      });
+    },
+    [projectId, queryClient]
+  );
 
   const project = projectQuery.data?.status === 200 ? projectQuery.data.data : undefined;
-  const documents = documentsQuery.data?.status === 200 ? documentsQuery.data.data : [];
+  const assessment = assessmentQuery.data?.status === 200 ? assessmentQuery.data.data : undefined;
+  const plan = planQuery.data?.status === 200 ? planQuery.data.data : undefined;
 
   const hasProcessingSources =
     project?.sources.some((source) => source.status === 'queued' || source.status === 'processing') ?? false;
 
-  // Refresh the documents list whenever ingestion finishes and changes document counts.
-  const readySignature = project
-    ? `${project.documentCount}:${project.sources.map((s) => `${s.id}:${s.status}:${s.documentCount}`).join(',')}`
-    : null;
-  const prevSignatureRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!readySignature) return;
-    if (prevSignatureRef.current !== null && prevSignatureRef.current !== readySignature) {
-      void queryClient.invalidateQueries({queryKey: getListDocumentsQueryKey(projectId)});
-    }
-    prevSignatureRef.current = readySignature;
-  }, [projectId, queryClient, readySignature]);
+  const isPlanNotFound = planQuery.error?.status === 404;
+  const isAssessmentNotFound = assessmentQuery.error?.status === 404;
 
   if (projectQuery.isPending) {
     return (
       <section className="flex flex-col gap-6">
-        <div className="h-8 w-36 animate-pulse rounded-full bg-line/60" />
+        <div className="h-6 w-24 animate-pulse rounded-full bg-line/60" />
         <div className="h-10 w-2/3 animate-pulse rounded-2xl bg-line/60" />
-        <Card className="h-44 animate-pulse bg-surface/70" />
-        <Card className="h-52 animate-pulse bg-surface/70" />
+        <div className="h-10 w-full animate-pulse rounded-2xl bg-line/40" />
+        <Card className="h-56 animate-pulse bg-surface/70" />
       </section>
     );
   }
@@ -112,63 +132,56 @@ function ProjectDetailPage() {
     );
   }
 
+  const isLoadingMain =
+    (planQuery.isPending && !isPlanNotFound) || (assessmentQuery.isPending && !isAssessmentNotFound);
+  const planFetchError = planQuery.error && !isPlanNotFound ? planQuery.error : null;
+
   return (
-    <section className="flex flex-col gap-8 lg:gap-10">
-      <ProjectHeader project={project} />
+    <section className="flex flex-col gap-7 lg:gap-9">
+      <ProjectHeader
+        project={project}
+        hasCompletedAssessment={assessment?.status === 'completed'}
+        canRebuildPlan={Boolean(plan && assessment?.status === 'completed' && plan.status !== 'generating')}
+        onPlanCreated={setPlanData}
+      />
 
-      {/* Desktop: reading material and the level test in the main column, sources in a side column. */}
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <div className="flex min-w-0 flex-col gap-10">
-          <AssessmentCard projectId={project.id} hasProcessingSources={hasProcessingSources} />
+      <ProjectJourney hasProcessingSources={hasProcessingSources} assessment={assessment} plan={plan} />
 
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-xl font-black tracking-tight">
-                اسناد قابل خواندن{' '}
-                <span className="text-base font-semibold text-ink-soft">
-                  ({toFaNumber(documents.length)})
-                </span>
-              </h2>
-            </div>
-
-            {documentsQuery.isPending ? (
-              <Card className="h-32 animate-pulse bg-surface/70" />
-            ) : documentsQuery.error ? (
-              <Card className="flex flex-col items-start gap-3 p-5">
-                <p className="text-sm text-danger">{documentsQuery.error.message}</p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onPress={() => void documentsQuery.refetch()}
-                >
-                  <RefreshCw className="size-3.5" />
-                  تلاش دوباره
-                </Button>
-              </Card>
-            ) : (
-              <DocumentList
-                projectId={project.id}
-                documents={documents}
-                isProcessingSources={hasProcessingSources}
-              />
-            )}
-          </div>
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0">
+          {isLoadingMain ? (
+            <Card className="h-56 animate-pulse bg-surface/70" />
+          ) : planFetchError ? (
+            <Card className="flex flex-col items-start gap-4 p-6">
+              <div className="flex items-center gap-2 text-danger">
+                <AlertCircle className="size-5 shrink-0" />
+                <h2 className="font-bold">دریافت برنامه انجام نشد</h2>
+              </div>
+              <p className="text-sm text-ink-soft">{planFetchError.message}</p>
+              <Button type="button" variant="outline" size="sm" onPress={() => void planQuery.refetch()}>
+                <RefreshCw className="size-3.5" />
+                تلاش دوباره
+              </Button>
+            </Card>
+          ) : plan?.status === 'ready' ? (
+            <ProjectPlanView projectId={project.id} plan={plan} />
+          ) : (
+            <ProjectNextAction
+              projectId={project.id}
+              sources={project.sources}
+              hasProcessingSources={hasProcessingSources}
+              assessment={assessment}
+              plan={plan}
+              onPlanUpdated={setPlanData}
+            />
+          )}
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-black tracking-tight">
-              منابع{' '}
-              <span className="text-base font-semibold text-ink-soft">
-                ({toFaNumber(project.sources.length)})
-              </span>
-            </h2>
-          </div>
-
-          <SourceList projectId={project.id} sources={project.sources} />
-          <AddSource projectId={project.id} />
-        </aside>
+        <SourcesSidePanel
+          projectId={project.id}
+          sources={project.sources}
+          hasProcessingSources={hasProcessingSources}
+        />
       </div>
     </section>
   );

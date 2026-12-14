@@ -10,7 +10,7 @@ import (
 	"github.com/openai/openai-go/v3/shared"
 )
 
-// openAIProvider also serves OpenRouter and any OpenAI-compatible endpoint.
+// openAIProvider also serves OpenRouter, Token Harbor and any OpenAI-compatible endpoint.
 type openAIProvider struct {
 	client openai.Client
 	model  string
@@ -25,6 +25,8 @@ func newOpenAI(s Setting, httpClient *http.Client) Provider {
 	switch s.Kind {
 	case OpenRouter:
 		opts = append(opts, option.WithBaseURL(openRouterBaseURL))
+	case TokenHarbor:
+		opts = append(opts, option.WithBaseURL(tokenHarborBaseURL))
 	case OpenAICompatible:
 		opts = append(opts, option.WithBaseURL(s.BaseURL))
 	}
@@ -63,7 +65,7 @@ func (p *openAIProvider) Complete(ctx context.Context, req Request) (Response, e
 	var lastErr error
 	for i, mode := range modes {
 		params := openai.ChatCompletionNewParams{Model: p.model, Messages: msgs}
-		if p.kind == OpenAICompatible {
+		if p.kind == OpenAICompatible || p.kind == TokenHarbor {
 			// Most third-party servers only know the classic parameter.
 			params.MaxTokens = openai.Int(int64(req.MaxTokens))
 		} else {

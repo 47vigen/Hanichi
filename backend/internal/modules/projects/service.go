@@ -297,6 +297,11 @@ func (s *Service) ProjectExists(ctx context.Context, userID, id uuid.UUID) error
 func (s *Service) DeleteSource(ctx context.Context, userID, projectID, id uuid.UUID) error {
 	var file pgtype.Text
 	err := s.inTx(ctx, func(q *sqlc.Queries, _ pgx.Tx) error {
+		if _, err := q.LockProject(ctx, sqlc.LockProjectParams{ID: projectID, UserID: userID}); errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
 		var err error
 		file, err = q.GetSourceFile(ctx, sqlc.GetSourceFileParams{ID: id, ProjectID: projectID, UserID: userID})
 		if errors.Is(err, pgx.ErrNoRows) {

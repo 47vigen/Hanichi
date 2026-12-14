@@ -1,0 +1,540 @@
+import {useQueryClient} from '@tanstack/react-query';
+import {createFileRoute, Link, useNavigate} from '@tanstack/react-router';
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eye,
+  Lightbulb,
+  Loader2,
+  RefreshCw,
+  Undo2
+} from 'lucide-react';
+import {useEffect, useRef, useState} from 'react';
+import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-components';
+import {cn} from 'tailwind-variants';
+
+import {getGetTaskQueryKey, useGenerateLesson, useGetPlan, useGetTask} from '@API/Proxy/endpoints/plan/plan';
+import type {TaskDetail} from '@API/Proxy/types';
+import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
+import {StepTasksList} from '@Plan/components/StepTasksList';
+import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
+import {WaitingPanel} from '@Plan/components/WaitingPanel';
+import {LESSON_WAITING_MESSAGES, TASK_KIND_META} from '@Plan/constants';
+import {useToggleTaskDone} from '@Plan/hooks';
+import {MarkdownContent} from '@Reader/components/MarkdownContent';
+
+import {Badge} from '@components/ui/Badge';
+import {Button} from '@components/ui/Button';
+import {Card} from '@components/ui/Card';
+import {Logo} from '@components/ui/Logo';
+import {APP_NAME} from '@constants/app';
+import {toFaNumber} from '@utils/number';
+
+export const Route = createFileRoute('/_protected/_focus/tasks/$taskId')({
+  component: TaskPage
+});
+
+const recapStorageKey = (taskId: string) => `hanichishi:recap:${taskId}`;
+
+function ReadTaskBody({task}: {task: TaskDetail}) {
+  return (
+    <div className="flex flex-col gap-6">
+      {task.focus && (
+        <Card className="flex flex-col gap-3 p-6 sm:p-8">
+          <span className="text-xs font-bold text-accent">به چه چیزهایی دقت کنی</span>
+          <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+            <MarkdownContent content={task.focus} />
+          </div>
+        </Card>
+      )}
+
+      {task.documentId ? (
+        <div className="flex flex-col items-start gap-3">
+          <Link
+            to="/projects/$projectId/documents/$documentId"
+            params={{projectId: task.projectId, documentId: task.documentId}}
+            search={{taskId: task.id}}
+            className="inline-flex h-14 items-center justify-center gap-2.5 rounded-full bg-ink px-8 text-base font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+          >
+            <BookOpen className="size-5" />
+            باز کردن متن
+          </Link>
+          <p className="text-xs text-ink-soft">
+            متن همراه با نکته‌های این قدم باز می‌شود تا هر وقت تمام شد تیک بزنی.
+          </p>
+        </div>
+      ) : (
+        <Card className="flex items-start gap-3 border-amber-200/80 bg-amber-50/50 p-5 text-sm text-ink">
+          <AlertCircle className="mt-0.5 size-5 shrink-0 text-accent" />
+          <div className="flex flex-col gap-1">
+            <p className="font-bold">سند مرتبط با این کار در دسترس نیست</p>
+            <p className="text-ink-soft">
+              ممکن است منبع این سند حذف شده باشد. می‌توانی پس از مطالعه، این کار را انجام‌شده علامت بزنی یا از
+              صفحه‌ی پروژه منابع را بررسی کنی.
+            </p>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function LessonTaskBody({task}: {task: TaskDetail}) {
+  const queryClient = useQueryClient();
+  const triggeredTaskRef = useRef<string | null>(null);
+
+  const generateLesson = useGenerateLesson({
+    mutation: {
+      onSuccess: (res) => {
+        if (res.status === 202) {
+          queryClient.setQueryData(getGetTaskQueryKey(task.id), {
+            status: 200 as const,
+            data: res.data,
+            headers: res.headers
+          });
+        }
+      }
+    }
+  });
+
+  useEffect(() => {
+    if (task.lessonStatus !== 'none') return;
+    if (triggeredTaskRef.current === task.id) return;
+    triggeredTaskRef.current = task.id;
+    generateLesson.mutate({taskId: task.id});
+  }, [generateLesson, task.id, task.lessonStatus]);
+
+  return (
+    <div className="flex flex-col gap-6">
+      {task.focus && (
+        <div className="rounded-2xl border border-line bg-surface/80 px-5 py-4">
+          <span className="mb-1.5 block text-xs font-bold text-accent">چکیده‌ی این درس</span>
+          <div className="text-sm [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-2 [&_p]:text-sm">
+            <MarkdownContent content={task.focus} />
+          </div>
+        </div>
+      )}
+
+      {generateLesson.error && <PlanErrorAlert error={generateLesson.error} projectId={task.projectId} />}
+
+      {(task.lessonStatus === 'none' || task.lessonStatus === 'generating') && !generateLesson.error && (
+        <WaitingPanel
+          title="در حال نوشتن درس تو"
+          messages={LESSON_WAITING_MESSAGES}
+          fallbackMessage="بر اساس سطحت، یه درس کوتاه و شخصی برات می‌نویسیم…"
+          hint="به‌محض آماده شدن، متن درس خودکار نمایش داده می‌شود."
+        />
+      )}
+
+      {task.lessonStatus === 'failed' && (
+        <Card className="flex flex-col items-start gap-4 border-danger/30 p-6">
+          <div className="flex items-center gap-2 text-danger">
+            <AlertCircle className="size-5 shrink-0" />
+            <h2 className="font-bold">نوشتن درس انجام نشد</h2>
+          </div>
+          <p className="text-sm leading-relaxed text-ink-soft">
+            {task.lessonError?.trim() || 'مشکلی هنگام آماده‌سازی این درس پیش آمد. دوباره تلاش کن.'}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            isDisabled={generateLesson.isPending}
+            onPress={() => generateLesson.mutate({taskId: task.id})}
+          >
+            <RefreshCw className={cn('size-4', generateLesson.isPending && 'animate-spin')} />
+            تلاش دوباره
+          </Button>
+        </Card>
+      )}
+
+      {task.lessonStatus === 'ready' && task.lessonContent && (
+        <article className="max-w-[70ch]">
+          <MarkdownContent content={task.lessonContent} />
+        </article>
+      )}
+    </div>
+  );
+}
+
+function ExerciseTaskBody({task}: {task: TaskDetail}) {
+  return (
+    <div className="flex flex-col gap-5">
+      {task.prompt && (
+        <Card className="p-6 sm:p-8">
+          <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+            <MarkdownContent content={task.prompt} />
+          </div>
+        </Card>
+      )}
+
+      {task.hint && (
+        <Disclosure className="overflow-hidden rounded-card border border-line bg-surface">
+          {({isExpanded}) => (
+            <>
+              <AriaButton
+                slot="trigger"
+                className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-start transition outline-none hover:bg-paper/60 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/30"
+              >
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+                  <Lightbulb className="size-4 text-accent" />
+                  راهنمایی
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'size-4 text-ink-soft transition-transform duration-200',
+                    isExpanded && 'rotate-180'
+                  )}
+                />
+              </AriaButton>
+              <DisclosurePanel className="border-t border-line px-5 py-4">
+                <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                  <MarkdownContent content={task.hint ?? ''} />
+                </div>
+              </DisclosurePanel>
+            </>
+          )}
+        </Disclosure>
+      )}
+
+      {task.solution && (
+        <Disclosure className="overflow-hidden rounded-card border border-line bg-surface">
+          {({isExpanded}) => (
+            <>
+              <AriaButton
+                slot="trigger"
+                className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-start transition outline-none hover:bg-paper/60 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-accent/30"
+              >
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+                  <Eye className="size-4 text-ink-soft" />
+                  جواب
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'size-4 text-ink-soft transition-transform duration-200',
+                    isExpanded && 'rotate-180'
+                  )}
+                />
+              </AriaButton>
+              <DisclosurePanel className="border-t border-line px-5 py-4">
+                <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                  <MarkdownContent content={task.solution ?? ''} />
+                </div>
+              </DisclosurePanel>
+            </>
+          )}
+        </Disclosure>
+      )}
+    </div>
+  );
+}
+
+function RecapTaskBody({task}: {task: TaskDetail}) {
+  const [note, setNote] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(recapStorageKey(task.id)) ?? '';
+    } catch {
+      return '';
+    }
+  });
+
+  const handleChange = (value: string) => {
+    setNote(value);
+    try {
+      window.sessionStorage.setItem(recapStorageKey(task.id), value);
+    } catch {
+      // Ignore storage quota / private mode errors.
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      {task.prompt && (
+        <Card className="p-6 sm:p-8">
+          <div className="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+            <MarkdownContent content={task.prompt} />
+          </div>
+        </Card>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="recap-answer" className="text-sm font-bold text-ink">
+          با زبان خودت بنویس
+        </label>
+        <textarea
+          id="recap-answer"
+          rows={7}
+          dir="auto"
+          value={note}
+          onChange={(event) => handleChange(event.target.value)}
+          placeholder="اینجا خلاصه یا توضیح خودت را بنویس تا مطمئن شوی خوب جا افتاده…"
+          className="w-full resize-y rounded-card border-2 border-line bg-surface p-5 text-base leading-relaxed text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink"
+        />
+        <p className="text-xs text-ink-soft">
+          یادداشتت در همین نشست مرورگر نگه داشته می‌شود و فقط برای مرور شخصی توست.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function TaskPage() {
+  const {taskId} = Route.useParams();
+  const navigate = useNavigate();
+
+  const taskQuery = useGetTask(taskId, {
+    query: {
+      refetchInterval: (query) => {
+        const res = query.state.data;
+        if (res?.status !== 200) return false;
+        return res.data.kind === 'lesson' && res.data.lessonStatus === 'generating' ? 2500 : false;
+      }
+    }
+  });
+
+  const task = taskQuery.data?.status === 200 ? taskQuery.data.data : undefined;
+
+  const planQuery = useGetPlan(task?.projectId ?? '', {
+    query: {
+      enabled: Boolean(task?.projectId),
+      retry: (count, error) => error.status !== 404 && count < 2
+    }
+  });
+
+  const plan = planQuery.data?.status === 200 ? planQuery.data.data : undefined;
+  const currentStep = plan?.steps.find((step) => step.id === task?.stepId);
+
+  const {toggleAsync, isPending: isToggling} = useToggleTaskDone();
+  const [toggleError, setToggleError] = useState<string | null>(null);
+
+  const handleMarkDone = async () => {
+    if (!task) return;
+    setToggleError(null);
+    try {
+      await toggleAsync({taskId: task.id, done: true, projectId: task.projectId});
+      if (task.nextTaskId) {
+        await navigate({to: '/tasks/$taskId', params: {taskId: task.nextTaskId}});
+      } else {
+        await navigate({to: '/'});
+      }
+    } catch {
+      setToggleError('ذخیره‌ی وضعیت انجام نشد. دوباره تلاش کن.');
+    }
+  };
+
+  const handleUndoDone = async () => {
+    if (!task) return;
+    setToggleError(null);
+    try {
+      await toggleAsync({taskId: task.id, done: false, projectId: task.projectId});
+    } catch {
+      setToggleError('برگرداندن وضعیت انجام نشد. دوباره تلاش کن.');
+    }
+  };
+
+  const kindMeta = task ? TASK_KIND_META[task.kind] : undefined;
+  const isDone = Boolean(task?.doneAt);
+
+  return (
+    <div className="min-h-dvh bg-paper">
+      <header className="sticky top-0 z-10 border-b border-line/80 bg-paper/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Link
+              to="/"
+              aria-label={APP_NAME}
+              className="inline-flex shrink-0 rounded-full p-1 transition outline-none hover:opacity-80 focus-visible:ring-4 focus-visible:ring-accent/30"
+            >
+              <Logo variant="mark" size="sm" aria-hidden="true" />
+            </Link>
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
+            <Link
+              to="/"
+              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-soft transition hover:text-ink"
+            >
+              <ArrowRight className="size-4" />
+              امروز
+            </Link>
+          </div>
+
+          {task && kindMeta && (
+            <div className="flex shrink-0 items-center gap-2">
+              <Badge variant={kindMeta.tone}>
+                <TaskKindIcon kind={task.kind} className="size-3.5" />
+                {kindMeta.label}
+              </Badge>
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-soft">
+                <Clock className="size-3.5" />
+                {toFaNumber(task.minutes)} دقیقه
+              </span>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
+        {taskQuery.isPending && (
+          <div className="mx-auto flex max-w-[70ch] flex-col gap-5">
+            <div className="h-4 w-56 animate-pulse rounded-full bg-line/60" />
+            <div className="h-10 w-3/4 animate-pulse rounded-2xl bg-line/60" />
+            <Card className="h-64 animate-pulse bg-surface/70" />
+          </div>
+        )}
+
+        {!taskQuery.isPending && (taskQuery.error || !task) && (
+          <Card className="mx-auto flex max-w-xl flex-col items-start gap-4 p-6">
+            <div className="flex items-center gap-2 text-danger">
+              <AlertCircle className="size-5 shrink-0" />
+              <h1 className="font-bold">
+                {taskQuery.error?.status === 404 ? 'این کار پیدا نشد' : 'دریافت اطلاعات کار انجام نشد'}
+              </h1>
+            </div>
+            {taskQuery.error && <p className="text-sm text-ink-soft">{taskQuery.error.message}</p>}
+            <div className="flex flex-wrap gap-2">
+              {taskQuery.error?.status !== 404 && (
+                <Button type="button" variant="outline" size="sm" onPress={() => void taskQuery.refetch()}>
+                  <RefreshCw className="size-3.5" />
+                  تلاش دوباره
+                </Button>
+              )}
+              <Link
+                to="/"
+                className="inline-flex h-9 items-center justify-center rounded-full bg-ink px-4 text-sm font-bold text-paper"
+              >
+                بازگشت به امروز
+              </Link>
+            </div>
+          </Card>
+        )}
+
+        {!taskQuery.isPending && task && (
+          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <main className="mx-auto flex w-full max-w-[70ch] min-w-0 flex-col gap-8 lg:mx-0">
+              <div className="flex flex-col gap-3">
+                <nav
+                  aria-label="مسیر"
+                  className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-soft"
+                >
+                  <Link
+                    to="/projects/$projectId"
+                    params={{projectId: task.projectId}}
+                    dir="auto"
+                    className="transition hover:text-ink"
+                  >
+                    {task.projectTitle}
+                  </Link>
+                  <ChevronLeft className="size-3.5 shrink-0 text-ink-soft/60" />
+                  <span>
+                    قدم {toFaNumber(task.stepPosition)} از {toFaNumber(task.totalSteps)}
+                  </span>
+                  <ChevronLeft className="size-3.5 shrink-0 text-ink-soft/60" />
+                  <span dir="auto" className="text-ink">
+                    {task.stepTitle}
+                  </span>
+                </nav>
+
+                <h1
+                  dir="auto"
+                  className="text-2xl font-black leading-snug tracking-tight text-ink sm:text-3xl"
+                >
+                  {task.title}
+                </h1>
+              </div>
+
+              {task.kind === 'read' && <ReadTaskBody task={task} />}
+              {task.kind === 'lesson' && <LessonTaskBody task={task} />}
+              {task.kind === 'exercise' && <ExerciseTaskBody task={task} />}
+              {task.kind === 'recap' && <RecapTaskBody key={task.id} task={task} />}
+
+              {toggleError && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 rounded-2xl border border-danger/25 bg-red-50 px-4 py-3 text-sm text-danger"
+                >
+                  <AlertCircle className="size-4 shrink-0" />
+                  <span>{toggleError}</span>
+                </div>
+              )}
+
+              <footer className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+                <div className="flex items-center gap-2">
+                  {task.prevTaskId && (
+                    <Link
+                      to="/tasks/$taskId"
+                      params={{taskId: task.prevTaskId}}
+                      className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:border-ink/40"
+                    >
+                      <ChevronRight className="size-4" />
+                      قبلی
+                    </Link>
+                  )}
+                  {task.nextTaskId && (
+                    <Link
+                      to="/tasks/$taskId"
+                      params={{taskId: task.nextTaskId}}
+                      className="inline-flex h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:border-ink/40"
+                    >
+                      بعدی
+                      <ChevronLeft className="size-4" />
+                    </Link>
+                  )}
+                </div>
+
+                {isDone ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex h-11 items-center gap-2 rounded-full bg-emerald-100 px-5 text-sm font-bold text-emerald-800">
+                      <CheckCircle2 className="size-4" />
+                      انجام شده
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      isDisabled={isToggling}
+                      onPress={() => void handleUndoDone()}
+                    >
+                      <Undo2 className="size-4" />
+                      برگرداندن
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="md"
+                    isDisabled={isToggling}
+                    onPress={() => void handleMarkDone()}
+                  >
+                    {isToggling ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+                    انجام شد
+                  </Button>
+                )}
+              </footer>
+            </main>
+
+            {currentStep && currentStep.tasks.length > 0 && (
+              <aside className="sticky top-20 hidden flex-col gap-3 rounded-card border border-line bg-surface p-5 lg:flex">
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-xs font-bold text-ink-soft">
+                    قدم {toFaNumber(task.stepPosition)} از {toFaNumber(task.totalSteps)}
+                  </span>
+                  <h2 dir="auto" className="text-sm font-black text-ink">
+                    {currentStep.title}
+                  </h2>
+                </div>
+                <StepTasksList tasks={currentStep.tasks} currentTaskId={task.id} />
+              </aside>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

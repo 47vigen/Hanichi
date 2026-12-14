@@ -16,7 +16,7 @@ const (
 	// answers, and reasoning models spend much of the budget thinking before they answer.
 	JSONMaxTokens = 16384
 	// JSONMaxTokensCap bounds the larger budget of a repair attempt after a cut-off answer.
-	JSONMaxTokensCap = 32768
+	JSONMaxTokensCap = 65536
 	// JSONCallTimeout bounds one model call of CompleteJSON; strong models are slow.
 	JSONCallTimeout = 3 * time.Minute
 
