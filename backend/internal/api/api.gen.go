@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"path"
@@ -84,6 +85,21 @@ func (e AiTier) Valid() bool {
 	case Strong:
 		return true
 	case Weak:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocumentFormat.
+const (
+	Markdown DocumentFormat = "markdown"
+)
+
+// Valid indicates whether the value is a known member of the DocumentFormat enum.
+func (e DocumentFormat) Valid() bool {
+	switch e {
+	case Markdown:
 		return true
 	default:
 		return false
@@ -222,6 +238,33 @@ func (e PlanStructure) Valid() bool {
 	}
 }
 
+// Defines values for ProjectStatus.
+const (
+	Active    ProjectStatus = "active"
+	Archived  ProjectStatus = "archived"
+	Assessing ProjectStatus = "assessing"
+	Draft     ProjectStatus = "draft"
+	Planned   ProjectStatus = "planned"
+)
+
+// Valid indicates whether the value is a known member of the ProjectStatus enum.
+func (e ProjectStatus) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	case Archived:
+		return true
+	case Assessing:
+		return true
+	case Draft:
+		return true
+	case Planned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Seriousness.
 const (
 	Career   Seriousness = "career"
@@ -237,6 +280,69 @@ func (e Seriousness) Valid() bool {
 	case Curious:
 		return true
 	case Deadline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SourceCreateKind.
+const (
+	SourceCreateKindText SourceCreateKind = "text"
+	SourceCreateKindUrl  SourceCreateKind = "url"
+)
+
+// Valid indicates whether the value is a known member of the SourceCreateKind enum.
+func (e SourceCreateKind) Valid() bool {
+	switch e {
+	case SourceCreateKindText:
+		return true
+	case SourceCreateKindUrl:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SourceKind.
+const (
+	SourceKindPdf  SourceKind = "pdf"
+	SourceKindText SourceKind = "text"
+	SourceKindUrl  SourceKind = "url"
+)
+
+// Valid indicates whether the value is a known member of the SourceKind enum.
+func (e SourceKind) Valid() bool {
+	switch e {
+	case SourceKindPdf:
+		return true
+	case SourceKindText:
+		return true
+	case SourceKindUrl:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SourceStatus.
+const (
+	Failed     SourceStatus = "failed"
+	Processing SourceStatus = "processing"
+	Queued     SourceStatus = "queued"
+	Ready      SourceStatus = "ready"
+)
+
+// Valid indicates whether the value is a known member of the SourceStatus enum.
+func (e SourceStatus) Valid() bool {
+	switch e {
+	case Failed:
+		return true
+	case Processing:
+		return true
+	case Queued:
+		return true
+	case Ready:
 		return true
 	default:
 		return false
@@ -377,6 +483,47 @@ type AiTierSettingInput struct {
 	Provider AiProvider `json:"provider"`
 }
 
+// Document defines model for Document.
+type Document struct {
+	CharCount int `json:"charCount"`
+
+	// Content Cleaned content as Markdown (headings, lists, code blocks, links)
+	Content string             `json:"content"`
+	Format  DocumentFormat     `json:"format"`
+	Id      openapi_types.UUID `json:"id"`
+
+	// Lang Detected main language, e.g. `fa`, `en`
+	Lang *string `json:"lang"`
+
+	// Position Reading order within the project
+	Position int                `json:"position"`
+	SourceId openapi_types.UUID `json:"sourceId"`
+	Title    string             `json:"title"`
+
+	// Url Original page URL for crawled documents
+	Url *string `json:"url"`
+}
+
+// DocumentFormat defines model for Document.Format.
+type DocumentFormat string
+
+// DocumentSummary defines model for DocumentSummary.
+type DocumentSummary struct {
+	CharCount int                `json:"charCount"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Lang Detected main language, e.g. `fa`, `en`
+	Lang *string `json:"lang"`
+
+	// Position Reading order within the project
+	Position int                `json:"position"`
+	SourceId openapi_types.UUID `json:"sourceId"`
+	Title    string             `json:"title"`
+
+	// Url Original page URL for crawled documents
+	Url *string `json:"url"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	// Code Stable machine-readable code, e.g. `email_taken`
@@ -453,6 +600,50 @@ type LoginRequest struct {
 // PlanStructure defines model for PlanStructure.
 type PlanStructure string
 
+// Project defines model for Project.
+type Project struct {
+	CreatedAt     time.Time          `json:"createdAt"`
+	DocumentCount int                `json:"documentCount"`
+	Goal          string             `json:"goal"`
+	Id            openapi_types.UUID `json:"id"`
+	SourceCount   int                `json:"sourceCount"`
+	Sources       []Source           `json:"sources"`
+
+	// Status draft = collecting sources; later states arrive with the level test and plan (M1b, M2)
+	Status    ProjectStatus `json:"status"`
+	Title     string        `json:"title"`
+	UpdatedAt time.Time     `json:"updatedAt"`
+}
+
+// ProjectCreate defines model for ProjectCreate.
+type ProjectCreate struct {
+	// Goal Free text such as «می‌خوام TanStack Query یاد بگیرم», «انگلیسی», or a URL
+	Goal string `json:"goal"`
+}
+
+// ProjectStatus draft = collecting sources; later states arrive with the level test and plan (M1b, M2)
+type ProjectStatus string
+
+// ProjectSummary defines model for ProjectSummary.
+type ProjectSummary struct {
+	CreatedAt     time.Time          `json:"createdAt"`
+	DocumentCount int                `json:"documentCount"`
+	Goal          string             `json:"goal"`
+	Id            openapi_types.UUID `json:"id"`
+	SourceCount   int                `json:"sourceCount"`
+
+	// Status draft = collecting sources; later states arrive with the level test and plan (M1b, M2)
+	Status    ProjectStatus `json:"status"`
+	Title     string        `json:"title"`
+	UpdatedAt time.Time     `json:"updatedAt"`
+}
+
+// ProjectUpdate defines model for ProjectUpdate.
+type ProjectUpdate struct {
+	Goal  *string `json:"goal,omitempty"`
+	Title *string `json:"title,omitempty"`
+}
+
 // RegisterRequest defines model for RegisterRequest.
 type RegisterRequest struct {
 	Email    openapi_types.Email `json:"email"`
@@ -462,6 +653,46 @@ type RegisterRequest struct {
 
 // Seriousness defines model for Seriousness.
 type Seriousness string
+
+// Source defines model for Source.
+type Source struct {
+	CreatedAt     time.Time `json:"createdAt"`
+	DocumentCount int       `json:"documentCount"`
+
+	// Error Persian, user-facing; set when status=failed
+	Error *string            `json:"error"`
+	Id    openapi_types.UUID `json:"id"`
+	Kind  SourceKind         `json:"kind"`
+
+	// Progress Persian, user-facing progress line while processing, e.g. «۱۲ صفحه خوانده شد»
+	Progress *string      `json:"progress"`
+	Status   SourceStatus `json:"status"`
+	Title    string       `json:"title"`
+	Url      *string      `json:"url"`
+}
+
+// SourceCreate defines model for SourceCreate.
+type SourceCreate struct {
+	// Crawl For kind=url, also read linked pages under the same path (documentation sites); false reads only this page
+	Crawl *bool            `json:"crawl,omitempty"`
+	Kind  SourceCreateKind `json:"kind"`
+
+	// Text Required for kind=text
+	Text  *string `json:"text,omitempty"`
+	Title *string `json:"title,omitempty"`
+
+	// Url Required for kind=url; http(s) only
+	Url *string `json:"url,omitempty"`
+}
+
+// SourceCreateKind defines model for SourceCreate.Kind.
+type SourceCreateKind string
+
+// SourceKind defines model for SourceKind.
+type SourceKind string
+
+// SourceStatus defines model for SourceStatus.
+type SourceStatus string
 
 // StudyHabit How much the user usually reads/studies
 type StudyHabit string
@@ -480,6 +711,12 @@ type User struct {
 	OnboardedAt *time.Time `json:"onboardedAt"`
 }
 
+// ProjectId defines model for ProjectId.
+type ProjectId = openapi_types.UUID
+
+// SourceId defines model for SourceId.
+type SourceId = openapi_types.UUID
+
 // Tier defines model for Tier.
 type Tier = AiTier
 
@@ -495,6 +732,12 @@ type QuotaExceeded = Error
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Error
 
+// UploadPdfSourceMultipartBody defines body for UploadPdfSource for multipart/form-data ContentType.
+type UploadPdfSourceMultipartBody struct {
+	File  openapi_types.File `json:"file"`
+	Title *string            `json:"title,omitempty"`
+}
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
@@ -503,6 +746,18 @@ type RegisterJSONRequestBody = RegisterRequest
 
 // PutProfileJSONRequestBody defines body for PutProfile for application/json ContentType.
 type PutProfileJSONRequestBody = LearnerProfileInput
+
+// CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
+type CreateProjectJSONRequestBody = ProjectCreate
+
+// UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
+type UpdateProjectJSONRequestBody = ProjectUpdate
+
+// AddSourceJSONRequestBody defines body for AddSource for application/json ContentType.
+type AddSourceJSONRequestBody = SourceCreate
+
+// UploadPdfSourceMultipartRequestBody defines body for UploadPdfSource for multipart/form-data ContentType.
+type UploadPdfSourceMultipartRequestBody UploadPdfSourceMultipartBody
 
 // PutAiTierSettingJSONRequestBody defines body for PutAiTierSetting for application/json ContentType.
 type PutAiTierSettingJSONRequestBody = AiTierSettingInput
@@ -521,6 +776,9 @@ type ServerInterface interface {
 	// Register Create an account and start a session
 	// (POST /auth/register)
 	Register(w http.ResponseWriter, r *http.Request)
+	// GetDocument One document with its full content
+	// (GET /documents/{documentId})
+	GetDocument(w http.ResponseWriter, r *http.Request, documentId openapi_types.UUID)
 	// GetHealth Liveness and database check
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
@@ -533,6 +791,36 @@ type ServerInterface interface {
 	// PutProfile Create or replace the learner profile; the first save marks the user as onboarded
 	// (PUT /me/profile)
 	PutProfile(w http.ResponseWriter, r *http.Request)
+	// ListProjects The user's learning projects, newest first
+	// (GET /projects)
+	ListProjects(w http.ResponseWriter, r *http.Request)
+	// CreateProject Start a new learning project from what the user typed (a topic, a goal or a URL)
+	// (POST /projects)
+	CreateProject(w http.ResponseWriter, r *http.Request)
+	// DeleteProject Delete a project with all its sources, documents and uploaded files
+	// (DELETE /projects/{projectId})
+	DeleteProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// GetProject One project with its sources
+	// (GET /projects/{projectId})
+	GetProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// UpdateProject Rename a project or change its goal
+	// (PATCH /projects/{projectId})
+	UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// ListDocuments Readable documents of a project (pages of a crawled site, page ranges of a PDF, pasted texts) in reading order
+	// (GET /projects/{projectId}/documents)
+	ListDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// AddSource Add a URL or pasted text to a project; ingestion runs in the background
+	// (POST /projects/{projectId}/sources)
+	AddSource(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// UploadPdfSource Upload a PDF (max 50 MB) to a project; text extraction runs in the background
+	// (POST /projects/{projectId}/sources/pdf)
+	UploadPdfSource(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// DeleteSource Remove a source and its documents
+	// (DELETE /projects/{projectId}/sources/{sourceId})
+	DeleteSource(w http.ResponseWriter, r *http.Request, projectId ProjectId, sourceId SourceId)
+	// RetrySource Re-run ingestion for a failed source
+	// (POST /projects/{projectId}/sources/{sourceId}/retry)
+	RetrySource(w http.ResponseWriter, r *http.Request, projectId ProjectId, sourceId SourceId)
 	// GetAiSettings Effective model settings for all three tiers
 	// (GET /settings/ai)
 	GetAiSettings(w http.ResponseWriter, r *http.Request)
@@ -574,6 +862,12 @@ func (_ Unimplemented) Register(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetDocument One document with its full content
+// (GET /documents/{documentId})
+func (_ Unimplemented) GetDocument(w http.ResponseWriter, r *http.Request, documentId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetHealth Liveness and database check
 // (GET /health)
 func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
@@ -595,6 +889,66 @@ func (_ Unimplemented) GetProfile(w http.ResponseWriter, r *http.Request) {
 // PutProfile Create or replace the learner profile; the first save marks the user as onboarded
 // (PUT /me/profile)
 func (_ Unimplemented) PutProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProjects The user's learning projects, newest first
+// (GET /projects)
+func (_ Unimplemented) ListProjects(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProject Start a new learning project from what the user typed (a topic, a goal or a URL)
+// (POST /projects)
+func (_ Unimplemented) CreateProject(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteProject Delete a project with all its sources, documents and uploaded files
+// (DELETE /projects/{projectId})
+func (_ Unimplemented) DeleteProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProject One project with its sources
+// (GET /projects/{projectId})
+func (_ Unimplemented) GetProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateProject Rename a project or change its goal
+// (PATCH /projects/{projectId})
+func (_ Unimplemented) UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDocuments Readable documents of a project (pages of a crawled site, page ranges of a PDF, pasted texts) in reading order
+// (GET /projects/{projectId}/documents)
+func (_ Unimplemented) ListDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddSource Add a URL or pasted text to a project; ingestion runs in the background
+// (POST /projects/{projectId}/sources)
+func (_ Unimplemented) AddSource(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UploadPdfSource Upload a PDF (max 50 MB) to a project; text extraction runs in the background
+// (POST /projects/{projectId}/sources/pdf)
+func (_ Unimplemented) UploadPdfSource(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteSource Remove a source and its documents
+// (DELETE /projects/{projectId}/sources/{sourceId})
+func (_ Unimplemented) DeleteSource(w http.ResponseWriter, r *http.Request, projectId ProjectId, sourceId SourceId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RetrySource Re-run ingestion for a failed source
+// (POST /projects/{projectId}/sources/{sourceId}/retry)
+func (_ Unimplemented) RetrySource(w http.ResponseWriter, r *http.Request, projectId ProjectId, sourceId SourceId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -687,6 +1041,32 @@ func (siw *ServerInterfaceWrapper) Register(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// GetDocument operation middleware
+func (siw *ServerInterfaceWrapper) GetDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", chi.URLParam(r, "documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
 
@@ -734,6 +1114,260 @@ func (siw *ServerInterfaceWrapper) PutProfile(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PutProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjects operation middleware
+func (siw *ServerInterfaceWrapper) ListProjects(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjects(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProject operation middleware
+func (siw *ServerInterfaceWrapper) CreateProject(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProject(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteProject operation middleware
+func (siw *ServerInterfaceWrapper) DeleteProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteProject(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProject operation middleware
+func (siw *ServerInterfaceWrapper) GetProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProject(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProject operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProject(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProject(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocuments operation middleware
+func (siw *ServerInterfaceWrapper) ListDocuments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocuments(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddSource operation middleware
+func (siw *ServerInterfaceWrapper) AddSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddSource(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadPdfSource operation middleware
+func (siw *ServerInterfaceWrapper) UploadPdfSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadPdfSource(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteSource operation middleware
+func (siw *ServerInterfaceWrapper) DeleteSource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "sourceId" -------------
+	var sourceId SourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sourceId", chi.URLParam(r, "sourceId"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteSource(w, r, projectId, sourceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RetrySource operation middleware
+func (siw *ServerInterfaceWrapper) RetrySource(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "sourceId" -------------
+	var sourceId SourceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sourceId", chi.URLParam(r, "sourceId"), &sourceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RetrySource(w, r, projectId, sourceId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -985,6 +1619,39 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/settings/ai/{tier}/test", wrapper.TestAiTier)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/projects", wrapper.ListProjects)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/projects", wrapper.CreateProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/projects/{projectId}", wrapper.DeleteProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/projects/{projectId}", wrapper.GetProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/projects/{projectId}", wrapper.UpdateProject)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/projects/{projectId}/sources", wrapper.AddSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/projects/{projectId}/sources/pdf", wrapper.UploadPdfSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/projects/{projectId}/sources/{sourceId}", wrapper.DeleteSource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/projects/{projectId}/sources/{sourceId}/retry", wrapper.RetrySource)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/projects/{projectId}/documents", wrapper.ListDocuments)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
+	})
 
 	return r
 }
@@ -1193,6 +1860,56 @@ func (response Register409JSONResponse) VisitRegisterResponse(w http.ResponseWri
 	return err
 }
 
+type GetDocumentRequestObject struct {
+	DocumentId openapi_types.UUID `json:"documentId"`
+}
+
+type GetDocumentResponseObject interface {
+	VisitGetDocumentResponse(w http.ResponseWriter) error
+}
+
+type GetDocument200JSONResponse Document
+
+func (response GetDocument200JSONResponse) VisitGetDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocument401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetDocument401JSONResponse) VisitGetDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDocument404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetDocument404JSONResponse) VisitGetDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHealthRequestObject struct {
 }
 
@@ -1344,6 +2061,554 @@ func (response PutProfile401JSONResponse) VisitPutProfileResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectsRequestObject struct {
+}
+
+type ListProjectsResponseObject interface {
+	VisitListProjectsResponse(w http.ResponseWriter) error
+}
+
+type ListProjects200JSONResponse []ProjectSummary
+
+func (response ListProjects200JSONResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjects401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListProjects401JSONResponse) VisitListProjectsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProjectRequestObject struct {
+	Body *CreateProjectJSONRequestBody
+}
+
+type CreateProjectResponseObject interface {
+	VisitCreateProjectResponse(w http.ResponseWriter) error
+}
+
+type CreateProject201JSONResponse Project
+
+func (response CreateProject201JSONResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProject400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateProject400JSONResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProject401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateProject401JSONResponse) VisitCreateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProjectRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type DeleteProjectResponseObject interface {
+	VisitDeleteProjectResponse(w http.ResponseWriter) error
+}
+
+type DeleteProject204Response struct {
+}
+
+func (response DeleteProject204Response) VisitDeleteProjectResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteProject401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteProject401JSONResponse) VisitDeleteProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProject404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteProject404JSONResponse) VisitDeleteProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProjectRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type GetProjectResponseObject interface {
+	VisitGetProjectResponse(w http.ResponseWriter) error
+}
+
+type GetProject200JSONResponse Project
+
+func (response GetProject200JSONResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProject401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetProject401JSONResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProject404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetProject404JSONResponse) VisitGetProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProjectRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *UpdateProjectJSONRequestBody
+}
+
+type UpdateProjectResponseObject interface {
+	VisitUpdateProjectResponse(w http.ResponseWriter) error
+}
+
+type UpdateProject200JSONResponse Project
+
+func (response UpdateProject200JSONResponse) VisitUpdateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProject400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateProject400JSONResponse) VisitUpdateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProject401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateProject401JSONResponse) VisitUpdateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProject404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateProject404JSONResponse) VisitUpdateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+}
+
+type ListDocumentsResponseObject interface {
+	VisitListDocumentsResponse(w http.ResponseWriter) error
+}
+
+type ListDocuments200JSONResponse []DocumentSummary
+
+func (response ListDocuments200JSONResponse) VisitListDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocuments401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListDocuments401JSONResponse) VisitListDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocuments404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListDocuments404JSONResponse) VisitListDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSourceRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *AddSourceJSONRequestBody
+}
+
+type AddSourceResponseObject interface {
+	VisitAddSourceResponse(w http.ResponseWriter) error
+}
+
+type AddSource201JSONResponse Source
+
+func (response AddSource201JSONResponse) VisitAddSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSource400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response AddSource400JSONResponse) VisitAddSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSource401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AddSource401JSONResponse) VisitAddSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSource404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AddSource404JSONResponse) VisitAddSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadPdfSourceRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Body      *multipart.Reader
+}
+
+type UploadPdfSourceResponseObject interface {
+	VisitUploadPdfSourceResponse(w http.ResponseWriter) error
+}
+
+type UploadPdfSource201JSONResponse Source
+
+func (response UploadPdfSource201JSONResponse) VisitUploadPdfSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadPdfSource400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UploadPdfSource400JSONResponse) VisitUploadPdfSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadPdfSource401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UploadPdfSource401JSONResponse) VisitUploadPdfSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadPdfSource404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UploadPdfSource404JSONResponse) VisitUploadPdfSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadPdfSource413JSONResponse Error
+
+func (response UploadPdfSource413JSONResponse) VisitUploadPdfSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSourceRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	SourceId  SourceId  `json:"sourceId"`
+}
+
+type DeleteSourceResponseObject interface {
+	VisitDeleteSourceResponse(w http.ResponseWriter) error
+}
+
+type DeleteSource204Response struct {
+}
+
+func (response DeleteSource204Response) VisitDeleteSourceResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteSource401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteSource401JSONResponse) VisitDeleteSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSource404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteSource404JSONResponse) VisitDeleteSourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetrySourceRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	SourceId  SourceId  `json:"sourceId"`
+}
+
+type RetrySourceResponseObject interface {
+	VisitRetrySourceResponse(w http.ResponseWriter) error
+}
+
+type RetrySource200JSONResponse Source
+
+func (response RetrySource200JSONResponse) VisitRetrySourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetrySource401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response RetrySource401JSONResponse) VisitRetrySourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetrySource404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response RetrySource404JSONResponse) VisitRetrySourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RetrySource409JSONResponse Error
+
+func (response RetrySource409JSONResponse) VisitRetrySourceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1528,6 +2793,9 @@ type StrictServerInterface interface {
 	// Register Create an account and start a session
 	// (POST /auth/register)
 	Register(ctx context.Context, request RegisterRequestObject) (RegisterResponseObject, error)
+	// GetDocument One document with its full content
+	// (GET /documents/{documentId})
+	GetDocument(ctx context.Context, request GetDocumentRequestObject) (GetDocumentResponseObject, error)
 	// GetHealth Liveness and database check
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
@@ -1540,6 +2808,36 @@ type StrictServerInterface interface {
 	// PutProfile Create or replace the learner profile; the first save marks the user as onboarded
 	// (PUT /me/profile)
 	PutProfile(ctx context.Context, request PutProfileRequestObject) (PutProfileResponseObject, error)
+	// ListProjects The user's learning projects, newest first
+	// (GET /projects)
+	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
+	// CreateProject Start a new learning project from what the user typed (a topic, a goal or a URL)
+	// (POST /projects)
+	CreateProject(ctx context.Context, request CreateProjectRequestObject) (CreateProjectResponseObject, error)
+	// DeleteProject Delete a project with all its sources, documents and uploaded files
+	// (DELETE /projects/{projectId})
+	DeleteProject(ctx context.Context, request DeleteProjectRequestObject) (DeleteProjectResponseObject, error)
+	// GetProject One project with its sources
+	// (GET /projects/{projectId})
+	GetProject(ctx context.Context, request GetProjectRequestObject) (GetProjectResponseObject, error)
+	// UpdateProject Rename a project or change its goal
+	// (PATCH /projects/{projectId})
+	UpdateProject(ctx context.Context, request UpdateProjectRequestObject) (UpdateProjectResponseObject, error)
+	// ListDocuments Readable documents of a project (pages of a crawled site, page ranges of a PDF, pasted texts) in reading order
+	// (GET /projects/{projectId}/documents)
+	ListDocuments(ctx context.Context, request ListDocumentsRequestObject) (ListDocumentsResponseObject, error)
+	// AddSource Add a URL or pasted text to a project; ingestion runs in the background
+	// (POST /projects/{projectId}/sources)
+	AddSource(ctx context.Context, request AddSourceRequestObject) (AddSourceResponseObject, error)
+	// UploadPdfSource Upload a PDF (max 50 MB) to a project; text extraction runs in the background
+	// (POST /projects/{projectId}/sources/pdf)
+	UploadPdfSource(ctx context.Context, request UploadPdfSourceRequestObject) (UploadPdfSourceResponseObject, error)
+	// DeleteSource Remove a source and its documents
+	// (DELETE /projects/{projectId}/sources/{sourceId})
+	DeleteSource(ctx context.Context, request DeleteSourceRequestObject) (DeleteSourceResponseObject, error)
+	// RetrySource Re-run ingestion for a failed source
+	// (POST /projects/{projectId}/sources/{sourceId}/retry)
+	RetrySource(ctx context.Context, request RetrySourceRequestObject) (RetrySourceResponseObject, error)
 	// GetAiSettings Effective model settings for all three tiers
 	// (GET /settings/ai)
 	GetAiSettings(ctx context.Context, request GetAiSettingsRequestObject) (GetAiSettingsResponseObject, error)
@@ -1706,6 +3004,32 @@ func (sh *strictHandler) Register(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetDocument operation middleware
+func (sh *strictHandler) GetDocument(w http.ResponseWriter, r *http.Request, documentId openapi_types.UUID) {
+	var request GetDocumentRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDocument(ctx, request.(GetDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDocumentResponseObject); ok {
+		if err := validResponse.VisitGetDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHealth operation middleware
 func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 	var request GetHealthRequestObject
@@ -1802,6 +3126,292 @@ func (sh *strictHandler) PutProfile(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PutProfileResponseObject); ok {
 		if err := validResponse.VisitPutProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjects operation middleware
+func (sh *strictHandler) ListProjects(w http.ResponseWriter, r *http.Request) {
+	var request ListProjectsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProjects(ctx, request.(ListProjectsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjects")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectsResponseObject); ok {
+		if err := validResponse.VisitListProjectsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateProject operation middleware
+func (sh *strictHandler) CreateProject(w http.ResponseWriter, r *http.Request) {
+	var request CreateProjectRequestObject
+
+	var body CreateProjectJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateProject(ctx, request.(CreateProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateProjectResponseObject); ok {
+		if err := validResponse.VisitCreateProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteProject operation middleware
+func (sh *strictHandler) DeleteProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request DeleteProjectRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteProject(ctx, request.(DeleteProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteProjectResponseObject); ok {
+		if err := validResponse.VisitDeleteProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProject operation middleware
+func (sh *strictHandler) GetProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request GetProjectRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProject(ctx, request.(GetProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProjectResponseObject); ok {
+		if err := validResponse.VisitGetProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProject operation middleware
+func (sh *strictHandler) UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request UpdateProjectRequestObject
+
+	request.ProjectId = projectId
+
+	var body UpdateProjectJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateProject(ctx, request.(UpdateProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProjectResponseObject); ok {
+		if err := validResponse.VisitUpdateProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocuments operation middleware
+func (sh *strictHandler) ListDocuments(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request ListDocumentsRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDocuments(ctx, request.(ListDocumentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocuments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentsResponseObject); ok {
+		if err := validResponse.VisitListDocumentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddSource operation middleware
+func (sh *strictHandler) AddSource(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request AddSourceRequestObject
+
+	request.ProjectId = projectId
+
+	var body AddSourceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddSource(ctx, request.(AddSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddSourceResponseObject); ok {
+		if err := validResponse.VisitAddSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadPdfSource operation middleware
+func (sh *strictHandler) UploadPdfSource(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request UploadPdfSourceRequestObject
+
+	request.ProjectId = projectId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UploadPdfSource(ctx, request.(UploadPdfSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadPdfSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadPdfSourceResponseObject); ok {
+		if err := validResponse.VisitUploadPdfSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteSource operation middleware
+func (sh *strictHandler) DeleteSource(w http.ResponseWriter, r *http.Request, projectId ProjectId, sourceId SourceId) {
+	var request DeleteSourceRequestObject
+
+	request.ProjectId = projectId
+	request.SourceId = sourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteSource(ctx, request.(DeleteSourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteSource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteSourceResponseObject); ok {
+		if err := validResponse.VisitDeleteSourceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RetrySource operation middleware
+func (sh *strictHandler) RetrySource(w http.ResponseWriter, r *http.Request, projectId ProjectId, sourceId SourceId) {
+	var request RetrySourceRequestObject
+
+	request.ProjectId = projectId
+	request.SourceId = sourceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RetrySource(ctx, request.(RetrySourceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RetrySource")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RetrySourceResponseObject); ok {
+		if err := validResponse.VisitRetrySourceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -1923,55 +3533,83 @@ func (sh *strictHandler) TestAiTier(w http.ResponseWriter, r *http.Request, tier
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"zFptb9s4Ev4rBO+ApoAaO2l20XXQD223uy0u7ebqFPehDTa0NJa4pkiVL3F1RYD7NffD7pcchqLeLNlO",
-	"e0n3PiWW+DLzzMwzQ46+0FjlhZIgraGzLzQDloD2/87BGK7kC6VWHPBBAibWvLBcSTqjr6wtfpOiJKYa",
-	"R2I/kFxl8vfw6IpG1MQZ5Ayn27IAOqPGai5TenNzE9GCaZaDDRtecND4l+PyBbMZjahkOU6y+CqiGj45",
-	"riGhM6sddBf/q4YlndG/TFp1JtVbM3nG/cp+Rw2mUNKA3/A5S97BJwfG4q9YSQvS/8uKQvCYoaaTPwyq",
-	"++WWe73UWoWt+nC9ltdM8IRwWThLbyL6VtlflJPJ/W/9DoxyOgaSKDBEKkvgMzdeiL87ZdnLzzFAAt9B",
-	"kp8ZFyVZagDyCXcmaklsBsSAvgZNElgyJyxZQUm4Ic5AQlyBcr6XzNlMaf7P7yHmW2WJ4akENBdRmqy1",
-	"kimJNSQgLWfCUJwU1sFtnvEXzDKhUvxRaFWAtrxyskKra17HFLeQm/3+GhY7D1MRgRA9TGtW0pubbix8",
-	"6Oxx2YxUiz8g9kZu1nujEhBDCXkyEp4RFWwBYvSNhljlOcgEEoysr9GsisQ96vCE1tuPbLZTxQayLVru",
-	"lq4L+ArK91oMee8fGWjwXusMaBIziY7BLBAmybPz1+i9NKLSCcEWAmqqGoCYozHMcP25S1Mw+MMQJUV5",
-	"SpgsiR9NkD8MYXEMhQUE6ev8qbL/AP2aZUct7a1injMDAY0wZqGUACbHbefXG85ulB43Ydd2IF2OyzFp",
-	"M60KHtOIqgIk4zSiqVKpgPBEK2dBhx+M/44AMMsR+ssR2J9xz3lD3M81GJDWY07WGUhSsebTwEo02nCo",
-	"BMnsjOfcDhcLacWQAmmNlQS1cGm2je2WShObcUNCogtic2khrdwRyfBCJazs2KB5vWGDjmTdieOoz8Fa",
-	"LtO5V3aoiXfyp42/PzBErSXKfNoo8LSj1QNDTMY0JF6tAy9J4HpP1GAenn6UUkkgT4lUflSs5JKnDicx",
-	"Wa4xviK/pOVVgGHKWvj9k4+SRo1zoEA0okEOGlFcd4vVg5pmSAz2GygsrObjmH1+XU18HNGcy/bHTo6z",
-	"O7jsAox9BwZ1GkgrmAUZl2/MmB9ENAdjWDpix3PQhjMZeSs+WrKYy5QYl+dMl+QADtNDwkOJsoIyCoSD",
-	"yC+xSnlIR1BVq1sQglrRqCP1Fo15P+yNxYyLhAEJdzmN6BrYaotpuwYZ4LVomWsvJa+gfMXlSDifMWPJ",
-	"CYkzpllsQZu6cAkh4RHzGF7951//ZkfPj68OyVvAKMdRvp6xBsTykLx1QhAnBRhTEwwucnjrlDHK00WH",
-	"Om+f4j7VTLh7SkWYWPA0HLF7Qp9SMN/w24hW1wauSJiF5Jk3xFLpnFk6o/jskeU57EdqJNRoI/12Bwxi",
-	"v/YV+sCRWMH/BuXQN37LuSUWmQyKigitaviPCaHWkFRJhS8J8h439RAmEz+jth6+cjLOmEzBR1zOPp+B",
-	"TG1GZyfTqaeX+veTEf/o+PowHSEaPs8M8uQpyZ3xDJtZWxhygH9IT3ScJ1TMRKaM3ZDs8XS61yId3+3M",
-	"PDru63QU3Y1nb6mO6/pj1AWqw8DA6rFKRsh0blFXkrM44xIeaWCJf4CjayKAnHHxu2Ur8OfgISDbmPqV",
-	"y5ls1wzjyEFg8BEm3tDXy9xuMKbtK2DCZkN1E2YZelGXiz2BJ2otR+nXWGad2Rh/uU/EMCtqNxyT8gyY",
-	"lqDPtVpy4WViQvy2pLMPu32hP+91OHFv6rqfZnbr0M4fyn45kH4Lq/gC6Q2XzkIXxKMfosfT6Mdp9NM0",
-	"OjqeXo5VhAmwRHAJO8K9KmNBc+WMBGOQYK7qeVenhKfSE5GyGeg1N6h0D4nbZKWVVGt5gTX6yGnmFw1A",
-	"LEtDxsQKrD07MYFeXhJcwYS4eQcsthG5cHqhIvJSpoKbjDw/6h52OhTy434GaQu0H6bDo08ONlPJ7es/",
-	"b1Uu0zd+3sb63QLwaGOviDrJPzkIrxFMT2+wBK3xbJvD7aWYW5eUOOV/FqDjHXs37QzFmVa72Dq9tyA4",
-	"F0zOm8F+pkvKV2zB7b6p83bkkEKaVwMYo35c9bXsSt7av+/HW9motXyH8dCLuS9X4TPLC+G3LLBU5DHu",
-	"8YnRiGIKUqMUeqZSLjsXkX2G8HmkR1HVk14OPv7hZCx3MmPWSieDtPtkT9BsQF1v2Kw3Bk/fyv1avnqY",
-	"ILsI+Lz1bP4OUm4s6PvAor7i6Ax8covq43YIPvlqBINAY0DO+xFZwxg7/5hGNGYawsE3ZIAxMOe9INso",
-	"MdSa5C7OWip2xjEhSoKubCYYW9x7cb274GlmQwGlq8SQAbsut2/t2akjf6589PhTuvKn+GuoH4TFr5nG",
-	"XceWfG/G7vSqi7evSOHRDhcaDOVJb5xzPBkbtvXyTMmFYjqp5dsoIcFW6RlNIKpSgRRVrYBpesm1scSw",
-	"a0hOCeZgkgPzV4J+UTy9c0MKkIF57uCc5NWr0QhXeC3CfX2GjutzCTqpLefI3pWFzGYTyTd3qlZR295p",
-	"W0YtwOG85a/nuVyqIYQvlLRIsmQBdg0Byl8VWbB4BbI9XvmSgiy17xkkhx/lReYBroDGEaE/giWKdjab",
-	"kaucrYCkIK+IhhSk93lTbxAu8A4UK/gjrLZTkA8/ynq/eicSCw7SkgOlr5l4WN8IQMItqddM/JmBLEqS",
-	"MS8bAsAtmoy+YpLHGTcZx3tljA/QplJ9enh0OPU+VoBkBacz+vhwevjYU4zNPPQTxidx25VIwXshho9v",
-	"lrxO6Iz+CrZtXWx0x46n0ztrtbSbjLRbmlcRPZkebVuqkW3SawZ5v6uusfwlbmiEeOOb6iodkuo2y/Rv",
-	"7Qser9BWOULOUuOvm/kjU18UXuLSE9xqIjBDe/pRZgRFn8DDfTcY+1wl5Z0h1ysObvohG0q4e7OaJ90R",
-	"g52pNPW9sdPN5q8BW2WGtolsH7XBP7ZZGDzpt5v9rifT6bZZrTd0mrjf7kCBuOjsw2XXneaWaUtYo+Wa",
-	"24x4hvT+1cnmjQM5m214jnJ2p+vg+4ERT0YuISvUlbMD2GNMIL6+uhvoezH1MtBa7LQGaUmHqbcorUMd",
-	"t13tutK7p6DZLCRvFTdH9x43z+JYOWlDvzD5f4yen+6/u/6yip9w9q99ZU8kvmharCyA6Am+H5/jLpk1",
-	"d13bUmC4DbtHJg07jKAxB33NY1+JVIKWO3E449fgb3JQ/fryjMQZxKuO9kHlSv8cdun+BuifkEFeBC7x",
-	"Hbw7yPsXGYQvNh5xSUJfcMQXcpgU7W3iNkzqC8d7BGbjanMsyfbPBN+IEk462T+p+RhpH6wPzOCwctA5",
-	"kjBp1qDNww76tfx4JVq4EcDPXQ/weyihxq6Dv28ltd/cczzp9Y39vYqfTZJVmmgoBIth7HB66h+2x1OS",
-	"M73qXuo2Z1RIRt0A47AusieM7z6bNG37ez2cNLuMJW2xZiXqpwEISKs5mMg38grQ1fcadwD9y+USYsuv",
-	"oTqqkBog33ljQoT9cTuz87zSQXbyBYffVJWkAAtDjH/2z/st9NvUou8gV9eQ3IXmvyidgt38wCSo4dOc",
-	"/9ik+R5kyYQw/oyPXdfh9zRb0el/brqlhdQOmVTt6MvtrDWE7e65a6Qz/Z2pq6/lVuYy9YA/hbneG9j0",
-	"oLrrW3/Kgp4UPs+r2uASmq+tviKaJra+mf5GZxo9D+EXPxXQ90t0nS+LRiyJb4n2r8mBWj1dMmHC9wpc",
-	"CHI8nZ4Sbkk1aRHuw2qcH5iQ/R9+e6ly/NP+Sf1PlvtuMPfXfsRyWaJceWF7H96hAR8YAg3XdllGQ6F0",
-	"xUMVBNsdo1+fDy45P1yioStWqpzDaUFndMIK7n0gLPuluf4Mp4OoecJc/3dbF7RDOjLdXN78dwA=",
+	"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",
+	"a571kMaZ2iN9xe3w7P8GAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

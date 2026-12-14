@@ -14,6 +14,7 @@ tags:
   - name: auth
   - name: profile
   - name: ai-settings
+  - name: projects
 
 security:
   - sessionCookie: []
@@ -239,6 +240,255 @@ paths:
         '429':
           $ref: '#/components/responses/QuotaExceeded'
 
+  /projects:
+    get:
+      tags: [projects]
+      operationId: listProjects
+      summary: The user's learning projects, newest first
+      responses:
+        '200':
+          description: Projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [projects]
+      operationId: createProject
+      summary: Start a new learning project from what the user typed (a topic, a goal or a URL)
+      description: |
+        When `goal` is a single http(s) URL, the server also adds it as a `url` source.
+        A short title is generated in the background (weak tier); until then `title` is derived from `goal`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /projects/{projectId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [projects]
+      operationId: getProject
+      summary: One project with its sources
+      responses:
+        '200':
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [projects]
+      operationId: updateProject
+      summary: Rename a project or change its goal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [projects]
+      operationId: deleteProject
+      summary: Delete a project with all its sources, documents and uploaded files
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/sources:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [projects]
+      operationId: addSource
+      summary: Add a URL or pasted text to a project; ingestion runs in the background
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SourceCreate'
+      responses:
+        '201':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/sources/pdf:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [projects]
+      operationId: uploadPdfSource
+      summary: Upload a PDF (max 50 MB) to a project; text extraction runs in the background
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                title:
+                  type: string
+                  maxLength: 200
+      responses:
+        '201':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: File too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /projects/{projectId}/sources/{sourceId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    delete:
+      tags: [projects]
+      operationId: deleteSource
+      summary: Remove a source and its documents
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/sources/{sourceId}/retry:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/SourceId'
+    post:
+      tags: [projects]
+      operationId: retrySource
+      summary: Re-run ingestion for a failed source
+      responses:
+        '200':
+          description: Re-queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Source is not in the failed state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /projects/{projectId}/documents:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [projects]
+      operationId: listDocuments
+      summary: Readable documents of a project (pages of a crawled site, page ranges of a PDF, pasted texts) in reading order
+      responses:
+        '200':
+          description: Documents (without content)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /documents/{documentId}:
+    parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [projects]
+      operationId: getDocument
+      summary: One document with its full content
+      responses:
+        '200':
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -253,6 +503,20 @@ components:
         type: string
 
   parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SourceId:
+      name: sourceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     Tier:
       name: tier
       in: path
@@ -573,3 +837,167 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AiTier'
+
+    # --------------------------------------------------------------- Projects
+
+    ProjectStatus:
+      type: string
+      enum: [draft, assessing, planned, active, archived]
+      description: draft = collecting sources; later states arrive with the level test and plan (M1b, M2)
+
+    ProjectCreate:
+      type: object
+      required: [goal]
+      properties:
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Free text such as «می‌خوام TanStack Query یاد بگیرم», «انگلیسی», or a URL
+
+    ProjectUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        goal:
+          type: string
+          minLength: 1
+          maxLength: 1000
+
+    ProjectSummary:
+      type: object
+      required: [id, title, goal, status, sourceCount, documentCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        goal:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        sourceCount:
+          type: integer
+        documentCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectSummary'
+        - type: object
+          required: [sources]
+          properties:
+            sources:
+              type: array
+              items:
+                $ref: '#/components/schemas/Source'
+
+    SourceKind:
+      type: string
+      enum: [url, pdf, text]
+
+    SourceStatus:
+      type: string
+      enum: [queued, processing, ready, failed]
+
+    SourceCreate:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [url, text]
+        url:
+          type: string
+          maxLength: 2000
+          description: Required for kind=url; http(s) only
+        crawl:
+          type: boolean
+          default: true
+          description: For kind=url, also read linked pages under the same path (documentation sites); false reads only this page
+        title:
+          type: string
+          maxLength: 200
+        text:
+          type: string
+          maxLength: 200000
+          description: Required for kind=text
+
+    Source:
+      type: object
+      required: [id, kind, title, status, documentCount, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/SourceKind'
+        title:
+          type: string
+        url:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/SourceStatus'
+        error:
+          type: string
+          nullable: true
+          description: Persian, user-facing; set when status=failed
+        documentCount:
+          type: integer
+        progress:
+          type: string
+          nullable: true
+          description: Persian, user-facing progress line while processing, e.g. «۱۲ صفحه خوانده شد»
+        createdAt:
+          type: string
+          format: date-time
+
+    DocumentSummary:
+      type: object
+      required: [id, sourceId, title, position, charCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        sourceId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        url:
+          type: string
+          nullable: true
+          description: Original page URL for crawled documents
+        position:
+          type: integer
+          description: Reading order within the project
+        charCount:
+          type: integer
+        lang:
+          type: string
+          nullable: true
+          description: Detected main language, e.g. `fa`, `en`
+
+    Document:
+      allOf:
+        - $ref: '#/components/schemas/DocumentSummary'
+        - type: object
+          required: [content, format]
+          properties:
+            format:
+              type: string
+              enum: [markdown]
+            content:
+              type: string
+              description: Cleaned content as Markdown (headings, lists, code blocks, links)
