@@ -340,6 +340,36 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /sources/discover:
+    post:
+      tags: [projects]
+      operationId: discoverSources
+      summary: Discover and verify suggested learning sources (docs, guides, articles) for a topic, URL, or existing project
+      description: |
+        Finds real, live learning URLs for a topic or website (e.g. probing `/llms.txt`, `/sitemap.xml`, site docs links,
+        and web search), verifies each URL is reachable over HTTP through SSRF guards, and ranks the best matches with
+        short Persian descriptions. Works either before creating a project (pass `query`) or for an existing project (pass `projectId`,
+        optionally with an extra `query`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscoverSourcesInput'
+      responses:
+        '200':
+          description: Suggested sources
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoverSourcesResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /projects/{projectId}/sources:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -2337,6 +2367,57 @@ components:
           type: string
           maxLength: 200000
           description: Required for kind=text
+
+    SuggestedSourceKind:
+      type: string
+      enum: [docs, guide, reference, article]
+
+    DiscoverSourcesInput:
+      type: object
+      properties:
+        query:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Topic, goal, or website URL to find sources for; required when projectId is omitted
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Existing project ID; uses its goal and URL sources and marks already-added URLs
+
+    SuggestedSource:
+      type: object
+      required: [url, title, description, kind, crawl, domain, alreadyAdded]
+      properties:
+        url:
+          type: string
+          description: Verified live http(s) URL
+        title:
+          type: string
+        description:
+          type: string
+          description: Short Persian explanation of why this source is useful
+        kind:
+          $ref: '#/components/schemas/SuggestedSourceKind'
+        crawl:
+          type: boolean
+          description: Recommended crawl setting when adding this source (true for docs roots/guides, false for single pages or llms.txt)
+        domain:
+          type: string
+          description: Hostname for compact display
+        alreadyAdded:
+          type: boolean
+          description: True when this URL is already in the project's sources
+
+    DiscoverSourcesResult:
+      type: object
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestedSource'
 
     Source:
       type: object

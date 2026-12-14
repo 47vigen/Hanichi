@@ -29,6 +29,8 @@ import type {
 
 import type {
   BadRequestResponse,
+  DiscoverSourcesInput,
+  DiscoverSourcesResult,
   Document,
   DocumentSummary,
   Error,
@@ -627,6 +629,116 @@ export const useDeleteProject = <TError = ErrorType<UnauthorizedResponse | NotFo
         TContext
       > => {
       return useMutation(getDeleteProjectMutationOptions(options), queryClient);
+    }
+    export type discoverSourcesResponse200 = {
+  data: DiscoverSourcesResult
+  status: 200
+}
+
+export type discoverSourcesResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type discoverSourcesResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type discoverSourcesResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type discoverSourcesResponseSuccess = (discoverSourcesResponse200) & {
+  headers: Headers;
+};
+export type discoverSourcesResponseError = (discoverSourcesResponse400 | discoverSourcesResponse401 | discoverSourcesResponse404) & {
+  headers: Headers;
+};
+
+export type discoverSourcesResponse = (discoverSourcesResponseSuccess | discoverSourcesResponseError)
+
+export const getDiscoverSourcesUrl = () => {
+
+
+
+
+  return `/api/sources/discover`
+}
+
+/**
+ * Finds real, live learning URLs for a topic or website (e.g. probing `/llms.txt`, `/sitemap.xml`, site docs links,
+ * and web search), verifies each URL is reachable over HTTP through SSRF guards, and ranks the best matches with
+ * short Persian descriptions. Works either before creating a project (pass `query`) or for an existing project (pass `projectId`,
+ * optionally with an extra `query`).
+ * @summary Discover and verify suggested learning sources (docs, guides, articles) for a topic, URL, or existing project
+ */
+export const discoverSources = async (discoverSourcesInput: DiscoverSourcesInput, options?: Parameters<typeof customFetch>[1]): Promise<discoverSourcesResponse> => {
+
+  return customFetch<discoverSourcesResponse>(getDiscoverSourcesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(discoverSourcesInput)
+  }
+);}
+
+
+
+
+
+export const getDiscoverSourcesMutationKey = () => ['discoverSources'] as const;
+
+export const getDiscoverSourcesMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof discoverSources>>, TError,DiscoverSourcesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof discoverSources>>, TError,DiscoverSourcesMutationVariables, TContext> => {
+
+const mutationKey = getDiscoverSourcesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof discoverSources>>, DiscoverSourcesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  discoverSources(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DiscoverSourcesMutationResult = NonNullable<Awaited<ReturnType<typeof discoverSources>>>
+    export type DiscoverSourcesMutationBody = DiscoverSourcesInput
+    export type DiscoverSourcesMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type DiscoverSourcesMutationVariables = {data: DiscoverSourcesInput}
+
+    /**
+ * Finds real, live learning URLs for a topic or website (e.g. probing `/llms.txt`, `/sitemap.xml`, site docs links,
+ * and web search), verifies each URL is reachable over HTTP through SSRF guards, and ranks the best matches with
+ * short Persian descriptions. Works either before creating a project (pass `query`) or for an existing project (pass `projectId`,
+ * optionally with an extra `query`).
+ * @summary Discover and verify suggested learning sources (docs, guides, articles) for a topic, URL, or existing project
+ */
+export const useDiscoverSources = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof discoverSources>>, TError,DiscoverSourcesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof discoverSources>>,
+        TError,
+        DiscoverSourcesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDiscoverSourcesMutationOptions(options), queryClient);
     }
     export type addSourceResponse201 = {
   data: Source

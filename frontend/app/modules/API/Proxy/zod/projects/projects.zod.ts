@@ -146,6 +146,34 @@ export const DeleteProjectParams = zod.object({
 export const DeleteProjectResponse = zod.void()
 
 /**
+ * Finds real, live learning URLs for a topic or website (e.g. probing `/llms.txt`, `/sitemap.xml`, site docs links,
+ * and web search), verifies each URL is reachable over HTTP through SSRF guards, and ranks the best matches with
+ * short Persian descriptions. Works either before creating a project (pass `query`) or for an existing project (pass `projectId`,
+ * optionally with an extra `query`).
+ * @summary Discover and verify suggested learning sources (docs, guides, articles) for a topic, URL, or existing project
+ */
+export const discoverSourcesBodyQueryMax = 1000;
+
+
+
+export const DiscoverSourcesBody = zod.object({
+  "query": zod.string().max(discoverSourcesBodyQueryMax).nullish().describe('Topic, goal, or website URL to find sources for; required when projectId is omitted'),
+  "projectId": zod.uuid().nullish().describe('Existing project ID; uses its goal and URL sources and marks already-added URLs')
+})
+
+export const DiscoverSourcesResponse = zod.object({
+  "suggestions": zod.array(zod.object({
+  "url": zod.string().describe('Verified live http(s) URL'),
+  "title": zod.string(),
+  "description": zod.string().describe('Short Persian explanation of why this source is useful'),
+  "kind": zod.enum(['docs', 'guide', 'reference', 'article']),
+  "crawl": zod.boolean().describe('Recommended crawl setting when adding this source (true for docs roots/guides, false for single pages or llms.txt)'),
+  "domain": zod.string().describe('Hostname for compact display'),
+  "alreadyAdded": zod.boolean().describe('True when this URL is already in the project\'s sources')
+}))
+})
+
+/**
  * @summary Add a URL or pasted text to a project; ingestion runs in the background
  */
 export const AddSourceParams = zod.object({

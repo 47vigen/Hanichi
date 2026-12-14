@@ -15,9 +15,11 @@ import {
 import {
   ProjectStatus,
   SourceKind,
-  SourceStatus
+  SourceStatus,
+  SuggestedSourceKind
 } from '../../types';
 import type {
+  DiscoverSourcesResult,
   Document,
   DocumentSummary,
   Project,
@@ -33,6 +35,8 @@ export const getCreateProjectResponseMock = (): Project => ({...{id: faker.strin
 export const getGetProjectResponseMock = (): Project => ({...{id: faker.string.uuid(), title: faker.string.alpha({length: {min: 10, max: 20}}), goal: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(Object.values(ProjectStatus)), sourceCount: faker.number.int(), documentCount: faker.number.int(), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', updatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z'},...{sources: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), kind: faker.helpers.arrayElement(Object.values(SourceKind)), title: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), status: faker.helpers.arrayElement(Object.values(SourceStatus)), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), documentCount: faker.number.int(), progress: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z'}))},})
 
 export const getUpdateProjectResponseMock = (): Project => ({...{id: faker.string.uuid(), title: faker.string.alpha({length: {min: 10, max: 20}}), goal: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(Object.values(ProjectStatus)), sourceCount: faker.number.int(), documentCount: faker.number.int(), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', updatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z'},...{sources: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), kind: faker.helpers.arrayElement(Object.values(SourceKind)), title: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), status: faker.helpers.arrayElement(Object.values(SourceStatus)), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), documentCount: faker.number.int(), progress: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z'}))},})
+
+export const getDiscoverSourcesResponseMock = (overrideResponse: Partial<Extract<DiscoverSourcesResult, object>> = {}): DiscoverSourcesResult => ({suggestions: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({url: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.string.alpha({length: {min: 10, max: 20}}), kind: faker.helpers.arrayElement(Object.values(SuggestedSourceKind)), crawl: faker.datatype.boolean(), domain: faker.string.alpha({length: {min: 10, max: 20}}), alreadyAdded: faker.datatype.boolean()})), ...overrideResponse})
 
 export const getAddSourceResponseMock = (overrideResponse: Partial<Extract<Source, object>> = {}): Source => ({id: faker.string.uuid(), kind: faker.helpers.arrayElement(Object.values(SourceKind)), title: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), status: faker.helpers.arrayElement(Object.values(SourceStatus)), error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), documentCount: faker.number.int(), progress: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', ...overrideResponse})
 

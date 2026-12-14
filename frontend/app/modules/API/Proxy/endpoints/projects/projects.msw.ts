@@ -19,6 +19,8 @@ import type {
 } from 'msw';
 
 import type {
+  DiscoverSourcesInput,
+  DiscoverSourcesResult,
   Document,
   DocumentSummary,
   Project,
@@ -33,6 +35,7 @@ import type {
 import {
   getAddSourceResponseMock,
   getCreateProjectResponseMock,
+  getDiscoverSourcesResponseMock,
   getGetDocumentResponseMock,
   getGetProjectResponseMock,
   getListDocumentsResponseMock,
@@ -42,7 +45,7 @@ import {
   getUploadPdfSourceResponseMock
 } from './projects.faker';
 
-export { getListProjectsResponseMock, getCreateProjectResponseMock, getGetProjectResponseMock, getUpdateProjectResponseMock, getAddSourceResponseMock, getUploadPdfSourceResponseMock, getRetrySourceResponseMock, getListDocumentsResponseMock, getGetDocumentResponseMock } from './projects.faker';
+export { getListProjectsResponseMock, getCreateProjectResponseMock, getGetProjectResponseMock, getUpdateProjectResponseMock, getDiscoverSourcesResponseMock, getAddSourceResponseMock, getUploadPdfSourceResponseMock, getRetrySourceResponseMock, getListDocumentsResponseMock, getGetDocumentResponseMock } from './projects.faker';
 
 
 export const getListProjectsMockHandler = (overrideResponse?: ProjectSummary[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProjectSummary[]> | ProjectSummary[]), options?: RequestHandlerOptions) => {
@@ -99,6 +102,18 @@ export const getDeleteProjectMockHandler = (overrideResponse?: void | ((info: Pa
 
     return new HttpResponse(null,
       { status: 204
+      })
+  }, options)
+}
+
+export const getDiscoverSourcesMockHandler = (overrideResponse?: DiscoverSourcesResult | ((info: Parameters<HttpResponseResolver<PathParams, DiscoverSourcesInput>>[0]) => Promise<DiscoverSourcesResult> | DiscoverSourcesResult), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, DiscoverSourcesInput>('*/sources/discover', async (info: Parameters<HttpResponseResolver<PathParams, DiscoverSourcesInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getDiscoverSourcesResponseMock(),
+      { status: 200
       })
   }, options)
 }
@@ -178,6 +193,7 @@ export const getProjectsMock = () => [
   getGetProjectMockHandler(),
   getUpdateProjectMockHandler(),
   getDeleteProjectMockHandler(),
+  getDiscoverSourcesMockHandler(),
   getAddSourceMockHandler(),
   getUploadPdfSourceMockHandler(),
   getDeleteSourceMockHandler(),
