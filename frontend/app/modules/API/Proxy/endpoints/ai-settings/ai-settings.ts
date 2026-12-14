@@ -8,7 +8,10 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import {useMutation, useQuery} from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -24,8 +27,6 @@ import type {
   UseQueryResult
 } from '@tanstack/react-query';
 
-import {customFetch} from '../../../../../libs/Http/customFetch';
-import type {ErrorType} from '../../../../../libs/Http/customFetch';
 import type {
   AiCatalog,
   AiSettings,
@@ -37,40 +38,36 @@ import type {
   UnauthorizedResponse
 } from '../../types';
 
+import { customFetch } from '../../../../../libs/Http/customFetch';
+import type { ErrorType } from '../../../../../libs/Http/customFetch';
+
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-const getHeaders = (
-  ...sources: (
-    | RequestInit['headers']
-    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
-  )[]
-) => {
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
     if (!source) continue;
-    const entries =
-      source instanceof Headers
-        ? source.entries()
-        : Symbol.iterator in source
-          ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
-          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, typeof value === 'object' ? value : String(value)]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
   }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<
-    RequestInit['headers'],
-    Record<string, unknown>
-  >;
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
 
-const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & {queryKey: K} => {
-  const result = {queryKey} as T & {queryKey: K};
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
     // The explicit queryKey always wins, matching the previous
     // `{ ...query, queryKey }` spread where it was set last.
@@ -78,618 +75,530 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & {queryKey
     Object.defineProperty(result, key, {
       enumerable: true,
       configurable: true,
-      get: () => (query as Record<string, unknown>)[key]
+      get: () => (query as Record<string, unknown>)[key],
     });
   }
   return result;
 };
 
 export type getAiCatalogResponse200 = {
-  data: AiCatalog;
-  status: 200;
-};
+  data: AiCatalog
+  status: 200
+}
 
 export type getAiCatalogResponse401 = {
-  data: UnauthorizedResponse;
-  status: 401;
-};
+  data: UnauthorizedResponse
+  status: 401
+}
 
-export type getAiCatalogResponseSuccess = getAiCatalogResponse200 & {
+export type getAiCatalogResponseSuccess = (getAiCatalogResponse200) & {
   headers: Headers;
 };
-export type getAiCatalogResponseError = getAiCatalogResponse401 & {
+export type getAiCatalogResponseError = (getAiCatalogResponse401) & {
   headers: Headers;
 };
 
-export type getAiCatalogResponse = getAiCatalogResponseSuccess | getAiCatalogResponseError;
+export type getAiCatalogResponse = (getAiCatalogResponseSuccess | getAiCatalogResponseError)
 
 export const getGetAiCatalogUrl = () => {
-  return `/api/ai/catalog`;
-};
+
+
+
+
+  return `/api/ai/catalog`
+}
 
 /**
  * @summary Providers and suggested models the user can pick from
  */
-export const getAiCatalog = async (
-  options?: Parameters<typeof customFetch>[1]
-): Promise<getAiCatalogResponse> => {
-  return customFetch<getAiCatalogResponse>(getGetAiCatalogUrl(), {
+export const getAiCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<getAiCatalogResponse> => {
+
+  return customFetch<getAiCatalogResponse>(getGetAiCatalogUrl(),
+  {
     ...options,
     method: 'GET'
-  });
-};
+
+
+  }
+);}
+
+
+
+
 
 export const getGetAiCatalogQueryKey = () => {
-  const queryKey = [`/api/ai/catalog`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof getAiCatalog>>,
-    ErrorType<UnauthorizedResponse>
-  >;
-};
+    const queryKey = [
+    `/api/ai/catalog`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAiCatalog>>, ErrorType<UnauthorizedResponse>>;
+    }
 
-export const getGetAiCatalogQueryOptions = <
-  TData = Awaited<ReturnType<typeof getAiCatalog>>,
-  TError = ErrorType<UnauthorizedResponse>
->(options?: {
-  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>>;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetAiCatalogQueryKey();
+export const getGetAiCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getAiCatalog>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiCatalog>>> = ({signal}) =>
-    getAiCatalog({signal, ...requestOptions});
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  return {queryKey, queryFn, ...queryOptions} as UseQueryOptions<
-    Awaited<ReturnType<typeof getAiCatalog>>,
-    TError,
-    TData
-  > & {queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError>};
-};
+  const queryKey =  queryOptions?.queryKey ?? getGetAiCatalogQueryKey();
 
-export type GetAiCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getAiCatalog>>>;
-export type GetAiCatalogQueryError = ErrorType<UnauthorizedResponse>;
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiCatalog>>> = ({ signal }) => getAiCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError> }
+}
+
+export type GetAiCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getAiCatalog>>>
+export type GetAiCatalogQueryError = ErrorType<UnauthorizedResponse>
+
 
 /** @summary Providers and suggested models the user can pick from */
-export function useGetAiCatalog<
-  TData = Awaited<ReturnType<typeof getAiCatalog>>,
-  TError = ErrorType<UnauthorizedResponse>
->(
-  options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>> &
-      Pick<
+export function useGetAiCatalog<TData = Awaited<ReturnType<typeof getAiCatalog>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAiCatalog>>,
           TError,
           Awaited<ReturnType<typeof getAiCatalog>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError> }
 /** @summary Providers and suggested models the user can pick from */
-export function useGetAiCatalog<
-  TData = Awaited<ReturnType<typeof getAiCatalog>>,
-  TError = ErrorType<UnauthorizedResponse>
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>> &
-      Pick<
+export function useGetAiCatalog<TData = Awaited<ReturnType<typeof getAiCatalog>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAiCatalog>>,
           TError,
           Awaited<ReturnType<typeof getAiCatalog>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError> }
 /** @summary Providers and suggested models the user can pick from */
-export function useGetAiCatalog<
-  TData = Awaited<ReturnType<typeof getAiCatalog>>,
-  TError = ErrorType<UnauthorizedResponse>
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>>;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError>;
-};
+export function useGetAiCatalog<TData = Awaited<ReturnType<typeof getAiCatalog>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError> }
 /** @summary Providers and suggested models the user can pick from */
-export function useGetAiCatalog<
-  TData = Awaited<ReturnType<typeof getAiCatalog>>,
-  TError = ErrorType<UnauthorizedResponse>
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>>;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError>;
-} {
-  const queryOptions = getGetAiCatalogQueryOptions(options);
+export function useGetAiCatalog<TData = Awaited<ReturnType<typeof getAiCatalog>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiCatalog>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError>;
-  };
+  const queryOptions = getGetAiCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiCatalog>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+
+
+
+
+
 export type getAiSettingsResponse200 = {
-  data: AiSettings;
-  status: 200;
-};
+  data: AiSettings
+  status: 200
+}
 
 export type getAiSettingsResponse401 = {
-  data: UnauthorizedResponse;
-  status: 401;
-};
+  data: UnauthorizedResponse
+  status: 401
+}
 
-export type getAiSettingsResponseSuccess = getAiSettingsResponse200 & {
+export type getAiSettingsResponseSuccess = (getAiSettingsResponse200) & {
   headers: Headers;
 };
-export type getAiSettingsResponseError = getAiSettingsResponse401 & {
+export type getAiSettingsResponseError = (getAiSettingsResponse401) & {
   headers: Headers;
 };
 
-export type getAiSettingsResponse = getAiSettingsResponseSuccess | getAiSettingsResponseError;
+export type getAiSettingsResponse = (getAiSettingsResponseSuccess | getAiSettingsResponseError)
 
 export const getGetAiSettingsUrl = () => {
-  return `/api/settings/ai`;
-};
+
+
+
+
+  return `/api/settings/ai`
+}
 
 /**
  * @summary Effective model settings for all three tiers
  */
-export const getAiSettings = async (
-  options?: Parameters<typeof customFetch>[1]
-): Promise<getAiSettingsResponse> => {
-  return customFetch<getAiSettingsResponse>(getGetAiSettingsUrl(), {
+export const getAiSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<getAiSettingsResponse> => {
+
+  return customFetch<getAiSettingsResponse>(getGetAiSettingsUrl(),
+  {
     ...options,
     method: 'GET'
-  });
-};
+
+
+  }
+);}
+
+
+
+
 
 export const getGetAiSettingsQueryKey = () => {
-  const queryKey = [`/api/settings/ai`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof getAiSettings>>,
-    ErrorType<UnauthorizedResponse>
-  >;
-};
+    const queryKey = [
+    `/api/settings/ai`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAiSettings>>, ErrorType<UnauthorizedResponse>>;
+    }
 
-export const getGetAiSettingsQueryOptions = <
-  TData = Awaited<ReturnType<typeof getAiSettings>>,
-  TError = ErrorType<UnauthorizedResponse>
->(options?: {
-  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>>;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetAiSettingsQueryKey();
+export const getGetAiSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAiSettings>>, TError = ErrorType<UnauthorizedResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiSettings>>> = ({signal}) =>
-    getAiSettings({signal, ...requestOptions});
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  return {queryKey, queryFn, ...queryOptions} as UseQueryOptions<
-    Awaited<ReturnType<typeof getAiSettings>>,
-    TError,
-    TData
-  > & {queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError>};
-};
+  const queryKey =  queryOptions?.queryKey ?? getGetAiSettingsQueryKey();
 
-export type GetAiSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAiSettings>>>;
-export type GetAiSettingsQueryError = ErrorType<UnauthorizedResponse>;
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiSettings>>> = ({ signal }) => getAiSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError> }
+}
+
+export type GetAiSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAiSettings>>>
+export type GetAiSettingsQueryError = ErrorType<UnauthorizedResponse>
+
 
 /** @summary Effective model settings for all three tiers */
-export function useGetAiSettings<
-  TData = Awaited<ReturnType<typeof getAiSettings>>,
-  TError = ErrorType<UnauthorizedResponse>
->(
-  options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>> &
-      Pick<
+export function useGetAiSettings<TData = Awaited<ReturnType<typeof getAiSettings>>, TError = ErrorType<UnauthorizedResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAiSettings>>,
           TError,
           Awaited<ReturnType<typeof getAiSettings>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError> }
 /** @summary Effective model settings for all three tiers */
-export function useGetAiSettings<
-  TData = Awaited<ReturnType<typeof getAiSettings>>,
-  TError = ErrorType<UnauthorizedResponse>
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>> &
-      Pick<
+export function useGetAiSettings<TData = Awaited<ReturnType<typeof getAiSettings>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAiSettings>>,
           TError,
           Awaited<ReturnType<typeof getAiSettings>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError> }
 /** @summary Effective model settings for all three tiers */
-export function useGetAiSettings<
-  TData = Awaited<ReturnType<typeof getAiSettings>>,
-  TError = ErrorType<UnauthorizedResponse>
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>>;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError>;
-};
+export function useGetAiSettings<TData = Awaited<ReturnType<typeof getAiSettings>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError> }
 /** @summary Effective model settings for all three tiers */
-export function useGetAiSettings<
-  TData = Awaited<ReturnType<typeof getAiSettings>>,
-  TError = ErrorType<UnauthorizedResponse>
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>>;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError>;
-} {
-  const queryOptions = getGetAiSettingsQueryOptions(options);
+export function useGetAiSettings<TData = Awaited<ReturnType<typeof getAiSettings>>, TError = ErrorType<UnauthorizedResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError>;
-  };
+  const queryOptions = getGetAiSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAiSettings>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+
+
+
+
+
 export type putAiTierSettingResponse200 = {
-  data: AiTierSetting;
-  status: 200;
-};
+  data: AiTierSetting
+  status: 200
+}
 
 export type putAiTierSettingResponse400 = {
-  data: BadRequestResponse;
-  status: 400;
-};
+  data: BadRequestResponse
+  status: 400
+}
 
 export type putAiTierSettingResponse401 = {
-  data: UnauthorizedResponse;
-  status: 401;
-};
+  data: UnauthorizedResponse
+  status: 401
+}
 
-export type putAiTierSettingResponseSuccess = putAiTierSettingResponse200 & {
+export type putAiTierSettingResponseSuccess = (putAiTierSettingResponse200) & {
   headers: Headers;
 };
 export type putAiTierSettingResponseError = (putAiTierSettingResponse400 | putAiTierSettingResponse401) & {
   headers: Headers;
 };
 
-export type putAiTierSettingResponse = putAiTierSettingResponseSuccess | putAiTierSettingResponseError;
+export type putAiTierSettingResponse = (putAiTierSettingResponseSuccess | putAiTierSettingResponseError)
 
-export const getPutAiTierSettingUrl = (tier: 'strong' | 'medium' | 'weak') => {
-  return `/api/settings/ai/${tier}`;
-};
+export const getPutAiTierSettingUrl = (tier: 'strong' | 'medium' | 'weak',) => {
+
+
+
+
+  return `/api/settings/ai/${tier}`
+}
 
 /**
  * @summary Use the user's own provider, model and API key for one tier
  */
-export const putAiTierSetting = async (
-  tier: 'strong' | 'medium' | 'weak',
-  aiTierSettingInput: AiTierSettingInput,
-  options?: Parameters<typeof customFetch>[1]
-): Promise<putAiTierSettingResponse> => {
-  return customFetch<putAiTierSettingResponse>(getPutAiTierSettingUrl(tier), {
+export const putAiTierSetting = async (tier: 'strong' | 'medium' | 'weak',
+    aiTierSettingInput: AiTierSettingInput, options?: Parameters<typeof customFetch>[1]): Promise<putAiTierSettingResponse> => {
+
+  return customFetch<putAiTierSettingResponse>(getPutAiTierSettingUrl(tier),
+  {
     ...options,
     method: 'PUT',
-    headers: getHeaders({'Content-Type': 'application/json'}, options?.headers),
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(aiTierSettingInput)
-  });
-};
+  }
+);}
+
+
+
+
 
 export const getPutAiTierSettingMutationKey = () => ['putAiTierSetting'] as const;
 
-export const getPutAiTierSettingMutationOptions = <
-  TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
-  TContext = unknown
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof putAiTierSetting>>,
-    TError,
-    PutAiTierSettingMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof putAiTierSetting>>,
-  TError,
-  PutAiTierSettingMutationVariables,
-  TContext
-> => {
-  const mutationKey = getPutAiTierSettingMutationKey();
-  const {mutation: mutationOptions, request: requestOptions} = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
+export const getPutAiTierSettingMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAiTierSetting>>, TError,PutAiTierSettingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putAiTierSetting>>, TError,PutAiTierSettingMutationVariables, TContext> => {
+
+const mutationKey = getPutAiTierSettingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
       : {...options, mutation: {...options.mutation, mutationKey}}
-    : {mutation: {mutationKey}, request: undefined};
+      : {mutation: { mutationKey, }, request: undefined};
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof putAiTierSetting>>,
-    PutAiTierSettingMutationVariables
-  > = (props) => {
-    const {tier, data} = props ?? {};
 
-    return putAiTierSetting(tier, data, requestOptions);
-  };
 
-  return {mutationFn, ...mutationOptions};
-};
 
-export type PutAiTierSettingMutationResult = NonNullable<Awaited<ReturnType<typeof putAiTierSetting>>>;
-export type PutAiTierSettingMutationBody = AiTierSettingInput;
-export type PutAiTierSettingMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>;
-export type PutAiTierSettingMutationVariables = {
-  tier: 'strong' | 'medium' | 'weak';
-  data: AiTierSettingInput;
-};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putAiTierSetting>>, PutAiTierSettingMutationVariables> = (props) => {
+          const {tier,data} = props ?? {};
 
-/** @summary Use the user's own provider, model and API key for one tier */
-export const usePutAiTierSetting = <
-  TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
-  TContext = unknown
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof putAiTierSetting>>,
-      TError,
-      PutAiTierSettingMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof putAiTierSetting>>,
-  TError,
-  PutAiTierSettingMutationVariables,
-  TContext
-> => {
-  return useMutation(getPutAiTierSettingMutationOptions(options), queryClient);
-};
-export type deleteAiTierSettingResponse204 = {
-  data: void;
-  status: 204;
-};
+          return  putAiTierSetting(tier,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutAiTierSettingMutationResult = NonNullable<Awaited<ReturnType<typeof putAiTierSetting>>>
+    export type PutAiTierSettingMutationBody = AiTierSettingInput
+    export type PutAiTierSettingMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+    export type PutAiTierSettingMutationVariables = {tier: 'strong' | 'medium' | 'weak';data: AiTierSettingInput}
+
+    /** @summary Use the user's own provider, model and API key for one tier */
+export const usePutAiTierSetting = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAiTierSetting>>, TError,PutAiTierSettingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putAiTierSetting>>,
+        TError,
+        PutAiTierSettingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutAiTierSettingMutationOptions(options), queryClient);
+    }
+    export type deleteAiTierSettingResponse204 = {
+  data: void
+  status: 204
+}
 
 export type deleteAiTierSettingResponse401 = {
-  data: UnauthorizedResponse;
-  status: 401;
-};
+  data: UnauthorizedResponse
+  status: 401
+}
 
-export type deleteAiTierSettingResponseSuccess = deleteAiTierSettingResponse204 & {
+export type deleteAiTierSettingResponseSuccess = (deleteAiTierSettingResponse204) & {
   headers: Headers;
 };
-export type deleteAiTierSettingResponseError = deleteAiTierSettingResponse401 & {
+export type deleteAiTierSettingResponseError = (deleteAiTierSettingResponse401) & {
   headers: Headers;
 };
 
-export type deleteAiTierSettingResponse =
-  deleteAiTierSettingResponseSuccess | deleteAiTierSettingResponseError;
+export type deleteAiTierSettingResponse = (deleteAiTierSettingResponseSuccess | deleteAiTierSettingResponseError)
 
-export const getDeleteAiTierSettingUrl = (tier: 'strong' | 'medium' | 'weak') => {
-  return `/api/settings/ai/${tier}`;
-};
+export const getDeleteAiTierSettingUrl = (tier: 'strong' | 'medium' | 'weak',) => {
+
+
+
+
+  return `/api/settings/ai/${tier}`
+}
 
 /**
  * @summary Forget the user's own setting and key; the tier falls back to the server default
  */
-export const deleteAiTierSetting = async (
-  tier: 'strong' | 'medium' | 'weak',
-  options?: Parameters<typeof customFetch>[1]
-): Promise<deleteAiTierSettingResponse> => {
-  return customFetch<deleteAiTierSettingResponse>(getDeleteAiTierSettingUrl(tier), {
+export const deleteAiTierSetting = async (tier: 'strong' | 'medium' | 'weak', options?: Parameters<typeof customFetch>[1]): Promise<deleteAiTierSettingResponse> => {
+
+  return customFetch<deleteAiTierSettingResponse>(getDeleteAiTierSettingUrl(tier),
+  {
     ...options,
     method: 'DELETE'
-  });
-};
+
+
+  }
+);}
+
+
+
+
 
 export const getDeleteAiTierSettingMutationKey = () => ['deleteAiTierSetting'] as const;
 
-export const getDeleteAiTierSettingMutationOptions = <
-  TError = ErrorType<UnauthorizedResponse>,
-  TContext = unknown
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteAiTierSetting>>,
-    TError,
-    DeleteAiTierSettingMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteAiTierSetting>>,
-  TError,
-  DeleteAiTierSettingMutationVariables,
-  TContext
-> => {
-  const mutationKey = getDeleteAiTierSettingMutationKey();
-  const {mutation: mutationOptions, request: requestOptions} = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
+export const getDeleteAiTierSettingMutationOptions = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAiTierSetting>>, TError,DeleteAiTierSettingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAiTierSetting>>, TError,DeleteAiTierSettingMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAiTierSettingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
       : {...options, mutation: {...options.mutation, mutationKey}}
-    : {mutation: {mutationKey}, request: undefined};
+      : {mutation: { mutationKey, }, request: undefined};
 
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteAiTierSetting>>,
-    DeleteAiTierSettingMutationVariables
-  > = (props) => {
-    const {tier} = props ?? {};
 
-    return deleteAiTierSetting(tier, requestOptions);
-  };
 
-  return {mutationFn, ...mutationOptions};
-};
 
-export type DeleteAiTierSettingMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAiTierSetting>>>;
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAiTierSetting>>, DeleteAiTierSettingMutationVariables> = (props) => {
+          const {tier} = props ?? {};
 
-export type DeleteAiTierSettingMutationError = ErrorType<UnauthorizedResponse>;
-export type DeleteAiTierSettingMutationVariables = {tier: 'strong' | 'medium' | 'weak'};
+          return  deleteAiTierSetting(tier,requestOptions)
+        }
 
-/** @summary Forget the user's own setting and key; the tier falls back to the server default */
-export const useDeleteAiTierSetting = <TError = ErrorType<UnauthorizedResponse>, TContext = unknown>(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof deleteAiTierSetting>>,
-      TError,
-      DeleteAiTierSettingMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof deleteAiTierSetting>>,
-  TError,
-  DeleteAiTierSettingMutationVariables,
-  TContext
-> => {
-  return useMutation(getDeleteAiTierSettingMutationOptions(options), queryClient);
-};
-export type testAiTierResponse200 = {
-  data: AiTestResult;
-  status: 200;
-};
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAiTierSettingMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAiTierSetting>>>
+
+    export type DeleteAiTierSettingMutationError = ErrorType<UnauthorizedResponse>
+    export type DeleteAiTierSettingMutationVariables = {tier: 'strong' | 'medium' | 'weak'}
+
+    /** @summary Forget the user's own setting and key; the tier falls back to the server default */
+export const useDeleteAiTierSetting = <TError = ErrorType<UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAiTierSetting>>, TError,DeleteAiTierSettingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAiTierSetting>>,
+        TError,
+        DeleteAiTierSettingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAiTierSettingMutationOptions(options), queryClient);
+    }
+    export type testAiTierResponse200 = {
+  data: AiTestResult
+  status: 200
+}
 
 export type testAiTierResponse401 = {
-  data: UnauthorizedResponse;
-  status: 401;
-};
+  data: UnauthorizedResponse
+  status: 401
+}
 
 export type testAiTierResponse429 = {
-  data: QuotaExceededResponse;
-  status: 429;
-};
+  data: QuotaExceededResponse
+  status: 429
+}
 
-export type testAiTierResponseSuccess = testAiTierResponse200 & {
+export type testAiTierResponseSuccess = (testAiTierResponse200) & {
   headers: Headers;
 };
 export type testAiTierResponseError = (testAiTierResponse401 | testAiTierResponse429) & {
   headers: Headers;
 };
 
-export type testAiTierResponse = testAiTierResponseSuccess | testAiTierResponseError;
+export type testAiTierResponse = (testAiTierResponseSuccess | testAiTierResponseError)
 
-export const getTestAiTierUrl = (tier: 'strong' | 'medium' | 'weak') => {
-  return `/api/settings/ai/${tier}/test`;
-};
+export const getTestAiTierUrl = (tier: 'strong' | 'medium' | 'weak',) => {
+
+
+
+
+  return `/api/settings/ai/${tier}/test`
+}
 
 /**
  * @summary Send a tiny prompt through the tier's effective setting and report the result
  */
-export const testAiTier = async (
-  tier: 'strong' | 'medium' | 'weak',
-  options?: Parameters<typeof customFetch>[1]
-): Promise<testAiTierResponse> => {
-  return customFetch<testAiTierResponse>(getTestAiTierUrl(tier), {
+export const testAiTier = async (tier: 'strong' | 'medium' | 'weak', options?: Parameters<typeof customFetch>[1]): Promise<testAiTierResponse> => {
+
+  return customFetch<testAiTierResponse>(getTestAiTierUrl(tier),
+  {
     ...options,
     method: 'POST'
-  });
-};
+
+
+  }
+);}
+
+
+
+
 
 export const getTestAiTierMutationKey = () => ['testAiTier'] as const;
 
-export const getTestAiTierMutationOptions = <
-  TError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>,
-  TContext = unknown
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof testAiTier>>,
-    TError,
-    TestAiTierMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof testAiTier>>,
-  TError,
-  TestAiTierMutationVariables,
-  TContext
-> => {
-  const mutationKey = getTestAiTierMutationKey();
-  const {mutation: mutationOptions, request: requestOptions} = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
+export const getTestAiTierMutationOptions = <TError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAiTier>>, TError,TestAiTierMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testAiTier>>, TError,TestAiTierMutationVariables, TContext> => {
+
+const mutationKey = getTestAiTierMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
       : {...options, mutation: {...options.mutation, mutationKey}}
-    : {mutation: {mutationKey}, request: undefined};
+      : {mutation: { mutationKey, }, request: undefined};
 
-  const mutationFn: MutationFunction<Awaited<ReturnType<typeof testAiTier>>, TestAiTierMutationVariables> = (
-    props
-  ) => {
-    const {tier} = props ?? {};
 
-    return testAiTier(tier, requestOptions);
-  };
 
-  return {mutationFn, ...mutationOptions};
-};
 
-export type TestAiTierMutationResult = NonNullable<Awaited<ReturnType<typeof testAiTier>>>;
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testAiTier>>, TestAiTierMutationVariables> = (props) => {
+          const {tier} = props ?? {};
 
-export type TestAiTierMutationError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>;
-export type TestAiTierMutationVariables = {tier: 'strong' | 'medium' | 'weak'};
+          return  testAiTier(tier,requestOptions)
+        }
 
-/** @summary Send a tiny prompt through the tier's effective setting and report the result */
-export const useTestAiTier = <
-  TError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>,
-  TContext = unknown
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof testAiTier>>,
-      TError,
-      TestAiTierMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof testAiTier>>,
-  TError,
-  TestAiTierMutationVariables,
-  TContext
-> => {
-  return useMutation(getTestAiTierMutationOptions(options), queryClient);
-};
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestAiTierMutationResult = NonNullable<Awaited<ReturnType<typeof testAiTier>>>
+
+    export type TestAiTierMutationError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>
+    export type TestAiTierMutationVariables = {tier: 'strong' | 'medium' | 'weak'}
+
+    /** @summary Send a tiny prompt through the tier's effective setting and report the result */
+export const useTestAiTier = <TError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAiTier>>, TError,TestAiTierMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof testAiTier>>,
+        TError,
+        TestAiTierMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTestAiTierMutationOptions(options), queryClient);
+    }

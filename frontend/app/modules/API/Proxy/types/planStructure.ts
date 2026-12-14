@@ -9,9 +9,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type PlanStructure = (typeof PlanStructure)[keyof typeof PlanStructure];
+export type PlanStructure = typeof PlanStructure[keyof typeof PlanStructure];
+
 
 export const PlanStructure = {
   structured: 'structured',
-  flexible: 'flexible'
+  flexible: 'flexible',
 } as const;

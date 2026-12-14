@@ -8,10 +8,10 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {AiProvider} from './aiProvider';
-import type {AiQuota} from './aiQuota';
-import type {AiSettingSource} from './aiSettingSource';
-import type {AiTier} from './aiTier';
+import type { AiProvider } from './aiProvider';
+import type { AiQuota } from './aiQuota';
+import type { AiSettingSource } from './aiSettingSource';
+import type { AiTier } from './aiTier';
 
 export interface AiTierSetting {
   tier: AiTier;
@@ -21,9 +21,9 @@ export interface AiTierSetting {
   /** @nullable */
   baseUrl?: string | null;
   /**
-   * Last 4 characters of the user's key, e.g. `…a1B2`. Never the key itself. Null unless source=user.
-   * @nullable
-   */
+     * Last 4 characters of the user's key, e.g. `…a1B2`. Never the key itself. Null unless source=user.
+     * @nullable
+     */
   keyHint?: string | null;
   quota?: AiQuota;
   /** @nullable */

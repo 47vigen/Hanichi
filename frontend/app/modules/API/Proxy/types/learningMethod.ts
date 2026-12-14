@@ -9,12 +9,13 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type LearningMethod = (typeof LearningMethod)[keyof typeof LearningMethod];
+export type LearningMethod = typeof LearningMethod[keyof typeof LearningMethod];
+
 
 export const LearningMethod = {
   reading: 'reading',
   examples: 'examples',
   practice: 'practice',
   qa: 'qa',
-  video: 'video'
+  video: 'video',
 } as const;

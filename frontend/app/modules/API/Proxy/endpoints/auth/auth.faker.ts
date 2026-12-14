@@ -8,33 +8,18 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import {faker} from '@faker-js/faker';
+import {
+  faker
+} from '@faker-js/faker';
 
-import type {User} from '../../types';
+import type {
+  User
+} from '../../types';
 
-export const getRegisterResponseMock = (overrideResponse: Partial<Extract<User, object>> = {}): User => ({
-  id: faker.string.uuid(),
-  email: faker.internet.email(),
-  name: faker.string.alpha({length: {min: 10, max: 20}}),
-  createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  onboardedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-  ...overrideResponse
-});
 
-export const getLoginResponseMock = (overrideResponse: Partial<Extract<User, object>> = {}): User => ({
-  id: faker.string.uuid(),
-  email: faker.internet.email(),
-  name: faker.string.alpha({length: {min: 10, max: 20}}),
-  createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  onboardedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-  ...overrideResponse
-});
+export const getRegisterResponseMock = (overrideResponse: Partial<Extract<User, object>> = {}): User => ({id: faker.string.uuid(), email: faker.internet.email(), name: faker.string.alpha({length: {min: 10, max: 20}}), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', onboardedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), ...overrideResponse})
 
-export const getGetMeResponseMock = (overrideResponse: Partial<Extract<User, object>> = {}): User => ({
-  id: faker.string.uuid(),
-  email: faker.internet.email(),
-  name: faker.string.alpha({length: {min: 10, max: 20}}),
-  createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
-  onboardedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-  ...overrideResponse
-});
+export const getLoginResponseMock = (overrideResponse: Partial<Extract<User, object>> = {}): User => ({id: faker.string.uuid(), email: faker.internet.email(), name: faker.string.alpha({length: {min: 10, max: 20}}), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', onboardedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), ...overrideResponse})
+
+export const getGetMeResponseMock = (overrideResponse: Partial<Extract<User, object>> = {}): User => ({id: faker.string.uuid(), email: faker.internet.email(), name: faker.string.alpha({length: {min: 10, max: 20}}), createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z', onboardedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), ...overrideResponse})
+

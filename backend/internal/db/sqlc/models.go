@@ -8,7 +8,42 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type AiSetting struct {
+	UserID           uuid.UUID
+	Tier             string
+	Provider         string
+	Model            string
+	BaseUrl          pgtype.Text
+	ApiKeyCiphertext []byte
+	ApiKeyHint       string
+	KeyVersion       int32
+	UpdatedAt        time.Time
+}
+
+type AiUsage struct {
+	UserID    uuid.UUID
+	Day       time.Time
+	Tier      string
+	Requests  int32
+	TokensIn  int64
+	TokensOut int64
+}
+
+type LearnerProfile struct {
+	UserID         uuid.UUID
+	StudyHabit     string
+	PreferredTimes []string
+	DailyMinutes   int32
+	Seriousness    string
+	Deadline       *time.Time
+	Structure      string
+	Methods        []string
+	KnownTopics    []string
+	UpdatedAt      time.Time
+}
 
 type Session struct {
 	TokenHash []byte
@@ -23,4 +58,5 @@ type User struct {
 	Name         string
 	PasswordHash string
 	CreatedAt    time.Time
+	OnboardedAt  *time.Time
 }

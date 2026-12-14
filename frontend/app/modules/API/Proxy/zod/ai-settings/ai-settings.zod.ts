@@ -10,28 +10,23 @@
  */
 import * as zod from 'zod';
 
+
 /**
  * @summary Providers and suggested models the user can pick from
  */
 export const GetAiCatalogResponse = zod.object({
-  providers: zod.array(
-    zod.object({
-      id: zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']),
-      name: zod.string(),
-      requiresBaseUrl: zod.boolean(),
-      keyUrl: zod.string().nullish().describe('Where the user can create an API key'),
-      models: zod
-        .array(
-          zod.object({
-            id: zod.string(),
-            label: zod.string(),
-            recommendedTiers: zod.array(zod.enum(['strong', 'medium', 'weak']))
-          })
-        )
-        .describe('Suggestions only; any model id is accepted')
-    })
-  )
-});
+  "providers": zod.array(zod.object({
+  "id": zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']),
+  "name": zod.string(),
+  "requiresBaseUrl": zod.boolean(),
+  "keyUrl": zod.string().nullish().describe('Where the user can create an API key'),
+  "models": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "recommendedTiers": zod.array(zod.enum(['strong', 'medium', 'weak']))
+})).describe('Suggestions only; any model id is accepted')
+}))
+})
 
 /**
  * @summary Effective model settings for all three tiers
@@ -39,45 +34,30 @@ export const GetAiCatalogResponse = zod.object({
 export const getAiSettingsResponseTiersMin = 3;
 export const getAiSettingsResponseTiersMax = 3;
 
+
+
 export const GetAiSettingsResponse = zod.object({
-  tiers: zod
-    .array(
-      zod.object({
-        tier: zod.enum(['strong', 'medium', 'weak']),
-        source: zod
-          .enum(['user', 'default', 'none'])
-          .describe(
-            "user = the user's own key; default = the server's shared key (daily quota applies);\nnone = no key configured anywhere, the tier cannot be used\n"
-          ),
-        provider: zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']).optional(),
-        model: zod.string().optional(),
-        baseUrl: zod.string().nullish(),
-        keyHint: zod
-          .string()
-          .nullish()
-          .describe(
-            "Last 4 characters of the user's key, e.g. `…a1B2`. Never the key itself. Null unless source=user."
-          ),
-        quota: zod
-          .object({
-            dailyLimit: zod.int().describe('Requests per day through the server default key for this tier'),
-            usedToday: zod.int()
-          })
-          .optional()
-          .describe('Present only when source=default'),
-        updatedAt: zod.iso.datetime({offset: true}).nullish()
-      })
-    )
-    .min(getAiSettingsResponseTiersMin)
-    .max(getAiSettingsResponseTiersMax)
-});
+  "tiers": zod.array(zod.object({
+  "tier": zod.enum(['strong', 'medium', 'weak']),
+  "source": zod.enum(['user', 'default', 'none']).describe('user = the user\'s own key; default = the server\'s shared key (daily quota applies);\nnone = no key configured anywhere, the tier cannot be used\n'),
+  "provider": zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']).optional(),
+  "model": zod.string().optional(),
+  "baseUrl": zod.string().nullish(),
+  "keyHint": zod.string().nullish().describe('Last 4 characters of the user\'s key, e.g. `…a1B2`. Never the key itself. Null unless source=user.'),
+  "quota": zod.object({
+  "dailyLimit": zod.int().describe('Requests per day through the server default key for this tier'),
+  "usedToday": zod.int()
+}).optional().describe('Present only when source=default'),
+  "updatedAt": zod.iso.datetime({"offset":true}).nullish()
+})).min(getAiSettingsResponseTiersMin).max(getAiSettingsResponseTiersMax)
+})
 
 /**
  * @summary Use the user's own provider, model and API key for one tier
  */
 export const PutAiTierSettingParams = zod.object({
-  tier: zod.enum(['strong', 'medium', 'weak'])
-});
+  "tier": zod.enum(['strong', 'medium', 'weak'])
+})
 
 export const putAiTierSettingBodyModelMin = 1;
 export const putAiTierSettingBodyModelMax = 120;
@@ -87,69 +67,48 @@ export const putAiTierSettingBodyApiKeyMax = 400;
 
 export const putAiTierSettingBodyBaseUrlMax = 300;
 
+
+
 export const PutAiTierSettingBody = zod.object({
-  provider: zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']),
-  model: zod.string().min(putAiTierSettingBodyModelMin).max(putAiTierSettingBodyModelMax),
-  apiKey: zod
-    .string()
-    .min(putAiTierSettingBodyApiKeyMin)
-    .max(putAiTierSettingBodyApiKeyMax)
-    .optional()
-    .describe('Omit to keep the stored key (allowed only if one is stored and the provider is unchanged)'),
-  baseUrl: zod
-    .string()
-    .max(putAiTierSettingBodyBaseUrlMax)
-    .nullish()
-    .describe('Required for openai_compatible; must be https (http allowed only for localhost)')
-});
+  "provider": zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']),
+  "model": zod.string().min(putAiTierSettingBodyModelMin).max(putAiTierSettingBodyModelMax),
+  "apiKey": zod.string().min(putAiTierSettingBodyApiKeyMin).max(putAiTierSettingBodyApiKeyMax).optional().describe('Omit to keep the stored key (allowed only if one is stored and the provider is unchanged)'),
+  "baseUrl": zod.string().max(putAiTierSettingBodyBaseUrlMax).nullish().describe('Required for openai_compatible; must be https (http allowed only for localhost)')
+})
 
 export const PutAiTierSettingResponse = zod.object({
-  tier: zod.enum(['strong', 'medium', 'weak']),
-  source: zod
-    .enum(['user', 'default', 'none'])
-    .describe(
-      "user = the user's own key; default = the server's shared key (daily quota applies);\nnone = no key configured anywhere, the tier cannot be used\n"
-    ),
-  provider: zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']).optional(),
-  model: zod.string().optional(),
-  baseUrl: zod.string().nullish(),
-  keyHint: zod
-    .string()
-    .nullish()
-    .describe(
-      "Last 4 characters of the user's key, e.g. `…a1B2`. Never the key itself. Null unless source=user."
-    ),
-  quota: zod
-    .object({
-      dailyLimit: zod.int().describe('Requests per day through the server default key for this tier'),
-      usedToday: zod.int()
-    })
-    .optional()
-    .describe('Present only when source=default'),
-  updatedAt: zod.iso.datetime({offset: true}).nullish()
-});
+  "tier": zod.enum(['strong', 'medium', 'weak']),
+  "source": zod.enum(['user', 'default', 'none']).describe('user = the user\'s own key; default = the server\'s shared key (daily quota applies);\nnone = no key configured anywhere, the tier cannot be used\n'),
+  "provider": zod.enum(['anthropic', 'openai', 'google', 'openrouter', 'openai_compatible']).optional(),
+  "model": zod.string().optional(),
+  "baseUrl": zod.string().nullish(),
+  "keyHint": zod.string().nullish().describe('Last 4 characters of the user\'s key, e.g. `…a1B2`. Never the key itself. Null unless source=user.'),
+  "quota": zod.object({
+  "dailyLimit": zod.int().describe('Requests per day through the server default key for this tier'),
+  "usedToday": zod.int()
+}).optional().describe('Present only when source=default'),
+  "updatedAt": zod.iso.datetime({"offset":true}).nullish()
+})
 
 /**
  * @summary Forget the user's own setting and key; the tier falls back to the server default
  */
 export const DeleteAiTierSettingParams = zod.object({
-  tier: zod.enum(['strong', 'medium', 'weak'])
-});
+  "tier": zod.enum(['strong', 'medium', 'weak'])
+})
 
-export const DeleteAiTierSettingResponse = zod.void();
+export const DeleteAiTierSettingResponse = zod.void()
 
 /**
  * @summary Send a tiny prompt through the tier's effective setting and report the result
  */
 export const TestAiTierParams = zod.object({
-  tier: zod.enum(['strong', 'medium', 'weak'])
-});
+  "tier": zod.enum(['strong', 'medium', 'weak'])
+})
 
 export const TestAiTierResponse = zod.object({
-  ok: zod.boolean(),
-  latencyMs: zod.int(),
-  message: zod
-    .string()
-    .optional()
-    .describe('Persian, user-facing summary (e.g. invalid key, model not found)')
-});
+  "ok": zod.boolean(),
+  "latencyMs": zod.int(),
+  "message": zod.string().optional().describe('Persian, user-facing summary (e.g. invalid key, model not found)')
+})
+

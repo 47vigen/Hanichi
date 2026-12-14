@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 110,
+  "singleQuote": true,
+  "bracketSpacing": false,
+  "trailingComma": "none",
+  "sortPackageJson": false,
+  "sortImports": {
+    "customGroups": [
+      {"groupName": "modules", "elementNamePattern": ["@[A-Z]*/**"]},
+      {
+        "groupName": "shared",
+        "elementNamePattern": [
+          "@components/**",
+          "@hooks/**",
+          "@utils/**",
+          "@libs/**",
+          "@constants/**",
+          "@assets/**"
+        ]
+      }
+    ],
+    "groups": ["builtin", "external", "modules", "shared", ["parent", "sibling", "index"], "style"]
+  },
+  "ignorePatterns": ["app/routeTree.gen.ts", "app/modules/API/Proxy/", "pnpm-lock.yaml"]
+}

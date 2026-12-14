@@ -8,7 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {Error} from './error';
+import type { Error } from './error';
 
 /**
  * Not signed in or wrong credentials

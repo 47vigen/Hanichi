@@ -8,69 +8,28 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import {faker} from '@faker-js/faker';
+import {
+  faker
+} from '@faker-js/faker';
 
-import {AiProvider, AiSettingSource, AiTier} from '../../types';
-import type {AiCatalog, AiSettings, AiTestResult, AiTierSetting} from '../../types';
+import {
+  AiProvider,
+  AiSettingSource,
+  AiTier
+} from '../../types';
+import type {
+  AiCatalog,
+  AiSettings,
+  AiTestResult,
+  AiTierSetting
+} from '../../types';
 
-export const getGetAiCatalogResponseMock = (
-  overrideResponse: Partial<Extract<AiCatalog, object>> = {}
-): AiCatalog => ({
-  providers: Array.from({length: faker.number.int({min: 1, max: 10})}, (_, i) => i + 1).map(() => ({
-    id: faker.helpers.arrayElement(Object.values(AiProvider)),
-    name: faker.string.alpha({length: {min: 10, max: 20}}),
-    requiresBaseUrl: faker.datatype.boolean(),
-    keyUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]),
-    models: Array.from({length: faker.number.int({min: 1, max: 10})}, (_, i) => i + 1).map(() => ({
-      id: faker.string.alpha({length: {min: 10, max: 20}}),
-      label: faker.string.alpha({length: {min: 10, max: 20}}),
-      recommendedTiers: faker.helpers.arrayElements(Object.values(AiTier))
-    }))
-  })),
-  ...overrideResponse
-});
 
-export const getGetAiSettingsResponseMock = (
-  overrideResponse: Partial<Extract<AiSettings, object>> = {}
-): AiSettings => ({
-  tiers: Array.from({length: faker.number.int({min: 3, max: 3})}, (_, i) => i + 1).map(() => ({
-    tier: faker.helpers.arrayElement(Object.values(AiTier)),
-    source: faker.helpers.arrayElement(Object.values(AiSettingSource)),
-    provider: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(AiProvider)), undefined]),
-    model: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]),
-    baseUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]),
-    keyHint: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]),
-    quota: faker.helpers.arrayElement([
-      {dailyLimit: faker.number.int(), usedToday: faker.number.int()},
-      undefined
-    ]),
-    updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])
-  })),
-  ...overrideResponse
-});
+export const getGetAiCatalogResponseMock = (overrideResponse: Partial<Extract<AiCatalog, object>> = {}): AiCatalog => ({providers: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.helpers.arrayElement(Object.values(AiProvider)), name: faker.string.alpha({length: {min: 10, max: 20}}), requiresBaseUrl: faker.datatype.boolean(), keyUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), models: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}}), recommendedTiers: faker.helpers.arrayElements(Object.values(AiTier))}))})), ...overrideResponse})
 
-export const getPutAiTierSettingResponseMock = (
-  overrideResponse: Partial<Extract<AiTierSetting, object>> = {}
-): AiTierSetting => ({
-  tier: faker.helpers.arrayElement(Object.values(AiTier)),
-  source: faker.helpers.arrayElement(Object.values(AiSettingSource)),
-  provider: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(AiProvider)), undefined]),
-  model: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]),
-  baseUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]),
-  keyHint: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]),
-  quota: faker.helpers.arrayElement([
-    {dailyLimit: faker.number.int(), usedToday: faker.number.int()},
-    undefined
-  ]),
-  updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
-  ...overrideResponse
-});
+export const getGetAiSettingsResponseMock = (overrideResponse: Partial<Extract<AiSettings, object>> = {}): AiSettings => ({tiers: Array.from({ length: faker.number.int({min: 3, max: 3}) }, (_, i) => i + 1).map(() => ({tier: faker.helpers.arrayElement(Object.values(AiTier)), source: faker.helpers.arrayElement(Object.values(AiSettingSource)), provider: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(AiProvider)), undefined]), model: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), baseUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), keyHint: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), quota: faker.helpers.arrayElement([{dailyLimit: faker.number.int(), usedToday: faker.number.int()}, undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null])})), ...overrideResponse})
 
-export const getTestAiTierResponseMock = (
-  overrideResponse: Partial<Extract<AiTestResult, object>> = {}
-): AiTestResult => ({
-  ok: faker.datatype.boolean(),
-  latencyMs: faker.number.int(),
-  message: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]),
-  ...overrideResponse
-});
+export const getPutAiTierSettingResponseMock = (overrideResponse: Partial<Extract<AiTierSetting, object>> = {}): AiTierSetting => ({tier: faker.helpers.arrayElement(Object.values(AiTier)), source: faker.helpers.arrayElement(Object.values(AiSettingSource)), provider: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(AiProvider)), undefined]), model: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), baseUrl: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), keyHint: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), quota: faker.helpers.arrayElement([{dailyLimit: faker.number.int(), usedToday: faker.number.int()}, undefined]), updatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), ...overrideResponse})
+
+export const getTestAiTierResponseMock = (overrideResponse: Partial<Extract<AiTestResult, object>> = {}): AiTestResult => ({ok: faker.datatype.boolean(), latencyMs: faker.number.int(), message: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), ...overrideResponse})
+

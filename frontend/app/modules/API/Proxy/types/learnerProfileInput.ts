@@ -8,38 +8,38 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {LearnerProfileInputDailyMinutes} from './learnerProfileInputDailyMinutes';
-import type {LearningMethod} from './learningMethod';
-import type {PlanStructure} from './planStructure';
-import type {Seriousness} from './seriousness';
-import type {StudyHabit} from './studyHabit';
-import type {StudyTime} from './studyTime';
+import type { LearnerProfileInputDailyMinutes } from './learnerProfileInputDailyMinutes';
+import type { LearningMethod } from './learningMethod';
+import type { PlanStructure } from './planStructure';
+import type { Seriousness } from './seriousness';
+import type { StudyHabit } from './studyHabit';
+import type { StudyTime } from './studyTime';
 
 export interface LearnerProfileInput {
   studyHabit: StudyHabit;
   /**
-   * @minItems 1
-   * @maxItems 5
-   */
+     * @minItems 1
+     * @maxItems 5
+     */
   preferredTimes: StudyTime[];
   dailyMinutes: LearnerProfileInputDailyMinutes;
   seriousness: Seriousness;
   /**
-   * Required when seriousness is `deadline`; ignored otherwise
-   * @nullable
-   */
+     * Required when seriousness is `deadline`; ignored otherwise
+     * @nullable
+     */
   deadline?: string | null;
   structure: PlanStructure;
   /**
-   * @minItems 1
-   * @maxItems 5
-   */
+     * @minItems 1
+     * @maxItems 5
+     */
   methods: LearningMethod[];
   /**
-   * Free tags of things the user already knows, e.g. React, Turbo, English B1
-   * @maxItems 50
-   * @items.minLength 1
-   * @items.maxLength 60
-   */
+     * Free tags of things the user already knows, e.g. React, Turbo, English B1
+     * @maxItems 50
+     * @items.minLength 1
+     * @items.maxLength 60
+     */
   knownTopics: string[];
 }

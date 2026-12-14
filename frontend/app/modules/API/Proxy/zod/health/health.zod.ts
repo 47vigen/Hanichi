@@ -10,10 +10,12 @@
  */
 import * as zod from 'zod';
 
+
 /**
  * @summary Liveness and database check
  */
 export const GetHealthResponse = zod.object({
-  status: zod.enum(['ok']),
-  database: zod.enum(['ok', 'down'])
-});
+  "status": zod.enum(['ok']),
+  "database": zod.enum(['ok', 'down'])
+})
+

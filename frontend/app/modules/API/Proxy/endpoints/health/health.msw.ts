@@ -8,31 +8,37 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import {http, HttpResponse} from 'msw';
-import type {HttpResponseResolver, RequestHandlerOptions} from 'msw';
+import {
+  HttpResponse,
+  http
+} from 'msw';
+import type {
+  HttpResponseResolver,
+  RequestHandlerOptions
+} from 'msw';
 
-import type {Health} from '../../types';
-import {getGetHealthResponseMock} from './health.faker';
+import type {
+  Health
+} from '../../types';
 
-export {getGetHealthResponseMock} from './health.faker';
+import {
+  getGetHealthResponseMock
+} from './health.faker';
 
-export const getGetHealthMockHandler = (
-  overrideResponse?: Health | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Health> | Health),
-  options?: RequestHandlerOptions
-) => {
-  return http.get(
-    '*/health',
-    async (info: Parameters<HttpResponseResolver>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getGetHealthResponseMock(),
-        {status: 200}
-      );
-    },
-    options
-  );
-};
-export const getHealthMock = () => [getGetHealthMockHandler()];
+export { getGetHealthResponseMock } from './health.faker';
+
+
+export const getGetHealthMockHandler = (overrideResponse?: Health | ((info: Parameters<HttpResponseResolver>[0]) => Promise<Health> | Health), options?: RequestHandlerOptions) => {
+  return http.get('*/health', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetHealthResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+export const getHealthMock = () => [
+  getGetHealthMockHandler()
+]

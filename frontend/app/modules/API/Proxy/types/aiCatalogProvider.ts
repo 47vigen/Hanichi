@@ -8,17 +8,17 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {AiCatalogModel} from './aiCatalogModel';
-import type {AiProvider} from './aiProvider';
+import type { AiCatalogModel } from './aiCatalogModel';
+import type { AiProvider } from './aiProvider';
 
 export interface AiCatalogProvider {
   id: AiProvider;
   name: string;
   requiresBaseUrl: boolean;
   /**
-   * Where the user can create an API key
-   * @nullable
-   */
+     * Where the user can create an API key
+     * @nullable
+     */
   keyUrl?: string | null;
   /** Suggestions only; any model id is accepted */
   models: AiCatalogModel[];

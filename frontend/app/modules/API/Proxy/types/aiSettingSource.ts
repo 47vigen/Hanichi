@@ -13,10 +13,11 @@
  * user = the user's own key; default = the server's shared key (daily quota applies);
  * none = no key configured anywhere, the tier cannot be used
  */
-export type AiSettingSource = (typeof AiSettingSource)[keyof typeof AiSettingSource];
+export type AiSettingSource = typeof AiSettingSource[keyof typeof AiSettingSource];
+
 
 export const AiSettingSource = {
   user: 'user',
   default: 'default',
-  none: 'none'
+  none: 'none',
 } as const;

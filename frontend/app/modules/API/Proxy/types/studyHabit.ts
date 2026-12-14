@@ -12,10 +12,11 @@
 /**
  * How much the user usually reads/studies
  */
-export type StudyHabit = (typeof StudyHabit)[keyof typeof StudyHabit];
+export type StudyHabit = typeof StudyHabit[keyof typeof StudyHabit];
+
 
 export const StudyHabit = {
   light: 'light',
   moderate: 'moderate',
-  heavy: 'heavy'
+  heavy: 'heavy',
 } as const;

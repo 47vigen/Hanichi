@@ -13,7 +13,12 @@ import { Route as modulesLoginLayoutRouteImport } from './modules/Login/Layout'
 import { Route as modulesLayoutsModulesProtectedLayoutRouteImport } from './modules/Layouts/modules/Protected/Layout'
 import { Route as modulesLoginPageRouteImport } from './modules/Login/Page'
 import { Route as modulesLoginModulesRegisterPageRouteImport } from './modules/Login/modules/Register/Page'
+import { Route as modulesLayoutsModulesFocusLayoutRouteImport } from './modules/Layouts/modules/Focus/Layout'
+import { Route as modulesLayoutsModulesPageLayoutRouteImport } from './modules/Layouts/modules/Page/Layout'
+import { Route as modulesOnboardingPageRouteImport } from './modules/Onboarding/Page'
 import { Route as modulesHomePageRouteImport } from './modules/Home/Page'
+import { Route as modulesSettingsPageRouteImport } from './modules/Settings/Page'
+import { Route as modulesSettingsModulesModelsPageRouteImport } from './modules/Settings/modules/Models/Page'
 
 const modulesLoginLayoutRoute = modulesLoginLayoutRouteImport.update({
   id: '/_auth',
@@ -35,42 +40,96 @@ const modulesLoginModulesRegisterPageRoute =
     path: '/register',
     getParentRoute: () => modulesLoginLayoutRoute,
   } as any)
+const modulesLayoutsModulesFocusLayoutRoute =
+  modulesLayoutsModulesFocusLayoutRouteImport.update({
+    id: '/_focus',
+    getParentRoute: () => modulesLayoutsModulesProtectedLayoutRoute,
+  } as any)
+const modulesLayoutsModulesPageLayoutRoute =
+  modulesLayoutsModulesPageLayoutRouteImport.update({
+    id: '/_page',
+    getParentRoute: () => modulesLayoutsModulesProtectedLayoutRoute,
+  } as any)
+const modulesOnboardingPageRoute = modulesOnboardingPageRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
+} as any)
 const modulesHomePageRoute = modulesHomePageRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => modulesLayoutsModulesProtectedLayoutRoute,
+  getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
 } as any)
+const modulesSettingsPageRoute = modulesSettingsPageRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+} as any)
+const modulesSettingsModulesModelsPageRoute =
+  modulesSettingsModulesModelsPageRouteImport.update({
+    id: '/settings/models',
+    path: '/settings/models',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof modulesHomePageRoute
   '/login': typeof modulesLoginPageRoute
   '/register': typeof modulesLoginModulesRegisterPageRoute
+  '/onboarding': typeof modulesOnboardingPageRoute
+  '/settings': typeof modulesSettingsPageRoute
+  '/settings/models': typeof modulesSettingsModulesModelsPageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof modulesHomePageRoute
   '/login': typeof modulesLoginPageRoute
   '/register': typeof modulesLoginModulesRegisterPageRoute
+  '/onboarding': typeof modulesOnboardingPageRoute
+  '/settings': typeof modulesSettingsPageRoute
+  '/settings/models': typeof modulesSettingsModulesModelsPageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_auth': typeof modulesLoginLayoutRouteWithChildren
   '/_protected': typeof modulesLayoutsModulesProtectedLayoutRouteWithChildren
-  '/_protected/': typeof modulesHomePageRoute
   '/_auth/login': typeof modulesLoginPageRoute
   '/_auth/register': typeof modulesLoginModulesRegisterPageRoute
+  '/_protected/_focus': typeof modulesLayoutsModulesFocusLayoutRouteWithChildren
+  '/_protected/_page': typeof modulesLayoutsModulesPageLayoutRouteWithChildren
+  '/_protected/_page/': typeof modulesHomePageRoute
+  '/_protected/_focus/onboarding': typeof modulesOnboardingPageRoute
+  '/_protected/_page/settings': typeof modulesSettingsPageRoute
+  '/_protected/_page/settings/models': typeof modulesSettingsModulesModelsPageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/register'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/onboarding'
+    | '/settings'
+    | '/settings/models'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/register'
+  to:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/onboarding'
+    | '/settings'
+    | '/settings/models'
   id:
     | '__root__'
     | '/_auth'
     | '/_protected'
-    | '/_protected/'
     | '/_auth/login'
     | '/_auth/register'
+    | '/_protected/_focus'
+    | '/_protected/_page'
+    | '/_protected/_page/'
+    | '/_protected/_focus/onboarding'
+    | '/_protected/_page/settings'
+    | '/_protected/_page/settings/models'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -108,12 +167,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesLoginModulesRegisterPageRouteImport
       parentRoute: typeof modulesLoginLayoutRoute
     }
-    '/_protected/': {
-      id: '/_protected/'
+    '/_protected/_focus': {
+      id: '/_protected/_focus'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof modulesLayoutsModulesFocusLayoutRouteImport
+      parentRoute: typeof modulesLayoutsModulesProtectedLayoutRoute
+    }
+    '/_protected/_page': {
+      id: '/_protected/_page'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof modulesLayoutsModulesPageLayoutRouteImport
+      parentRoute: typeof modulesLayoutsModulesProtectedLayoutRoute
+    }
+    '/_protected/_focus/onboarding': {
+      id: '/_protected/_focus/onboarding'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof modulesOnboardingPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
+    }
+    '/_protected/_page/': {
+      id: '/_protected/_page/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof modulesHomePageRouteImport
-      parentRoute: typeof modulesLayoutsModulesProtectedLayoutRoute
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_page/settings': {
+      id: '/_protected/_page/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof modulesSettingsPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_page/settings/models': {
+      id: '/_protected/_page/settings/models'
+      path: '/settings/models'
+      fullPath: '/settings/models'
+      preLoaderRoute: typeof modulesSettingsModulesModelsPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
   }
 }
@@ -131,13 +225,50 @@ const modulesLoginLayoutRouteChildren: modulesLoginLayoutRouteChildren = {
 const modulesLoginLayoutRouteWithChildren =
   modulesLoginLayoutRoute._addFileChildren(modulesLoginLayoutRouteChildren)
 
-interface modulesLayoutsModulesProtectedLayoutRouteChildren {
+interface modulesLayoutsModulesFocusLayoutRouteChildren {
+  modulesOnboardingPageRoute: typeof modulesOnboardingPageRoute
+}
+
+const modulesLayoutsModulesFocusLayoutRouteChildren: modulesLayoutsModulesFocusLayoutRouteChildren =
+  {
+    modulesOnboardingPageRoute: modulesOnboardingPageRoute,
+  }
+
+const modulesLayoutsModulesFocusLayoutRouteWithChildren =
+  modulesLayoutsModulesFocusLayoutRoute._addFileChildren(
+    modulesLayoutsModulesFocusLayoutRouteChildren,
+  )
+
+interface modulesLayoutsModulesPageLayoutRouteChildren {
   modulesHomePageRoute: typeof modulesHomePageRoute
+  modulesSettingsPageRoute: typeof modulesSettingsPageRoute
+  modulesSettingsModulesModelsPageRoute: typeof modulesSettingsModulesModelsPageRoute
+}
+
+const modulesLayoutsModulesPageLayoutRouteChildren: modulesLayoutsModulesPageLayoutRouteChildren =
+  {
+    modulesHomePageRoute: modulesHomePageRoute,
+    modulesSettingsPageRoute: modulesSettingsPageRoute,
+    modulesSettingsModulesModelsPageRoute:
+      modulesSettingsModulesModelsPageRoute,
+  }
+
+const modulesLayoutsModulesPageLayoutRouteWithChildren =
+  modulesLayoutsModulesPageLayoutRoute._addFileChildren(
+    modulesLayoutsModulesPageLayoutRouteChildren,
+  )
+
+interface modulesLayoutsModulesProtectedLayoutRouteChildren {
+  modulesLayoutsModulesFocusLayoutRoute: typeof modulesLayoutsModulesFocusLayoutRouteWithChildren
+  modulesLayoutsModulesPageLayoutRoute: typeof modulesLayoutsModulesPageLayoutRouteWithChildren
 }
 
 const modulesLayoutsModulesProtectedLayoutRouteChildren: modulesLayoutsModulesProtectedLayoutRouteChildren =
   {
-    modulesHomePageRoute: modulesHomePageRoute,
+    modulesLayoutsModulesFocusLayoutRoute:
+      modulesLayoutsModulesFocusLayoutRouteWithChildren,
+    modulesLayoutsModulesPageLayoutRoute:
+      modulesLayoutsModulesPageLayoutRouteWithChildren,
   }
 
 const modulesLayoutsModulesProtectedLayoutRouteWithChildren =

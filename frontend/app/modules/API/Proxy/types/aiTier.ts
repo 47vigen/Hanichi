@@ -9,10 +9,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type AiTier = (typeof AiTier)[keyof typeof AiTier];
+export type AiTier = typeof AiTier[keyof typeof AiTier];
+
 
 export const AiTier = {
   strong: 'strong',
   medium: 'medium',
-  weak: 'weak'
+  weak: 'weak',
 } as const;

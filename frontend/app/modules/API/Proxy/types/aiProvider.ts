@@ -9,12 +9,13 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type AiProvider = (typeof AiProvider)[keyof typeof AiProvider];
+export type AiProvider = typeof AiProvider[keyof typeof AiProvider];
+
 
 export const AiProvider = {
   anthropic: 'anthropic',
   openai: 'openai',
   google: 'google',
   openrouter: 'openrouter',
-  openai_compatible: 'openai_compatible'
+  openai_compatible: 'openai_compatible',
 } as const;

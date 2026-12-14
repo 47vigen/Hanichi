@@ -15,8 +15,8 @@ export interface User {
   name: string;
   createdAt: string;
   /**
-   * Set when the learner profile is first saved; null means onboarding is pending
-   * @nullable
-   */
+     * Set when the learner profile is first saved; null means onboarding is pending
+     * @nullable
+     */
   onboardedAt: string | null;
 }

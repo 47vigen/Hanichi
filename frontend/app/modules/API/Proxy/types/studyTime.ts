@@ -9,12 +9,13 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type StudyTime = (typeof StudyTime)[keyof typeof StudyTime];
+export type StudyTime = typeof StudyTime[keyof typeof StudyTime];
+
 
 export const StudyTime = {
   morning: 'morning',
   noon: 'noon',
   evening: 'evening',
   night: 'night',
-  varies: 'varies'
+  varies: 'varies',
 } as const;

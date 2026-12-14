@@ -13,13 +13,13 @@ export interface RegisterRequest {
   /** @maxLength 254 */
   email: string;
   /**
-   * @minLength 8
-   * @maxLength 128
-   */
+     * @minLength 8
+     * @maxLength 128
+     */
   password: string;
   /**
-   * @minLength 1
-   * @maxLength 80
-   */
+     * @minLength 1
+     * @maxLength 80
+     */
   name: string;
 }

@@ -9,13 +9,13 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type LearnerProfileInputDailyMinutes =
-  (typeof LearnerProfileInputDailyMinutes)[keyof typeof LearnerProfileInputDailyMinutes];
+export type LearnerProfileInputDailyMinutes = typeof LearnerProfileInputDailyMinutes[keyof typeof LearnerProfileInputDailyMinutes];
+
 
 export const LearnerProfileInputDailyMinutes = {
   NUMBER_15: 15,
   NUMBER_30: 30,
   NUMBER_60: 60,
   NUMBER_90: 90,
-  NUMBER_120: 120
+  NUMBER_120: 120,
 } as const;

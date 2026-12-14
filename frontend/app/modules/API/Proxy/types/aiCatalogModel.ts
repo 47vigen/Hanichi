@@ -8,7 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {AiTier} from './aiTier';
+import type { AiTier } from './aiTier';
 
 export interface AiCatalogModel {
   id: string;

@@ -8,7 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {LearnerProfileInput} from './learnerProfileInput';
+import type { LearnerProfileInput } from './learnerProfileInput';
 
 export type LearnerProfile = LearnerProfileInput & {
   updatedAt: string;

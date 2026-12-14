@@ -9,9 +9,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type HealthDatabase = (typeof HealthDatabase)[keyof typeof HealthDatabase];
+export type HealthDatabase = typeof HealthDatabase[keyof typeof HealthDatabase];
+
 
 export const HealthDatabase = {
   ok: 'ok',
-  down: 'down'
+  down: 'down',
 } as const;

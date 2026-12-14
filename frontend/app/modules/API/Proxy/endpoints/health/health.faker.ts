@@ -8,14 +8,14 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import {faker} from '@faker-js/faker';
+import {
+  faker
+} from '@faker-js/faker';
 
-import type {Health} from '../../types';
+import type {
+  Health
+} from '../../types';
 
-export const getGetHealthResponseMock = (
-  overrideResponse: Partial<Extract<Health, object>> = {}
-): Health => ({
-  status: faker.helpers.arrayElement(['ok'] as const),
-  database: faker.helpers.arrayElement(['ok', 'down'] as const),
-  ...overrideResponse
-});
+
+export const getGetHealthResponseMock = (overrideResponse: Partial<Extract<Health, object>> = {}): Health => ({status: faker.helpers.arrayElement(['ok'] as const), database: faker.helpers.arrayElement(['ok','down'] as const), ...overrideResponse})
+

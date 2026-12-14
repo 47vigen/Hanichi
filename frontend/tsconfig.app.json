@@ -34,6 +34,8 @@
       "@Layouts/*": ["./app/modules/Layouts/*"],
       "@Login/*": ["./app/modules/Login/*"],
       "@Home/*": ["./app/modules/Home/*"],
+      "@Onboarding/*": ["./app/modules/Onboarding/*"],
+      "@Settings/*": ["./app/modules/Settings/*"],
       "@Error/*": ["./app/modules/Error/*"]
     }
   },

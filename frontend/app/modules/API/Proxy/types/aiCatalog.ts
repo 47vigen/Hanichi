@@ -8,7 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {AiCatalogProvider} from './aiCatalogProvider';
+import type { AiCatalogProvider } from './aiCatalogProvider';
 
 export interface AiCatalog {
   providers: AiCatalogProvider[];

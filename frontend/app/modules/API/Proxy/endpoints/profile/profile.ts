@@ -8,7 +8,10 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import {useMutation, useQuery} from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
@@ -24,8 +27,6 @@ import type {
   UseQueryResult
 } from '@tanstack/react-query';
 
-import {customFetch} from '../../../../../libs/Http/customFetch';
-import type {ErrorType} from '../../../../../libs/Http/customFetch';
 import type {
   BadRequestResponse,
   LearnerProfile,
@@ -34,40 +35,36 @@ import type {
   UnauthorizedResponse
 } from '../../types';
 
+import { customFetch } from '../../../../../libs/Http/customFetch';
+import type { ErrorType } from '../../../../../libs/Http/customFetch';
+
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
-const getHeaders = (
-  ...sources: (
-    | RequestInit['headers']
-    | Record<string, string | number | boolean | bigint | readonly string[] | undefined>
-  )[]
-) => {
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
     if (!source) continue;
-    const entries =
-      source instanceof Headers
-        ? source.entries()
-        : Symbol.iterator in source
-          ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
-          : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
     const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, typeof value === 'object' ? value : String(value)]);
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
     for (const [name] of layer) seen.add(name.toLowerCase());
     layers.push(layer);
   }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<
-    RequestInit['headers'],
-    Record<string, unknown>
-  >;
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
 
-const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & {queryKey: K} => {
-  const result = {queryKey} as T & {queryKey: K};
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
   for (const key of Object.keys(query)) {
     // The explicit queryKey always wins, matching the previous
     // `{ ...query, queryKey }` spread where it was set last.
@@ -75,267 +72,229 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & {queryKey
     Object.defineProperty(result, key, {
       enumerable: true,
       configurable: true,
-      get: () => (query as Record<string, unknown>)[key]
+      get: () => (query as Record<string, unknown>)[key],
     });
   }
   return result;
 };
 
 export type getProfileResponse200 = {
-  data: LearnerProfile;
-  status: 200;
-};
+  data: LearnerProfile
+  status: 200
+}
 
 export type getProfileResponse401 = {
-  data: UnauthorizedResponse;
-  status: 401;
-};
+  data: UnauthorizedResponse
+  status: 401
+}
 
 export type getProfileResponse404 = {
-  data: NotFoundResponse;
-  status: 404;
-};
+  data: NotFoundResponse
+  status: 404
+}
 
-export type getProfileResponseSuccess = getProfileResponse200 & {
+export type getProfileResponseSuccess = (getProfileResponse200) & {
   headers: Headers;
 };
 export type getProfileResponseError = (getProfileResponse401 | getProfileResponse404) & {
   headers: Headers;
 };
 
-export type getProfileResponse = getProfileResponseSuccess | getProfileResponseError;
+export type getProfileResponse = (getProfileResponseSuccess | getProfileResponseError)
 
 export const getGetProfileUrl = () => {
-  return `/api/me/profile`;
-};
+
+
+
+
+  return `/api/me/profile`
+}
 
 /**
  * @summary The signed-in user's learner profile (onboarding answers)
  */
-export const getProfile = async (
-  options?: Parameters<typeof customFetch>[1]
-): Promise<getProfileResponse> => {
-  return customFetch<getProfileResponse>(getGetProfileUrl(), {
+export const getProfile = async ( options?: Parameters<typeof customFetch>[1]): Promise<getProfileResponse> => {
+
+  return customFetch<getProfileResponse>(getGetProfileUrl(),
+  {
     ...options,
     method: 'GET'
-  });
-};
+
+
+  }
+);}
+
+
+
+
 
 export const getGetProfileQueryKey = () => {
-  const queryKey = [`/api/me/profile`] as const;
-  return queryKey as DataTag<
-    typeof queryKey,
-    Awaited<ReturnType<typeof getProfile>>,
-    ErrorType<UnauthorizedResponse | NotFoundResponse>
-  >;
-};
+    const queryKey = [
+    `/api/me/profile`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getProfile>>, ErrorType<UnauthorizedResponse | NotFoundResponse>>;
+    }
 
-export const getGetProfileQueryOptions = <
-  TData = Awaited<ReturnType<typeof getProfile>>,
-  TError = ErrorType<UnauthorizedResponse | NotFoundResponse>
->(options?: {
-  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetProfileQueryKey();
+export const getGetProfileQueryOptions = <TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getProfile>>> = ({signal}) =>
-    getProfile({signal, ...requestOptions});
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  return {queryKey, queryFn, ...queryOptions} as UseQueryOptions<
-    Awaited<ReturnType<typeof getProfile>>,
-    TError,
-    TData
-  > & {queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError>};
-};
+  const queryKey =  queryOptions?.queryKey ?? getGetProfileQueryKey();
 
-export type GetProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getProfile>>>;
-export type GetProfileQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>;
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProfile>>> = ({ signal }) => getProfile({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError> }
+}
+
+export type GetProfileQueryResult = NonNullable<Awaited<ReturnType<typeof getProfile>>>
+export type GetProfileQueryError = ErrorType<UnauthorizedResponse | NotFoundResponse>
+
 
 /** @summary The signed-in user's learner profile (onboarding answers) */
-export function useGetProfile<
-  TData = Awaited<ReturnType<typeof getProfile>>,
-  TError = ErrorType<UnauthorizedResponse | NotFoundResponse>
->(
-  options: {
-    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> &
-      Pick<
+export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProfile>>,
           TError,
           Awaited<ReturnType<typeof getProfile>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): DefinedUseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError> }
 /** @summary The signed-in user's learner profile (onboarding answers) */
-export function useGetProfile<
-  TData = Awaited<ReturnType<typeof getProfile>>,
-  TError = ErrorType<UnauthorizedResponse | NotFoundResponse>
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> &
-      Pick<
+export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getProfile>>,
           TError,
           Awaited<ReturnType<typeof getProfile>>
-        >,
-        'initialData'
-      >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError>;
-};
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError> }
 /** @summary The signed-in user's learner profile (onboarding answers) */
-export function useGetProfile<
-  TData = Awaited<ReturnType<typeof getProfile>>,
-  TError = ErrorType<UnauthorizedResponse | NotFoundResponse>
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError>;
-};
+export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError> }
 /** @summary The signed-in user's learner profile (onboarding answers) */
-export function useGetProfile<
-  TData = Awaited<ReturnType<typeof getProfile>>,
-  TError = ErrorType<UnauthorizedResponse | NotFoundResponse>
->(
-  options?: {
-    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseQueryResult<TData, TError> & {
-  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError>;
-} {
-  const queryOptions = getGetProfileQueryOptions(options);
+export function useGetProfile<TData = Awaited<ReturnType<typeof getProfile>>, TError = ErrorType<UnauthorizedResponse | NotFoundResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProfile>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError> } {
 
-  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
-    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError>;
-  };
+  const queryOptions = getGetProfileQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getProfile>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+
+
+
+
+
 export type putProfileResponse200 = {
-  data: LearnerProfile;
-  status: 200;
-};
+  data: LearnerProfile
+  status: 200
+}
 
 export type putProfileResponse400 = {
-  data: BadRequestResponse;
-  status: 400;
-};
+  data: BadRequestResponse
+  status: 400
+}
 
 export type putProfileResponse401 = {
-  data: UnauthorizedResponse;
-  status: 401;
-};
+  data: UnauthorizedResponse
+  status: 401
+}
 
-export type putProfileResponseSuccess = putProfileResponse200 & {
+export type putProfileResponseSuccess = (putProfileResponse200) & {
   headers: Headers;
 };
 export type putProfileResponseError = (putProfileResponse400 | putProfileResponse401) & {
   headers: Headers;
 };
 
-export type putProfileResponse = putProfileResponseSuccess | putProfileResponseError;
+export type putProfileResponse = (putProfileResponseSuccess | putProfileResponseError)
 
 export const getPutProfileUrl = () => {
-  return `/api/me/profile`;
-};
+
+
+
+
+  return `/api/me/profile`
+}
 
 /**
  * @summary Create or replace the learner profile; the first save marks the user as onboarded
  */
-export const putProfile = async (
-  learnerProfileInput: LearnerProfileInput,
-  options?: Parameters<typeof customFetch>[1]
-): Promise<putProfileResponse> => {
-  return customFetch<putProfileResponse>(getPutProfileUrl(), {
+export const putProfile = async (learnerProfileInput: LearnerProfileInput, options?: Parameters<typeof customFetch>[1]): Promise<putProfileResponse> => {
+
+  return customFetch<putProfileResponse>(getPutProfileUrl(),
+  {
     ...options,
     method: 'PUT',
-    headers: getHeaders({'Content-Type': 'application/json'}, options?.headers),
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(learnerProfileInput)
-  });
-};
+  }
+);}
+
+
+
+
 
 export const getPutProfileMutationKey = () => ['putProfile'] as const;
 
-export const getPutProfileMutationOptions = <
-  TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
-  TContext = unknown
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof putProfile>>,
-    TError,
-    PutProfileMutationVariables,
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof putProfile>>,
-  TError,
-  PutProfileMutationVariables,
-  TContext
-> => {
-  const mutationKey = getPutProfileMutationKey();
-  const {mutation: mutationOptions, request: requestOptions} = options
-    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
-      ? options
+export const getPutProfileMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putProfile>>, TError,PutProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putProfile>>, TError,PutProfileMutationVariables, TContext> => {
+
+const mutationKey = getPutProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
       : {...options, mutation: {...options.mutation, mutationKey}}
-    : {mutation: {mutationKey}, request: undefined};
+      : {mutation: { mutationKey, }, request: undefined};
 
-  const mutationFn: MutationFunction<Awaited<ReturnType<typeof putProfile>>, PutProfileMutationVariables> = (
-    props
-  ) => {
-    const {data} = props ?? {};
 
-    return putProfile(data, requestOptions);
-  };
 
-  return {mutationFn, ...mutationOptions};
-};
 
-export type PutProfileMutationResult = NonNullable<Awaited<ReturnType<typeof putProfile>>>;
-export type PutProfileMutationBody = LearnerProfileInput;
-export type PutProfileMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>;
-export type PutProfileMutationVariables = {data: LearnerProfileInput};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putProfile>>, PutProfileMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-/** @summary Create or replace the learner profile; the first save marks the user as onboarded */
-export const usePutProfile = <
-  TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
-  TContext = unknown
->(
-  options?: {
-    mutation?: UseMutationOptions<
-      Awaited<ReturnType<typeof putProfile>>,
-      TError,
-      PutProfileMutationVariables,
-      TContext
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-  queryClient?: QueryClient
-): UseMutationResult<
-  Awaited<ReturnType<typeof putProfile>>,
-  TError,
-  PutProfileMutationVariables,
-  TContext
-> => {
-  return useMutation(getPutProfileMutationOptions(options), queryClient);
-};
+          return  putProfile(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutProfileMutationResult = NonNullable<Awaited<ReturnType<typeof putProfile>>>
+    export type PutProfileMutationBody = LearnerProfileInput
+    export type PutProfileMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+    export type PutProfileMutationVariables = {data: LearnerProfileInput}
+
+    /** @summary Create or replace the learner profile; the first save marks the user as onboarded */
+export const usePutProfile = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putProfile>>, TError,PutProfileMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putProfile>>,
+        TError,
+        PutProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutProfileMutationOptions(options), queryClient);
+    }

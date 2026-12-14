@@ -14,11 +14,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	oapimw "github.com/oapi-codegen/nethttp-middleware"
 
+	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichishi/backend/internal/api"
 	"github.com/mahtifarahani/hanichishi/backend/internal/config"
+	"github.com/mahtifarahani/hanichishi/backend/internal/crypto"
 	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/aisettings"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
 	"github.com/mahtifarahani/hanichishi/backend/internal/modules/health"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/profile"
 )
 
 // handlers composes every module's handler into api.StrictServerInterface.
@@ -26,6 +30,8 @@ import (
 type handlers struct {
 	*health.HealthHandler
 	*auth.AuthHandler
+	*profile.ProfileHandler
+	*aisettings.AISettingsHandler
 }
 
 var _ api.StrictServerInterface = handlers{}
@@ -43,9 +49,20 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		return nil, err
 	}
 
+	keys, err := crypto.NewKeyring(cfg.AIMasterKey)
+	if err != nil {
+		return nil, err
+	}
+	aiSvc, err := ai.NewService(q, keys, cfg.AI)
+	if err != nil {
+		return nil, err
+	}
+
 	impl := handlers{
-		HealthHandler: health.NewHandler(pool),
-		AuthHandler:   auth.NewHandler(authSvc, auth.Cookies{Secure: cfg.CookieSecure, TTL: cfg.SessionTTL}),
+		HealthHandler:     health.NewHandler(pool),
+		AuthHandler:       auth.NewHandler(authSvc, auth.Cookies{Secure: cfg.CookieSecure, TTL: cfg.SessionTTL}),
+		ProfileHandler:    profile.NewHandler(profile.NewService(q)),
+		AISettingsHandler: aisettings.NewHandler(aiSvc, log),
 	}
 
 	strict := api.NewStrictHandlerWithOptions(impl, nil, api.StrictHTTPServerOptions{

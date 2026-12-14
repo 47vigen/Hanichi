@@ -12,5 +12,14 @@ export const routes = rootRoute('root.tsx', [
   ]),
 
   /* ---------------------------- Protected Layout --------------------------- */
-  layout('protected', 'modules/Layouts/modules/Protected/Layout.tsx', [index('modules/Home/Page.tsx')])
+  layout('protected', 'modules/Layouts/modules/Protected/Layout.tsx', [
+    layout('focus', 'modules/Layouts/modules/Focus/Layout.tsx', [
+      route('/onboarding', 'modules/Onboarding/Page.tsx')
+    ]),
+    layout('page', 'modules/Layouts/modules/Page/Layout.tsx', [
+      index('modules/Home/Page.tsx'),
+      route('/settings', 'modules/Settings/Page.tsx'),
+      route('/settings/models', 'modules/Settings/modules/Models/Page.tsx')
+    ])
+  ])
 ]);

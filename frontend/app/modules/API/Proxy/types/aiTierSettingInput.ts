@@ -8,25 +8,25 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {AiProvider} from './aiProvider';
+import type { AiProvider } from './aiProvider';
 
 export interface AiTierSettingInput {
   provider: AiProvider;
   /**
-   * @minLength 1
-   * @maxLength 120
-   */
+     * @minLength 1
+     * @maxLength 120
+     */
   model: string;
   /**
-   * Omit to keep the stored key (allowed only if one is stored and the provider is unchanged)
-   * @minLength 8
-   * @maxLength 400
-   */
+     * Omit to keep the stored key (allowed only if one is stored and the provider is unchanged)
+     * @minLength 8
+     * @maxLength 400
+     */
   apiKey?: string;
   /**
-   * Required for openai_compatible; must be https (http allowed only for localhost)
-   * @maxLength 300
-   * @nullable
-   */
+     * Required for openai_compatible; must be https (http allowed only for localhost)
+     * @maxLength 300
+     * @nullable
+     */
   baseUrl?: string | null;
 }

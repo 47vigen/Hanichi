@@ -16,7 +16,7 @@ export default defineConfig({
       baseUrl: '/api',
       mock: true,
       clean: true,
-      formatter: 'prettier',
+      formatter: 'oxfmt',
       override: {
         mutator: {path: 'app/libs/Http/customFetch.ts', name: 'customFetch'}
       }
@@ -30,7 +30,7 @@ export default defineConfig({
       target: 'app/modules/API/Proxy/zod',
       fileExtension: '.zod.ts',
       clean: true,
-      formatter: 'prettier'
+      formatter: 'oxfmt'
     }
   }
 });

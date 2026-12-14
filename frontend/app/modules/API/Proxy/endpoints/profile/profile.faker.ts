@@ -8,39 +8,23 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import {faker} from '@faker-js/faker';
+import {
+  faker
+} from '@faker-js/faker';
 
-import {LearningMethod, PlanStructure, Seriousness, StudyHabit, StudyTime} from '../../types';
-import type {LearnerProfile} from '../../types';
+import {
+  LearningMethod,
+  PlanStructure,
+  Seriousness,
+  StudyHabit,
+  StudyTime
+} from '../../types';
+import type {
+  LearnerProfile
+} from '../../types';
 
-export const getGetProfileResponseMock = (): LearnerProfile => ({
-  ...{
-    studyHabit: faker.helpers.arrayElement(Object.values(StudyHabit)),
-    preferredTimes: faker.helpers.arrayElements(Object.values(StudyTime), {min: 1, max: 5}),
-    dailyMinutes: faker.helpers.arrayElement([15, 30, 60, 90, 120] as const),
-    seriousness: faker.helpers.arrayElement(Object.values(Seriousness)),
-    deadline: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
-    structure: faker.helpers.arrayElement(Object.values(PlanStructure)),
-    methods: faker.helpers.arrayElements(Object.values(LearningMethod), {min: 1, max: 5}),
-    knownTopics: Array.from({length: faker.number.int({min: 1, max: 50})}, (_, i) => i + 1).map(() =>
-      faker.string.alpha({length: {min: 1, max: 60}})
-    )
-  },
-  ...{updatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z'}
-});
 
-export const getPutProfileResponseMock = (): LearnerProfile => ({
-  ...{
-    studyHabit: faker.helpers.arrayElement(Object.values(StudyHabit)),
-    preferredTimes: faker.helpers.arrayElements(Object.values(StudyTime), {min: 1, max: 5}),
-    dailyMinutes: faker.helpers.arrayElement([15, 30, 60, 90, 120] as const),
-    seriousness: faker.helpers.arrayElement(Object.values(Seriousness)),
-    deadline: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]),
-    structure: faker.helpers.arrayElement(Object.values(PlanStructure)),
-    methods: faker.helpers.arrayElements(Object.values(LearningMethod), {min: 1, max: 5}),
-    knownTopics: Array.from({length: faker.number.int({min: 1, max: 50})}, (_, i) => i + 1).map(() =>
-      faker.string.alpha({length: {min: 1, max: 60}})
-    )
-  },
-  ...{updatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z'}
-});
+export const getGetProfileResponseMock = (): LearnerProfile => ({...{studyHabit: faker.helpers.arrayElement(Object.values(StudyHabit)), preferredTimes: faker.helpers.arrayElements(Object.values(StudyTime), { min: 1, max: 5 }), dailyMinutes: faker.helpers.arrayElement([15,30,60,90,120] as const), seriousness: faker.helpers.arrayElement(Object.values(Seriousness)), deadline: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), structure: faker.helpers.arrayElement(Object.values(PlanStructure)), methods: faker.helpers.arrayElements(Object.values(LearningMethod), { min: 1, max: 5 }), knownTopics: Array.from({ length: faker.number.int({min: 1, max: 50}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 1, max: 60}})))},...{updatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z'},})
+
+export const getPutProfileResponseMock = (): LearnerProfile => ({...{studyHabit: faker.helpers.arrayElement(Object.values(StudyHabit)), preferredTimes: faker.helpers.arrayElements(Object.values(StudyTime), { min: 1, max: 5 }), dailyMinutes: faker.helpers.arrayElement([15,30,60,90,120] as const), seriousness: faker.helpers.arrayElement(Object.values(Seriousness)), deadline: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 10), null]), structure: faker.helpers.arrayElement(Object.values(PlanStructure)), methods: faker.helpers.arrayElements(Object.values(LearningMethod), { min: 1, max: 5 }), knownTopics: Array.from({ length: faker.number.int({min: 1, max: 50}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 1, max: 60}})))},...{updatedAt: faker.date.past().toISOString().slice(0, 19) + 'Z'},})
+

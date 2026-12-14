@@ -6,7 +6,7 @@ import {Card} from '@components/ui/Card';
 import {APP_TAGLINE} from '@constants/app';
 import {useCurrentUser} from '@libs/Authentication';
 
-export const Route = createFileRoute('/_protected/')({
+export const Route = createFileRoute('/_protected/_page/')({
   component: HomePage
 });
 

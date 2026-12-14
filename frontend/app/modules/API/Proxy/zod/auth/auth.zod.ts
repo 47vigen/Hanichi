@@ -10,6 +10,7 @@
  */
 import * as zod from 'zod';
 
+
 /**
  * @summary Create an account and start a session
  */
@@ -21,22 +22,21 @@ export const registerBodyPasswordMax = 128;
 export const registerBodyNameMin = 1;
 export const registerBodyNameMax = 80;
 
+
+
 export const RegisterBody = zod.object({
-  email: zod.email().max(registerBodyEmailMax),
-  password: zod.string().min(registerBodyPasswordMin).max(registerBodyPasswordMax),
-  name: zod.string().min(registerBodyNameMin).max(registerBodyNameMax)
-});
+  "email": zod.email().max(registerBodyEmailMax),
+  "password": zod.string().min(registerBodyPasswordMin).max(registerBodyPasswordMax),
+  "name": zod.string().min(registerBodyNameMin).max(registerBodyNameMax)
+})
 
 export const RegisterResponse = zod.object({
-  id: zod.uuid(),
-  email: zod.email(),
-  name: zod.string(),
-  createdAt: zod.iso.datetime({offset: true}),
-  onboardedAt: zod.iso
-    .datetime({offset: true})
-    .nullable()
-    .describe('Set when the learner profile is first saved; null means onboarding is pending')
-});
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "name": zod.string(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending')
+})
 
 /**
  * @summary Start a session with email and password
@@ -46,37 +46,34 @@ export const loginBodyEmailMax = 254;
 export const loginBodyPasswordMin = 1;
 export const loginBodyPasswordMax = 128;
 
+
+
 export const LoginBody = zod.object({
-  email: zod.email().max(loginBodyEmailMax),
-  password: zod.string().min(loginBodyPasswordMin).max(loginBodyPasswordMax)
-});
+  "email": zod.email().max(loginBodyEmailMax),
+  "password": zod.string().min(loginBodyPasswordMin).max(loginBodyPasswordMax)
+})
 
 export const LoginResponse = zod.object({
-  id: zod.uuid(),
-  email: zod.email(),
-  name: zod.string(),
-  createdAt: zod.iso.datetime({offset: true}),
-  onboardedAt: zod.iso
-    .datetime({offset: true})
-    .nullable()
-    .describe('Set when the learner profile is first saved; null means onboarding is pending')
-});
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "name": zod.string(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending')
+})
 
 /**
  * @summary End the current session
  */
-export const LogoutResponse = zod.void();
+export const LogoutResponse = zod.void()
 
 /**
  * @summary The signed-in user
  */
 export const GetMeResponse = zod.object({
-  id: zod.uuid(),
-  email: zod.email(),
-  name: zod.string(),
-  createdAt: zod.iso.datetime({offset: true}),
-  onboardedAt: zod.iso
-    .datetime({offset: true})
-    .nullable()
-    .describe('Set when the learner profile is first saved; null means onboarding is pending')
-});
+  "id": zod.uuid(),
+  "email": zod.email(),
+  "name": zod.string(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "onboardedAt": zod.iso.datetime({"offset":true}).nullable().describe('Set when the learner profile is first saved; null means onboarding is pending')
+})
+

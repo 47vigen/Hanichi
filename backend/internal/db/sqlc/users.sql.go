@@ -15,7 +15,7 @@ import (
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, name, password_hash)
 VALUES ($1, $2, $3)
-RETURNING id, email, name, created_at
+RETURNING id, email, name, created_at, onboarded_at
 `
 
 type CreateUserParams struct {
@@ -25,10 +25,11 @@ type CreateUserParams struct {
 }
 
 type CreateUserRow struct {
-	ID        uuid.UUID
-	Email     string
-	Name      string
-	CreatedAt time.Time
+	ID          uuid.UUID
+	Email       string
+	Name        string
+	CreatedAt   time.Time
+	OnboardedAt *time.Time
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error) {
@@ -39,12 +40,13 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 		&i.Email,
 		&i.Name,
 		&i.CreatedAt,
+		&i.OnboardedAt,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, password_hash, created_at
+SELECT id, email, name, password_hash, created_at, onboarded_at
 FROM users
 WHERE email = $1
 `
@@ -58,21 +60,23 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.Name,
 		&i.PasswordHash,
 		&i.CreatedAt,
+		&i.OnboardedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, name, created_at
+SELECT id, email, name, created_at, onboarded_at
 FROM users
 WHERE id = $1
 `
 
 type GetUserByIDRow struct {
-	ID        uuid.UUID
-	Email     string
-	Name      string
-	CreatedAt time.Time
+	ID          uuid.UUID
+	Email       string
+	Name        string
+	CreatedAt   time.Time
+	OnboardedAt *time.Time
 }
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error) {
@@ -83,6 +87,7 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow
 		&i.Email,
 		&i.Name,
 		&i.CreatedAt,
+		&i.OnboardedAt,
 	)
 	return i, err
 }

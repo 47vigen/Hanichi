@@ -8,10 +8,23 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import {http, HttpResponse} from 'msw';
-import type {HttpResponseResolver, RequestHandlerOptions} from 'msw';
+import {
+  HttpResponse,
+  http
+} from 'msw';
+import type {
+  HttpResponseResolver,
+  RequestHandlerOptions
+} from 'msw';
 
-import type {AiCatalog, AiSettings, AiTestResult, AiTierSetting, AiTierSettingInput} from '../../types';
+import type {
+  AiCatalog,
+  AiSettings,
+  AiTestResult,
+  AiTierSetting,
+  AiTierSettingInput
+} from '../../types';
+
 import {
   getGetAiCatalogResponseMock,
   getGetAiSettingsResponseMock,
@@ -19,122 +32,70 @@ import {
   getTestAiTierResponseMock
 } from './ai-settings.faker';
 
-export {
-  getGetAiCatalogResponseMock,
-  getGetAiSettingsResponseMock,
-  getPutAiTierSettingResponseMock,
-  getTestAiTierResponseMock
-} from './ai-settings.faker';
+export { getGetAiCatalogResponseMock, getGetAiSettingsResponseMock, getPutAiTierSettingResponseMock, getTestAiTierResponseMock } from './ai-settings.faker';
 
-export const getGetAiCatalogMockHandler = (
-  overrideResponse?:
-    AiCatalog | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AiCatalog> | AiCatalog),
-  options?: RequestHandlerOptions
-) => {
-  return http.get(
-    '*/ai/catalog',
-    async (info: Parameters<HttpResponseResolver>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getGetAiCatalogResponseMock(),
-        {status: 200}
-      );
-    },
-    options
-  );
-};
 
-export const getGetAiSettingsMockHandler = (
-  overrideResponse?:
-    AiSettings | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AiSettings> | AiSettings),
-  options?: RequestHandlerOptions
-) => {
-  return http.get(
-    '*/settings/ai',
-    async (info: Parameters<HttpResponseResolver>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getGetAiSettingsResponseMock(),
-        {status: 200}
-      );
-    },
-    options
-  );
-};
+export const getGetAiCatalogMockHandler = (overrideResponse?: AiCatalog | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AiCatalog> | AiCatalog), options?: RequestHandlerOptions) => {
+  return http.get('*/ai/catalog', async (info: Parameters<HttpResponseResolver>[0]) => {
 
-export const getPutAiTierSettingMockHandler = (
-  overrideResponse?:
-    | AiTierSetting
-    | ((
-        info: Parameters<HttpResponseResolver<{tier: string}, AiTierSettingInput>>[0]
-      ) => Promise<AiTierSetting> | AiTierSetting),
-  options?: RequestHandlerOptions
-) => {
-  return http.put<{tier: string}, AiTierSettingInput>(
-    '*/settings/ai/:tier',
-    async (info: Parameters<HttpResponseResolver<{tier: string}, AiTierSettingInput>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getPutAiTierSettingResponseMock(),
-        {status: 200}
-      );
-    },
-    options
-  );
-};
 
-export const getDeleteAiTierSettingMockHandler = (
-  overrideResponse?:
-    void | ((info: Parameters<HttpResponseResolver<{tier: string}>>[0]) => Promise<void> | void),
-  options?: RequestHandlerOptions
-) => {
-  return http.delete<{tier: string}>(
-    '*/settings/ai/:tier',
-    async (info: Parameters<HttpResponseResolver<{tier: string}>>[0]) => {
-      if (typeof overrideResponse === 'function') {
-        await overrideResponse(info);
-      }
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetAiCatalogResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 
-      return new HttpResponse(null, {status: 204});
-    },
-    options
-  );
-};
+export const getGetAiSettingsMockHandler = (overrideResponse?: AiSettings | ((info: Parameters<HttpResponseResolver>[0]) => Promise<AiSettings> | AiSettings), options?: RequestHandlerOptions) => {
+  return http.get('*/settings/ai', async (info: Parameters<HttpResponseResolver>[0]) => {
 
-export const getTestAiTierMockHandler = (
-  overrideResponse?:
-    | AiTestResult
-    | ((info: Parameters<HttpResponseResolver<{tier: string}>>[0]) => Promise<AiTestResult> | AiTestResult),
-  options?: RequestHandlerOptions
-) => {
-  return http.post<{tier: string}>(
-    '*/settings/ai/:tier/test',
-    async (info: Parameters<HttpResponseResolver<{tier: string}>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getTestAiTierResponseMock(),
-        {status: 200}
-      );
-    },
-    options
-  );
-};
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetAiSettingsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getPutAiTierSettingMockHandler = (overrideResponse?: AiTierSetting | ((info: Parameters<HttpResponseResolver<{ tier: string }, AiTierSettingInput>>[0]) => Promise<AiTierSetting> | AiTierSetting), options?: RequestHandlerOptions) => {
+  return http.put<{ tier: string }, AiTierSettingInput>('*/settings/ai/:tier', async (info: Parameters<HttpResponseResolver<{ tier: string }, AiTierSettingInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPutAiTierSettingResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getDeleteAiTierSettingMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ tier: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ tier: string }>('*/settings/ai/:tier', async (info: Parameters<HttpResponseResolver<{ tier: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getTestAiTierMockHandler = (overrideResponse?: AiTestResult | ((info: Parameters<HttpResponseResolver<{ tier: string }>>[0]) => Promise<AiTestResult> | AiTestResult), options?: RequestHandlerOptions) => {
+  return http.post<{ tier: string }>('*/settings/ai/:tier/test', async (info: Parameters<HttpResponseResolver<{ tier: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getTestAiTierResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getAiSettingsMock = () => [
   getGetAiCatalogMockHandler(),
   getGetAiSettingsMockHandler(),
   getPutAiTierSettingMockHandler(),
   getDeleteAiTierSettingMockHandler(),
   getTestAiTierMockHandler()
-];
+]

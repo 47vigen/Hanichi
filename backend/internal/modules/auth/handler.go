@@ -20,7 +20,7 @@ func NewHandler(svc *Service, cookies Cookies) *AuthHandler {
 }
 
 func toAPI(u User) api.User {
-	return api.User{Id: u.ID, Email: openapi_types.Email(u.Email), Name: u.Name, CreatedAt: u.CreatedAt}
+	return api.User{Id: u.ID, Email: openapi_types.Email(u.Email), Name: u.Name, CreatedAt: u.CreatedAt, OnboardedAt: u.OnboardedAt}
 }
 
 func (h *AuthHandler) Register(ctx context.Context, req api.RegisterRequestObject) (api.RegisterResponseObject, error) {

@@ -8,12 +8,12 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {AiTierSetting} from './aiTierSetting';
+import type { AiTierSetting } from './aiTierSetting';
 
 export interface AiSettings {
   /**
-   * @minItems 3
-   * @maxItems 3
-   */
+     * @minItems 3
+     * @maxItems 3
+     */
   tiers: AiTierSetting[];
 }

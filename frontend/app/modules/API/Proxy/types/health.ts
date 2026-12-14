@@ -8,8 +8,8 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import type {HealthDatabase} from './healthDatabase';
-import type {HealthStatus} from './healthStatus';
+import type { HealthDatabase } from './healthDatabase';
+import type { HealthStatus } from './healthStatus';
 
 export interface Health {
   status: HealthStatus;

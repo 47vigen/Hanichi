@@ -9,10 +9,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type Seriousness = (typeof Seriousness)[keyof typeof Seriousness];
+export type Seriousness = typeof Seriousness[keyof typeof Seriousness];
+
 
 export const Seriousness = {
   curious: 'curious',
   career: 'career',
-  deadline: 'deadline'
+  deadline: 'deadline',
 } as const;

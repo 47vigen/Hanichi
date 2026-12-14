@@ -8,57 +8,53 @@
  *
  * OpenAPI spec version: 0.1.0
  */
-import {http, HttpResponse} from 'msw';
-import type {HttpResponseResolver, PathParams, RequestHandlerOptions} from 'msw';
+import {
+  HttpResponse,
+  http
+} from 'msw';
+import type {
+  HttpResponseResolver,
+  PathParams,
+  RequestHandlerOptions
+} from 'msw';
 
-import type {LearnerProfile, LearnerProfileInput} from '../../types';
-import {getGetProfileResponseMock, getPutProfileResponseMock} from './profile.faker';
+import type {
+  LearnerProfile,
+  LearnerProfileInput
+} from '../../types';
 
-export {getGetProfileResponseMock, getPutProfileResponseMock} from './profile.faker';
+import {
+  getGetProfileResponseMock,
+  getPutProfileResponseMock
+} from './profile.faker';
 
-export const getGetProfileMockHandler = (
-  overrideResponse?:
-    | LearnerProfile
-    | ((info: Parameters<HttpResponseResolver>[0]) => Promise<LearnerProfile> | LearnerProfile),
-  options?: RequestHandlerOptions
-) => {
-  return http.get(
-    '*/me/profile',
-    async (info: Parameters<HttpResponseResolver>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getGetProfileResponseMock(),
-        {status: 200}
-      );
-    },
-    options
-  );
-};
+export { getGetProfileResponseMock, getPutProfileResponseMock } from './profile.faker';
 
-export const getPutProfileMockHandler = (
-  overrideResponse?:
-    | LearnerProfile
-    | ((
-        info: Parameters<HttpResponseResolver<PathParams, LearnerProfileInput>>[0]
-      ) => Promise<LearnerProfile> | LearnerProfile),
-  options?: RequestHandlerOptions
-) => {
-  return http.put<PathParams, LearnerProfileInput>(
-    '*/me/profile',
-    async (info: Parameters<HttpResponseResolver<PathParams, LearnerProfileInput>>[0]) => {
-      return HttpResponse.json(
-        overrideResponse !== undefined
-          ? typeof overrideResponse === 'function'
-            ? await overrideResponse(info)
-            : overrideResponse
-          : getPutProfileResponseMock(),
-        {status: 200}
-      );
-    },
-    options
-  );
-};
-export const getProfileMock = () => [getGetProfileMockHandler(), getPutProfileMockHandler()];
+
+export const getGetProfileMockHandler = (overrideResponse?: LearnerProfile | ((info: Parameters<HttpResponseResolver>[0]) => Promise<LearnerProfile> | LearnerProfile), options?: RequestHandlerOptions) => {
+  return http.get('*/me/profile', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetProfileResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getPutProfileMockHandler = (overrideResponse?: LearnerProfile | ((info: Parameters<HttpResponseResolver<PathParams, LearnerProfileInput>>[0]) => Promise<LearnerProfile> | LearnerProfile), options?: RequestHandlerOptions) => {
+  return http.put<PathParams, LearnerProfileInput>('*/me/profile', async (info: Parameters<HttpResponseResolver<PathParams, LearnerProfileInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPutProfileResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+export const getProfileMock = () => [
+  getGetProfileMockHandler(),
+  getPutProfileMockHandler()
+]

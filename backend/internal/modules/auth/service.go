@@ -27,6 +27,8 @@ type User struct {
 	Email     string
 	Name      string
 	CreatedAt time.Time
+	// OnboardedAt is nil until the learner profile is first saved.
+	OnboardedAt *time.Time
 }
 
 type Service struct {
@@ -101,7 +103,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (User, stri
 	if !ok {
 		return User{}, "", ErrInvalidCredentials
 	}
-	u := User{ID: row.ID, Email: row.Email, Name: row.Name, CreatedAt: row.CreatedAt}
+	u := User{ID: row.ID, Email: row.Email, Name: row.Name, CreatedAt: row.CreatedAt, OnboardedAt: row.OnboardedAt}
 	token, err := s.startSession(ctx, u.ID)
 	return u, token, err
 }

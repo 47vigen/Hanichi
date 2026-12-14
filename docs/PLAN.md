@@ -209,7 +209,7 @@ backend/
 | تاریخ | date-fns + date-fns-jalali |
 | ادیتور کد | Monaco + Web Worker |
 | mock | MSW با mockهای orval |
-| کیفیت | eslint + prettier (sort-imports) + husky + lint-staged + commitlint + knip |
+| کیفیت | oxlint + oxfmt (مرتب‌سازی importها) + git hook با gitleaks |
 
 ```
 frontend/
