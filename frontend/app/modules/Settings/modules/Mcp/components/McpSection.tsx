@@ -118,8 +118,8 @@ export const McpSection = () => {
             <h2 className="text-lg font-black text-ink">اتصال MCP</h2>
             <p className="max-w-prose text-sm leading-relaxed text-ink-soft">
               <BidiText>
-                با مدل خودت (مثلاً Claude Code) به هنی‌چی وصل شو؛ مدل تو درس‌ها، سؤال‌ها و مراحل باقی‌مانده را
-                می‌سازد.
+                با مدل خودت (Claude Code، Codex، Antigravity، Grok و…) به هنی‌چی وصل شو؛ مدل تو درس‌ها، سؤال‌ها و
+                مراحل باقی‌مانده را می‌سازد.
               </BidiText>
             </p>
           </div>
@@ -355,7 +355,7 @@ export const McpSection = () => {
                 <p className="max-w-prose text-xs leading-relaxed text-ink-soft">
                   یک توکن بساز و دستور اتصال را در{' '}
                   <bdi dir="ltr" className="font-semibold">
-                    Claude Code
+                    Claude Code, Codex, Antigravity, Grok
                   </bdi>{' '}
                   یا هر کلاینت MCP دیگری وارد کن.
                 </p>

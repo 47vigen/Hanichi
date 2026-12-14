@@ -18,8 +18,7 @@ import {TextField} from '@components/ui/TextField';
 import {ApiError} from '@libs/Http';
 
 import {
-  buildClaudeCodeCommand,
-  buildGenericMcpJson,
+  MCP_CLIENT_SETUPS,
   MCP_SCOPE_META,
   MCP_SCOPE_ORDER,
   PREPARE_NEXT_DAYS_PROMPT_EN,
@@ -94,9 +93,6 @@ export const CreateTokenDialog = ({isOpen, onOpenChange}: CreateTokenDialogProps
       setErrorMessage(err instanceof ApiError ? err.message : 'ساخت توکن با خطا روبه‌رو شد.');
     }
   };
-
-  const claudeCommand = created ? buildClaudeCodeCommand(created.mcpUrl, created.secret) : '';
-  const genericJson = created ? buildGenericMcpJson(created.mcpUrl, created.secret) : '';
 
   return (
     <Dialog
@@ -243,60 +239,50 @@ export const CreateTokenDialog = ({isOpen, onOpenChange}: CreateTokenDialogProps
               </span>
               <TabList
                 aria-label="روش‌های اتصال MCP"
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-paper p-0.5"
+                className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                <Tab
-                  id="claude"
-                  className={({isSelected, isFocusVisible}) =>
-                    cn(
-                      'inline-flex h-8 cursor-pointer items-center rounded-full px-3 text-xs font-bold transition outline-none',
-                      isSelected ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink',
-                      isFocusVisible && 'ring-2 ring-accent/40'
-                    )
-                  }
-                >
-                  <bdi dir="ltr">Claude Code</bdi>
-                </Tab>
-                <Tab
-                  id="json"
-                  className={({isSelected, isFocusVisible}) =>
-                    cn(
-                      'inline-flex h-8 cursor-pointer items-center rounded-full px-3 text-xs font-bold transition outline-none',
-                      isSelected ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink',
-                      isFocusVisible && 'ring-2 ring-accent/40'
-                    )
-                  }
-                >
-                  <bdi dir="ltr">JSON</bdi> عمومی
-                </Tab>
+                {MCP_CLIENT_SETUPS.map((client) => (
+                  <Tab
+                    key={client.id}
+                    id={client.id}
+                    className={({isSelected, isFocusVisible}) =>
+                      cn(
+                        'inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full px-3 text-xs font-bold whitespace-nowrap transition outline-none',
+                        isSelected ? 'bg-ink text-paper' : 'text-ink-soft hover:text-ink',
+                        isFocusVisible && 'ring-2 ring-accent/40'
+                      )
+                    }
+                  >
+                    <bdi dir="ltr">{client.label}</bdi>
+                    {client.id === 'json' && <span className="ms-1">عمومی</span>}
+                  </Tab>
+                ))}
               </TabList>
             </div>
 
-            <TabPanel id="claude" className="flex flex-col gap-2 outline-none">
-              <div className="overflow-x-auto rounded-2xl border border-line bg-paper p-4">
-                <pre className="m-0 font-mono text-xs leading-relaxed text-ink">
-                  <bdi dir="ltr" className="block whitespace-pre-wrap break-all select-all">
-                    {claudeCommand}
-                  </bdi>
-                </pre>
-              </div>
-              <div className="flex justify-end">
-                <CopyButton value={claudeCommand} label="کپی دستور" />
-              </div>
-            </TabPanel>
-
-            <TabPanel id="json" className="flex flex-col gap-2 outline-none">
-              <div className="overflow-x-auto rounded-2xl border border-line bg-paper p-4">
-                <pre className="m-0 font-mono text-xs leading-relaxed text-ink">
-                  <bdi dir="ltr" className="block whitespace-pre select-all">
-                    {genericJson}
-                  </bdi>
-                </pre>
-              </div>
-              <div className="flex justify-end">
-                <CopyButton value={genericJson} label="کپی JSON" />
-              </div>
-            </TabPanel>
+            {MCP_CLIENT_SETUPS.map((client) => {
+              const text = created ? client.build(created.mcpUrl, created.secret) : '';
+              return (
+                <TabPanel key={client.id} id={client.id} className="flex flex-col gap-2 outline-none">
+                  <div className="overflow-x-auto rounded-2xl border border-line bg-paper p-4">
+                    <pre className="m-0 font-mono text-xs leading-relaxed text-ink">
+                      <bdi
+                        dir="ltr"
+                        className={cn(
+                          'block select-all',
+                          client.id === 'json' ? 'whitespace-pre' : 'whitespace-pre-wrap break-all'
+                        )}
+                      >
+                        {text}
+                      </bdi>
+                    </pre>
+                  </div>
+                  <div className="flex justify-end">
+                    <CopyButton value={text} label={client.copyLabel} />
+                  </div>
+                </TabPanel>
+              );
+            })}
           </Tabs>
 
           {/* First prompt to paste */}

@@ -63,6 +63,50 @@ export const AGENT_JOB_KIND_LABELS: Record<AgentJobKind, string> = {
 export const buildClaudeCodeCommand = (mcpUrl: string, secret: string): string =>
   `claude mcp add --transport http hanichi ${mcpUrl} --header "Authorization: Bearer ${secret}"`;
 
+export const buildCodexCommand = (mcpUrl: string, secret: string): string =>
+  [
+    '# Codex reads the token from an environment variable; keep it in your shell profile',
+    `echo 'export HANICHI_MCP_TOKEN="${secret}"' >> ~/.zshrc && source ~/.zshrc`,
+    `codex mcp add hanichi --url ${mcpUrl} --bearer-token-env-var HANICHI_MCP_TOKEN`
+  ].join('\n');
+
+export const buildAntigravityCommand = (mcpUrl: string, secret: string): string =>
+  `agy mcp add --header "Authorization: Bearer ${secret}" hanichi ${mcpUrl}`;
+
+export const buildGrokCommand = (mcpUrl: string, secret: string): string =>
+  `grok mcp add --transport http hanichi ${mcpUrl} --header "Authorization: Bearer ${secret}"`;
+
+export type McpClientSetup = {
+  id: string;
+  label: string;
+  copyLabel: string;
+  build: (mcpUrl: string, secret: string) => string;
+};
+
+/** Ready-to-paste setup for each supported MCP client (order = tab order). */
+export const MCP_CLIENT_SETUPS: McpClientSetup[] = [
+  {
+    id: 'claude',
+    label: 'Claude Code',
+    copyLabel: 'کپی دستور',
+    build: (url, secret) => buildClaudeCodeCommand(url, secret)
+  },
+  {
+    id: 'codex',
+    label: 'Codex',
+    copyLabel: 'کپی دستورها',
+    build: (url, secret) => buildCodexCommand(url, secret)
+  },
+  {
+    id: 'antigravity',
+    label: 'Antigravity',
+    copyLabel: 'کپی دستور',
+    build: (url, secret) => buildAntigravityCommand(url, secret)
+  },
+  {id: 'grok', label: 'Grok', copyLabel: 'کپی دستور', build: (url, secret) => buildGrokCommand(url, secret)},
+  {id: 'json', label: 'JSON', copyLabel: 'کپی JSON', build: (url, secret) => buildGenericMcpJson(url, secret)}
+];
+
 export const buildGenericMcpJson = (mcpUrl: string, secret: string): string =>
   JSON.stringify(
     {
