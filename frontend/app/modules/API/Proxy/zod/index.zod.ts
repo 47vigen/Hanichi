@@ -3,6 +3,7 @@ export * from './assessment/assessment.zod';
 export * from './auth/auth.zod';
 export * from './health/health.zod';
 export * from './plan/plan.zod';
+export * from './practice/practice.zod';
 export * from './profile/profile.zod';
 export * from './projects/projects.zod';
 export * from './reader/reader.zod';

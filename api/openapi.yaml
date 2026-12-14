@@ -19,6 +19,7 @@ tags:
   - name: plan
   - name: today
   - name: reader
+  - name: practice
 
 security:
   - sessionCookie: []
@@ -1220,6 +1221,317 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /projects/{projectId}/cards:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [practice]
+      operationId: listCards
+      summary: The project's flashcards, newest first
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CardState'
+      responses:
+        '200':
+          description: Cards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Card'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [practice]
+      operationId: createCard
+      summary: Create a flashcard by hand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/cards/generate:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [practice]
+      operationId: generateCards
+      summary: Let the AI write flashcards from annotations, a lesson, a document passage or the project's concepts (weak tier, background)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardGenerateInput'
+      responses:
+        '202':
+          description: Accepted; poll getCardBatch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardBatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /card-batches/{batchId}:
+    parameters:
+      - $ref: '#/components/parameters/BatchId'
+    get:
+      tags: [practice]
+      operationId: getCardBatch
+      summary: State of an AI flashcard batch, with its cards when ready
+      responses:
+        '200':
+          description: Batch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardBatch'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /cards/{cardId}:
+    parameters:
+      - $ref: '#/components/parameters/CardId'
+    patch:
+      tags: [practice]
+      operationId: updateCard
+      summary: Edit a card's text, or suspend/unsuspend it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [practice]
+      operationId: deleteCard
+      summary: Delete a card and its review history
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /cards/{cardId}/review:
+    parameters:
+      - $ref: '#/components/parameters/CardId'
+    post:
+      tags: [practice]
+      operationId: reviewCard
+      summary: Record a review with an FSRS rating and reschedule the card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      responses:
+        '200':
+          description: The rescheduled card
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewCard'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /review:
+    get:
+      tags: [practice]
+      operationId: getReviewQueue
+      summary: Cards to review now (due first, then new cards within the daily new-card limit)
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          description: Limit to one project; all projects otherwise
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+        - name: tz
+          in: query
+          required: false
+          description: IANA time zone; decides which local day "today" is. Defaults to `Asia/Tehran`.
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: Review queue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewQueue'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /projects/{projectId}/quiz/today:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [practice]
+      operationId: getTodayQuiz
+      summary: Today's quiz for the project (status none until started)
+      parameters:
+        - name: tz
+          in: query
+          required: false
+          description: IANA time zone; decides which local day "today" is. Defaults to `Asia/Tehran`.
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: Quiz
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [practice]
+      operationId: startTodayQuiz
+      summary: Build today's quiz in the background (medium tier); idempotent per local day, retries a failed one
+      description: |
+        The AI decides the number of questions (3–10) from the learner model: concepts with low mastery,
+        «خوب یاد نگرفتم» (weak) marks weigh more, plus recently studied steps and lessons.
+        Items mix multiple choice, cloze (fill in the blank) and short answers.
+      parameters:
+        - name: tz
+          in: query
+          required: false
+          description: IANA time zone; decides which local day "today" is. Defaults to `Asia/Tehran`.
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '202':
+          description: Accepted, or the existing quiz
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /quiz-items/{quizItemId}/answer:
+    parameters:
+      - $ref: '#/components/parameters/QuizItemId'
+    post:
+      tags: [practice]
+      operationId: answerQuizItem
+      summary: Answer one quiz item (once); choice and cloze are graded at once, short answers in the background
+      description: |
+        A wrong or partly right answer also creates a flashcard for the item (source `quiz`), so it comes back in reviews.
+        When every item is graded the quiz becomes `completed` with a score.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizAnswerInput'
+      responses:
+        '200':
+          description: The item with its grading (or gradingStatus pending for short answers)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Already answered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -1264,6 +1576,27 @@ components:
         format: uuid
     QuestionId:
       name: questionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CardId:
+      name: cardId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BatchId:
+      name: batchId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    QuizItemId:
+      name: quizItemId
       in: path
       required: true
       schema:
@@ -2237,7 +2570,7 @@ components:
 
     Today:
       type: object
-      required: [date, dailyMinutes, plannedMinutes, doneMinutes, items, attention, rereads]
+      required: [date, dailyMinutes, plannedMinutes, doneMinutes, items, attention, rereads, practice]
       properties:
         date:
           type: string
@@ -2264,6 +2597,11 @@ components:
           items:
             $ref: '#/components/schemas/TodayAttention'
           description: Projects without a ready plan, or finished, with what they need next
+        practice:
+          type: array
+          items:
+            $ref: '#/components/schemas/TodayPractice'
+          description: Per active project with a plan, flashcards due/new and today's quiz status
         rereads:
           type: array
           items:
@@ -2585,6 +2923,392 @@ components:
         updatedAt:
           type: string
           format: date-time
+
+    CardKind:
+      type: string
+      enum: [basic, cloze]
+      description: "basic: front/back; cloze: front holds blanks written as [[answer]], back is optional extra context"
+
+    CardState:
+      type: string
+      enum: [new, learning, review, relearning]
+      description: FSRS state
+
+    CardSource:
+      type: string
+      enum: [manual, annotation, lesson, document, concept, quiz]
+
+    Rating:
+      type: string
+      enum: [again, hard, good, easy]
+
+    Card:
+      type: object
+      required: [id, projectId, kind, front, back, source, state, due, reps, lapses, suspended, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/CardKind'
+        front:
+          type: string
+          description: Markdown
+        back:
+          type: string
+          description: Markdown (may be empty for cloze)
+        source:
+          $ref: '#/components/schemas/CardSource'
+        annotationId:
+          type: string
+          format: uuid
+          nullable: true
+        documentId:
+          type: string
+          format: uuid
+          nullable: true
+        taskId:
+          type: string
+          format: uuid
+          nullable: true
+        conceptKey:
+          type: string
+          nullable: true
+        conceptTitle:
+          type: string
+          nullable: true
+        state:
+          $ref: '#/components/schemas/CardState'
+        due:
+          type: string
+          format: date-time
+        stability:
+          type: number
+        difficulty:
+          type: number
+        reps:
+          type: integer
+        lapses:
+          type: integer
+        lastReview:
+          type: string
+          format: date-time
+          nullable: true
+        suspended:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ReviewCard:
+      allOf:
+        - $ref: '#/components/schemas/Card'
+        - type: object
+          required: [projectTitle, intervals]
+          properties:
+            projectTitle:
+              type: string
+            intervals:
+              $ref: '#/components/schemas/RatingIntervals'
+
+    RatingIntervals:
+      type: object
+      required: [again, hard, good, easy]
+      description: When the card would be due next for each rating (for the buttons' hints)
+      properties:
+        again:
+          type: string
+          format: date-time
+        hard:
+          type: string
+          format: date-time
+        good:
+          type: string
+          format: date-time
+        easy:
+          type: string
+          format: date-time
+
+    CardCreate:
+      type: object
+      required: [kind, front]
+      properties:
+        kind:
+          $ref: '#/components/schemas/CardKind'
+        front:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        back:
+          type: string
+          maxLength: 8000
+        annotationId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Optional link to the highlight/note it came from
+
+    CardUpdate:
+      type: object
+      properties:
+        front:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        back:
+          type: string
+          maxLength: 8000
+        suspended:
+          type: boolean
+
+    CardGenerateInput:
+      type: object
+      description: Exactly one source. The AI writes 1–10 cards (or `count`) in Persian, keeping terms and code in their language.
+      properties:
+        annotationIds:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+          description: Highlights/notes/weak marks to turn into cards
+        taskId:
+          type: string
+          format: uuid
+          description: A ready lesson
+        documentId:
+          type: string
+          format: uuid
+        selector:
+          allOf:
+            - $ref: '#/components/schemas/TextSelector'
+          nullable: true
+          description: With documentId or taskId, a passage; the whole text otherwise
+        conceptKeys:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+          description: Concepts from the assessment map
+        count:
+          type: integer
+          minimum: 1
+          maximum: 20
+
+    BatchStatus:
+      type: string
+      enum: [pending, ready, failed]
+
+    CardBatch:
+      type: object
+      required: [id, projectId, status, cards, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/BatchStatus'
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        error:
+          type: string
+          nullable: true
+          description: Persian, when failed
+        createdAt:
+          type: string
+          format: date-time
+
+    ReviewInput:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          $ref: '#/components/schemas/Rating'
+        durationMs:
+          type: integer
+          minimum: 0
+          maximum: 3600000
+
+    ReviewQueue:
+      type: object
+      required: [cards, dueCount, newCount, newLimit, reviewedToday]
+      properties:
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewCard'
+          description: Due cards first (most overdue first), then new cards
+        dueCount:
+          type: integer
+          description: All cards due now (may exceed the returned list)
+        newCount:
+          type: integer
+          description: New cards still available today within the limit
+        newLimit:
+          type: integer
+          description: Daily new-card limit (20)
+        reviewedToday:
+          type: integer
+
+    QuizStatus:
+      type: string
+      enum: [none, pending, ready, failed, completed]
+
+    QuizItemKind:
+      type: string
+      enum: [choice, cloze, short]
+
+    GradingStatus:
+      type: string
+      enum: [unanswered, pending, graded, failed]
+
+    QuizItem:
+      type: object
+      required: [id, position, kind, prompt, gradingStatus]
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/QuizItemKind'
+        prompt:
+          type: string
+          description: Markdown; for cloze the blanks are written as `____` (one per answer)
+        choices:
+          type: array
+          items:
+            type: string
+          description: For choice
+        conceptKey:
+          type: string
+          nullable: true
+        conceptTitle:
+          type: string
+          nullable: true
+        fromWeakMark:
+          type: boolean
+          description: Asked because of a «خوب یاد نگرفتم» mark
+        gradingStatus:
+          $ref: '#/components/schemas/GradingStatus'
+        answerChoiceIndex:
+          type: integer
+          nullable: true
+        answerText:
+          type: string
+          nullable: true
+        correct:
+          type: boolean
+          nullable: true
+          description: Set when graded
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: Partial credit for short answers
+        correctChoiceIndex:
+          type: integer
+          nullable: true
+          description: Revealed only after the item is answered
+        expectedAnswer:
+          type: string
+          nullable: true
+          description: Revealed only after the item is answered (cloze answers joined, or a model answer)
+        feedback:
+          type: string
+          nullable: true
+          description: Persian Markdown, after grading
+
+    QuizAnswerInput:
+      type: object
+      properties:
+        choiceIndex:
+          type: integer
+          minimum: 0
+          description: For choice
+        texts:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 500
+          description: For cloze, one per blank in order
+        text:
+          type: string
+          maxLength: 4000
+          description: For short
+
+    Quiz:
+      type: object
+      required: [projectId, date, status, items]
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        projectId:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/QuizStatus'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizItem'
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+          nullable: true
+          description: When completed
+        summary:
+          type: string
+          nullable: true
+          description: Short Persian wrap-up when completed
+        error:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    TodayPractice:
+      type: object
+      required: [projectId, projectTitle, dueCards, newCards, quizStatus]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        projectTitle:
+          type: string
+        dueCards:
+          type: integer
+        newCards:
+          type: integer
+          description: New cards available today within the limit
+        quizStatus:
+          $ref: '#/components/schemas/QuizStatus'
 
     RereadItem:
       type: object

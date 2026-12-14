@@ -11,6 +11,7 @@
 import type { RereadItem } from './rereadItem';
 import type { TodayAttention } from './todayAttention';
 import type { TodayItem } from './todayItem';
+import type { TodayPractice } from './todayPractice';
 
 export interface Today {
   /** Today in the requested time zone */
@@ -28,6 +29,8 @@ export interface Today {
   items: TodayItem[];
   /** Projects without a ready plan, or finished, with what they need next */
   attention: TodayAttention[];
+  /** Per active project with a plan, flashcards due/new and today's quiz status */
+  practice: TodayPractice[];
   /** Passages marked «بعداً دوباره بخوان» before today and not yet resolved, oldest first (max 10) */
   rereads: RereadItem[];
 }

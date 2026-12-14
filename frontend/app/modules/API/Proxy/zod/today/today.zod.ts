@@ -62,6 +62,13 @@ export const GetTodayResponse = zod.object({
   "projectTitle": zod.string(),
   "reason": zod.enum(['sources_processing', 'needs_assessment', 'assessment_in_progress', 'needs_plan', 'plan_generating', 'plan_failed', 'finished'])
 })).describe('Projects without a ready plan, or finished, with what they need next'),
+  "practice": zod.array(zod.object({
+  "projectId": zod.uuid(),
+  "projectTitle": zod.string(),
+  "dueCards": zod.int(),
+  "newCards": zod.int().describe('New cards available today within the limit'),
+  "quizStatus": zod.enum(['none', 'pending', 'ready', 'failed', 'completed'])
+})).describe('Per active project with a plan, flashcards due/new and today\'s quiz status'),
   "rereads": zod.array(zod.object({
   "annotationId": zod.uuid(),
   "documentId": zod.uuid().nullable(),
