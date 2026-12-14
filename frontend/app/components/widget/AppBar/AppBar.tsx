@@ -18,7 +18,6 @@ import {getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
 import {MobileHeaderMenu, TodayProgressRingIcon, type TodayProgressSummary} from './MobileHeaderMenu';
-import {ThemeSwitcherPopover} from './ThemeSwitcherPopover';
 
 function useTodayHeaderSummary(enabled: boolean): TodayProgressSummary | undefined {
   const tz = useMemo(() => getUserTimeZone(), []);
@@ -232,7 +231,6 @@ export const AppBar = ({
           {/* Desktop controls */}
           <div className="hidden items-center gap-2 md:flex">
             {!hideTodayProgress && summary && <CompactTodayProgress summary={summary} />}
-            <ThemeSwitcherPopover placement="bottom end" />
             <ReaderSettingsPopover placement="bottom end" />
             <UserMenu />
           </div>

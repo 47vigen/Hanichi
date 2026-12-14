@@ -17,6 +17,7 @@ import {cn} from 'tailwind-variants';
 import type {ReaderSettings, ReaderTheme, TranslationLang} from '@API/Proxy/types';
 
 import {Switch} from '@components/ui/Switch';
+import {THEME_ICONS} from '@components/widget/AppBar/themeOptions';
 import {useAppearance} from '@libs/Appearance';
 import {toFaNumber} from '@utils/number';
 
@@ -362,6 +363,7 @@ export const ReaderSettingsPopover = ({
   const appearance = useAppearance();
   const settings = propSettings ?? appearance.settings;
   const onUpdate = propOnUpdate ?? appearance.updateSettings;
+  const ThemeIcon = THEME_ICONS[settings.theme] ?? THEME_ICONS.light;
 
   return (
     <DialogTrigger>
@@ -369,10 +371,12 @@ export const ReaderSettingsPopover = ({
         type="button"
         aria-label="تنظیمات ظاهر و خواندن"
         className={cn(
-          'inline-flex h-9 cursor-pointer items-center justify-center rounded-full border border-line bg-surface px-3.5 text-sm font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30',
+          'inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-sm font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30',
           triggerClassName
         )}
       >
+        {/* One pill for the whole look: current theme icon + «Aa» (themes live inside the popover). */}
+        <ThemeIcon aria-hidden="true" className="size-4 shrink-0 text-accent" />
         <span dir="ltr" className="tracking-tight">
           Aa
         </span>
