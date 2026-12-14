@@ -1,0 +1,4 @@
+node_modules
+dist
+public/webfont/pelak
+.env*

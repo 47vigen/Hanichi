@@ -1,0 +1,19 @@
+# Local development: only Postgres runs in Docker; backend and frontend run on the host (`make dev`).
+name: hanichishi-dev
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: hanichishi
+      POSTGRES_PASSWORD: hanichishi
+      POSTGRES_DB: hanichishi
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hanichishi"]
+      interval: 2s
+      retries: 30
+volumes:
+  dbdata:

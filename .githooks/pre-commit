@@ -1,0 +1,19 @@
+#!/bin/sh
+# Installed by `make setup` (git config core.hooksPath .githooks).
+set -e
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is required (brew install gitleaks)" >&2
+  exit 1
+fi
+gitleaks git --staged --redact --no-banner
+
+# Block env files and licensed fonts even if someone bypasses .gitignore with `git add -f`.
+blocked=$(git diff --cached --name-only --diff-filter=ACMR \
+  | grep -Ei '(^|/)\.env(\..*)?$|pelak[^/]*\.(ttf|otf|woff2?)$|(^|/)FontLicense\.txt$' \
+  | grep -v '\.env\.example$' || true)
+if [ -n "$blocked" ]; then
+  echo "pre-commit: refusing to commit secrets or licensed fonts:" >&2
+  echo "$blocked" >&2
+  exit 1
+fi

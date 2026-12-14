@@ -1,0 +1,41 @@
+# Self-hosted stack. Run from the repo root: `make up` (reads ./.env).
+name: hanichishi
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hanichishi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: hanichishi
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hanichishi"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://hanichishi:${POSTGRES_PASSWORD}@db:5432/hanichishi?sslmode=disable
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+  web:
+    build: ../frontend
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Licensed Pelak fonts live outside the repo; see docs/PLAN.md §6.
+      - "${PELAK_FONT_DIR:-./.fonts}:/usr/share/nginx/html/webfont/pelak:ro"
+
+volumes:
+  dbdata:

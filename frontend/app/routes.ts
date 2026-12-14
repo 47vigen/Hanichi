@@ -1,0 +1,16 @@
+import {index, layout, rootRoute, route} from '@tanstack/virtual-file-routes';
+
+/**
+ * Explicit route config (like react-router's routes.ts): every route points at a module's Page/Layout.
+ * Paths below are relative to app/. The Vite plugin turns this into routeTree.gen.ts.
+ */
+export const routes = rootRoute('root.tsx', [
+  /* ------------------------------ Auth Layout ------------------------------ */
+  layout('auth', 'modules/Login/Layout.tsx', [
+    route('/login', 'modules/Login/Page.tsx'),
+    route('/register', 'modules/Login/modules/Register/Page.tsx')
+  ]),
+
+  /* ---------------------------- Protected Layout --------------------------- */
+  layout('protected', 'modules/Layouts/modules/Protected/Layout.tsx', [index('modules/Home/Page.tsx')])
+]);

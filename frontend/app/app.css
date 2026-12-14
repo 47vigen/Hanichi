@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/vazirmatn';
+
+/* Pelak is licensed and never committed: `make fonts PELAK_DIR=...` copies it into public/webfont/pelak.
+   Without it, the UI falls back to Vazirmatn. */
+@font-face {
+  font-family: 'PelakFA';
+  src: url('/webfont/pelak/PelakFA-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PelakFA';
+  src: url('/webfont/pelak/PelakFA-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PelakFA';
+  src: url('/webfont/pelak/PelakFA-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PelakFA';
+  src: url('/webfont/pelak/PelakFA-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PelakFA';
+  src: url('/webfont/pelak/PelakFA-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'PelakFA', 'Vazirmatn Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Warm paper background, deep ink text, one warm accent. */
+  --color-paper: #f6f2ea;
+  --color-surface: #fffdf9;
+  --color-ink: #1d1b22;
+  --color-ink-soft: #5b5763;
+  --color-line: #e6e0d4;
+  --color-accent: #e8590c;
+  --color-accent-soft: #fde7d8;
+  --color-danger: #c92a2a;
+
+  --radius-card: 1.5rem;
+}
+
+@layer base {
+  html {
+    @apply bg-paper text-ink antialiased;
+  }
+  body {
+    @apply min-h-dvh font-sans;
+  }
+  /* Latin/code inside Persian text keeps its own direction. */
+  :where(p, li, blockquote, td) {
+    unicode-bidi: plaintext;
+  }
+}

@@ -1,0 +1,22 @@
+# Secrets — only .env.example is committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+.claude/settings.local.json
+
+# Licensed fonts and local mounts
+deploy/.fonts/
+**/webfont/pelak/
+FontLicense.txt
+
+# User data
+uploads/
+*.dump
+*.sql.gz
+
+# OS / editors
+.DS_Store
+.idea/

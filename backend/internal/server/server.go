@@ -1,0 +1,128 @@
+// Package server wires the module handlers into one HTTP handler.
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/getkin/kin-openapi/openapi3filter"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5/pgxpool"
+	oapimw "github.com/oapi-codegen/nethttp-middleware"
+
+	"github.com/mahtifarahani/hanichishi/backend/internal/api"
+	"github.com/mahtifarahani/hanichishi/backend/internal/config"
+	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/auth"
+	"github.com/mahtifarahani/hanichishi/backend/internal/modules/health"
+)
+
+// handlers composes every module's handler into api.StrictServerInterface.
+// Add a module by embedding its *<Name>Handler here.
+type handlers struct {
+	*health.HealthHandler
+	*auth.AuthHandler
+}
+
+var _ api.StrictServerInterface = handlers{}
+
+type Server struct {
+	Handler http.Handler
+	Auth    *auth.Service
+}
+
+func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, error) {
+	q := sqlc.New(pool)
+
+	authSvc, err := auth.NewService(q, cfg.SessionTTL)
+	if err != nil {
+		return nil, err
+	}
+
+	impl := handlers{
+		HealthHandler: health.NewHandler(pool),
+		AuthHandler:   auth.NewHandler(authSvc, auth.Cookies{Secure: cfg.CookieSecure, TTL: cfg.SessionTTL}),
+	}
+
+	strict := api.NewStrictHandlerWithOptions(impl, nil, api.StrictHTTPServerOptions{
+		RequestErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
+			writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		},
+		ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
+			log.ErrorContext(r.Context(), "handler error", "err", err, "path", r.URL.Path)
+			writeError(w, http.StatusInternalServerError, "internal", "خطای داخلی سرور.")
+		},
+	})
+
+	spec, err := api.GetSwagger()
+	if err != nil {
+		return nil, err
+	}
+
+	// Routes under /api: validated against the spec, then dispatched to the strict handlers.
+	apiRouter := chi.NewRouter()
+	apiRouter.Use(auth.Middleware(authSvc))
+	apiRouter.Use(oapimw.OapiRequestValidatorWithOptions(spec, &oapimw.Options{
+		Options: openapi3filter.Options{
+			// Sessions are resolved by auth.Middleware; handlers enforce them.
+			AuthenticationFunc: func(context.Context, *openapi3filter.AuthenticationInput) error { return nil },
+		},
+		ErrorHandler: func(w http.ResponseWriter, message string, status int) {
+			writeError(w, status, "invalid_request", message)
+		},
+	}))
+	api.HandlerWithOptions(strict, api.ChiServerOptions{
+		BaseRouter: apiRouter,
+		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
+			writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		},
+	})
+
+	root := chi.NewRouter()
+	root.Use(middleware.RequestID, middleware.RealIP, requestLogger(log), middleware.Recoverer)
+	root.Get("/api/docs", swaggerUI)
+	root.Get("/api/openapi.json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(spec)
+	})
+	root.Mount("/api", apiRouter)
+
+	return &Server{Handler: root, Auth: authSvc}, nil
+}
+
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(api.Error{Code: code, Message: message})
+}
+
+func requestLogger(log *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			start := time.Now()
+			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+			next.ServeHTTP(ww, r)
+			log.InfoContext(r.Context(), "http",
+				"method", r.Method, "path", r.URL.Path, "status", ww.Status(),
+				"duration_ms", time.Since(start).Milliseconds(),
+				"request_id", middleware.GetReqID(r.Context()))
+		})
+	}
+}
+
+const swaggerHTML = `<!doctype html>
+<html><head><meta charset="utf-8"><title>Hanichishi API</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui.css"></head>
+<body><div id="ui"></div>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+<script>SwaggerUIBundle({url: "/api/openapi.json", dom_id: "#ui"})</script>
+</body></html>`
+
+func swaggerUI(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write([]byte(swaggerHTML))
+}
