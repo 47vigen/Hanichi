@@ -38,6 +38,7 @@
       "@Projects/*": ["./app/modules/Projects/*"],
       "@Reader/*": ["./app/modules/Reader/*"],
       "@Assessment/*": ["./app/modules/Assessment/*"],
+      "@Plan/*": ["./app/modules/Plan/*"],
       "@Settings/*": ["./app/modules/Settings/*"],
       "@Error/*": ["./app/modules/Error/*"]
     }

@@ -16,6 +16,8 @@ tags:
   - name: ai-settings
   - name: projects
   - name: assessment
+  - name: plan
+  - name: today
 
 security:
   - sessionCookie: []
@@ -610,6 +612,175 @@ paths:
         '429':
           $ref: '#/components/responses/QuotaExceeded'
 
+  /projects/{projectId}/plan:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [plan]
+      operationId: getPlan
+      summary: The project's learning plan (ordered steps of tasks) with progress
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [plan]
+      operationId: createPlan
+      summary: Build (or rebuild) the plan from the completed level test; the strong tier writes it in the background
+      description: |
+        Replaces any previous plan of the project, including its progress. Moves the project to `planned`
+        once the plan is ready.
+      responses:
+        '202':
+          description: Started; status is `generating`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`assessment_incomplete` (finish the level test first), `plan_generating`, or `ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /projects/{projectId}/plan/retry:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [plan]
+      operationId: retryPlan
+      summary: Re-run a failed plan generation
+      responses:
+        '202':
+          description: Re-queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`wrong_stage`: the plan has not failed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /tasks/{taskId}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    get:
+      tags: [plan]
+      operationId: getTask
+      summary: One task with everything needed to do it (lesson content, exercise hint and solution)
+      responses:
+        '200':
+          description: Task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{taskId}/done:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    put:
+      tags: [plan]
+      operationId: setTaskDone
+      summary: Mark a task done or not done
+      description: The first completed task moves the project from `planned` to `active`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskDoneInput'
+      responses:
+        '200':
+          description: Updated task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanTask'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{taskId}/lesson:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    post:
+      tags: [plan]
+      operationId: generateLesson
+      summary: Write the lesson of a `lesson` task (medium tier, in the background); poll getTask until it is ready
+      responses:
+        '202':
+          description: Started (or already generating)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`not_a_lesson` (task kind is not `lesson`) or `ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /today:
+    get:
+      tags: [today]
+      operationId: getToday
+      summary: What to do today across all projects, sized to the learner's daily minutes
+      parameters:
+        - name: tz
+          in: query
+          required: false
+          description: IANA time zone of the learner, e.g. `Asia/Tehran`; decides where "today" starts. Defaults to `Asia/Tehran`.
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: Today
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Today'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
   /documents/{documentId}:
     parameters:
       - name: documentId
@@ -657,6 +828,13 @@ components:
         format: uuid
     SourceId:
       name: sourceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TaskId:
+      name: taskId
       in: path
       required: true
       schema:
@@ -1384,3 +1562,265 @@ components:
                     type: string
                     format: uuid
           description: One entry per question
+
+    # ------------------------------------------------------------------- Plan
+
+    PlanStatus:
+      type: string
+      enum: [generating, ready, failed]
+
+    TaskKind:
+      type: string
+      enum: [read, lesson, exercise, recap]
+      description: |
+        read = read a document of the project (with a focus note);
+        lesson = a short lesson the AI writes on first open (for goals without sources, or gaps the sources miss);
+        exercise = a small hands-on task with a hint and a solution;
+        recap = explain or summarise in your own words (Feynman style).
+        Flashcards and quizzes arrive with M4.
+
+    StepStatus:
+      type: string
+      enum: [todo, in_progress, done]
+
+    PlanTask:
+      type: object
+      required: [id, stepId, position, kind, title, minutes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        stepId:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          description: 1-based within the step
+        kind:
+          $ref: '#/components/schemas/TaskKind'
+        title:
+          type: string
+          description: "Short Persian line, e.g. «بخوان: useQuery و queryKey»"
+        minutes:
+          type: integer
+          minimum: 1
+        documentId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set for `read` tasks
+        doneAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    PlanStep:
+      type: object
+      required: [id, position, title, summary, minutes, status, conceptIds, tasks]
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          description: 1-based; one step is about one study session (≈ the learner's daily minutes)
+        title:
+          type: string
+        summary:
+          type: string
+          description: One or two Persian sentences on what this step achieves
+        minutes:
+          type: integer
+          description: Sum of its tasks
+        status:
+          $ref: '#/components/schemas/StepStatus'
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+        conceptIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Concepts of the level test this step works on
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanTask'
+
+    Plan:
+      type: object
+      required: [id, projectId, status, totalSteps, completedSteps, totalMinutes, remainingMinutes, steps, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/PlanStatus'
+        error:
+          type: string
+          nullable: true
+          description: Persian, user-facing; set when status=failed
+        overview:
+          type: string
+          nullable: true
+          description: |
+            Markdown, Persian: the approach — what comes first and why, what the learner can skip
+            because they already know it, and bridges from things they know. Set when ready.
+        totalSteps:
+          type: integer
+        completedSteps:
+          type: integer
+        totalMinutes:
+          type: integer
+        remainingMinutes:
+          type: integer
+        estimatedFinish:
+          type: string
+          format: date
+          nullable: true
+          description: If the learner does about their daily minutes every day from today
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanStep'
+          description: Empty while generating; usually 4–40 steps
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    LessonStatus:
+      type: string
+      enum: [none, generating, ready, failed]
+
+    TaskDetail:
+      allOf:
+        - $ref: '#/components/schemas/PlanTask'
+        - type: object
+          required: [projectId, projectTitle, stepTitle, stepPosition, totalSteps, lessonStatus]
+          properties:
+            projectId:
+              type: string
+              format: uuid
+            projectTitle:
+              type: string
+            stepTitle:
+              type: string
+            stepPosition:
+              type: integer
+            totalSteps:
+              type: integer
+            focus:
+              type: string
+              nullable: true
+              description: Markdown, Persian — what to pay attention to (read), or the lesson brief (lesson)
+            prompt:
+              type: string
+              nullable: true
+              description: Markdown — the exercise or recap question
+            hint:
+              type: string
+              nullable: true
+              description: Markdown — for exercises; the UI reveals it on request
+            solution:
+              type: string
+              nullable: true
+              description: Markdown — for exercises; the UI reveals it on request
+            lessonStatus:
+              $ref: '#/components/schemas/LessonStatus'
+            lessonContent:
+              type: string
+              nullable: true
+              description: Markdown, set when lessonStatus=ready
+            lessonError:
+              type: string
+              nullable: true
+              description: Persian, set when lessonStatus=failed
+            prevTaskId:
+              type: string
+              format: uuid
+              nullable: true
+              description: Previous task in plan order
+            nextTaskId:
+              type: string
+              format: uuid
+              nullable: true
+              description: Next task in plan order
+
+    TaskDoneInput:
+      type: object
+      required: [done]
+      properties:
+        done:
+          type: boolean
+
+    # ------------------------------------------------------------------ Today
+
+    TodayItem:
+      type: object
+      required: [projectId, projectTitle, step, totalSteps, completedSteps]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        projectTitle:
+          type: string
+        step:
+          $ref: '#/components/schemas/PlanStep'
+        totalSteps:
+          type: integer
+        completedSteps:
+          type: integer
+
+    AttentionReason:
+      type: string
+      enum: [sources_processing, needs_assessment, assessment_in_progress, needs_plan, plan_generating, plan_failed, finished]
+
+    TodayAttention:
+      type: object
+      required: [projectId, projectTitle, reason]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        projectTitle:
+          type: string
+        reason:
+          $ref: '#/components/schemas/AttentionReason'
+
+    Today:
+      type: object
+      required: [date, dailyMinutes, plannedMinutes, doneMinutes, items, attention]
+      properties:
+        date:
+          type: string
+          format: date
+          description: Today in the requested time zone
+        dailyMinutes:
+          type: integer
+          description: From the learner profile
+        plannedMinutes:
+          type: integer
+          description: Sum of today's steps
+        doneMinutes:
+          type: integer
+          description: Minutes of tasks completed today
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TodayItem'
+          description: |
+            Steps for today: each active project's next unfinished step, more steps of the most recently
+            active project while under dailyMinutes, plus steps finished today (shown as done).
+        attention:
+          type: array
+          items:
+            $ref: '#/components/schemas/TodayAttention'
+          description: Projects without a ready plan, or finished, with what they need next
