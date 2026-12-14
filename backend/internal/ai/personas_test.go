@@ -74,7 +74,7 @@ func TestCompleteCoachPersona(t *testing.T) {
 		},
 	}
 	svc.q = store
-	if got := complete(request); !strings.Contains(got.System, `"tone":"strict"`) || !strings.Contains(got.System, "استاد سخت‌گیر") {
+	if got := complete(request); !strings.Contains(got.System, `"tone":"strict"`) || !strings.Contains(got.System, "رستم") {
 		t.Fatalf("strict built-in prompt: %q", got.System)
 	}
 
