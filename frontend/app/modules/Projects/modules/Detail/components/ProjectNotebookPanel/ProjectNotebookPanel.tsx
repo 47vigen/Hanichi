@@ -9,6 +9,7 @@ import type {ProjectAnnotation} from '@API/Proxy/types';
 import {ANNOTATION_KIND_META} from '@Reader/constants';
 import {HIGHLIGHT_DOT_COLORS} from '@Reader/utils/themes';
 
+import {BidiText} from '@components/ui/BidiText';
 import {toFaNumber} from '@utils/number';
 
 export type ProjectNotebookPanelProps = {
@@ -88,10 +89,9 @@ export const ProjectNotebookPanel = ({projectId}: ProjectNotebookPanelProps) => 
                       <Link
                         to="/projects/$projectId/documents/$documentId"
                         params={{projectId, documentId: group.documentId}}
-                        dir="auto"
                         className="truncate text-xs font-bold text-ink transition hover:text-accent"
                       >
-                        {group.documentTitle}
+                        <BidiText>{group.documentTitle}</BidiText>
                       </Link>
 
                       <ul className="flex flex-col gap-2">
@@ -122,13 +122,13 @@ export const ProjectNotebookPanel = ({projectId}: ProjectNotebookPanelProps) => 
                                   <span>{kindLabel}</span>
                                 </div>
 
-                                <p dir="auto" className="line-clamp-2 text-xs leading-relaxed text-ink-soft">
-                                  {ann.selector.exact}
+                                <p className="line-clamp-2 text-xs leading-relaxed text-ink-soft">
+                                  <BidiText>{ann.selector.exact}</BidiText>
                                 </p>
 
                                 {ann.body && (
-                                  <p dir="auto" className="line-clamp-2 text-xs font-medium text-ink">
-                                    {ann.body}
+                                  <p className="line-clamp-2 text-xs font-medium text-ink">
+                                    <BidiText>{ann.body}</BidiText>
                                   </p>
                                 )}
                               </Link>

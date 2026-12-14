@@ -150,4 +150,44 @@ func TestPlanAPI(t *testing.T) {
 	if progress["completedSteps"] != float64(0) || progress["steps"].([]any)[0].(map[string]any)["completedAt"] != nil {
 		t.Fatalf("step completion did not clear: %v", progress)
 	}
+
+	var failedLesson, nextLesson, laterLesson string
+	insert(&failedLesson, taskSQL, planID, step1, u.ID, 3, "lesson", 10)
+	insert(&nextLesson, taskSQL, planID, step2, u.ID, 2, "lesson", 10)
+	insert(&laterLesson, taskSQL, planID, step2, u.ID, 3, "lesson", 10)
+	exec("UPDATE plan_tasks SET lesson_status = 'failed', lesson_error = 'old failure' WHERE id = $1", failedLesson)
+	checkLesson := func(id, want string) {
+		t.Helper()
+		got := check(alice, "GET", "/api/tasks/"+id, nil, 200, "")
+		if got["lessonStatus"] != want || (want != "failed" && got["lessonError"] != nil) {
+			t.Fatalf("lesson %s = %v, want status %s", id, got, want)
+		}
+	}
+	check(alice, "PUT", "/api/tasks/"+last+"/done", map[string]bool{"done": false}, 200, "")
+	checkLesson(failedLesson, "failed")
+	checkLesson(nextLesson, "none")
+
+	// The earlier ready lesson uses one slot even when a later task is completed.
+	check(alice, "PUT", "/api/tasks/"+last+"/done", done, 200, "")
+	checkLesson(failedLesson, "generating")
+	checkLesson(nextLesson, "none")
+	check(alice, "PUT", taskPath+"/done", done, 200, "")
+	check(alice, "PUT", taskPath+"/done", done, 200, "")
+	checkLesson(nextLesson, "generating")
+	checkLesson(laterLesson, "none")
+	if got := check(alice, "POST", "/api/tasks/"+nextLesson+"/lesson", nil, 202, ""); got["lessonStatus"] != "generating" {
+		t.Fatalf("on-demand request for prefetched lesson = %v", got)
+	}
+	var prefetched []string
+	if err := pool.QueryRow(ctx, `SELECT array_agg(args->>'task_id' ORDER BY id) FROM river_job
+		WHERE kind = 'lesson_generate' AND args->>'task_id' != $1 AND args->>'prefetch' = 'true'`, lesson).Scan(&prefetched); err != nil {
+		t.Fatal(err)
+	}
+	if len(prefetched) != 2 || prefetched[0] != failedLesson || prefetched[1] != nextLesson {
+		t.Fatalf("prefetch jobs = %v, want [%s %s]", prefetched, failedLesson, nextLesson)
+	}
+	var jobCount int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM river_job WHERE kind = 'lesson_generate'").Scan(&jobCount); err != nil || jobCount != 3 {
+		t.Fatalf("lesson job count = %d, want 3: %v", jobCount, err)
+	}
 }

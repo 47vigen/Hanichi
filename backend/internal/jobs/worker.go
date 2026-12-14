@@ -42,7 +42,11 @@ func NewWorkerClient(pool *pgxpool.Pool, cfg WorkerConfig, log *slog.Logger) (*r
 	river.AddWorker(workers, &AssessMapWorker{R: assessRunner})
 	river.AddWorker(workers, &AssessQuestionsWorker{R: assessRunner})
 	river.AddWorker(workers, &AssessGradeWorker{R: assessRunner})
-	planningRunner := &PlanningRunner{Pool: pool, Queries: q, AI: cfg.AI, Log: log}
+	inserter, err := NewInserter(pool, log)
+	if err != nil {
+		return nil, err
+	}
+	planningRunner := &PlanningRunner{Pool: pool, Queries: q, AI: cfg.AI, Log: log, Jobs: inserter}
 	river.AddWorker(workers, &PlanGenerateWorker{R: planningRunner})
 	river.AddWorker(workers, &LessonGenerateWorker{R: planningRunner})
 	river.AddWorker(workers, &DocQuestionWorker{Queries: q, AI: cfg.AI})

@@ -5,6 +5,7 @@ import {cn} from 'tailwind-variants';
 import type {PlanTask} from '@API/Proxy/types';
 import {TASK_KIND_META} from '@Plan/constants';
 
+import {BidiText} from '@components/ui/BidiText';
 import {toFaNumber} from '@utils/number';
 
 import {TaskKindIcon} from '../TaskKindIcon';
@@ -59,13 +60,12 @@ export const StepTasksList = ({tasks, currentTaskId, compact = false}: StepTasks
 
               <div className="min-w-0 flex-1">
                 <p
-                  dir="auto"
                   className={cn(
                     'leading-snug',
                     isDone && !isCurrent && 'line-through decoration-ink-soft/40 opacity-75'
                   )}
                 >
-                  {task.title}
+                  <BidiText>{task.title}</BidiText>
                 </p>
                 <span className="mt-0.5 block text-[11px] font-medium text-ink-soft">
                   {kindLabel} · {toFaNumber(task.minutes)} دقیقه

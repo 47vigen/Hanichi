@@ -4,6 +4,7 @@ import {cn} from 'tailwind-variants';
 
 import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Logo} from '@components/ui/Logo';
 
@@ -64,8 +65,8 @@ export const Sidebar = ({userName, onLogout, isLoggingOut, className}: SidebarPr
               activeProps={{className: navItemActive}}
               className={cn(navItem, 'h-9 font-medium')}
             >
-              <span dir="auto" className="truncate">
-                {project.title}
+              <span className="truncate">
+                <BidiText>{project.title}</BidiText>
               </span>
             </Link>
           ))}
@@ -73,7 +74,9 @@ export const Sidebar = ({userName, onLogout, isLoggingOut, className}: SidebarPr
       )}
 
       <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-4">
-        <span className="truncate px-3 text-sm text-ink-soft">{userName}</span>
+        <span className="truncate px-3 text-sm text-ink-soft">
+          <BidiText>{userName}</BidiText>
+        </span>
         <Button variant="ghost" size="sm" onPress={onLogout} isDisabled={isLoggingOut} aria-label="خروج">
           <LogOut className="size-4" />
         </Button>

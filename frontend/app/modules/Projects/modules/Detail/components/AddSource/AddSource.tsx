@@ -11,6 +11,7 @@ import {
 } from '@API/Proxy/endpoints/projects/projects';
 import {formatFileSizeFa, isSingleHttpUrl, validatePdfFile} from '@Projects/utils/helpers';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {TextField} from '@components/ui/TextField';
@@ -259,7 +260,7 @@ export const AddSource = ({projectId, flat = false}: AddSourceProps) => {
             <textarea
               id="add-source-text"
               rows={5}
-              dir="auto"
+              dir="rtl"
               maxLength={200000}
               disabled={isPending}
               value={textBody}
@@ -302,8 +303,8 @@ export const AddSource = ({projectId, flat = false}: AddSourceProps) => {
                   <FileText className="size-5" />
                 </span>
                 <div className="min-w-0">
-                  <p dir="auto" className="truncate text-sm font-bold text-ink">
-                    {pdfFile.name}
+                  <p className="truncate text-sm font-bold text-ink">
+                    <BidiText>{pdfFile.name}</BidiText>
                   </p>
                   <p className="text-xs text-ink-soft">{formatFileSizeFa(pdfFile.size)}</p>
                 </div>

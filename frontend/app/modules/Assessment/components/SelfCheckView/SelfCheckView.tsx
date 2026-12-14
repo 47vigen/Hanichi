@@ -9,6 +9,7 @@ import type {Assessment, Concept, SelfRating} from '@API/Proxy/types';
 import {SELF_RATING_META} from '@Assessment/constants';
 import {getSelfCheckDraftAtom, INITIAL_SELF_CHECK_DRAFT} from '@Assessment/hooks';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Chip} from '@components/ui/Chip';
@@ -121,12 +122,12 @@ export const SelfCheckView = ({projectId, assessment, onSubmitted}: SelfCheckVie
                     <span className="grid size-6 shrink-0 place-items-center rounded-full bg-paper text-xs font-bold text-ink-soft">
                       {toFaNumber(concept.position)}
                     </span>
-                    <h2 dir="auto" className="text-lg font-bold text-ink">
-                      {concept.title}
+                    <h2 className="text-lg font-bold text-ink">
+                      <BidiText>{concept.title}</BidiText>
                     </h2>
                   </div>
-                  <p dir="auto" className="text-sm leading-relaxed text-ink-soft">
-                    {concept.summary}
+                  <p className="text-sm leading-relaxed text-ink-soft">
+                    <BidiText>{concept.summary}</BidiText>
                   </p>
                 </div>
               </div>
@@ -136,7 +137,7 @@ export const SelfCheckView = ({projectId, assessment, onSubmitted}: SelfCheckVie
                   <span className="text-xs font-semibold text-ink-soft">پیش‌نیازها:</span>
                   {prerequisites.map((prereq) => (
                     <Chip key={prereq.id} variant="subtle" className="px-2.5 py-0.5 text-xs">
-                      <span dir="auto">{prereq.title}</span>
+                      <BidiText>{prereq.title}</BidiText>
                     </Chip>
                   ))}
                 </div>
@@ -147,8 +148,8 @@ export const SelfCheckView = ({projectId, assessment, onSubmitted}: SelfCheckVie
                   <Lightbulb className="mt-0.5 size-4 shrink-0 text-accent" />
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-bold text-accent">مقایسه با چیزی که بلدی</span>
-                    <p dir="auto" className="leading-relaxed text-ink">
-                      {concept.analogy}
+                    <p className="leading-relaxed text-ink">
+                      <BidiText>{concept.analogy}</BidiText>
                     </p>
                   </div>
                 </div>

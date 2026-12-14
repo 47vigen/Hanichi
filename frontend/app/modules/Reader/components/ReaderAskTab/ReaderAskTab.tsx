@@ -13,6 +13,7 @@ import {
 } from '@API/Proxy/endpoints/reader/reader';
 import type {DocQuestion, QuestionCreate, TextSelector} from '@API/Proxy/types';
 
+import {BidiText} from '@components/ui/BidiText';
 import {ApiError} from '@libs/Http';
 
 import {QUESTION_MODE_META} from '../../constants';
@@ -172,11 +173,8 @@ export const ReaderAskTab = ({
       <form onSubmit={(e) => void handleFormSubmit(e)} className="flex flex-col gap-2.5">
         {draftPassage && (
           <div className="flex items-start justify-between gap-2 rounded-xl border border-[var(--reader-accent)]/35 bg-[var(--reader-accent-soft)]/50 px-3 py-2">
-            <p
-              dir="auto"
-              className="line-clamp-2 min-w-0 flex-1 text-xs leading-relaxed text-[var(--reader-text)]"
-            >
-              «{draftPassage.exact}»
+            <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-relaxed text-[var(--reader-text)]">
+              «<BidiText>{draftPassage.exact}</BidiText>»
             </p>
             <button
               type="button"
@@ -193,7 +191,7 @@ export const ReaderAskTab = ({
           <textarea
             ref={inputRef}
             rows={2}
-            dir="auto"
+            dir="rtl"
             value={questionText}
             onChange={(e) => setQuestionText(e.target.value)}
             onKeyDown={(e) => {
@@ -298,17 +296,14 @@ export const ReaderAskTab = ({
                 </div>
 
                 {q.selector?.exact && (
-                  <p
-                    dir="auto"
-                    className="line-clamp-3 border-s-2 border-[var(--reader-line)] ps-2.5 text-xs leading-relaxed text-[var(--reader-muted)]"
-                  >
-                    {q.selector.exact}
+                  <p className="line-clamp-3 border-s-2 border-[var(--reader-line)] ps-2.5 text-xs leading-relaxed text-[var(--reader-muted)]">
+                    <BidiText>{q.selector.exact}</BidiText>
                   </p>
                 )}
 
                 {q.question && (
-                  <p dir="auto" className="text-sm font-bold leading-snug text-[var(--reader-text)]">
-                    {q.question}
+                  <p className="text-sm font-bold leading-snug text-[var(--reader-text)]">
+                    <BidiText>{q.question}</BidiText>
                   </p>
                 )}
 
@@ -321,7 +316,13 @@ export const ReaderAskTab = ({
 
                 {q.status === 'failed' && (
                   <div className="flex flex-col items-start gap-2 rounded-xl border border-danger/25 bg-red-50/80 p-3 text-xs text-danger">
-                    <p>{q.error?.trim() || 'پاسخ‌دهی انجام نشد. دوباره تلاش کن.'}</p>
+                    <p>
+                      {q.error?.trim() ? (
+                        <BidiText>{q.error.trim()}</BidiText>
+                      ) : (
+                        'پاسخ‌دهی انجام نشد. دوباره تلاش کن.'
+                      )}
+                    </p>
                     <button
                       type="button"
                       disabled={askMutation.isPending}

@@ -9,6 +9,7 @@ import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 import {WaitingPanel} from '@Plan/components/WaitingPanel';
 import {PLAN_WAITING_MESSAGES} from '@Plan/constants';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
@@ -72,8 +73,11 @@ export const ProjectNextAction = ({
           <span className="text-xs font-bold text-accent">مرحله‌ی اول</span>
           <h2 className="text-xl font-black tracking-tight text-ink sm:text-2xl">داریم منابع‌ت رو می‌خونیم</h2>
           <p className="max-w-prose text-sm leading-relaxed text-ink-soft">
-            {activeSource?.progress ||
-              'منابع در حال پردازش هستند. به‌محض آماده شدن، می‌توانی تعیین سطح را شروع کنی.'}
+            {activeSource?.progress ? (
+              <BidiText>{activeSource.progress}</BidiText>
+            ) : (
+              'منابع در حال پردازش هستند. به‌محض آماده شدن، می‌توانی تعیین سطح را شروع کنی.'
+            )}
           </p>
         </div>
         <ProgressBar aria-label="در حال خواندن منابع" isIndeterminate size="xs" tone="accent" />
@@ -102,7 +106,11 @@ export const ProjectNextAction = ({
           <div className="flex flex-col gap-1">
             <h2 className="text-xl font-black tracking-tight text-ink">ساختن برنامه ناموفق بود</h2>
             <p className="max-w-prose text-sm leading-relaxed text-ink-soft">
-              {plan.error?.trim() || 'مشکلی هنگام ساخت برنامه‌ی یادگیری پیش آمد. دوباره تلاش کن.'}
+              {plan.error?.trim() ? (
+                <BidiText>{plan.error.trim()}</BidiText>
+              ) : (
+                'مشکلی هنگام ساخت برنامه‌ی یادگیری پیش آمد. دوباره تلاش کن.'
+              )}
             </p>
           </div>
         </div>
@@ -180,10 +188,15 @@ export const ProjectNextAction = ({
             {isFailed ? 'تعیین سطح را دوباره امتحان کن' : 'تعیین سطح را کامل کن'}
           </h2>
           <p className="max-w-prose text-base leading-relaxed text-ink-soft">
-            {isFailed
-              ? assessment.error?.trim() ||
+            {isFailed ? (
+              assessment.error?.trim() ? (
+                <BidiText>{assessment.error.trim()}</BidiText>
+              ) : (
                 'در یکی از مراحل تعیین سطح خطایی پیش آمد. می‌توانی از همان‌جا ادامه دهی.'
-              : 'تعیین سطح نیمه‌کاره مانده است. ادامه‌اش بده تا برنامه‌ی روزانه‌ات دقیقاً برای سطح خودت ساخته شود.'}
+              )
+            ) : (
+              'تعیین سطح نیمه‌کاره مانده است. ادامه‌اش بده تا برنامه‌ی روزانه‌ات دقیقاً برای سطح خودت ساخته شود.'
+            )}
           </p>
         </div>
 

@@ -2,6 +2,8 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -33,7 +35,69 @@ func seedPlan(t *testing.T, e *assessEnv) (sqlc.Plan, *PlanningRunner) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return p, &PlanningRunner{Pool: e.runner.Pool, Queries: e.q, AI: e.fake, Log: discard}
+	inserter, err := NewInserter(e.runner.Pool, discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p, &PlanningRunner{Pool: e.runner.Pool, Queries: e.q, AI: e.fake, Log: discard, Jobs: inserter}
+}
+
+func TestPlanPrefetchesFirstStepLessons(t *testing.T) {
+	for _, tc := range []struct {
+		name, firstStepTasks string
+		want                 []string
+	}{
+		{"caps the window", `, {"kind":"lesson","title":"Second","minutes":10}, {"kind":"lesson","title":"Third","minutes":10}`, []string{"First", "Second"}},
+		{"stays in the first step", "", []string{"First"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			reply := `{"overview":"Plan","steps":[
+				{"title":"Start","tasks":[{"kind":"recap","title":"Recap","minutes":5},{"kind":"lesson","title":"First","minutes":10}` + tc.firstStepTasks + `]},
+				{"title":"Next","tasks":[{"kind":"lesson","title":"Later","minutes":10}]}
+			]}`
+			e := newAssessEnv(t, reply)
+			p, runner := seedPlan(t, e)
+			args := PlanGenerateArgs{PlanID: p.ID, UserID: e.user, Generation: p.UpdatedAt}
+			worker := &PlanGenerateWorker{R: runner}
+			for range 2 {
+				if err := worker.Work(ctx, job(args)); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			rows, err := runner.Pool.Query(ctx, "SELECT args FROM river_job WHERE kind = 'lesson_generate' ORDER BY id")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer rows.Close()
+			var titles []string
+			for rows.Next() {
+				var raw []byte
+				var lesson LessonGenerateArgs
+				if err := rows.Scan(&raw); err != nil {
+					t.Fatal(err)
+				}
+				if err := json.Unmarshal(raw, &lesson); err != nil {
+					t.Fatal(err)
+				}
+				task, err := e.q.GetPlanTask(ctx, sqlc.GetPlanTaskParams{ID: lesson.TaskID, UserID: lesson.UserID})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !lesson.Prefetch || !currentGeneration(task.PlanTask.LessonStatus, task.PlanTask.LessonUpdatedAt, lesson.Generation) {
+					t.Fatalf("queued lesson=%+v task=%+v", lesson, task.PlanTask)
+				}
+				titles = append(titles, task.PlanTask.Title)
+			}
+			if err := rows.Err(); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(titles, tc.want) {
+				t.Fatalf("queued lessons=%v want %v", titles, tc.want)
+			}
+		})
+	}
 }
 
 func TestPlanGenerateWorker(t *testing.T) {
@@ -137,6 +201,10 @@ func TestLessonGenerateWorker(t *testing.T) {
 		{"truncation", []any{planReply, ai.Response{Text: "ناقص", Truncated: true}, "# آموزش\nدرس کش"}, "ready"},
 		{"double truncation", []any{planReply, ai.Response{Truncated: true}, ai.Response{Truncated: true}}, "failed"},
 		{"empty", []any{planReply, " \n"}, "failed"},
+		{"on-demand quota", []any{planReply, ai.ErrQuotaExceeded}, "failed"},
+		{"on-demand not configured", []any{planReply, ai.ErrNotConfigured}, "failed"},
+		{"prefetch quota", []any{planReply, ai.ErrQuotaExceeded}, "none"},
+		{"prefetch not configured", []any{planReply, ai.ErrNotConfigured}, "none"},
 		{"stale", []any{planReply}, "generating"},
 		{"superseded while running", []any{planReply, "# درس قدیمی"}, "generating"},
 	} {
@@ -161,7 +229,10 @@ func TestLessonGenerateWorker(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			args := LessonGenerateArgs{TaskID: taskID, UserID: e.user, Generation: task.LessonUpdatedAt}
+			args := LessonGenerateArgs{
+				TaskID: taskID, UserID: e.user, Generation: task.LessonUpdatedAt,
+				Prefetch: strings.HasPrefix(tc.name, "prefetch "),
+			}
 			if tc.name == "stale" {
 				args.Generation = args.Generation.Add(-time.Minute)
 			}

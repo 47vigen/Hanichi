@@ -4,6 +4,8 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {cn} from 'tailwind-variants';
 
+import {rehypeBidi} from '../../utils/rehypeBidi';
+
 function createMarkdownComponents(readerMode: boolean): Components {
   const textColor = readerMode ? 'text-[var(--reader-text)]' : 'text-ink';
   const mutedColor = readerMode ? 'text-[var(--reader-muted)]' : 'text-ink-soft';
@@ -17,59 +19,59 @@ function createMarkdownComponents(readerMode: boolean): Components {
   const listLeading = readerMode ? 'leading-[var(--reader-line-height)]' : 'leading-[1.9]';
 
   return {
-    h1: ({children}) => (
-      <h1 dir="auto" className={cn('mt-10 mb-4 text-2xl font-black tracking-tight sm:text-3xl', textColor)}>
+    h1: ({children, dir}) => (
+      <h1 dir={dir} className={cn('mt-10 mb-4 text-2xl font-black tracking-tight sm:text-3xl', textColor)}>
         {children}
       </h1>
     ),
-    h2: ({children}) => (
-      <h2 dir="auto" className={cn('mt-9 mb-3.5 text-xl font-bold tracking-tight sm:text-2xl', textColor)}>
+    h2: ({children, dir}) => (
+      <h2 dir={dir} className={cn('mt-9 mb-3.5 text-xl font-bold tracking-tight sm:text-2xl', textColor)}>
         {children}
       </h2>
     ),
-    h3: ({children}) => (
-      <h3 dir="auto" className={cn('mt-7 mb-3 text-lg font-bold sm:text-xl', textColor)}>
+    h3: ({children, dir}) => (
+      <h3 dir={dir} className={cn('mt-7 mb-3 text-lg font-bold sm:text-xl', textColor)}>
         {children}
       </h3>
     ),
-    h4: ({children}) => (
-      <h4 dir="auto" className={cn('mt-6 mb-2.5 text-base font-bold', textColor)}>
+    h4: ({children, dir}) => (
+      <h4 dir={dir} className={cn('mt-6 mb-2.5 text-base font-bold', textColor)}>
         {children}
       </h4>
     ),
-    h5: ({children}) => (
-      <h5 dir="auto" className={cn('mt-5 mb-2 text-sm font-bold', textColor)}>
+    h5: ({children, dir}) => (
+      <h5 dir={dir} className={cn('mt-5 mb-2 text-sm font-bold', textColor)}>
         {children}
       </h5>
     ),
-    h6: ({children}) => (
-      <h6 dir="auto" className={cn('mt-5 mb-2 text-sm font-semibold', mutedColor)}>
+    h6: ({children, dir}) => (
+      <h6 dir={dir} className={cn('mt-5 mb-2 text-sm font-semibold', mutedColor)}>
         {children}
       </h6>
     ),
-    p: ({children}) => (
-      <p dir="auto" className={cn('my-5', bodySize, textColor)}>
+    p: ({children, dir}) => (
+      <p dir={dir} className={cn('my-5', bodySize, textColor)}>
         {children}
       </p>
     ),
-    ul: ({children}) => (
-      <ul dir="auto" className={cn('my-5 list-disc space-y-2 ps-6', bodySize, textColor)}>
+    ul: ({children, dir}) => (
+      <ul dir={dir} className={cn('my-5 list-disc space-y-2 ps-6', bodySize, textColor)}>
         {children}
       </ul>
     ),
-    ol: ({children}) => (
-      <ol dir="auto" className={cn('my-5 list-decimal space-y-2 ps-6', bodySize, textColor)}>
+    ol: ({children, dir}) => (
+      <ol dir={dir} className={cn('my-5 list-decimal space-y-2 ps-6', bodySize, textColor)}>
         {children}
       </ol>
     ),
-    li: ({children}) => (
-      <li dir="auto" className={listLeading}>
+    li: ({children, dir}) => (
+      <li dir={dir} className={listLeading}>
         {children}
       </li>
     ),
-    blockquote: ({children}) => (
+    blockquote: ({children, dir}) => (
       <blockquote
-        dir="auto"
+        dir={dir}
         className={cn(
           'my-6 border-s-4 py-2 ps-4 pe-3 italic [&>p]:my-2',
           accentBorder,
@@ -120,9 +122,11 @@ function createMarkdownComponents(readerMode: boolean): Components {
       </a>
     ),
     hr: () => <hr className={cn('my-8', lineBorder)} />,
-    table: ({children}) => (
+    table: ({children, dir}) => (
       <div className={cn('my-6 overflow-x-auto rounded-2xl border', lineBorder, surfaceBg)}>
-        <table className="w-full border-collapse text-sm">{children}</table>
+        <table dir={dir} className="w-full border-collapse text-sm">
+          {children}
+        </table>
       </div>
     ),
     thead: ({children}) => (
@@ -140,13 +144,13 @@ function createMarkdownComponents(readerMode: boolean): Components {
         {children}
       </tr>
     ),
-    th: ({children}) => (
-      <th dir="auto" className={cn('px-4 py-2.5 text-start font-bold', textColor)}>
+    th: ({children, dir}) => (
+      <th dir={dir} className={cn('px-4 py-2.5 text-start font-bold', textColor)}>
         {children}
       </th>
     ),
-    td: ({children}) => (
-      <td dir="auto" className={cn('px-4 py-2.5 leading-relaxed', textColor)}>
+    td: ({children, dir}) => (
+      <td dir={dir} className={cn('px-4 py-2.5 leading-relaxed', textColor)}>
         {children}
       </td>
     ),
@@ -176,7 +180,11 @@ export type MarkdownContentProps = {
  */
 export const MarkdownContent = memo(({content, readerMode = false}: MarkdownContentProps) => (
   <div className="break-words">
-    <Markdown remarkPlugins={[remarkGfm]} components={readerMode ? readerComponents : defaultComponents}>
+    <Markdown
+      remarkPlugins={[remarkGfm]}
+      rehypePlugins={[rehypeBidi]}
+      components={readerMode ? readerComponents : defaultComponents}
+    >
       {content}
     </Markdown>
   </div>

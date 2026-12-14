@@ -4,6 +4,8 @@ import {cn} from 'tailwind-variants';
 
 import type {Annotation, AnnotationUpdate} from '@API/Proxy/types';
 
+import {BidiText} from '@components/ui/BidiText';
+
 import {ANNOTATION_KIND_META, HIGHLIGHT_COLOR_META} from '../../constants';
 import {HIGHLIGHT_COLORS, HIGHLIGHT_DOT_COLORS} from '../../utils/themes';
 
@@ -148,7 +150,7 @@ export const AnnotationPopover = ({anchor, onUpdate, onDelete, onClose}: Annotat
         <div className="flex flex-col gap-2">
           <textarea
             rows={3}
-            dir="auto"
+            dir="rtl"
             autoFocus
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -179,8 +181,8 @@ export const AnnotationPopover = ({anchor, onUpdate, onDelete, onClose}: Annotat
       ) : (
         <div className="flex flex-col gap-2">
           {annotation.body && (
-            <p dir="auto" className="rounded-xl bg-paper/70 px-3 py-2 text-sm leading-relaxed text-ink">
-              {annotation.body}
+            <p className="rounded-xl bg-paper/70 px-3 py-2 text-sm leading-relaxed text-ink">
+              <BidiText>{annotation.body}</BidiText>
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">

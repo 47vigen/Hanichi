@@ -57,9 +57,9 @@
   body {
     @apply min-h-dvh font-sans;
   }
-  /* Latin/code inside Persian text keeps its own direction. */
-  :where(p, li, blockquote, td) {
-    unicode-bidi: plaintext;
+  /* Isolated English runs inside Persian text (see BidiText / rehypeBidi). */
+  bdi[dir='ltr'] {
+    unicode-bidi: isolate;
   }
 }
 

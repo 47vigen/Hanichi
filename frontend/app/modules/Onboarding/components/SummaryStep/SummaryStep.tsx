@@ -1,6 +1,7 @@
 import {format} from 'date-fns-jalali';
 import {Pencil, Sparkles} from 'lucide-react';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Chip} from '@components/ui/Chip';
@@ -96,7 +97,7 @@ export const SummaryStep = ({
                   {Array.isArray(answer) && answer.length > 0 ? (
                     answer.map((tag) => (
                       <Chip key={tag} variant="subtle" className="py-1 text-xs">
-                        {tag}
+                        <BidiText>{tag}</BidiText>
                       </Chip>
                     ))
                   ) : (

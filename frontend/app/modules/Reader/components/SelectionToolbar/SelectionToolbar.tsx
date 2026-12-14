@@ -14,6 +14,8 @@ import {cn} from 'tailwind-variants';
 
 import type {HighlightColor, QuestionMode, TextSelector} from '@API/Proxy/types';
 
+import {BidiText} from '@components/ui/BidiText';
+
 import {ANNOTATION_KIND_META, HIGHLIGHT_COLOR_META, QUESTION_MODE_META, SELECTION_TIP} from '../../constants';
 import {HIGHLIGHT_COLORS, HIGHLIGHT_DOT_COLORS} from '../../utils/themes';
 
@@ -266,17 +268,14 @@ export const SelectionToolbar = ({
             </button>
           </div>
 
-          <p
-            dir="auto"
-            className="line-clamp-2 border-s-2 border-accent/60 ps-2.5 text-xs leading-relaxed text-ink-soft"
-          >
-            {anchor.selector.exact}
+          <p className="line-clamp-2 border-s-2 border-accent/60 ps-2.5 text-xs leading-relaxed text-ink-soft">
+            <BidiText>{anchor.selector.exact}</BidiText>
           </p>
 
           <textarea
             ref={textareaRef}
             rows={3}
-            dir="auto"
+            dir="rtl"
             value={noteBody}
             onChange={(e) => setNoteBody(e.target.value)}
             onKeyDown={(e) => {

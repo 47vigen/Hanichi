@@ -4,6 +4,7 @@ import {cn} from 'tailwind-variants';
 
 import type {Annotation, AnnotationKind, AnnotationUpdate} from '@API/Proxy/types';
 
+import {BidiText} from '@components/ui/BidiText';
 import {toFaNumber} from '@utils/number';
 
 import {ANNOTATION_KIND_META, EMPTY_NOTEBOOK_TEXT} from '../../constants';
@@ -134,16 +135,13 @@ export const ReaderNotesTab = ({
                       )}
                     </div>
 
-                    <p
-                      dir="auto"
-                      className="line-clamp-3 border-s-2 border-[var(--reader-line)] ps-2.5 text-xs leading-relaxed text-[var(--reader-muted)]"
-                    >
-                      {ann.selector.exact}
+                    <p className="line-clamp-3 border-s-2 border-[var(--reader-line)] ps-2.5 text-xs leading-relaxed text-[var(--reader-muted)]">
+                      <BidiText>{ann.selector.exact}</BidiText>
                     </p>
 
                     {ann.body && (
-                      <p dir="auto" className="text-sm leading-relaxed text-[var(--reader-text)]">
-                        {ann.body}
+                      <p className="text-sm leading-relaxed text-[var(--reader-text)]">
+                        <BidiText>{ann.body}</BidiText>
                       </p>
                     )}
                   </button>

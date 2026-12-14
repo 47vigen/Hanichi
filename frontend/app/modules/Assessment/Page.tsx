@@ -7,6 +7,7 @@ import {getGetAssessmentQueryKey, useGetAssessment} from '@API/Proxy/endpoints/a
 import {useGetProject} from '@API/Proxy/endpoints/projects/projects';
 import type {Assessment, AssessmentStatus} from '@API/Proxy/types';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Logo} from '@components/ui/Logo';
@@ -80,8 +81,8 @@ function AssessmentPage() {
         </div>
 
         {projectTitle && (
-          <span dir="auto" className="max-w-[55%] truncate text-xs font-semibold text-ink-soft">
-            {projectTitle}
+          <span className="max-w-[55%] truncate text-xs font-semibold text-ink-soft">
+            <BidiText>{projectTitle}</BidiText>
           </span>
         )}
       </header>

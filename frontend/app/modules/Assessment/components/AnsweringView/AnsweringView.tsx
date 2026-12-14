@@ -17,6 +17,7 @@ import {type AnswerDraftItem, getAnswersDraftAtom, INITIAL_ANSWERS_DRAFT} from '
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
 
 import {Badge} from '@components/ui/Badge';
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
@@ -157,7 +158,7 @@ export const AnsweringView = ({projectId, assessment, onSubmitted}: AnsweringVie
           <span className="text-xs font-bold text-ink-soft">{progressText}</span>
           {currentQuestion && conceptTitleById.get(currentQuestion.conceptId) && (
             <Badge variant="neutral">
-              <span dir="auto">{conceptTitleById.get(currentQuestion.conceptId)}</span>
+              <BidiText>{conceptTitleById.get(currentQuestion.conceptId)}</BidiText>
             </Badge>
           )}
         </div>
@@ -226,8 +227,8 @@ export const AnsweringView = ({projectId, assessment, onSubmitted}: AnsweringVie
                           >
                             {isSelected && <Check className="size-3.5 stroke-[3]" />}
                           </span>
-                          <span dir="auto" className="min-w-0 flex-1 text-base leading-relaxed text-ink">
-                            {option}
+                          <span className="min-w-0 flex-1 text-base leading-relaxed text-ink">
+                            <BidiText>{option}</BidiText>
                           </span>
                         </>
                       )}
@@ -249,7 +250,7 @@ export const AnsweringView = ({projectId, assessment, onSubmitted}: AnsweringVie
                 >
                   <Label className="text-sm font-semibold text-ink-soft">پاسخ کوتاه تو</Label>
                   <TextArea
-                    dir="auto"
+                    dir="rtl"
                     rows={5}
                     maxLength={4000}
                     placeholder="پاسخت را اینجا بنویس… (لازم نیست رسمی یا طولانی باشد)"
@@ -331,8 +332,8 @@ export const AnsweringView = ({projectId, assessment, onSubmitted}: AnsweringVie
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-ink">سؤال {toFaNumber(questionIndex + 1)}</span>
                         {conceptTitle && (
-                          <span dir="auto" className="text-xs text-ink-soft">
-                            — {conceptTitle}
+                          <span className="text-xs text-ink-soft">
+                            — <BidiText>{conceptTitle}</BidiText>
                           </span>
                         )}
                       </div>

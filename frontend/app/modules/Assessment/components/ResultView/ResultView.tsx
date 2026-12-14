@@ -26,6 +26,7 @@ import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
 
 import {Badge} from '@components/ui/Badge';
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Chip} from '@components/ui/Chip';
@@ -76,7 +77,7 @@ function QuestionReviewItem({
               <span className="text-sm font-bold text-ink">سؤال {toFaNumber(index + 1)}</span>
               {conceptTitle && (
                 <Badge variant="neutral">
-                  <span dir="auto">{conceptTitle}</span>
+                  <BidiText>{conceptTitle}</BidiText>
                 </Badge>
               )}
               {answer?.dontKnow && <Badge variant="neutral">نمی‌دونم</Badge>}
@@ -124,8 +125,8 @@ function QuestionReviewItem({
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-2.5">
                           {isCorrect && <Check className="size-4 shrink-0 text-emerald-700" />}
-                          <span dir="auto" className="leading-relaxed">
-                            {option}
+                          <span className="leading-relaxed">
+                            <BidiText>{option}</BidiText>
                           </span>
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
@@ -142,8 +143,8 @@ function QuestionReviewItem({
                   {answer?.dontKnow || !answer?.text ? (
                     <p className="text-sm text-ink-soft">نمی‌دونم (بدون پاسخ)</p>
                   ) : (
-                    <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
-                      {answer.text}
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
+                      <BidiText>{answer.text}</BidiText>
                     </p>
                   )}
                 </div>
@@ -270,9 +271,11 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
                 {result.strengths.length > 0 ? (
                   <ul className="flex flex-col gap-1.5 text-sm leading-relaxed text-ink">
                     {result.strengths.map((item, idx) => (
-                      <li key={`strength-${idx}`} dir="auto" className="flex items-start gap-2">
+                      <li key={`strength-${idx}`} className="flex items-start gap-2">
                         <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-emerald-600" />
-                        <span>{item}</span>
+                        <span>
+                          <BidiText>{item}</BidiText>
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -289,9 +292,11 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
                 {result.gaps.length > 0 ? (
                   <ul className="flex flex-col gap-1.5 text-sm leading-relaxed text-ink">
                     {result.gaps.map((item, idx) => (
-                      <li key={`gap-${idx}`} dir="auto" className="flex items-start gap-2">
+                      <li key={`gap-${idx}`} className="flex items-start gap-2">
                         <span aria-hidden className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />
-                        <span>{item}</span>
+                        <span>
+                          <BidiText>{item}</BidiText>
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -341,8 +346,8 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
                       >
                         {toFaNumber(concept.position)}
                       </span>
-                      <h3 dir="auto" className="text-base font-bold text-ink sm:text-lg">
-                        {concept.title}
+                      <h3 className="text-base font-bold text-ink sm:text-lg">
+                        <BidiText>{concept.title}</BidiText>
                       </h3>
                       {isStartConcept && (
                         <Badge variant="accent">
@@ -355,8 +360,8 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
                     {masteryMeta && masteryLabel && <Badge variant={masteryMeta.tone}>{masteryLabel}</Badge>}
                   </div>
 
-                  <p dir="auto" className="text-sm leading-relaxed text-ink-soft">
-                    {concept.summary}
+                  <p className="text-sm leading-relaxed text-ink-soft">
+                    <BidiText>{concept.summary}</BidiText>
                   </p>
 
                   {prerequisites.length > 0 && (
@@ -364,18 +369,15 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
                       <span className="text-xs font-semibold text-ink-soft">پیش‌نیازها:</span>
                       {prerequisites.map((prereq) => (
                         <Chip key={prereq.id} variant="subtle" className="px-2.5 py-0.5 text-xs">
-                          <span dir="auto">{prereq.title}</span>
+                          <BidiText>{prereq.title}</BidiText>
                         </Chip>
                       ))}
                     </div>
                   )}
 
                   {concept.masteryNote && (
-                    <p
-                      dir="auto"
-                      className="rounded-xl bg-paper/80 px-3.5 py-2.5 text-sm leading-relaxed text-ink"
-                    >
-                      {concept.masteryNote}
+                    <p className="rounded-xl bg-paper/80 px-3.5 py-2.5 text-sm leading-relaxed text-ink">
+                      <BidiText>{concept.masteryNote}</BidiText>
                     </p>
                   )}
 
@@ -384,8 +386,8 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
                       <Lightbulb className="mt-0.5 size-4 shrink-0 text-accent" />
                       <div className="flex flex-col gap-0.5">
                         <span className="text-xs font-bold text-accent">مقایسه با چیزی که بلدی</span>
-                        <p dir="auto" className="leading-relaxed text-ink">
-                          {concept.analogy}
+                        <p className="leading-relaxed text-ink">
+                          <BidiText>{concept.analogy}</BidiText>
                         </p>
                       </div>
                     </div>

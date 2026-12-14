@@ -5,6 +5,7 @@ import type {PlanStep, TaskDetail} from '@API/Proxy/types';
 import {StepTasksList} from '@Plan/components/StepTasksList';
 import {useToggleTaskDone} from '@Plan/hooks';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {toFaNumber} from '@utils/number';
 
@@ -39,8 +40,8 @@ export const ReaderTaskPanel = ({task, step}: ReaderTaskPanelProps) => {
         <span className="text-xs font-bold text-[var(--reader-accent)]">
           قدم {toFaNumber(task.stepPosition)} از {toFaNumber(task.totalSteps)}
         </span>
-        <h2 dir="auto" className="text-base font-black leading-snug text-[var(--reader-text)]">
-          {task.stepTitle}
+        <h2 className="text-base font-black leading-snug text-[var(--reader-text)]">
+          <BidiText>{task.stepTitle}</BidiText>
         </h2>
       </div>
 

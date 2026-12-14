@@ -29,6 +29,7 @@ import {GoalIntake} from '@Projects/components/GoalIntake';
 import {PROJECT_STATUS_META} from '@Projects/utils/statusMeta';
 
 import {Badge} from '@components/ui/Badge';
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {useCurrentUser} from '@libs/Authentication';
@@ -120,10 +121,9 @@ function TodayStepCard({
             <Link
               to="/projects/$projectId"
               params={{projectId: item.projectId}}
-              dir="auto"
               className="font-bold text-ink transition hover:text-accent"
             >
-              {item.projectTitle}
+              <BidiText>{item.projectTitle}</BidiText>
             </Link>
             <span aria-hidden="true" className="text-ink-soft/40">
               ·
@@ -148,11 +148,11 @@ function TodayStepCard({
           </div>
         </div>
 
-        <h2 dir="auto" className="text-xl font-black tracking-tight text-ink sm:text-2xl">
-          {item.step.title}
+        <h2 className="text-xl font-black tracking-tight text-ink sm:text-2xl">
+          <BidiText>{item.step.title}</BidiText>
         </h2>
-        <p dir="auto" className="max-w-prose text-sm leading-relaxed text-ink-soft">
-          {item.step.summary}
+        <p className="max-w-prose text-sm leading-relaxed text-ink-soft">
+          <BidiText>{item.step.summary}</BidiText>
         </p>
       </div>
 
@@ -180,13 +180,12 @@ function TodayStepCard({
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span
-                      dir="auto"
                       className={cn(
                         'text-sm font-bold transition group-hover:text-accent sm:text-base',
                         isDone ? 'text-ink-soft line-through decoration-ink-soft/40' : 'text-ink'
                       )}
                     >
-                      {task.title}
+                      <BidiText>{task.title}</BidiText>
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-xs text-ink-soft">
                       <TaskKindIcon kind={task.kind} className="size-3.5" />
@@ -219,14 +218,16 @@ function AttentionCard({attention}: {attention: TodayAttention}) {
   return (
     <Card className="flex flex-col gap-3 p-5">
       <div className="flex items-start justify-between gap-2">
-        <span dir="auto" className="truncate text-xs font-bold text-ink-soft">
-          {attention.projectTitle}
+        <span className="truncate text-xs font-bold text-ink-soft">
+          <BidiText>{attention.projectTitle}</BidiText>
         </span>
         <Badge variant={meta?.tone ?? 'neutral'}>{meta?.cta || 'بررسی'}</Badge>
       </div>
 
       <div className="flex flex-col gap-1">
-        <h3 className="text-sm font-black text-ink">{meta?.title || attention.projectTitle}</h3>
+        <h3 className="text-sm font-black text-ink">
+          {meta?.title || <BidiText>{attention.projectTitle}</BidiText>}
+        </h3>
         {meta?.description && <p className="text-xs leading-relaxed text-ink-soft">{meta.description}</p>}
       </div>
 
@@ -277,23 +278,20 @@ function RereadsSection({
           const isResolving = resolvingId === item.annotationId;
           return (
             <div key={item.annotationId} className="flex flex-col gap-3 p-5 sm:p-6">
-              <p
-                dir="auto"
-                className="line-clamp-3 border-s-2 border-sky-500/60 ps-3 text-sm leading-relaxed text-ink"
-              >
-                {item.quote}
+              <p className="line-clamp-3 border-s-2 border-sky-500/60 ps-3 text-sm leading-relaxed text-ink">
+                <BidiText>{item.quote}</BidiText>
               </p>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-ink-soft">
-                  <span dir="auto" className="truncate font-semibold text-ink">
-                    {item.documentTitle}
+                  <span className="truncate font-semibold text-ink">
+                    <BidiText>{item.documentTitle}</BidiText>
                   </span>
                   <span aria-hidden="true" className="text-ink-soft/40">
                     ·
                   </span>
-                  <span dir="auto" className="truncate">
-                    {item.projectTitle}
+                  <span className="truncate">
+                    <BidiText>{item.projectTitle}</BidiText>
                   </span>
                 </div>
 
@@ -399,7 +397,7 @@ function HomePage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-ink-soft">
-            سلام {user.name} 👋{todayDateLabel && <span> · {todayDateLabel}</span>}
+            سلام <BidiText>{user.name}</BidiText> 👋{todayDateLabel && <span> · {todayDateLabel}</span>}
           </p>
           <h1 className="mt-1 text-4xl font-black tracking-tight text-ink lg:text-5xl">امروز</h1>
         </div>
@@ -563,11 +561,8 @@ function HomePage() {
                           params={{projectId: project.id}}
                           className="group flex items-center justify-between gap-2 outline-none"
                         >
-                          <span
-                            dir="auto"
-                            className="truncate text-sm font-semibold text-ink transition group-hover:text-accent"
-                          >
-                            {project.title}
+                          <span className="truncate text-sm font-semibold text-ink transition group-hover:text-accent">
+                            <BidiText>{project.title}</BidiText>
                           </span>
                           <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
                         </Link>

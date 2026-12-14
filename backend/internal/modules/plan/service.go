@@ -254,7 +254,12 @@ func (s *Service) SetDone(ctx context.Context, userID, taskID uuid.UUID, done bo
 			return err
 		}
 		if done {
-			return q.ActivatePlannedProject(ctx, sqlc.ActivatePlannedProjectParams{ID: row.ProjectID, UserID: userID})
+			if err := q.ActivatePlannedProject(ctx, sqlc.ActivatePlannedProjectParams{ID: row.ProjectID, UserID: userID}); err != nil {
+				return err
+			}
+			return jobs.PrefetchLessons(ctx, tx, q, s.jobs, sqlc.LockUpcomingLessonsParams{
+				PlanID: result.PlanID, UserID: userID,
+			})
 		}
 		return nil
 	})

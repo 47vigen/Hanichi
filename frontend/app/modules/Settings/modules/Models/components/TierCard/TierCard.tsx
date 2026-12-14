@@ -7,6 +7,7 @@ import type {AiCatalogProvider, AiTestResult, AiTierSetting} from '@API/Proxy/ty
 import {SOURCE_META, TIER_META} from '@Settings/constants';
 
 import {Badge} from '@components/ui/Badge';
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
@@ -75,7 +76,7 @@ export const TierCard = ({setting, providers}: TierCardProps) => {
           <div className="flex flex-col gap-0.5">
             <span className="text-xs font-semibold text-ink-soft">سرویس‌دهنده</span>
             <span className="font-bold text-ink">
-              {setting.source === 'none' ? 'تنظیم نشده' : providerName}
+              {setting.source === 'none' ? 'تنظیم نشده' : <BidiText>{providerName}</BidiText>}
             </span>
           </div>
 

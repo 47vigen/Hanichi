@@ -26,6 +26,7 @@ import type {Source, SourceKind} from '@API/Proxy/types';
 import {SOURCE_STATUS_META} from '@Projects/utils/statusMeta';
 
 import {Badge} from '@components/ui/Badge';
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Dialog} from '@components/ui/Dialog';
 import {ProgressBar} from '@components/ui/ProgressBar';
@@ -148,8 +149,8 @@ export const SourcesSidePanel = ({projectId, sources, hasProcessingSources}: Sou
                             <div className="flex min-w-0 flex-1 items-start gap-2.5">
                               <KindIcon className="mt-0.5 size-4 shrink-0 text-ink-soft" />
                               <div className="min-w-0 flex-1">
-                                <p dir="auto" className="truncate text-sm font-semibold text-ink">
-                                  {source.title}
+                                <p className="truncate text-sm font-semibold text-ink">
+                                  <BidiText>{source.title}</BidiText>
                                 </p>
                                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                   <Badge variant={statusMeta.variant}>
@@ -180,7 +181,11 @@ export const SourcesSidePanel = ({projectId, sources, hasProcessingSources}: Sou
 
                           {source.status === 'processing' && (
                             <div className="flex flex-col gap-1.5">
-                              {source.progress && <p className="text-xs text-ink-soft">{source.progress}</p>}
+                              {source.progress && (
+                                <p className="text-xs text-ink-soft">
+                                  <BidiText>{source.progress}</BidiText>
+                                </p>
+                              )}
                               <ProgressBar
                                 isIndeterminate
                                 size="xs"
@@ -192,7 +197,13 @@ export const SourcesSidePanel = ({projectId, sources, hasProcessingSources}: Sou
 
                           {source.status === 'failed' && (
                             <div className="flex flex-col items-start gap-2 rounded-xl bg-red-50/80 px-3 py-2 text-xs text-danger">
-                              <p>{source.error || 'خواندن این منبع با خطا روبه‌رو شد.'}</p>
+                              <p>
+                                {source.error ? (
+                                  <BidiText>{source.error}</BidiText>
+                                ) : (
+                                  'خواندن این منبع با خطا روبه‌رو شد.'
+                                )}
+                              </p>
                               <Button
                                 type="button"
                                 variant="outline"
@@ -240,9 +251,11 @@ export const SourcesSidePanel = ({projectId, sources, hasProcessingSources}: Sou
         }}
         title="حذف منبع؟"
         description={
-          sourceToDelete
-            ? `منبع «${sourceToDelete.title}» و محتوای استخراج‌شده از آن حذف خواهند شد.`
-            : undefined
+          sourceToDelete ? (
+            <>
+              منبع «<BidiText>{sourceToDelete.title}</BidiText>» و محتوای استخراج‌شده از آن حذف خواهند شد.
+            </>
+          ) : undefined
         }
       >
         {actionError && (

@@ -6,6 +6,7 @@ import {useRetryAssessment, useStartAssessment} from '@API/Proxy/endpoints/asses
 import type {Assessment, AssessmentStage} from '@API/Proxy/types';
 
 import {Badge} from '@components/ui/Badge';
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Dialog} from '@components/ui/Dialog';
@@ -67,7 +68,11 @@ export const FailedView = ({projectId, assessment, onUpdated}: FailedViewProps) 
         </div>
 
         <p className="text-base leading-relaxed text-ink">
-          {assessment.error?.trim() || 'در اجرای این مرحله خطایی رخ داد. می‌توانی دوباره تلاش کنی.'}
+          {assessment.error?.trim() ? (
+            <BidiText>{assessment.error.trim()}</BidiText>
+          ) : (
+            'در اجرای این مرحله خطایی رخ داد. می‌توانی دوباره تلاش کنی.'
+          )}
         </p>
 
         {actionError && (

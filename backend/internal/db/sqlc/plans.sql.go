@@ -660,6 +660,54 @@ func (q *Queries) LockPlanTask(ctx context.Context, arg LockPlanTaskParams) (Pla
 	return i, err
 }
 
+const lockUpcomingLessons = `-- name: LockUpcomingLessons :many
+SELECT t.id, t.lesson_status
+FROM plan_tasks t
+JOIN plan_steps s ON s.id = t.step_id AND s.user_id = t.user_id
+WHERE t.plan_id = $1 AND t.user_id = $2
+  AND t.kind = 'lesson' AND t.done_at IS NULL
+  AND (NOT $3::boolean OR s.id = (
+    SELECT first_step.id FROM plan_steps first_step
+    WHERE first_step.plan_id = t.plan_id AND first_step.user_id = t.user_id
+      AND first_step.completed_at IS NULL
+    ORDER BY first_step.position LIMIT 1
+  ))
+ORDER BY s.position, t.position
+LIMIT 2 FOR UPDATE OF t
+`
+
+type LockUpcomingLessonsParams struct {
+	PlanID        uuid.UUID
+	UserID        uuid.UUID
+	FirstStepOnly bool
+}
+
+type LockUpcomingLessonsRow struct {
+	ID           uuid.UUID
+	LessonStatus string
+}
+
+// Ready and generating lessons still count toward the two-lesson window.
+func (q *Queries) LockUpcomingLessons(ctx context.Context, arg LockUpcomingLessonsParams) ([]LockUpcomingLessonsRow, error) {
+	rows, err := q.db.Query(ctx, lockUpcomingLessons, arg.PlanID, arg.UserID, arg.FirstStepOnly)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockUpcomingLessonsRow{}
+	for rows.Next() {
+		var i LockUpcomingLessonsRow
+		if err := rows.Scan(&i.ID, &i.LessonStatus); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const putTaskNote = `-- name: PutTaskNote :one
 UPDATE plan_tasks SET note = NULLIF($1::text, ''), note_updated_at = clock_timestamp()
 WHERE id = $2 AND user_id = $3

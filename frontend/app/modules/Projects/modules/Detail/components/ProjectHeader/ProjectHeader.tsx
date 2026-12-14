@@ -24,6 +24,7 @@ import {
 import type {Plan, Project} from '@API/Proxy/types';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Dialog} from '@components/ui/Dialog';
 import {ApiError} from '@libs/Http';
@@ -251,7 +252,7 @@ export const ProjectHeader = ({
                 type="text"
                 value={titleDraft}
                 maxLength={120}
-                dir="auto"
+                dir="rtl"
                 disabled={updateProject.isPending}
                 onChange={(event) => setTitleDraft(event.target.value)}
                 onKeyDown={(event) => {
@@ -283,8 +284,8 @@ export const ProjectHeader = ({
           </form>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <h1 dir="auto" className="text-3xl font-black tracking-tight text-ink sm:text-4xl">
-              {project.title}
+            <h1 className="text-3xl font-black tracking-tight text-ink sm:text-4xl">
+              <BidiText>{project.title}</BidiText>
             </h1>
             <button
               type="button"
@@ -298,8 +299,8 @@ export const ProjectHeader = ({
           </div>
         )}
 
-        <p dir="auto" className="max-w-prose text-base leading-relaxed text-ink-soft">
-          {project.goal}
+        <p className="max-w-prose text-base leading-relaxed text-ink-soft">
+          <BidiText>{project.goal}</BidiText>
         </p>
       </div>
 

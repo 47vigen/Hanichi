@@ -12,6 +12,7 @@ import {useToggleTaskDone} from '@Plan/hooks';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
 
 import {Badge} from '@components/ui/Badge';
+import {BidiText} from '@components/ui/BidiText';
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
 import {formatJalaliDateFa} from '@utils/date';
@@ -59,13 +60,12 @@ function PlanTaskItem({
             className={cn('size-4 shrink-0', isDone ? 'text-ink-soft/50' : 'text-ink-soft')}
           />
           <span
-            dir="auto"
             className={cn(
               'truncate text-sm font-semibold transition group-hover:text-accent',
               isDone ? 'text-ink-soft line-through decoration-ink-soft/40' : 'text-ink'
             )}
           >
-            {task.title}
+            <BidiText>{task.title}</BidiText>
           </span>
         </div>
 
@@ -137,10 +137,9 @@ function StepTimelineRow({
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3
-                    dir="auto"
                     className={cn('text-base font-bold leading-snug', isDone ? 'text-ink-soft' : 'text-ink')}
                   >
-                    {step.title}
+                    <BidiText>{step.title}</BidiText>
                   </h3>
                   {isCurrent && !isDone && (
                     <Badge variant={statusMeta?.tone ?? 'accent'}>
@@ -148,8 +147,8 @@ function StepTimelineRow({
                     </Badge>
                   )}
                 </div>
-                <p dir="auto" className="text-sm leading-relaxed text-ink-soft">
-                  {step.summary}
+                <p className="text-sm leading-relaxed text-ink-soft">
+                  <BidiText>{step.summary}</BidiText>
                 </p>
               </div>
 
@@ -233,11 +232,11 @@ export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
               </span>
             </div>
 
-            <h2 dir="auto" className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
-              {nextStep.title}
+            <h2 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+              <BidiText>{nextStep.title}</BidiText>
             </h2>
-            <p dir="auto" className="max-w-prose text-base leading-relaxed text-ink-soft">
-              {nextStep.summary}
+            <p className="max-w-prose text-base leading-relaxed text-ink-soft">
+              <BidiText>{nextStep.summary}</BidiText>
             </p>
           </div>
 
@@ -265,8 +264,8 @@ export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
                 {nextStep.status === 'in_progress' ? 'ادامه' : 'شروع'}
                 <ArrowLeft className="size-4" />
               </Link>
-              <span dir="auto" className="text-sm text-ink-soft">
-                {firstUnfinishedTask.title}
+              <span className="text-sm text-ink-soft">
+                <BidiText>{firstUnfinishedTask.title}</BidiText>
               </span>
             </div>
           )}

@@ -104,6 +104,22 @@ WHERE s.id = $1 AND s.user_id = $2;
 UPDATE projects SET status = 'active', updated_at = now()
 WHERE id = $1 AND user_id = $2 AND status = 'planned';
 
+-- name: LockUpcomingLessons :many
+-- Ready and generating lessons still count toward the two-lesson window.
+SELECT t.id, t.lesson_status
+FROM plan_tasks t
+JOIN plan_steps s ON s.id = t.step_id AND s.user_id = t.user_id
+WHERE t.plan_id = sqlc.arg(plan_id) AND t.user_id = sqlc.arg(user_id)
+  AND t.kind = 'lesson' AND t.done_at IS NULL
+  AND (NOT sqlc.arg(first_step_only)::boolean OR s.id = (
+    SELECT first_step.id FROM plan_steps first_step
+    WHERE first_step.plan_id = t.plan_id AND first_step.user_id = t.user_id
+      AND first_step.completed_at IS NULL
+    ORDER BY first_step.position LIMIT 1
+  ))
+ORDER BY s.position, t.position
+LIMIT 2 FOR UPDATE OF t;
+
 -- name: BeginLesson :one
 UPDATE plan_tasks
 SET lesson_status = 'generating', lesson_error = NULL, lesson_content = NULL, lesson_updated_at = clock_timestamp()

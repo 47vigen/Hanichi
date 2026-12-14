@@ -37,6 +37,7 @@ import {useToggleTaskDone} from '@Plan/hooks';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
 
 import {Badge} from '@components/ui/Badge';
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Logo} from '@components/ui/Logo';
@@ -113,7 +114,7 @@ function TaskNoteEditor({
       <textarea
         id={id}
         rows={rows}
-        dir="auto"
+        dir="rtl"
         value={body}
         onChange={(event) => handleChange(event.target.value)}
         placeholder={placeholder}
@@ -220,7 +221,11 @@ function LessonTaskBody({task}: {task: TaskDetail}) {
             <h2 className="font-bold">نوشتن درس انجام نشد</h2>
           </div>
           <p className="text-sm leading-relaxed text-ink-soft">
-            {task.lessonError?.trim() || 'مشکلی هنگام آماده‌سازی این درس پیش آمد. دوباره تلاش کن.'}
+            {task.lessonError?.trim() ? (
+              <BidiText>{task.lessonError.trim()}</BidiText>
+            ) : (
+              'مشکلی هنگام آماده‌سازی این درس پیش آمد. دوباره تلاش کن.'
+            )}
           </p>
           <Button
             type="button"
@@ -236,7 +241,7 @@ function LessonTaskBody({task}: {task: TaskDetail}) {
       )}
 
       {task.lessonStatus === 'ready' && task.lessonContent && (
-        <article className="max-w-[70ch]">
+        <article>
           <MarkdownContent content={task.lessonContent} />
         </article>
       )}
@@ -406,7 +411,7 @@ function TaskPage() {
   return (
     <div className="min-h-dvh bg-paper">
       <header className="sticky top-0 z-10 border-b border-line/80 bg-paper/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               to="/"
@@ -440,7 +445,7 @@ function TaskPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10">
         {taskQuery.isPending && (
           <div className="mx-auto flex max-w-[70ch] flex-col gap-5">
             <div className="h-4 w-56 animate-pulse rounded-full bg-line/60" />
@@ -476,8 +481,8 @@ function TaskPage() {
         )}
 
         {!taskQuery.isPending && task && (
-          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
-            <main className="mx-auto flex w-full max-w-[70ch] min-w-0 flex-col gap-8 lg:mx-0">
+          <div className="grid items-start gap-10 justify-center lg:grid-cols-[minmax(0,48rem)_20rem] xl:grid-cols-[minmax(0,52rem)_22rem] xl:gap-12">
+            <main className="mx-auto flex w-full min-w-0 lg:max-w-none flex-col gap-8 lg:mx-0">
               <div className="flex flex-col gap-3">
                 <nav
                   aria-label="مسیر"
@@ -486,26 +491,22 @@ function TaskPage() {
                   <Link
                     to="/projects/$projectId"
                     params={{projectId: task.projectId}}
-                    dir="auto"
                     className="transition hover:text-ink"
                   >
-                    {task.projectTitle}
+                    <BidiText>{task.projectTitle}</BidiText>
                   </Link>
                   <ChevronLeft className="size-3.5 shrink-0 text-ink-soft/60" />
                   <span>
                     قدم {toFaNumber(task.stepPosition)} از {toFaNumber(task.totalSteps)}
                   </span>
                   <ChevronLeft className="size-3.5 shrink-0 text-ink-soft/60" />
-                  <span dir="auto" className="text-ink">
-                    {task.stepTitle}
+                  <span className="text-ink">
+                    <BidiText>{task.stepTitle}</BidiText>
                   </span>
                 </nav>
 
-                <h1
-                  dir="auto"
-                  className="text-2xl font-black leading-snug tracking-tight text-ink sm:text-3xl"
-                >
-                  {task.title}
+                <h1 className="text-2xl font-black leading-snug tracking-tight text-ink sm:text-3xl">
+                  <BidiText>{task.title}</BidiText>
                 </h1>
               </div>
 
@@ -586,8 +587,8 @@ function TaskPage() {
                   <span className="text-xs font-bold text-ink-soft">
                     قدم {toFaNumber(task.stepPosition)} از {toFaNumber(task.totalSteps)}
                   </span>
-                  <h2 dir="auto" className="text-sm font-black text-ink">
-                    {currentStep.title}
+                  <h2 className="text-sm font-black text-ink">
+                    <BidiText>{currentStep.title}</BidiText>
                   </h2>
                 </div>
                 <StepTasksList tasks={currentStep.tasks} currentTaskId={task.id} />

@@ -2,6 +2,7 @@ import {Link} from '@tanstack/react-router';
 import {LogOut, Settings} from 'lucide-react';
 import {cn} from 'tailwind-variants';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Logo} from '@components/ui/Logo';
 
@@ -17,7 +18,9 @@ export const AppBar = ({userName, onLogout, isLoggingOut, className}: AppBarProp
         <Logo variant="full" size="sm" />
       </Link>
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-        <span className="hidden max-w-36 truncate text-sm text-ink-soft sm:inline">{userName}</span>
+        <span className="hidden max-w-36 truncate text-sm text-ink-soft sm:inline">
+          <BidiText>{userName}</BidiText>
+        </span>
         <Link
           to="/settings/models"
           aria-label="تنظیمات مدل‌های هوش مصنوعی"

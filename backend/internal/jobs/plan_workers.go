@@ -37,6 +37,7 @@ type LessonGenerateArgs struct {
 	TaskID     uuid.UUID `json:"task_id"`
 	UserID     uuid.UUID `json:"user_id"`
 	Generation time.Time `json:"generation"`
+	Prefetch   bool      `json:"prefetch,omitempty"`
 }
 
 func (LessonGenerateArgs) Kind() string { return "lesson_generate" }
@@ -49,6 +50,7 @@ type PlanningRunner struct {
 	Queries *sqlc.Queries
 	AI      Completer
 	Log     *slog.Logger
+	Jobs    lessonEnqueuer
 }
 
 type PlanGenerateWorker struct {
@@ -205,9 +207,41 @@ func (r *PlanningRunner) commitPlan(ctx context.Context, plan sqlc.Plan, assessm
 		if err := q.CompletePlan(ctx, sqlc.CompletePlanParams{ID: id, UserID: userID, Overview: textVal(out.Overview)}); err != nil {
 			return err
 		}
-		_, err = q.SetProjectStatus(ctx, sqlc.SetProjectStatusParams{ID: plan.ProjectID, UserID: userID, Status: "planned"})
-		return err
+		if _, err := q.SetProjectStatus(ctx, sqlc.SetProjectStatusParams{ID: plan.ProjectID, UserID: userID, Status: "planned"}); err != nil {
+			return err
+		}
+		return PrefetchLessons(ctx, tx, q, r.Jobs, sqlc.LockUpcomingLessonsParams{
+			PlanID: id, UserID: userID, FirstStepOnly: true,
+		})
 	})
+}
+
+type lessonEnqueuer interface {
+	EnqueueLesson(context.Context, pgx.Tx, LessonGenerateArgs) error
+}
+
+// PrefetchLessons starts eligible lessons in the caller's transaction. Callers hold
+// the project lock so progress changes cannot move the window while it is selected.
+func PrefetchLessons(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, enq lessonEnqueuer, params sqlc.LockUpcomingLessonsParams) error {
+	lessons, err := q.LockUpcomingLessons(ctx, params)
+	if err != nil {
+		return err
+	}
+	for _, lesson := range lessons {
+		if lesson.LessonStatus != "none" && lesson.LessonStatus != "failed" {
+			continue
+		}
+		task, err := q.BeginLesson(ctx, sqlc.BeginLessonParams{ID: lesson.ID, UserID: params.UserID})
+		if err != nil {
+			return err
+		}
+		if err := enq.EnqueueLesson(ctx, tx, LessonGenerateArgs{
+			TaskID: task.ID, UserID: task.UserID, Generation: task.LessonUpdatedAt, Prefetch: true,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type LessonGenerateWorker struct {
@@ -233,6 +267,10 @@ func (w *LessonGenerateWorker) Work(ctx context.Context, job *river.Job[LessonGe
 	if err == nil {
 		var lesson string
 		lesson, err = r.generateLesson(ctx, row)
+		if a.Prefetch && (errors.Is(err, ai.ErrNotConfigured) || errors.Is(err, ai.ErrQuotaExceeded)) {
+			finish.LessonStatus = "none"
+			return r.Queries.FinishLesson(ctx, finish)
+		}
 		if err == nil {
 			finish.LessonStatus, finish.LessonContent = "ready", textVal(lesson)
 			// The conditional UPDATE locks the row and rechecks the generation atomically.

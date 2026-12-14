@@ -15,6 +15,7 @@ import type {DocQuestion, HighlightColor, QuestionMode, TextSelector} from '@API
 import {estimateReadingMinutes, formatLangLabel} from '@Projects/utils/helpers';
 
 import {Badge} from '@components/ui/Badge';
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {ApiError} from '@libs/Http';
@@ -316,11 +317,8 @@ function ReaderPage() {
           {!documentQuery.isPending && !documentQuery.error && doc && (
             <article className="[font-family:var(--reader-font)]">
               <header className="mb-8 flex flex-col gap-3 border-b border-[var(--reader-line)] pb-6">
-                <h1
-                  dir="auto"
-                  className="text-2xl font-black leading-snug tracking-tight text-[var(--reader-text)] sm:text-3xl"
-                >
-                  {doc.title}
+                <h1 className="text-2xl font-black leading-snug tracking-tight text-[var(--reader-text)] sm:text-3xl">
+                  <BidiText>{doc.title}</BidiText>
                 </h1>
 
                 <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--reader-muted)]">

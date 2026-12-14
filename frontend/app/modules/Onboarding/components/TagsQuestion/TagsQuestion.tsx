@@ -6,6 +6,7 @@ import {
   putProfileBodyKnownTopicsMax
 } from '@API/Proxy/zod/profile/profile.zod';
 
+import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Chip} from '@components/ui/Chip';
 import {toFaNumber} from '@utils/number';
@@ -140,7 +141,7 @@ export const TagsQuestion = ({question, values, onChange, onNext}: TagsQuestionP
                 onRemove={() => removeTag(index)}
                 removeLabel={`حذف ${tag}`}
               >
-                {tag}
+                <BidiText>{tag}</BidiText>
               </Chip>
             ))}
           </div>
