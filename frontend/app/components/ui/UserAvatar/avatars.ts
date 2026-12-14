@@ -13,7 +13,10 @@ export const AVATAR_KEYS = [
 
 export type AvatarKey = (typeof AVATAR_KEYS)[number];
 
-const AVATAR_KEY_SET: ReadonlySet<string> = new Set(AVATAR_KEYS);
+/** Hidden avatar reserved for the app's creator; never listed in the picker. */
+export const CREATOR_AVATAR_KEY = 'avatar-creator';
+
+const AVATAR_KEY_SET: ReadonlySet<string> = new Set([...AVATAR_KEYS, CREATOR_AVATAR_KEY]);
 
 export const getAvatarSrc = (avatarKey?: string | null): string | null => {
   if (!avatarKey) return null;

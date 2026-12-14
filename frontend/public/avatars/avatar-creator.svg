@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" stroke="#302638" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="creator-bg" x2="28%" y2="100%">
+      <stop stop-color="#172957"/>
+      <stop offset="1" stop-color="#6945a8"/>
+    </linearGradient>
+    <linearGradient id="creator-main" x2="28%" y2="100%">
+      <stop stop-color="#fff9e5"/>
+      <stop offset="1" stop-color="#c4bade"/>
+    </linearGradient>
+    <linearGradient id="creator-gold" x2="28%" y2="100%">
+      <stop stop-color="#fff29c"/>
+      <stop offset="1" stop-color="#ffad29"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#creator-bg)" stroke="none"/>
+  <rect x="4" y="4" width="120" height="120" rx="24" stroke="#ffda78" stroke-opacity=".75" stroke-width="2"/>
+  <g fill="#ffe698" stroke="none">
+    <path d="M21 22q1 7 8 8q-7 1-8 8q-1-7-8-8q7-1 8-8Z"/>
+    <path d="M105 16q1 5 6 6q-5 1-6 6q-1-5-6-6q5-1 6-6Z"/>
+    <path d="M112 76q1 6 7 7q-6 1-7 7q-1-6-7-7q6-1 7-7Z"/>
+    <path d="M16 80q1 4 5 5q-4 1-5 5q-1-4-5-5q4-1 5-5Z"/>
+  </g>
+  <path d="M21 113Q23 84 64 84T107 113Q64 125 21 113Z" fill="#238e89"/>
+  <path d="M33 94Q64 132 95 94L87 89Q64 113 41 89Z" fill="url(#creator-gold)"/>
+  <ellipse cx="64" cy="62" rx="35" ry="36" fill="#ffc395"/>
+  <path d="M30 64Q14 23 64 23T98 64Q88 58 84 42Q59 55 42 45Q41 56 30 64Z" fill="url(#creator-main)"/>
+  <path d="M30 63Q44 86 52 75Q64 66 76 75Q84 86 98 63Q101 96 78 99L64 107L50 99Q27 96 30 63Z" fill="url(#creator-main)"/>
+  <path d="M44 56Q48 52 54 54M74 54Q80 52 84 56"/>
+  <g stroke="none">
+    <ellipse cx="50" cy="64" rx="4" ry="5" fill="#302638"/>
+    <ellipse cx="51" cy="62" rx="1.6" ry="1.6" fill="#fff5d9"/>
+    <ellipse cx="78" cy="64" rx="4" ry="5" fill="#302638"/>
+    <ellipse cx="79" cy="62" rx="1.6" ry="1.6" fill="#fff5d9"/>
+  </g>
+  <path d="M57 82q7 8 14 0"/>
+  <path d="M41 38L35 15L52 24L64 8L76 24L93 15L87 38Q64 33 41 38Z" fill="url(#creator-gold)"/>
+  <path d="M64 20L69 26L64 32L59 26Z" fill="#46d6c8"/>
+</svg>

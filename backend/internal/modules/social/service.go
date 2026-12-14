@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"os"
 	"regexp"
 	"slices"
 	"strings"
@@ -99,7 +100,7 @@ func profileParams(userID uuid.UUID, input api.MyPublicProfileInput) (sqlc.Updat
 	if input.Handle != nil && (!handlePattern.MatchString(*input.Handle) || slices.Contains(reservedHandles, *input.Handle)) {
 		return sqlc.UpdateMyPublicProfileParams{}, inputError("نام کاربری معتبر نیست یا رزرو شده است. از ۳ تا ۳۰ حرف کوچک انگلیسی، عدد یا زیرخط استفاده کنید.")
 	}
-	if input.AvatarKey != nil && !avatarPattern.MatchString(*input.AvatarKey) {
+	if input.AvatarKey != nil && !avatarPattern.MatchString(*input.AvatarKey) && !isCreatorAvatar(userID, *input.AvatarKey) {
 		return sqlc.UpdateMyPublicProfileParams{}, inputError("تصویر نمایه معتبر نیست.")
 	}
 
@@ -246,4 +247,16 @@ func stringPtr(value pgtype.Text) *string {
 		return nil
 	}
 	return &value.String
+}
+
+// creatorAvatarKey is a hidden avatar reserved for the app's creator. It is never
+// offered in the picker; only the account whose id is CREATOR_USER_ID may keep it.
+const creatorAvatarKey = "avatar-creator"
+
+func isCreatorAvatar(userID uuid.UUID, key string) bool {
+	if key != creatorAvatarKey {
+		return false
+	}
+	creator, err := uuid.Parse(strings.TrimSpace(os.Getenv("CREATOR_USER_ID")))
+	return err == nil && creator == userID
 }

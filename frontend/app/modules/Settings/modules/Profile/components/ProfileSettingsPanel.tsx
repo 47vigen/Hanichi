@@ -41,7 +41,7 @@ import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {Switch} from '@components/ui/Switch';
 import {TextField} from '@components/ui/TextField';
-import {AVATAR_KEYS, UserAvatar} from '@components/ui/UserAvatar';
+import {AVATAR_KEYS, CREATOR_AVATAR_KEY, UserAvatar} from '@components/ui/UserAvatar';
 import {useCurrentUser} from '@libs/Authentication';
 import {ApiError} from '@libs/Http';
 import {getUserTimeZone} from '@utils/date';
@@ -335,36 +335,38 @@ export const ProfileSettingsPanel = () => {
         >
           <Label className="text-sm font-semibold text-ink-soft">انتخاب آواتار</Label>
           <div className="grid grid-cols-5 gap-3 sm:grid-cols-10">
-            {AVATAR_KEYS.map((key, index) => (
-              <Radio
-                key={key}
-                value={key}
-                aria-label={`آواتار ${toFaNumber(index + 1)}`}
-                className="group relative flex cursor-pointer items-center justify-center rounded-full outline-none"
-              >
-                {({isSelected, isFocusVisible}) => (
-                  <span
-                    className={cn(
-                      'relative inline-flex rounded-full p-0.5 transition duration-150',
-                      isSelected
-                        ? 'scale-105 ring-2 ring-accent ring-offset-2 ring-offset-surface'
-                        : 'opacity-85 hover:scale-105 hover:opacity-100',
-                      isFocusVisible && 'ring-4 ring-accent/40 ring-offset-2 ring-offset-surface'
-                    )}
-                  >
-                    <UserAvatar avatarKey={key} name={effectiveDraft.displayName || user.name} size="lg" />
-                    {isSelected && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -end-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full bg-accent text-on-accent shadow-xs ring-2 ring-surface"
-                      >
-                        <Check className="size-3 stroke-[3]" />
-                      </span>
-                    )}
-                  </span>
-                )}
-              </Radio>
-            ))}
+            {(user.avatarKey === CREATOR_AVATAR_KEY ? [CREATOR_AVATAR_KEY, ...AVATAR_KEYS] : AVATAR_KEYS).map(
+              (key, index) => (
+                <Radio
+                  key={key}
+                  value={key}
+                  aria-label={`آواتار ${toFaNumber(index + 1)}`}
+                  className="group relative flex cursor-pointer items-center justify-center rounded-full outline-none"
+                >
+                  {({isSelected, isFocusVisible}) => (
+                    <span
+                      className={cn(
+                        'relative inline-flex rounded-full p-0.5 transition duration-150',
+                        isSelected
+                          ? 'scale-105 ring-2 ring-accent ring-offset-2 ring-offset-surface'
+                          : 'opacity-85 hover:scale-105 hover:opacity-100',
+                        isFocusVisible && 'ring-4 ring-accent/40 ring-offset-2 ring-offset-surface'
+                      )}
+                    >
+                      <UserAvatar avatarKey={key} name={effectiveDraft.displayName || user.name} size="lg" />
+                      {isSelected && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -end-0.5 -bottom-0.5 grid size-5 place-items-center rounded-full bg-accent text-on-accent shadow-xs ring-2 ring-surface"
+                        >
+                          <Check className="size-3 stroke-[3]" />
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </Radio>
+              )
+            )}
           </div>
         </RadioGroup>
 
