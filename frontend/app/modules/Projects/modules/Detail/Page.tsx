@@ -19,6 +19,7 @@ import {ProjectJourney} from './components/ProjectJourney';
 import {ProjectNextAction} from './components/ProjectNextAction';
 import {ProjectNotebookPanel} from './components/ProjectNotebookPanel';
 import {ProjectPlanView} from './components/ProjectPlanView';
+import {ProjectProgressPanel} from './components/ProjectProgressPanel';
 import {SourcesSidePanel} from './components/SourcesSidePanel';
 
 export const Route = createFileRoute('/_protected/_page/projects/$projectId')({
@@ -179,6 +180,7 @@ function ProjectDetailPage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">
+          <ProjectProgressPanel projectId={project.id} />
           <ProjectPracticePanel projectId={project.id} />
           <SourcesSidePanel
             projectId={project.id}

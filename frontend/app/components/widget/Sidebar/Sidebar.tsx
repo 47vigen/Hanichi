@@ -1,5 +1,5 @@
 import {Link} from '@tanstack/react-router';
-import {CalendarCheck, Layers, Plus, Settings} from 'lucide-react';
+import {BarChart3, CalendarCheck, Layers, Plus, Settings} from 'lucide-react';
 import {cn} from 'tailwind-variants';
 
 import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
@@ -51,6 +51,10 @@ export const Sidebar = ({className}: SidebarProps) => {
         <Link to="/review" activeProps={{className: navItemActive}} className={navItem}>
           <Layers className="size-4" />
           {ENTRY_COPY.sidebarCardsLabel}
+        </Link>
+        <Link to="/progress" activeProps={{className: navItemActive}} className={navItem}>
+          <BarChart3 className="size-4" />
+          پیشرفت
         </Link>
         <Link to="/settings" activeProps={{className: navItemActive}} className={navItem}>
           <Settings className="size-4" />

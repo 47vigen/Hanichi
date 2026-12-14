@@ -10,6 +10,7 @@ import type {Assessment, AssessmentStatus} from '@API/Proxy/types';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
+import {useStudyActivity} from '@libs/Activity';
 
 import {AnsweringView} from './components/AnsweringView';
 import {FailedView} from './components/FailedView';
@@ -27,6 +28,8 @@ const POLLING_STATUSES = new Set<AssessmentStatus>(['mapping', 'questioning', 'g
 function AssessmentPage() {
   const {projectId} = Route.useParams();
   const queryClient = useQueryClient();
+
+  useStudyActivity({kind: 'assessment', projectId});
 
   const projectQuery = useGetProject(projectId);
   const projectTitle = projectQuery.data?.status === 200 ? projectQuery.data.data.title : undefined;
@@ -61,7 +64,13 @@ function AssessmentPage() {
       <AppBar
         containerClassName="max-w-6xl lg:px-10"
         back={<HeaderBackLink to="/projects/$projectId" params={{projectId}} label="بازگشت به پروژه" />}
-        title={<HeaderBreadcrumb parent={projectTitle} current="تعیین سطح" />}
+        title={
+          <HeaderBreadcrumb
+            parent={projectTitle}
+            parentLink={{to: '/projects/$projectId', params: {projectId}}}
+            current="تعیین سطح"
+          />
+        }
       />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-10 lg:px-10">

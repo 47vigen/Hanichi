@@ -6,6 +6,8 @@ import {z} from 'zod';
 import {useGetPlan, useGetTask} from '@API/Proxy/endpoints/plan/plan';
 import {useGetDocument} from '@API/Proxy/endpoints/projects/projects';
 
+import {useStudyActivity} from '@libs/Activity';
+
 import {DocumentReader} from './components/DocumentReader';
 import {ReaderHeader} from './components/ReaderHeader';
 import {ReaderTaskPanel} from './components/ReaderTaskPanel';
@@ -25,6 +27,8 @@ export const Route = createFileRoute('/_protected/_focus/projects/$projectId/doc
 function ReaderPage() {
   const {projectId, documentId} = Route.useParams();
   const {taskId, annotationId} = Route.useSearch();
+
+  useStudyActivity({kind: 'read', projectId, documentId, taskId});
 
   const {settings} = useReaderSettings();
   const readerStyle = useMemo(() => buildReaderStyleVars(settings), [settings]);

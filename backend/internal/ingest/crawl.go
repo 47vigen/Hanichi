@@ -288,7 +288,7 @@ func (c *Crawler) fetch(ctx context.Context, u *url.URL) (fetchResult, error) {
 	if ct == "" {
 		ct = http.DetectContentType(body)
 	}
-	if mt, _, err := mime.ParseMediaType(ct); err != nil || (mt != "text/html" && mt != "application/xhtml+xml") {
+	if mt, _, err := mime.ParseMediaType(ct); err != nil || (mt != "text/html" && mt != "application/xhtml+xml" && mt != "text/markdown" && mt != "text/plain") {
 		return res, ErrNotHTML
 	}
 	res.body, res.contentType = body, ct

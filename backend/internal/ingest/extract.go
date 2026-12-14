@@ -3,6 +3,7 @@ package ingest
 import (
 	"bytes"
 	"fmt"
+	"mime"
 	"net/url"
 	"path"
 	"strings"
@@ -32,9 +33,13 @@ type Page struct {
 	titleTag string     // retained for detecting branding shared across the crawl
 }
 
-// ParsePage extracts the main content of an HTML page as Markdown and collects its links.
+// ParsePage extracts the main content of an HTML (or Markdown/plain-text) page as Markdown and collects its links.
 // pageURL is the final URL of the page (after redirects); contentType may be empty.
 func ParsePage(body []byte, pageURL *url.URL, contentType string) (Page, error) {
+	if mt, _, err := mime.ParseMediaType(contentType); err == nil && (mt == "text/markdown" || mt == "text/plain") {
+		return parsePlainMarkdown(body, pageURL, contentType)
+	}
+
 	r, err := charset.NewReader(bytes.NewReader(body), contentType)
 	if err != nil {
 		return Page{}, fmt.Errorf("decode html: %w", err)
@@ -54,29 +59,158 @@ func ParsePage(body []byte, pageURL *url.URL, contentType string) (Page, error) 
 	langClasses := codeLanguageClasses(doc)
 	heading := mainHeading(doc)
 	titleTag := findPageTitle(doc)
+	metaDesc := findMetaDescription(doc)
 
 	// Readability drops class attributes; keeping language-* lets code fences keep their language.
 	p := readability.NewParser()
 	p.ClassesToPreserve = append(p.ClassesToPreserve, langClasses...)
-	article, err := p.ParseDocument(doc, pageURL)
-	if err != nil {
-		return Page{}, fmt.Errorf("%w: %v", ErrNoContent, err)
-	}
-	if utf8.RuneCountInString(strings.TrimSpace(article.TextContent)) < minTextRunes {
-		return Page{}, ErrNoContent
+	article, rErr := p.ParseDocument(doc, pageURL)
+
+	var md string
+	if rErr == nil && utf8.RuneCountInString(strings.TrimSpace(article.TextContent)) >= minTextRunes {
+		converted, convErr := mdConverter.ConvertString(article.Content, htmltomarkdown.WithDomain(pageURL.Scheme+"://"+pageURL.Host))
+		if convErr != nil {
+			return Page{}, fmt.Errorf("convert to markdown: %w", convErr)
+		}
+		md = strings.TrimSpace(Clean(converted))
 	}
 
-	md, err := mdConverter.ConvertString(article.Content, htmltomarkdown.WithDomain(pageURL.Scheme+"://"+pageURL.Host))
-	if err != nil {
-		return Page{}, fmt.Errorf("convert to markdown: %w", err)
+	// Fallback for landing/product/SPA-SSR pages where readability strips hero/card layouts.
+	if utf8.RuneCountInString(md) < minTextRunes {
+		fallback, fbErr := extractFallbackMarkdown(body, pageURL, contentType, metaDesc)
+		if fbErr == nil && utf8.RuneCountInString(fallback) >= minTextRunes {
+			md = fallback
+		}
 	}
-	md = strings.TrimSpace(Clean(md))
-	if md == "" {
+
+	if utf8.RuneCountInString(md) < minTextRunes {
+		if rErr != nil {
+			return Page{}, fmt.Errorf("%w: %v", ErrNoContent, rErr)
+		}
 		return Page{}, ErrNoContent
 	}
 
 	title := cleanPageTitle(firstTitle(heading, article.Title, titleTag), article.SiteName, pageURL)
 	return Page{Title: title, Markdown: md, Links: links, titleTag: titleTag}, nil
+}
+
+func parsePlainMarkdown(body []byte, pageURL *url.URL, contentType string) (Page, error) {
+	r, err := charset.NewReader(bytes.NewReader(body), contentType)
+	if err != nil {
+		return Page{}, fmt.Errorf("decode text: %w", err)
+	}
+	var buf bytes.Buffer
+	if _, err := buf.ReadFrom(r); err != nil {
+		return Page{}, fmt.Errorf("read text: %w", err)
+	}
+	md := strings.TrimSpace(Clean(buf.String()))
+	if utf8.RuneCountInString(md) < minTextRunes {
+		return Page{}, ErrNoContent
+	}
+	title := ""
+	for _, line := range strings.Split(md, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "# ") {
+			title = strings.TrimSpace(strings.TrimPrefix(trimmed, "# "))
+			break
+		}
+	}
+	title = cleanPageTitle(title, "", pageURL)
+	return Page{Title: title, Markdown: md}, nil
+}
+
+var boilerplateTags = map[string]bool{
+	"script": true, "style": true, "noscript": true, "template": true,
+	"svg": true, "iframe": true, "nav": true, "header": true,
+	"footer": true, "aside": true, "form": true, "button": true, "dialog": true,
+}
+
+func extractFallbackMarkdown(body []byte, pageURL *url.URL, contentType, metaDesc string) (string, error) {
+	r, err := charset.NewReader(bytes.NewReader(body), contentType)
+	if err != nil {
+		return "", err
+	}
+	doc, err := html.Parse(r)
+	if err != nil {
+		return "", err
+	}
+	root := findElement(doc, "main")
+	if root == nil {
+		root = findElement(doc, "body")
+	}
+	if root == nil {
+		return "", ErrNoContent
+	}
+	stripBoilerplate(root)
+	var buf bytes.Buffer
+	if err := html.Render(&buf, root); err != nil {
+		return "", err
+	}
+	md, err := mdConverter.ConvertString(buf.String(), htmltomarkdown.WithDomain(pageURL.Scheme+"://"+pageURL.Host))
+	if err != nil {
+		return "", err
+	}
+	md = strings.TrimSpace(Clean(md))
+	if metaDesc != "" && !strings.Contains(md, metaDesc) && utf8.RuneCountInString(md) < 400 {
+		if md == "" {
+			md = metaDesc
+		} else {
+			md = metaDesc + "\n\n" + md
+		}
+	}
+	return strings.TrimSpace(md), nil
+}
+
+func findElement(n *html.Node, tag string) *html.Node {
+	if n.Type == html.ElementNode && n.Data == tag {
+		return n
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if found := findElement(c, tag); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+func stripBoilerplate(n *html.Node) {
+	for c := n.FirstChild; c != nil; {
+		next := c.NextSibling
+		if c.Type == html.ElementNode && (boilerplateTags[c.Data] || attr(c, "aria-hidden") == "true" || attr(c, "hidden") != "") {
+			n.RemoveChild(c)
+		} else {
+			stripBoilerplate(c)
+		}
+		c = next
+	}
+}
+
+func findMetaDescription(n *html.Node) string {
+	var desc, ogDesc string
+	var walk func(*html.Node)
+	walk = func(node *html.Node) {
+		if node.Type == html.ElementNode && node.Data == "meta" {
+			name := strings.ToLower(attr(node, "name"))
+			prop := strings.ToLower(attr(node, "property"))
+			content := strings.TrimSpace(Clean(attr(node, "content")))
+			if content != "" {
+				if name == "description" && desc == "" {
+					desc = content
+				}
+				if prop == "og:description" && ogDesc == "" {
+					ogDesc = content
+				}
+			}
+		}
+		for c := node.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(n)
+	if len(ogDesc) > len(desc) {
+		return ogDesc
+	}
+	return desc
 }
 
 func firstTitle(values ...string) string {

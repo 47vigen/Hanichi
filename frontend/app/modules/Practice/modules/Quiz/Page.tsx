@@ -20,6 +20,7 @@ import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
+import {useStudyActivity} from '@libs/Activity';
 import {getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
@@ -46,6 +47,8 @@ function QuizPage() {
   const {projectId} = Route.useParams();
   const queryClient = useQueryClient();
   const tz = useMemo(() => getUserTimeZone(), []);
+
+  useStudyActivity({kind: 'quiz', projectId});
 
   const projectQuery = useGetProject(projectId);
   const projectTitle = projectQuery.data?.status === 200 ? projectQuery.data.data.title : undefined;
@@ -165,7 +168,13 @@ function QuizPage() {
         back={
           <HeaderBackLink to="/projects/$projectId" params={{projectId}} label={QUIZ_COPY.backToProject} />
         }
-        title={<HeaderBreadcrumb parent={projectTitle} current={QUIZ_COPY.pageTitle} />}
+        title={
+          <HeaderBreadcrumb
+            parent={projectTitle}
+            parentLink={{to: '/projects/$projectId', params: {projectId}}}
+            current={QUIZ_COPY.pageTitle}
+          />
+        }
       />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-4 py-8 sm:px-6 sm:py-10 lg:px-10">

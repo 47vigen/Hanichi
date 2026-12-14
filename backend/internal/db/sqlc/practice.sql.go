@@ -14,8 +14,9 @@ import (
 )
 
 const answerPracticeQuizItem = `-- name: AnswerPracticeQuizItem :one
-UPDATE quiz_items SET grading_status = 'pending', answer_choice_index = $3, answer_text = $4
-WHERE id = $1 AND user_id = $2 AND grading_status = 'unanswered' RETURNING id, user_id, quiz_id, position, kind, prompt, choices, correct_choice_index, answers, accepted_variants, model_answer, rubric, explanation, concept_key, concept_title, from_weak_mark, grading_status, answer_choice_index, answer_text, correct, score, feedback
+UPDATE quiz_items SET grading_status = 'pending', answer_choice_index = $3, answer_text = $4,
+    answered_at = clock_timestamp()
+WHERE id = $1 AND user_id = $2 AND grading_status = 'unanswered' RETURNING id, user_id, quiz_id, position, kind, prompt, choices, correct_choice_index, answers, accepted_variants, model_answer, rubric, explanation, concept_key, concept_title, from_weak_mark, grading_status, answer_choice_index, answer_text, correct, score, feedback, answered_at
 `
 
 type AnswerPracticeQuizItemParams struct {
@@ -56,6 +57,7 @@ func (q *Queries) AnswerPracticeQuizItem(ctx context.Context, arg AnswerPractice
 		&i.Correct,
 		&i.Score,
 		&i.Feedback,
+		&i.AnsweredAt,
 	)
 	return i, err
 }
@@ -382,7 +384,7 @@ func (q *Queries) GetPracticeQuizGrades(ctx context.Context, arg GetPracticeQuiz
 }
 
 const getPracticeQuizItem = `-- name: GetPracticeQuizItem :one
-SELECT id, user_id, quiz_id, position, kind, prompt, choices, correct_choice_index, answers, accepted_variants, model_answer, rubric, explanation, concept_key, concept_title, from_weak_mark, grading_status, answer_choice_index, answer_text, correct, score, feedback FROM quiz_items WHERE id = $1 AND user_id = $2
+SELECT id, user_id, quiz_id, position, kind, prompt, choices, correct_choice_index, answers, accepted_variants, model_answer, rubric, explanation, concept_key, concept_title, from_weak_mark, grading_status, answer_choice_index, answer_text, correct, score, feedback, answered_at FROM quiz_items WHERE id = $1 AND user_id = $2
 `
 
 type GetPracticeQuizItemParams struct {
@@ -416,6 +418,7 @@ func (q *Queries) GetPracticeQuizItem(ctx context.Context, arg GetPracticeQuizIt
 		&i.Correct,
 		&i.Score,
 		&i.Feedback,
+		&i.AnsweredAt,
 	)
 	return i, err
 }
@@ -451,7 +454,7 @@ func (q *Queries) GetQuizByDay(ctx context.Context, arg GetQuizByDayParams) (Qui
 
 const gradePracticeQuizItem = `-- name: GradePracticeQuizItem :one
 UPDATE quiz_items SET grading_status = $3, correct = $4, score = $5, feedback = $6
-WHERE id = $1 AND user_id = $2 AND grading_status = 'pending' RETURNING id, user_id, quiz_id, position, kind, prompt, choices, correct_choice_index, answers, accepted_variants, model_answer, rubric, explanation, concept_key, concept_title, from_weak_mark, grading_status, answer_choice_index, answer_text, correct, score, feedback
+WHERE id = $1 AND user_id = $2 AND grading_status = 'pending' RETURNING id, user_id, quiz_id, position, kind, prompt, choices, correct_choice_index, answers, accepted_variants, model_answer, rubric, explanation, concept_key, concept_title, from_weak_mark, grading_status, answer_choice_index, answer_text, correct, score, feedback, answered_at
 `
 
 type GradePracticeQuizItemParams struct {
@@ -496,6 +499,7 @@ func (q *Queries) GradePracticeQuizItem(ctx context.Context, arg GradePracticeQu
 		&i.Correct,
 		&i.Score,
 		&i.Feedback,
+		&i.AnsweredAt,
 	)
 	return i, err
 }
@@ -1029,7 +1033,7 @@ func (q *Queries) ListPracticeLapsedCards(ctx context.Context, arg ListPracticeL
 }
 
 const listPracticeQuizItems = `-- name: ListPracticeQuizItems :many
-SELECT id, user_id, quiz_id, position, kind, prompt, choices, correct_choice_index, answers, accepted_variants, model_answer, rubric, explanation, concept_key, concept_title, from_weak_mark, grading_status, answer_choice_index, answer_text, correct, score, feedback FROM quiz_items WHERE quiz_id = $1 AND user_id = $2 ORDER BY position
+SELECT id, user_id, quiz_id, position, kind, prompt, choices, correct_choice_index, answers, accepted_variants, model_answer, rubric, explanation, concept_key, concept_title, from_weak_mark, grading_status, answer_choice_index, answer_text, correct, score, feedback, answered_at FROM quiz_items WHERE quiz_id = $1 AND user_id = $2 ORDER BY position
 `
 
 type ListPracticeQuizItemsParams struct {
@@ -1069,6 +1073,7 @@ func (q *Queries) ListPracticeQuizItems(ctx context.Context, arg ListPracticeQui
 			&i.Correct,
 			&i.Score,
 			&i.Feedback,
+			&i.AnsweredAt,
 		); err != nil {
 			return nil, err
 		}

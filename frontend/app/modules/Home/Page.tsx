@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Flame,
   FolderKanban,
   Loader2,
   Plus,
@@ -17,6 +18,7 @@ import {
 import {useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
+import {useGetProgress} from '@API/Proxy/endpoints/progress/progress';
 import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
 import {useUpdateAnnotation} from '@API/Proxy/endpoints/reader/reader';
 import {getGetTodayQueryKey, useGetToday} from '@API/Proxy/endpoints/today/today';
@@ -35,9 +37,10 @@ import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {PageTitle} from '@components/ui/PageTitle';
 import {PageHeader} from '@components/widget/AppBar';
+import {Heatmap} from '@components/widget/Heatmap';
 import {useCurrentUser} from '@libs/Authentication';
-import {formatJalaliTodayFa, getUserTimeZone} from '@utils/date';
-import {toFaNumber} from '@utils/number';
+import {daysAgoIsoDate, formatJalaliTodayFa, getUserTimeZone} from '@utils/date';
+import {formatMinutesFa, toFaNumber} from '@utils/number';
 
 export const Route = createFileRoute('/_protected/_page/')({
   component: HomePage
@@ -367,6 +370,8 @@ function HomePage() {
 
   const todayQuery = useGetToday({tz});
   const projectsQuery = useListProjects();
+  const progressParams = useMemo(() => ({tz, from: daysAgoIsoDate(89), to: daysAgoIsoDate(0)}), [tz]);
+  const progressQuery = useGetProgress(progressParams, {query: {staleTime: 60_000}});
 
   const {toggle, pendingTaskId} = useToggleTaskDone();
   const updateAnnotation = useUpdateAnnotation();
@@ -384,6 +389,8 @@ function HomePage() {
 
   const today = todayQuery.data?.status === 200 ? todayQuery.data.data : undefined;
   const projects = projectsQuery.data?.status === 200 ? projectsQuery.data.data : [];
+  const progress = progressQuery.data?.status === 200 ? progressQuery.data.data : undefined;
+  const todayActiveMinutes = progress ? Math.round(progress.totals.todaySeconds / 60) : 0;
 
   const isLoading = todayQuery.isPending || projectsQuery.isPending;
   const fetchError = todayQuery.error || projectsQuery.error;
@@ -426,9 +433,40 @@ function HomePage() {
       <PageTitle
         title="امروز"
         subtitle={
-          <>
-            سلام <BidiText>{user.name}</BidiText> 👋{todayDateLabel && <span> · {todayDateLabel}</span>}
-          </>
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              سلام <BidiText>{user.name}</BidiText> 👋{todayDateLabel && <span> · {todayDateLabel}</span>}
+            </span>
+            {progress && (progress.streak.current > 0 || progress.totals.todaySeconds > 0) && (
+              <>
+                <span aria-hidden="true" className="text-ink-soft/40">
+                  ·
+                </span>
+                <Link
+                  to="/progress"
+                  className="inline-flex items-center gap-1.5 font-semibold text-ink transition outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  {progress.streak.current > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <Flame className="size-3.5 text-accent" aria-hidden="true" />
+                      <span>{toFaNumber(progress.streak.current)} روز پشت سر هم</span>
+                    </span>
+                  )}
+                  {progress.streak.current > 0 && progress.totals.todaySeconds > 0 && (
+                    <span aria-hidden="true" className="text-ink-soft/40">
+                      ·
+                    </span>
+                  )}
+                  {progress.totals.todaySeconds > 0 && (
+                    <span>
+                      امروز {todayActiveMinutes < 1 ? 'کمتر از ۱ دقیقه' : formatMinutesFa(todayActiveMinutes)}{' '}
+                      مطالعه
+                    </span>
+                  )}
+                </Link>
+              </>
+            )}
+          </span>
         }
         actions={
           <>
@@ -556,7 +594,7 @@ function HomePage() {
             />
           </div>
 
-          {/* Side column: attention cards + compact projects list */}
+          {/* Side column: attention cards + 3-month heatmap + compact projects list */}
           <aside className="flex min-w-0 flex-col gap-6">
             {today.attention.length > 0 && (
               <div className="flex flex-col gap-3">
@@ -564,6 +602,31 @@ function HomePage() {
                 {today.attention.map((att) => (
                   <AttentionCard key={`${att.projectId}:${att.reason}`} attention={att} />
                 ))}
+              </div>
+            )}
+
+            {progress && (
+              <div className="flex flex-col gap-3 rounded-card border border-line bg-surface/80 p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-ink">۳ ماه اخیر</h2>
+                  <Link
+                    to="/progress"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-accent transition outline-none hover:text-accent/80 focus-visible:ring-2 focus-visible:ring-accent/40"
+                  >
+                    <span>پیشرفت کامل</span>
+                    <ArrowLeft className="size-3.5" />
+                  </Link>
+                </div>
+
+                <Heatmap
+                  days={progress.days}
+                  from={progress.from}
+                  to={progress.to}
+                  dailyGoalMinutes={progress.dailyGoalMinutes}
+                  size="sm"
+                  hideLegend
+                  ariaLabel="تقویم مطالعه‌ی ۳ ماه اخیر"
+                />
               </div>
             )}
 

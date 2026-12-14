@@ -18,6 +18,7 @@ import { Route as modulesLayoutsModulesPageLayoutRouteImport } from './modules/L
 import { Route as modulesOnboardingPageRouteImport } from './modules/Onboarding/Page'
 import { Route as modulesPracticeModulesReviewPageRouteImport } from './modules/Practice/modules/Review/Page'
 import { Route as modulesHomePageRouteImport } from './modules/Home/Page'
+import { Route as modulesProgressPageRouteImport } from './modules/Progress/Page'
 import { Route as modulesSettingsPageRouteImport } from './modules/Settings/Page'
 import { Route as modulesPracticeModulesExercisePageRouteImport } from './modules/Practice/modules/Exercise/Page'
 import { Route as modulesPlanModulesTaskPageRouteImport } from './modules/Plan/modules/Task/Page'
@@ -74,6 +75,11 @@ const modulesPracticeModulesReviewPageRoute =
 const modulesHomePageRoute = modulesHomePageRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+} as any)
+const modulesProgressPageRoute = modulesProgressPageRouteImport.update({
+  id: '/progress',
+  path: '/progress',
   getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
 } as any)
 const modulesSettingsPageRoute = modulesSettingsPageRouteImport.update({
@@ -146,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof modulesLoginModulesRegisterPageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/review': typeof modulesPracticeModulesReviewPageRoute
+  '/progress': typeof modulesProgressPageRoute
   '/settings': typeof modulesSettingsPageRoute
   '/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/register': typeof modulesLoginModulesRegisterPageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/review': typeof modulesPracticeModulesReviewPageRoute
+  '/progress': typeof modulesProgressPageRoute
   '/settings': typeof modulesSettingsPageRoute
   '/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
@@ -187,6 +195,7 @@ export interface FileRoutesById {
   '/_protected/_page/': typeof modulesHomePageRoute
   '/_protected/_focus/onboarding': typeof modulesOnboardingPageRoute
   '/_protected/_focus/review': typeof modulesPracticeModulesReviewPageRoute
+  '/_protected/_page/progress': typeof modulesProgressPageRoute
   '/_protected/_page/settings': typeof modulesSettingsPageRoute
   '/_protected/_focus/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/_protected/_focus/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/onboarding'
     | '/review'
+    | '/progress'
     | '/settings'
     | '/exercises/$exerciseId'
     | '/tasks/$taskId'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/onboarding'
     | '/review'
+    | '/progress'
     | '/settings'
     | '/exercises/$exerciseId'
     | '/tasks/$taskId'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/_protected/_page/'
     | '/_protected/_focus/onboarding'
     | '/_protected/_focus/review'
+    | '/_protected/_page/progress'
     | '/_protected/_page/settings'
     | '/_protected/_focus/exercises/$exerciseId'
     | '/_protected/_focus/tasks/$taskId'
@@ -328,6 +340,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof modulesHomePageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_page/progress': {
+      id: '/_protected/_page/progress'
+      path: '/progress'
+      fullPath: '/progress'
+      preLoaderRoute: typeof modulesProgressPageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
     '/_protected/_page/settings': {
@@ -453,6 +472,7 @@ const modulesLayoutsModulesFocusLayoutRouteWithChildren =
 
 interface modulesLayoutsModulesPageLayoutRouteChildren {
   modulesHomePageRoute: typeof modulesHomePageRoute
+  modulesProgressPageRoute: typeof modulesProgressPageRoute
   modulesSettingsPageRoute: typeof modulesSettingsPageRoute
   modulesProjectsModulesDetailPageRoute: typeof modulesProjectsModulesDetailPageRoute
   modulesProjectsModulesNewPageRoute: typeof modulesProjectsModulesNewPageRoute
@@ -464,6 +484,7 @@ interface modulesLayoutsModulesPageLayoutRouteChildren {
 const modulesLayoutsModulesPageLayoutRouteChildren: modulesLayoutsModulesPageLayoutRouteChildren =
   {
     modulesHomePageRoute: modulesHomePageRoute,
+    modulesProgressPageRoute: modulesProgressPageRoute,
     modulesSettingsPageRoute: modulesSettingsPageRoute,
     modulesProjectsModulesDetailPageRoute:
       modulesProjectsModulesDetailPageRoute,

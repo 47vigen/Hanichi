@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {Layers, LogOut, Settings} from 'lucide-react';
+import {BarChart3, Flame, Layers, LogOut, Settings} from 'lucide-react';
 import {useState} from 'react';
 import {
   Button as AriaButton,
@@ -31,6 +31,7 @@ export type TodayProgressSummary = {
   doneMinutes: number;
   plannedMinutes: number;
   totalDueCards: number;
+  streakCurrent?: number;
 };
 
 export function TodayProgressRingIcon({
@@ -105,6 +106,7 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
 
   const initial = user.name.trim().charAt(0) || 'ک';
   const totalDueCards = !hideTodayProgress ? (summary?.totalDueCards ?? 0) : 0;
+  const streakCurrent = !hideTodayProgress ? (summary?.streakCurrent ?? 0) : 0;
   const showMinutes = !hideTodayProgress && Boolean(summary && summary.plannedMinutes > 0);
 
   return (
@@ -182,6 +184,23 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                       {totalDueCards > 0 && (
                         <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-soft px-1.5 text-[11px] font-black text-accent">
                           {toFaNumber(totalDueCards)}
+                        </span>
+                      )}
+                    </Link>
+
+                    <Link
+                      to="/progress"
+                      onClick={close}
+                      className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <BarChart3 className="size-4 text-ink-soft" aria-hidden="true" />
+                        <span>پیشرفت</span>
+                      </span>
+                      {streakCurrent > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-black text-accent">
+                          <Flame className="size-3" aria-hidden="true" />
+                          {toFaNumber(streakCurrent)} روز
                         </span>
                       )}
                     </Link>

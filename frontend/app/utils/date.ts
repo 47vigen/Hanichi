@@ -59,3 +59,19 @@ export const getUserTimeZone = (): string => {
     return 'Asia/Tehran';
   }
 };
+
+/** Formats a local Date as YYYY-MM-DD without UTC timezone shift. */
+export const toLocalIsoDate = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+/** Returns the local YYYY-MM-DD date `days` days ago (0 = today). */
+export const daysAgoIsoDate = (days: number): string => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - days);
+  return toLocalIsoDate(d);
+};

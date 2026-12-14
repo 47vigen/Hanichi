@@ -9,6 +9,7 @@ import {Badge} from '@components/ui/Badge';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
+import {useStudyActivity} from '@libs/Activity';
 
 export const Route = createFileRoute('/_protected/_focus/exercises/$exerciseId')({
   component: ExercisePage
@@ -30,6 +31,13 @@ function ExercisePage() {
   const exercise = exerciseQuery.data?.status === 200 ? exerciseQuery.data.data : undefined;
   const langMeta = exercise?.language ? CODE_LANGUAGE_META[exercise.language] : null;
 
+  useStudyActivity({
+    kind: 'code',
+    projectId: exercise?.projectId,
+    taskId: exercise?.taskId,
+    enabled: Boolean(exercise)
+  });
+
   return (
     <div className="min-h-dvh bg-paper">
       <AppBar
@@ -47,7 +55,12 @@ function ExercisePage() {
         }
         title={
           exercise?.title ? (
-            <HeaderBreadcrumb parent={CODE_EXERCISE_COPY.pageTitle} current={exercise.title} isCurrentBidi />
+            <HeaderBreadcrumb
+              parent={CODE_EXERCISE_COPY.pageTitle}
+              parentLink={{to: '/projects/$projectId/exercises', params: {projectId: exercise.projectId}}}
+              current={exercise.title}
+              isCurrentBidi
+            />
           ) : (
             CODE_EXERCISE_COPY.pageTitle
           )

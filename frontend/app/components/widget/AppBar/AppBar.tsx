@@ -1,11 +1,12 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {ChevronDown, Layers, LogOut, Settings} from 'lucide-react';
+import {ChevronDown, Flame, Layers, LogOut, Settings} from 'lucide-react';
 import {type ReactNode, useMemo} from 'react';
 import {Button as AriaButton, Dialog, DialogTrigger, Popover} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
 import {useLogout} from '@API/Proxy/endpoints/auth/auth';
+import {useGetProgress} from '@API/Proxy/endpoints/progress/progress';
 import {useGetToday} from '@API/Proxy/endpoints/today/today';
 import {ENTRY_COPY} from '@Practice/constants';
 import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
@@ -14,33 +15,55 @@ import {BidiText} from '@components/ui/BidiText';
 import {Logo} from '@components/ui/Logo';
 import {APP_NAME} from '@constants/app';
 import {useCurrentUser} from '@libs/Authentication';
-import {getUserTimeZone} from '@utils/date';
+import {daysAgoIsoDate, getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
 import {MobileHeaderMenu, TodayProgressRingIcon, type TodayProgressSummary} from './MobileHeaderMenu';
 
 function useTodayHeaderSummary(enabled: boolean): TodayProgressSummary | undefined {
   const tz = useMemo(() => getUserTimeZone(), []);
+  const todayIso = useMemo(() => daysAgoIsoDate(0), []);
   const todayQuery = useGetToday({tz}, {query: {staleTime: 60_000, enabled}});
+  const progressQuery = useGetProgress(
+    {tz, from: todayIso, to: todayIso},
+    {query: {staleTime: 60_000, enabled}}
+  );
   const today = todayQuery.data?.status === 200 ? todayQuery.data.data : undefined;
+  const streak = progressQuery.data?.status === 200 ? progressQuery.data.data.streak : undefined;
 
   return useMemo(() => {
-    if (!today) return undefined;
-    const totalDueCards = today.practice.reduce((sum, item) => sum + item.dueCards + item.newCards, 0);
+    if (!today && !streak) return undefined;
+    const totalDueCards = today
+      ? today.practice.reduce((sum, item) => sum + item.dueCards + item.newCards, 0)
+      : 0;
     return {
-      doneMinutes: today.doneMinutes,
-      plannedMinutes: today.plannedMinutes,
-      totalDueCards
+      doneMinutes: today?.doneMinutes ?? 0,
+      plannedMinutes: today?.plannedMinutes ?? 0,
+      totalDueCards,
+      streakCurrent: streak?.current ?? 0
     };
-  }, [today]);
+  }, [today, streak]);
 }
 
 function CompactTodayProgress({summary}: {summary: TodayProgressSummary}) {
   const showMinutes = summary.plannedMinutes > 0;
-  if (!showMinutes && summary.totalDueCards <= 0) return null;
+  const showStreak = (summary.streakCurrent ?? 0) > 0;
+  if (!showMinutes && summary.totalDueCards <= 0 && !showStreak) return null;
 
   return (
     <div className="flex shrink-0 items-center gap-1.5">
+      {showStreak && summary.streakCurrent !== undefined && (
+        <Link
+          to="/progress"
+          title={`${toFaNumber(summary.streakCurrent)} روز پشت سر هم`}
+          aria-label={`زنجیره‌ی مطالعه: ${toFaNumber(summary.streakCurrent)} روز پشت سر هم`}
+          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
+        >
+          <Flame className="size-3.5 text-accent" aria-hidden="true" />
+          <span>{toFaNumber(summary.streakCurrent)}</span>
+        </Link>
+      )}
+
       {summary.totalDueCards > 0 && (
         <Link
           to="/review"

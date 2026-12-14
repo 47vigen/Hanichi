@@ -21,7 +21,7 @@ func (s *Service) Today(ctx context.Context, userID uuid.UUID, zone string) (api
 
 	var out api.Today
 	err = s.readSnapshot(ctx, func(q *sqlc.Queries) error {
-		minutes, err := dailyMinutes(ctx, q, userID)
+		minutes, err := DailyMinutes(ctx, q, userID)
 		if err != nil {
 			return err
 		}

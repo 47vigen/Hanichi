@@ -28,6 +28,7 @@ import {Card} from '@components/ui/Card';
 import {Dialog} from '@components/ui/Dialog';
 import {ProgressBar} from '@components/ui/ProgressBar';
 import {AppBar, HeaderBackLink} from '@components/widget/AppBar';
+import {useStudyActivity} from '@libs/Activity';
 import {getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
@@ -63,6 +64,8 @@ function ReviewPage() {
   const {projectId} = Route.useSearch();
   const queryClient = useQueryClient();
   const tz = useMemo(() => getUserTimeZone(), []);
+
+  useStudyActivity({kind: 'review', projectId});
   const {settings} = useReaderSettings();
   const readerStyle = useMemo(() => buildReaderStyleVars(settings), [settings]);
 

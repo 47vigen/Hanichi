@@ -82,6 +82,13 @@
   --reader-weak-underline: rgba(220, 38, 38, 0.65);
   --reader-reread-bg: rgba(37, 99, 235, 0.09);
   --reader-reread-underline: rgba(37, 99, 235, 0.65);
+
+  /* Sequential single-hue heatmap scale derived from theme accent. */
+  --heatmap-0: color-mix(in oklab, var(--color-line) 55%, var(--color-surface));
+  --heatmap-1: color-mix(in oklab, var(--color-accent) 24%, var(--color-surface));
+  --heatmap-2: color-mix(in oklab, var(--color-accent) 48%, var(--color-surface));
+  --heatmap-3: color-mix(in oklab, var(--color-accent) 74%, var(--color-surface));
+  --heatmap-4: color-mix(in oklab, var(--color-accent) 96%, var(--color-surface));
 }
 
 html[data-theme='sepia'] {
@@ -163,6 +170,7 @@ html[data-theme='contrast'] {
   --reader-weak-underline: #b91c1c;
   --reader-reread-bg: rgba(29, 78, 216, 0.14);
   --reader-reread-underline: #1d4ed8;
+  --heatmap-0: color-mix(in oklab, var(--color-line) 12%, var(--color-surface));
 }
 
 html[data-theme='green'] {

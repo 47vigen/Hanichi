@@ -32,7 +32,7 @@ import {
   useGenerateTaskExercise,
   useGetTaskExercise
 } from '@API/Proxy/endpoints/practice/practice';
-import type {CodeExercise, TaskDetail} from '@API/Proxy/types';
+import type {ActivityKind, CodeExercise, TaskDetail} from '@API/Proxy/types';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 import {StepTasksList} from '@Plan/components/StepTasksList';
 import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
@@ -51,6 +51,7 @@ import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
+import {useStudyActivity} from '@libs/Activity';
 import type {ApiError} from '@libs/Http';
 import {toFaNumber} from '@utils/number';
 
@@ -433,6 +434,17 @@ function TaskPage() {
 
   const isExerciseTask = task?.kind === 'exercise';
 
+  const activityKind: ActivityKind =
+    task?.kind === 'read' ? 'read' : task?.kind === 'exercise' ? 'code' : 'lesson';
+
+  useStudyActivity({
+    kind: activityKind,
+    projectId: task?.projectId,
+    documentId: task?.documentId,
+    taskId,
+    enabled: Boolean(task)
+  });
+
   const taskExerciseQuery = useGetTaskExercise(task?.id ?? '', {
     query: {
       enabled: Boolean(task && isExerciseTask),
@@ -658,7 +670,12 @@ function TaskPage() {
         back={<HeaderBackLink to="/" label="بازگشت به امروز" />}
         title={
           task ? (
-            <HeaderBreadcrumb parent={task.projectTitle} current={task.title} isCurrentBidi />
+            <HeaderBreadcrumb
+              parent={task.projectTitle}
+              parentLink={{to: '/projects/$projectId', params: {projectId: task.projectId}}}
+              current={task.title}
+              isCurrentBidi
+            />
           ) : undefined
         }
         actions={

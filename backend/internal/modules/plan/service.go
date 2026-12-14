@@ -123,7 +123,7 @@ func (s *Service) Get(ctx context.Context, userID, projectID uuid.UUID) (api.Pla
 			}
 		}
 		if out.RemainingMinutes > 0 {
-			minutes, err := dailyMinutes(ctx, q, userID)
+			minutes, err := DailyMinutes(ctx, q, userID)
 			if err != nil {
 				return err
 			}
@@ -131,7 +131,7 @@ func (s *Service) Get(ctx context.Context, userID, projectID uuid.UUID) (api.Pla
 			if err != nil {
 				return err
 			}
-			out.EstimatedFinish = &openapi.Date{Time: s.now().In(loc).AddDate(0, 0, (out.RemainingMinutes-1)/minutes)}
+			out.EstimatedFinish = EstimatedFinish(s.now().In(loc), out.RemainingMinutes, minutes)
 		}
 		return nil
 	})
@@ -324,7 +324,8 @@ func (s *Service) lessonNeedsGeneration(task sqlc.PlanTask) bool {
 		(task.LessonStatus != "generating" || s.now().Sub(task.LessonUpdatedAt) >= stuckAfter)
 }
 
-func dailyMinutes(ctx context.Context, q *sqlc.Queries, userID uuid.UUID) (int, error) {
+// DailyMinutes reads the learner’s study budget, with a default for users without a profile.
+func DailyMinutes(ctx context.Context, q *sqlc.Queries, userID uuid.UUID) (int, error) {
 	p, err := q.GetLearnerProfile(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return defaultMinutes, nil
@@ -333,6 +334,14 @@ func dailyMinutes(ctx context.Context, q *sqlc.Queries, userID uuid.UUID) (int, 
 		return 0, err
 	}
 	return int(p.DailyMinutes), nil
+}
+
+// EstimatedFinish applies the daily study budget starting on the supplied local day.
+func EstimatedFinish(today time.Time, remaining, dailyMinutes int) *openapi.Date {
+	if remaining <= 0 {
+		return nil
+	}
+	return &openapi.Date{Time: today.AddDate(0, 0, (remaining-1)/dailyMinutes)}
 }
 
 func planSummary(row sqlc.Plan) api.Plan {

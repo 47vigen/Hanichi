@@ -95,7 +95,13 @@ function ProjectExercisesPage() {
     <section className="flex flex-col gap-7 lg:gap-8">
       <PageHeader
         back={{to: '/projects/$projectId', params: {projectId}, label: CODE_EXERCISE_COPY.backToProject}}
-        title={<HeaderBreadcrumb parent={projectTitle} current={CODE_EXERCISE_COPY.pageTitle} />}
+        title={
+          <HeaderBreadcrumb
+            parent={projectTitle}
+            parentLink={{to: '/projects/$projectId', params: {projectId}}}
+            current={CODE_EXERCISE_COPY.pageTitle}
+          />
+        }
       />
 
       <PageTitle

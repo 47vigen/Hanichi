@@ -12,6 +12,13 @@ import (
 	"github.com/pgvector/pgvector-go"
 )
 
+type ActivityDay struct {
+	UserID        uuid.UUID
+	LocalDate     time.Time
+	ProjectID     pgtype.UUID
+	ActiveSeconds int32
+}
+
 type AiSetting struct {
 	UserID           uuid.UUID
 	Tier             string
@@ -245,6 +252,13 @@ type Document struct {
 	CreatedAt time.Time
 }
 
+type HeartbeatState struct {
+	UserID        uuid.UUID
+	SessionID     pgtype.UUID
+	LastSeenAt    time.Time
+	MinuteSeconds int32
+}
+
 type LearnerProfile struct {
 	UserID         uuid.UUID
 	StudyHabit     string
@@ -351,6 +365,7 @@ type QuizItem struct {
 	Correct            pgtype.Bool
 	Score              pgtype.Float8
 	Feedback           pgtype.Text
+	AnsweredAt         *time.Time
 }
 
 type ReaderSetting struct {
@@ -381,6 +396,16 @@ type Source struct {
 	Progress  pgtype.Text
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type StudySession struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	ProjectID     pgtype.UUID
+	Kind          string
+	StartedAt     time.Time
+	LastSeenAt    time.Time
+	ActiveSeconds int32
 }
 
 type User struct {

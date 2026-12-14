@@ -174,7 +174,8 @@ INSERT INTO quiz_items (user_id, quiz_id, position, kind, prompt, choices, corre
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15);
 
 -- name: AnswerPracticeQuizItem :one
-UPDATE quiz_items SET grading_status = 'pending', answer_choice_index = $3, answer_text = $4
+UPDATE quiz_items SET grading_status = 'pending', answer_choice_index = $3, answer_text = $4,
+    answered_at = clock_timestamp()
 WHERE id = $1 AND user_id = $2 AND grading_status = 'unanswered' RETURNING *;
 
 -- name: GradePracticeQuizItem :one
