@@ -58,4 +58,9 @@ export type TaskDetail = PlanTask & ({
      * @nullable
      */
   nextTaskId?: string | null;
+  /**
+     * The learner's saved words for this task (putTaskNote)
+     * @nullable
+     */
+  note?: string | null;
 });

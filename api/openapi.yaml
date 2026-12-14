@@ -18,6 +18,7 @@ tags:
   - name: assessment
   - name: plan
   - name: today
+  - name: reader
 
 security:
   - sessionCookie: []
@@ -805,6 +806,260 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /me/reader-settings:
+    get:
+      tags: [reader]
+      operationId: getReaderSettings
+      summary: The learner's reading settings (defaults when never saved)
+      responses:
+        '200':
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReaderSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags: [reader]
+      operationId: putReaderSettings
+      summary: Save the reading settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReaderSettings'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReaderSettings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /documents/{documentId}/annotations:
+    parameters:
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      tags: [reader]
+      operationId: listDocumentAnnotations
+      summary: Highlights, notes and marks of one document, in text order
+      responses:
+        '200':
+          description: Annotations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Annotation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [reader]
+      operationId: createAnnotation
+      summary: Highlight, note, or mark a passage as «خوب یاد نگرفتم» (weak) or «بعداً دوباره بخوان» (reread)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnotationCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Annotation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /annotations/{annotationId}:
+    parameters:
+      - $ref: '#/components/parameters/AnnotationId'
+    patch:
+      tags: [reader]
+      operationId: updateAnnotation
+      summary: Change colour or note text, or resolve a weak/reread mark
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnotationUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Annotation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [reader]
+      operationId: deleteAnnotation
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /projects/{projectId}/annotations:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [reader]
+      operationId: listProjectAnnotations
+      summary: Every annotation of the project (the notebook), newest first
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AnnotationKind'
+      responses:
+        '200':
+          description: Annotations with their document titles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProjectAnnotation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /documents/{documentId}/questions:
+    parameters:
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      tags: [reader]
+      operationId: listDocumentQuestions
+      summary: Questions asked about this document (and explain/simplify/translate requests), newest first
+      responses:
+        '200':
+          description: Questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocQuestion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [reader]
+      operationId: askDocument
+      summary: Ask the AI about a passage (or the whole document); answered in the background, poll getQuestion
+      description: |
+        `ask` and `explain` use the medium tier; `simplify` and `translate` use the weak tier.
+        The answer is grounded in the document text around the passage and the learner profile.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuestionCreate'
+      responses:
+        '202':
+          description: Accepted; status is `pending`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocQuestion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /questions/{questionId}:
+    parameters:
+      - $ref: '#/components/parameters/QuestionId'
+    get:
+      tags: [reader]
+      operationId: getQuestion
+      responses:
+        '200':
+          description: Question
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocQuestion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [reader]
+      operationId: deleteQuestion
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{taskId}/note:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    put:
+      tags: [plan]
+      operationId: putTaskNote
+      summary: Save the learner's own words for a task (recap answers, exercise notes); empty body clears it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskNoteInput'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskNoteInput'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -828,6 +1083,27 @@ components:
         format: uuid
     SourceId:
       name: sourceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AnnotationId:
+      name: annotationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    QuestionId:
+      name: questionId
       in: path
       required: true
       schema:
@@ -1753,6 +2029,10 @@ components:
               format: uuid
               nullable: true
               description: Next task in plan order
+            note:
+              type: string
+              nullable: true
+              description: The learner's saved words for this task (putTaskNote)
 
     TaskDoneInput:
       type: object
@@ -1797,7 +2077,7 @@ components:
 
     Today:
       type: object
-      required: [date, dailyMinutes, plannedMinutes, doneMinutes, items, attention]
+      required: [date, dailyMinutes, plannedMinutes, doneMinutes, items, attention, rereads]
       properties:
         date:
           type: string
@@ -1824,3 +2104,252 @@ components:
           items:
             $ref: '#/components/schemas/TodayAttention'
           description: Projects without a ready plan, or finished, with what they need next
+        rereads:
+          type: array
+          items:
+            $ref: '#/components/schemas/RereadItem'
+          description: Passages marked «بعداً دوباره بخوان» before today and not yet resolved, oldest first (max 10)
+
+    # ----------------------------------------------------------------- Reader
+
+    ReaderTheme:
+      type: string
+      enum: [light, sepia, night, contrast, green]
+      description: «روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»
+
+    ReaderSettings:
+      type: object
+      required: [theme, faFont, latinFont, fontSize, lineHeight, width]
+      properties:
+        theme:
+          $ref: '#/components/schemas/ReaderTheme'
+        faFont:
+          type: string
+          enum: [pelak, vazirmatn]
+          description: Font for Persian/Arabic script
+        latinFont:
+          type: string
+          enum: [inter, literata, system]
+          description: Font for Latin script (English documents, terms)
+        fontSize:
+          type: integer
+          minimum: 14
+          maximum: 28
+          description: CSS pixels
+        lineHeight:
+          type: number
+          minimum: 1.4
+          maximum: 2.4
+        width:
+          type: string
+          enum: [narrow, medium, wide]
+          description: Text column width (about 60ch, 70ch, 85ch)
+
+    TextSelector:
+      type: object
+      required: [exact, start, end]
+      description: |
+        W3C-style anchor into the document's rendered plain text (the `textContent` of the rendered
+        Markdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors
+        the passage when offsets drift.
+      properties:
+        exact:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        prefix:
+          type: string
+          maxLength: 64
+        suffix:
+          type: string
+          maxLength: 64
+        start:
+          type: integer
+          minimum: 0
+        end:
+          type: integer
+          minimum: 1
+
+    AnnotationKind:
+      type: string
+      enum: [highlight, note, weak, reread]
+      description: |
+        highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask
+        about it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).
+
+    HighlightColor:
+      type: string
+      enum: [yellow, green, blue, pink, orange]
+
+    Annotation:
+      type: object
+      required: [id, documentId, projectId, kind, selector, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/AnnotationKind'
+        color:
+          allOf:
+            - $ref: '#/components/schemas/HighlightColor'
+          nullable: true
+          description: For highlight and note
+        selector:
+          $ref: '#/components/schemas/TextSelector'
+        body:
+          type: string
+          nullable: true
+          description: Markdown note text (kind=note; optional on others)
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: For weak/reread — when the learner marked it as learned / re-read
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProjectAnnotation:
+      allOf:
+        - $ref: '#/components/schemas/Annotation'
+        - type: object
+          required: [documentTitle]
+          properties:
+            documentTitle:
+              type: string
+
+    AnnotationCreate:
+      type: object
+      required: [kind, selector]
+      properties:
+        kind:
+          $ref: '#/components/schemas/AnnotationKind'
+        selector:
+          $ref: '#/components/schemas/TextSelector'
+        color:
+          allOf:
+            - $ref: '#/components/schemas/HighlightColor'
+          nullable: true
+        body:
+          type: string
+          maxLength: 20000
+          nullable: true
+
+    AnnotationUpdate:
+      type: object
+      properties:
+        color:
+          $ref: '#/components/schemas/HighlightColor'
+        body:
+          type: string
+          maxLength: 20000
+          nullable: true
+        resolved:
+          type: boolean
+          description: Set/clear resolvedAt (weak/reread)
+
+    QuestionMode:
+      type: string
+      enum: [ask, explain, simplify, translate]
+      description: ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»
+
+    QuestionStatus:
+      type: string
+      enum: [pending, ready, failed]
+
+    QuestionCreate:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          $ref: '#/components/schemas/QuestionMode'
+        question:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Required for mode=ask
+        selector:
+          allOf:
+            - $ref: '#/components/schemas/TextSelector'
+          nullable: true
+          description: The passage; null means the whole document (not allowed for simplify/translate)
+        targetLang:
+          type: string
+          maxLength: 10
+          nullable: true
+          description: For translate; defaults to `fa`
+
+    DocQuestion:
+      type: object
+      required: [id, documentId, mode, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        mode:
+          $ref: '#/components/schemas/QuestionMode'
+        question:
+          type: string
+          nullable: true
+        selector:
+          allOf:
+            - $ref: '#/components/schemas/TextSelector'
+          nullable: true
+        status:
+          $ref: '#/components/schemas/QuestionStatus'
+        answer:
+          type: string
+          nullable: true
+          description: Markdown, Persian unless translating to another language
+        error:
+          type: string
+          nullable: true
+          description: Persian, set when status=failed
+        createdAt:
+          type: string
+          format: date-time
+
+    TaskNoteInput:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          maxLength: 20000
+
+    RereadItem:
+      type: object
+      required: [annotationId, documentId, documentTitle, projectId, projectTitle, quote, createdAt]
+      properties:
+        annotationId:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        documentTitle:
+          type: string
+        projectId:
+          type: string
+          format: uuid
+        projectTitle:
+          type: string
+        quote:
+          type: string
+          description: The marked passage (selector.exact, clipped to 300 chars)
+        createdAt:
+          type: string
+          format: date-time

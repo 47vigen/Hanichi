@@ -95,6 +95,30 @@ func (e AiTier) Valid() bool {
 	}
 }
 
+// Defines values for AnnotationKind.
+const (
+	AnnotationKindHighlight AnnotationKind = "highlight"
+	AnnotationKindNote      AnnotationKind = "note"
+	AnnotationKindReread    AnnotationKind = "reread"
+	AnnotationKindWeak      AnnotationKind = "weak"
+)
+
+// Valid indicates whether the value is a known member of the AnnotationKind enum.
+func (e AnnotationKind) Valid() bool {
+	switch e {
+	case AnnotationKindHighlight:
+		return true
+	case AnnotationKindNote:
+		return true
+	case AnnotationKindReread:
+		return true
+	case AnnotationKindWeak:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AssessmentStage.
 const (
 	AssessmentStageGrading     AssessmentStage = "grading"
@@ -224,6 +248,33 @@ const (
 func (e HealthStatus) Valid() bool {
 	switch e {
 	case HealthStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HighlightColor.
+const (
+	HighlightColorBlue   HighlightColor = "blue"
+	HighlightColorGreen  HighlightColor = "green"
+	HighlightColorOrange HighlightColor = "orange"
+	HighlightColorPink   HighlightColor = "pink"
+	HighlightColorYellow HighlightColor = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the HighlightColor enum.
+func (e HighlightColor) Valid() bool {
+	switch e {
+	case HighlightColorBlue:
+		return true
+	case HighlightColorGreen:
+		return true
+	case HighlightColorOrange:
+		return true
+	case HighlightColorPink:
+		return true
+	case HighlightColorYellow:
 		return true
 	default:
 		return false
@@ -464,6 +515,138 @@ func (e QuestionKind) Valid() bool {
 	}
 }
 
+// Defines values for QuestionMode.
+const (
+	Ask       QuestionMode = "ask"
+	Explain   QuestionMode = "explain"
+	Simplify  QuestionMode = "simplify"
+	Translate QuestionMode = "translate"
+)
+
+// Valid indicates whether the value is a known member of the QuestionMode enum.
+func (e QuestionMode) Valid() bool {
+	switch e {
+	case Ask:
+		return true
+	case Explain:
+		return true
+	case Simplify:
+		return true
+	case Translate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuestionStatus.
+const (
+	QuestionStatusFailed  QuestionStatus = "failed"
+	QuestionStatusPending QuestionStatus = "pending"
+	QuestionStatusReady   QuestionStatus = "ready"
+)
+
+// Valid indicates whether the value is a known member of the QuestionStatus enum.
+func (e QuestionStatus) Valid() bool {
+	switch e {
+	case QuestionStatusFailed:
+		return true
+	case QuestionStatusPending:
+		return true
+	case QuestionStatusReady:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReaderSettingsFaFont.
+const (
+	Pelak     ReaderSettingsFaFont = "pelak"
+	Vazirmatn ReaderSettingsFaFont = "vazirmatn"
+)
+
+// Valid indicates whether the value is a known member of the ReaderSettingsFaFont enum.
+func (e ReaderSettingsFaFont) Valid() bool {
+	switch e {
+	case Pelak:
+		return true
+	case Vazirmatn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReaderSettingsLatinFont.
+const (
+	Inter    ReaderSettingsLatinFont = "inter"
+	Literata ReaderSettingsLatinFont = "literata"
+	System   ReaderSettingsLatinFont = "system"
+)
+
+// Valid indicates whether the value is a known member of the ReaderSettingsLatinFont enum.
+func (e ReaderSettingsLatinFont) Valid() bool {
+	switch e {
+	case Inter:
+		return true
+	case Literata:
+		return true
+	case System:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReaderSettingsWidth.
+const (
+	ReaderSettingsWidthMedium ReaderSettingsWidth = "medium"
+	ReaderSettingsWidthNarrow ReaderSettingsWidth = "narrow"
+	ReaderSettingsWidthWide   ReaderSettingsWidth = "wide"
+)
+
+// Valid indicates whether the value is a known member of the ReaderSettingsWidth enum.
+func (e ReaderSettingsWidth) Valid() bool {
+	switch e {
+	case ReaderSettingsWidthMedium:
+		return true
+	case ReaderSettingsWidthNarrow:
+		return true
+	case ReaderSettingsWidthWide:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReaderTheme.
+const (
+	ReaderThemeContrast ReaderTheme = "contrast"
+	ReaderThemeGreen    ReaderTheme = "green"
+	ReaderThemeLight    ReaderTheme = "light"
+	ReaderThemeNight    ReaderTheme = "night"
+	ReaderThemeSepia    ReaderTheme = "sepia"
+)
+
+// Valid indicates whether the value is a known member of the ReaderTheme enum.
+func (e ReaderTheme) Valid() bool {
+	switch e {
+	case ReaderThemeContrast:
+		return true
+	case ReaderThemeGreen:
+		return true
+	case ReaderThemeLight:
+		return true
+	case ReaderThemeNight:
+		return true
+	case ReaderThemeSepia:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SelfRating.
 const (
 	SelfRatingKnow SelfRating = "know"
@@ -592,19 +775,19 @@ func (e StepStatus) Valid() bool {
 
 // Defines values for StudyHabit.
 const (
-	Heavy    StudyHabit = "heavy"
-	Light    StudyHabit = "light"
-	Moderate StudyHabit = "moderate"
+	StudyHabitHeavy    StudyHabit = "heavy"
+	StudyHabitLight    StudyHabit = "light"
+	StudyHabitModerate StudyHabit = "moderate"
 )
 
 // Valid indicates whether the value is a known member of the StudyHabit enum.
 func (e StudyHabit) Valid() bool {
 	switch e {
-	case Heavy:
+	case StudyHabitHeavy:
 		return true
-	case Light:
+	case StudyHabitLight:
 		return true
-	case Moderate:
+	case StudyHabitModerate:
 		return true
 	default:
 		return false
@@ -613,25 +796,25 @@ func (e StudyHabit) Valid() bool {
 
 // Defines values for StudyTime.
 const (
-	Evening StudyTime = "evening"
-	Morning StudyTime = "morning"
-	Night   StudyTime = "night"
-	Noon    StudyTime = "noon"
-	Varies  StudyTime = "varies"
+	StudyTimeEvening StudyTime = "evening"
+	StudyTimeMorning StudyTime = "morning"
+	StudyTimeNight   StudyTime = "night"
+	StudyTimeNoon    StudyTime = "noon"
+	StudyTimeVaries  StudyTime = "varies"
 )
 
 // Valid indicates whether the value is a known member of the StudyTime enum.
 func (e StudyTime) Valid() bool {
 	switch e {
-	case Evening:
+	case StudyTimeEvening:
 		return true
-	case Morning:
+	case StudyTimeMorning:
 		return true
-	case Night:
+	case StudyTimeNight:
 		return true
-	case Noon:
+	case StudyTimeNoon:
 		return true
-	case Varies:
+	case StudyTimeVaries:
 		return true
 	default:
 		return false
@@ -748,6 +931,60 @@ type AiTierSettingInput struct {
 	Provider AiProvider `json:"provider"`
 }
 
+// Annotation defines model for Annotation.
+type Annotation struct {
+	// Body Markdown note text (kind=note; optional on others)
+	Body *string `json:"body"`
+
+	// Color For highlight and note
+	Color      *HighlightColor    `json:"color"`
+	CreatedAt  time.Time          `json:"createdAt"`
+	DocumentId openapi_types.UUID `json:"documentId"`
+	Id         openapi_types.UUID `json:"id"`
+
+	// Kind highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask
+	// about it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).
+	Kind      AnnotationKind     `json:"kind"`
+	ProjectId openapi_types.UUID `json:"projectId"`
+
+	// ResolvedAt For weak/reread — when the learner marked it as learned / re-read
+	ResolvedAt *time.Time `json:"resolvedAt"`
+
+	// Selector W3C-style anchor into the document's rendered plain text (the `textContent` of the rendered
+	// Markdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors
+	// the passage when offsets drift.
+	Selector  TextSelector `json:"selector"`
+	UpdatedAt time.Time    `json:"updatedAt"`
+}
+
+// AnnotationCreate defines model for AnnotationCreate.
+type AnnotationCreate struct {
+	Body  *string         `json:"body"`
+	Color *HighlightColor `json:"color"`
+
+	// Kind highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask
+	// about it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).
+	Kind AnnotationKind `json:"kind"`
+
+	// Selector W3C-style anchor into the document's rendered plain text (the `textContent` of the rendered
+	// Markdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors
+	// the passage when offsets drift.
+	Selector TextSelector `json:"selector"`
+}
+
+// AnnotationKind highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask
+// about it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).
+type AnnotationKind string
+
+// AnnotationUpdate defines model for AnnotationUpdate.
+type AnnotationUpdate struct {
+	Body  *string         `json:"body"`
+	Color *HighlightColor `json:"color,omitempty"`
+
+	// Resolved Set/clear resolvedAt (weak/reread)
+	Resolved *bool `json:"resolved,omitempty"`
+}
+
 // AnswersInput defines model for AnswersInput.
 type AnswersInput struct {
 	// Answers One entry per question
@@ -854,6 +1091,24 @@ type Concept struct {
 	Title string `json:"title"`
 }
 
+// DocQuestion defines model for DocQuestion.
+type DocQuestion struct {
+	// Answer Markdown, Persian unless translating to another language
+	Answer     *string            `json:"answer"`
+	CreatedAt  time.Time          `json:"createdAt"`
+	DocumentId openapi_types.UUID `json:"documentId"`
+
+	// Error Persian, set when status=failed
+	Error *string            `json:"error"`
+	Id    openapi_types.UUID `json:"id"`
+
+	// Mode ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»
+	Mode     QuestionMode   `json:"mode"`
+	Question *string        `json:"question"`
+	Selector *TextSelector  `json:"selector"`
+	Status   QuestionStatus `json:"status"`
+}
+
 // Document defines model for Document.
 type Document struct {
 	CharCount int `json:"charCount"`
@@ -915,6 +1170,9 @@ type HealthDatabase string
 
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
+
+// HighlightColor defines model for HighlightColor.
+type HighlightColor string
 
 // LearnerLevel defines model for LearnerLevel.
 type LearnerLevel string
@@ -1068,6 +1326,33 @@ type Project struct {
 	UpdatedAt time.Time     `json:"updatedAt"`
 }
 
+// ProjectAnnotation defines model for ProjectAnnotation.
+type ProjectAnnotation struct {
+	// Body Markdown note text (kind=note; optional on others)
+	Body *string `json:"body"`
+
+	// Color For highlight and note
+	Color         *HighlightColor    `json:"color"`
+	CreatedAt     time.Time          `json:"createdAt"`
+	DocumentId    openapi_types.UUID `json:"documentId"`
+	DocumentTitle string             `json:"documentTitle"`
+	Id            openapi_types.UUID `json:"id"`
+
+	// Kind highlight = coloured highlight; note = a note on a passage; weak = «خوب یاد نگرفتم» (quizzes ask
+	// about it more, M4); reread = «بعداً دوباره بخوان» (shown on Today from the next day until resolved).
+	Kind      AnnotationKind     `json:"kind"`
+	ProjectId openapi_types.UUID `json:"projectId"`
+
+	// ResolvedAt For weak/reread — when the learner marked it as learned / re-read
+	ResolvedAt *time.Time `json:"resolvedAt"`
+
+	// Selector W3C-style anchor into the document's rendered plain text (the `textContent` of the rendered
+	// Markdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors
+	// the passage when offsets drift.
+	Selector  TextSelector `json:"selector"`
+	UpdatedAt time.Time    `json:"updatedAt"`
+}
+
 // ProjectCreate defines model for ProjectCreate.
 type ProjectCreate struct {
 	// Goal Free text such as «می‌خوام TanStack Query یاد بگیرم», «انگلیسی», or a URL
@@ -1106,6 +1391,21 @@ type QuestionAnswer struct {
 	Text     *string `json:"text"`
 }
 
+// QuestionCreate defines model for QuestionCreate.
+type QuestionCreate struct {
+	// Mode ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»
+	Mode QuestionMode `json:"mode"`
+
+	// Question Required for mode=ask
+	Question *string `json:"question"`
+
+	// Selector The passage; null means the whole document (not allowed for simplify/translate)
+	Selector *TextSelector `json:"selector"`
+
+	// TargetLang For translate; defaults to `fa`
+	TargetLang *string `json:"targetLang"`
+}
+
 // QuestionGrade defines model for QuestionGrade.
 type QuestionGrade struct {
 	CorrectChoiceIndex *int `json:"correctChoiceIndex"`
@@ -1118,11 +1418,61 @@ type QuestionGrade struct {
 // QuestionKind defines model for QuestionKind.
 type QuestionKind string
 
+// QuestionMode ask = free question; explain = «توضیح بده»; simplify = «ساده کن»; translate = «ترجمه کن»
+type QuestionMode string
+
+// QuestionStatus defines model for QuestionStatus.
+type QuestionStatus string
+
+// ReaderSettings defines model for ReaderSettings.
+type ReaderSettings struct {
+	// FaFont Font for Persian/Arabic script
+	FaFont ReaderSettingsFaFont `json:"faFont"`
+
+	// FontSize CSS pixels
+	FontSize int `json:"fontSize"`
+
+	// LatinFont Font for Latin script (English documents, terms)
+	LatinFont  ReaderSettingsLatinFont `json:"latinFont"`
+	LineHeight float32                 `json:"lineHeight"`
+
+	// Theme «روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»
+	Theme ReaderTheme `json:"theme"`
+
+	// Width Text column width (about 60ch, 70ch, 85ch)
+	Width ReaderSettingsWidth `json:"width"`
+}
+
+// ReaderSettingsFaFont Font for Persian/Arabic script
+type ReaderSettingsFaFont string
+
+// ReaderSettingsLatinFont Font for Latin script (English documents, terms)
+type ReaderSettingsLatinFont string
+
+// ReaderSettingsWidth Text column width (about 60ch, 70ch, 85ch)
+type ReaderSettingsWidth string
+
+// ReaderTheme «روشن», «کاغذی», «شب», «کنتراست بالا», «سبز چشم‌نواز»
+type ReaderTheme string
+
 // RegisterRequest defines model for RegisterRequest.
 type RegisterRequest struct {
 	Email    openapi_types.Email `json:"email"`
 	Name     string              `json:"name"`
 	Password string              `json:"password"`
+}
+
+// RereadItem defines model for RereadItem.
+type RereadItem struct {
+	AnnotationId  openapi_types.UUID `json:"annotationId"`
+	CreatedAt     time.Time          `json:"createdAt"`
+	DocumentId    openapi_types.UUID `json:"documentId"`
+	DocumentTitle string             `json:"documentTitle"`
+	ProjectId     openapi_types.UUID `json:"projectId"`
+	ProjectTitle  string             `json:"projectTitle"`
+
+	// Quote The marked passage (selector.exact, clipped to 300 chars)
+	Quote string `json:"quote"`
 }
 
 // SelfCheckInput defines model for SelfCheckInput.
@@ -1222,6 +1572,9 @@ type TaskDetail struct {
 	// NextTaskId Next task in plan order
 	NextTaskId *openapi_types.UUID `json:"nextTaskId"`
 
+	// Note The learner's saved words for this task (putTaskNote)
+	Note *string `json:"note"`
+
 	// Position 1-based within the step
 	Position int `json:"position"`
 
@@ -1256,6 +1609,22 @@ type TaskDoneInput struct {
 // Flashcards and quizzes arrive with M4.
 type TaskKind string
 
+// TaskNoteInput defines model for TaskNoteInput.
+type TaskNoteInput struct {
+	Body string `json:"body"`
+}
+
+// TextSelector W3C-style anchor into the document's rendered plain text (the `textContent` of the rendered
+// Markdown article). `start`/`end` are UTF-16 offsets; `exact` with `prefix`/`suffix` re-anchors
+// the passage when offsets drift.
+type TextSelector struct {
+	End    int     `json:"end"`
+	Exact  string  `json:"exact"`
+	Prefix *string `json:"prefix,omitempty"`
+	Start  int     `json:"start"`
+	Suffix *string `json:"suffix,omitempty"`
+}
+
 // Today defines model for Today.
 type Today struct {
 	// Attention Projects without a ready plan, or finished, with what they need next
@@ -1276,6 +1645,9 @@ type Today struct {
 
 	// PlannedMinutes Sum of today's steps
 	PlannedMinutes int `json:"plannedMinutes"`
+
+	// Rereads Passages marked «بعداً دوباره بخوان» before today and not yet resolved, oldest first (max 10)
+	Rereads []RereadItem `json:"rereads"`
 }
 
 // TodayAttention defines model for TodayAttention.
@@ -1305,8 +1677,17 @@ type User struct {
 	OnboardedAt *time.Time `json:"onboardedAt"`
 }
 
+// AnnotationId defines model for AnnotationId.
+type AnnotationId = openapi_types.UUID
+
+// DocumentId defines model for DocumentId.
+type DocumentId = openapi_types.UUID
+
 // ProjectId defines model for ProjectId.
 type ProjectId = openapi_types.UUID
+
+// QuestionId defines model for QuestionId.
+type QuestionId = openapi_types.UUID
 
 // SourceId defines model for SourceId.
 type SourceId = openapi_types.UUID
@@ -1329,6 +1710,11 @@ type QuotaExceeded = Error
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Error
 
+// ListProjectAnnotationsParams defines parameters for ListProjectAnnotations.
+type ListProjectAnnotationsParams struct {
+	Kind *AnnotationKind `form:"kind,omitempty" json:"kind,omitempty"`
+}
+
 // UploadPdfSourceMultipartBody defines body for UploadPdfSource for multipart/form-data ContentType.
 type UploadPdfSourceMultipartBody struct {
 	File  openapi_types.File `json:"file"`
@@ -1341,14 +1727,26 @@ type GetTodayParams struct {
 	Tz *string `form:"tz,omitempty" json:"tz,omitempty"`
 }
 
+// UpdateAnnotationJSONRequestBody defines body for UpdateAnnotation for application/json ContentType.
+type UpdateAnnotationJSONRequestBody = AnnotationUpdate
+
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
 // RegisterJSONRequestBody defines body for Register for application/json ContentType.
 type RegisterJSONRequestBody = RegisterRequest
 
+// CreateAnnotationJSONRequestBody defines body for CreateAnnotation for application/json ContentType.
+type CreateAnnotationJSONRequestBody = AnnotationCreate
+
+// AskDocumentJSONRequestBody defines body for AskDocument for application/json ContentType.
+type AskDocumentJSONRequestBody = QuestionCreate
+
 // PutProfileJSONRequestBody defines body for PutProfile for application/json ContentType.
 type PutProfileJSONRequestBody = LearnerProfileInput
+
+// PutReaderSettingsJSONRequestBody defines body for PutReaderSettings for application/json ContentType.
+type PutReaderSettingsJSONRequestBody = ReaderSettings
 
 // CreateProjectJSONRequestBody defines body for CreateProject for application/json ContentType.
 type CreateProjectJSONRequestBody = ProjectCreate
@@ -1374,11 +1772,20 @@ type PutAiTierSettingJSONRequestBody = AiTierSettingInput
 // SetTaskDoneJSONRequestBody defines body for SetTaskDone for application/json ContentType.
 type SetTaskDoneJSONRequestBody = TaskDoneInput
 
+// PutTaskNoteJSONRequestBody defines body for PutTaskNote for application/json ContentType.
+type PutTaskNoteJSONRequestBody = TaskNoteInput
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetAiCatalog Providers and suggested models the user can pick from
 	// (GET /ai/catalog)
 	GetAiCatalog(w http.ResponseWriter, r *http.Request)
+
+	// (DELETE /annotations/{annotationId})
+	DeleteAnnotation(w http.ResponseWriter, r *http.Request, annotationId AnnotationId)
+	// UpdateAnnotation Change colour or note text, or resolve a weak/reread mark
+	// (PATCH /annotations/{annotationId})
+	UpdateAnnotation(w http.ResponseWriter, r *http.Request, annotationId AnnotationId)
 	// Login Start a session with email and password
 	// (POST /auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
@@ -1391,6 +1798,18 @@ type ServerInterface interface {
 	// GetDocument One document with its full content
 	// (GET /documents/{documentId})
 	GetDocument(w http.ResponseWriter, r *http.Request, documentId openapi_types.UUID)
+	// ListDocumentAnnotations Highlights, notes and marks of one document, in text order
+	// (GET /documents/{documentId}/annotations)
+	ListDocumentAnnotations(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// CreateAnnotation Highlight, note, or mark a passage as «خوب یاد نگرفتم» (weak) or «بعداً دوباره بخوان» (reread)
+	// (POST /documents/{documentId}/annotations)
+	CreateAnnotation(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// ListDocumentQuestions Questions asked about this document (and explain/simplify/translate requests), newest first
+	// (GET /documents/{documentId}/questions)
+	ListDocumentQuestions(w http.ResponseWriter, r *http.Request, documentId DocumentId)
+	// AskDocument Ask the AI about a passage (or the whole document); answered in the background, poll getQuestion
+	// (POST /documents/{documentId}/questions)
+	AskDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId)
 	// GetHealth Liveness and database check
 	// (GET /health)
 	GetHealth(w http.ResponseWriter, r *http.Request)
@@ -1403,6 +1822,12 @@ type ServerInterface interface {
 	// PutProfile Create or replace the learner profile; the first save marks the user as onboarded
 	// (PUT /me/profile)
 	PutProfile(w http.ResponseWriter, r *http.Request)
+	// GetReaderSettings The learner's reading settings (defaults when never saved)
+	// (GET /me/reader-settings)
+	GetReaderSettings(w http.ResponseWriter, r *http.Request)
+	// PutReaderSettings Save the reading settings
+	// (PUT /me/reader-settings)
+	PutReaderSettings(w http.ResponseWriter, r *http.Request)
 	// ListProjects The user's learning projects, newest first
 	// (GET /projects)
 	ListProjects(w http.ResponseWriter, r *http.Request)
@@ -1418,6 +1843,9 @@ type ServerInterface interface {
 	// UpdateProject Rename a project or change its goal
 	// (PATCH /projects/{projectId})
 	UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// ListProjectAnnotations Every annotation of the project (the notebook), newest first
+	// (GET /projects/{projectId}/annotations)
+	ListProjectAnnotations(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAnnotationsParams)
 	// GetAssessment The project's current level test (concept map, self-check, questions, result)
 	// (GET /projects/{projectId}/assessment)
 	GetAssessment(w http.ResponseWriter, r *http.Request, projectId ProjectId)
@@ -1457,6 +1885,12 @@ type ServerInterface interface {
 	// RetrySource Re-run ingestion for a failed source
 	// (POST /projects/{projectId}/sources/{sourceId}/retry)
 	RetrySource(w http.ResponseWriter, r *http.Request, projectId ProjectId, sourceId SourceId)
+
+	// (DELETE /questions/{questionId})
+	DeleteQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId)
+
+	// (GET /questions/{questionId})
+	GetQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId)
 	// GetAiSettings Effective model settings for all three tiers
 	// (GET /settings/ai)
 	GetAiSettings(w http.ResponseWriter, r *http.Request)
@@ -1478,6 +1912,9 @@ type ServerInterface interface {
 	// GenerateLesson Write the lesson of a `lesson` task (medium tier, in the background); poll getTask until it is ready
 	// (POST /tasks/{taskId}/lesson)
 	GenerateLesson(w http.ResponseWriter, r *http.Request, taskId TaskId)
+	// PutTaskNote Save the learner's own words for a task (recap answers, exercise notes); empty body clears it
+	// (PUT /tasks/{taskId}/note)
+	PutTaskNote(w http.ResponseWriter, r *http.Request, taskId TaskId)
 	// GetToday What to do today across all projects, sized to the learner's daily minutes
 	// (GET /today)
 	GetToday(w http.ResponseWriter, r *http.Request, params GetTodayParams)
@@ -1489,6 +1926,17 @@ type Unimplemented struct{}
 // GetAiCatalog Providers and suggested models the user can pick from
 // (GET /ai/catalog)
 func (_ Unimplemented) GetAiCatalog(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (DELETE /annotations/{annotationId})
+func (_ Unimplemented) DeleteAnnotation(w http.ResponseWriter, r *http.Request, annotationId AnnotationId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAnnotation Change colour or note text, or resolve a weak/reread mark
+// (PATCH /annotations/{annotationId})
+func (_ Unimplemented) UpdateAnnotation(w http.ResponseWriter, r *http.Request, annotationId AnnotationId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1516,6 +1964,30 @@ func (_ Unimplemented) GetDocument(w http.ResponseWriter, r *http.Request, docum
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListDocumentAnnotations Highlights, notes and marks of one document, in text order
+// (GET /documents/{documentId}/annotations)
+func (_ Unimplemented) ListDocumentAnnotations(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateAnnotation Highlight, note, or mark a passage as «خوب یاد نگرفتم» (weak) or «بعداً دوباره بخوان» (reread)
+// (POST /documents/{documentId}/annotations)
+func (_ Unimplemented) CreateAnnotation(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDocumentQuestions Questions asked about this document (and explain/simplify/translate requests), newest first
+// (GET /documents/{documentId}/questions)
+func (_ Unimplemented) ListDocumentQuestions(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AskDocument Ask the AI about a passage (or the whole document); answered in the background, poll getQuestion
+// (POST /documents/{documentId}/questions)
+func (_ Unimplemented) AskDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetHealth Liveness and database check
 // (GET /health)
 func (_ Unimplemented) GetHealth(w http.ResponseWriter, r *http.Request) {
@@ -1537,6 +2009,18 @@ func (_ Unimplemented) GetProfile(w http.ResponseWriter, r *http.Request) {
 // PutProfile Create or replace the learner profile; the first save marks the user as onboarded
 // (PUT /me/profile)
 func (_ Unimplemented) PutProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetReaderSettings The learner's reading settings (defaults when never saved)
+// (GET /me/reader-settings)
+func (_ Unimplemented) GetReaderSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutReaderSettings Save the reading settings
+// (PUT /me/reader-settings)
+func (_ Unimplemented) PutReaderSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1567,6 +2051,12 @@ func (_ Unimplemented) GetProject(w http.ResponseWriter, r *http.Request, projec
 // UpdateProject Rename a project or change its goal
 // (PATCH /projects/{projectId})
 func (_ Unimplemented) UpdateProject(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProjectAnnotations Every annotation of the project (the notebook), newest first
+// (GET /projects/{projectId}/annotations)
+func (_ Unimplemented) ListProjectAnnotations(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAnnotationsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -1648,6 +2138,16 @@ func (_ Unimplemented) RetrySource(w http.ResponseWriter, r *http.Request, proje
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// (DELETE /questions/{questionId})
+func (_ Unimplemented) DeleteQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (GET /questions/{questionId})
+func (_ Unimplemented) GetQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetAiSettings Effective model settings for all three tiers
 // (GET /settings/ai)
 func (_ Unimplemented) GetAiSettings(w http.ResponseWriter, r *http.Request) {
@@ -1690,6 +2190,12 @@ func (_ Unimplemented) GenerateLesson(w http.ResponseWriter, r *http.Request, ta
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// PutTaskNote Save the learner's own words for a task (recap answers, exercise notes); empty body clears it
+// (PUT /tasks/{taskId}/note)
+func (_ Unimplemented) PutTaskNote(w http.ResponseWriter, r *http.Request, taskId TaskId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetToday What to do today across all projects, sized to the learner's daily minutes
 // (GET /today)
 func (_ Unimplemented) GetToday(w http.ResponseWriter, r *http.Request, params GetTodayParams) {
@@ -1710,6 +2216,58 @@ func (siw *ServerInterfaceWrapper) GetAiCatalog(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetAiCatalog(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAnnotation operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAnnotation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "annotationId" -------------
+	var annotationId AnnotationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "annotationId", chi.URLParam(r, "annotationId"), &annotationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "annotationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAnnotation(w, r, annotationId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAnnotation operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAnnotation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "annotationId" -------------
+	var annotationId AnnotationId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "annotationId", chi.URLParam(r, "annotationId"), &annotationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "annotationId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAnnotation(w, r, annotationId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1787,6 +2345,110 @@ func (siw *ServerInterfaceWrapper) GetDocument(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListDocumentAnnotations operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentAnnotations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", chi.URLParam(r, "documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentAnnotations(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAnnotation operation middleware
+func (siw *ServerInterfaceWrapper) CreateAnnotation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", chi.URLParam(r, "documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAnnotation(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDocumentQuestions operation middleware
+func (siw *ServerInterfaceWrapper) ListDocumentQuestions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", chi.URLParam(r, "documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDocumentQuestions(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AskDocument operation middleware
+func (siw *ServerInterfaceWrapper) AskDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "documentId" -------------
+	var documentId DocumentId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "documentId", chi.URLParam(r, "documentId"), &documentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "documentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AskDocument(w, r, documentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetHealth operation middleware
 func (siw *ServerInterfaceWrapper) GetHealth(w http.ResponseWriter, r *http.Request) {
 
@@ -1834,6 +2496,34 @@ func (siw *ServerInterfaceWrapper) PutProfile(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PutProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReaderSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetReaderSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReaderSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutReaderSettings operation middleware
+func (siw *ServerInterfaceWrapper) PutReaderSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutReaderSettings(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1940,6 +2630,48 @@ func (siw *ServerInterfaceWrapper) UpdateProject(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProject(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProjectAnnotations operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectAnnotations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "projectId" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "projectId", chi.URLParam(r, "projectId"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "projectId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProjectAnnotationsParams
+
+	// ------------- Optional query parameter "kind" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "kind", r.URL.Query(), &params.Kind, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "kind"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectAnnotations(w, r, projectId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2305,6 +3037,58 @@ func (siw *ServerInterfaceWrapper) RetrySource(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteQuestion operation middleware
+func (siw *ServerInterfaceWrapper) DeleteQuestion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "questionId" -------------
+	var questionId QuestionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "questionId", chi.URLParam(r, "questionId"), &questionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "questionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteQuestion(w, r, questionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetQuestion operation middleware
+func (siw *ServerInterfaceWrapper) GetQuestion(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "questionId" -------------
+	var questionId QuestionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "questionId", chi.URLParam(r, "questionId"), &questionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "questionId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetQuestion(w, r, questionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetAiSettings operation middleware
 func (siw *ServerInterfaceWrapper) GetAiSettings(w http.ResponseWriter, r *http.Request) {
 
@@ -2466,6 +3250,32 @@ func (siw *ServerInterfaceWrapper) GenerateLesson(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GenerateLesson(w, r, taskId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutTaskNote operation middleware
+func (siw *ServerInterfaceWrapper) PutTaskNote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "taskId" -------------
+	var taskId TaskId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taskId", chi.URLParam(r, "taskId"), &taskId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taskId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutTaskNote(w, r, taskId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2727,6 +3537,42 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/documents/{documentId}", wrapper.GetDocument)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/reader-settings", wrapper.GetReaderSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/me/reader-settings", wrapper.PutReaderSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/documents/{documentId}/annotations", wrapper.ListDocumentAnnotations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/documents/{documentId}/annotations", wrapper.CreateAnnotation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/annotations/{annotationId}", wrapper.DeleteAnnotation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/annotations/{annotationId}", wrapper.UpdateAnnotation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/projects/{projectId}/annotations", wrapper.ListProjectAnnotations)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/documents/{documentId}/questions", wrapper.ListDocumentQuestions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/documents/{documentId}/questions", wrapper.AskDocument)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/questions/{questionId}", wrapper.DeleteQuestion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/questions/{questionId}", wrapper.GetQuestion)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/tasks/{taskId}/note", wrapper.PutTaskNote)
+	})
 
 	return r
 }
@@ -2770,6 +3616,115 @@ func (response GetAiCatalog401JSONResponse) VisitGetAiCatalogResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAnnotationRequestObject struct {
+	AnnotationId AnnotationId `json:"annotationId"`
+}
+
+type DeleteAnnotationResponseObject interface {
+	VisitDeleteAnnotationResponse(w http.ResponseWriter) error
+}
+
+type DeleteAnnotation204Response struct {
+}
+
+func (response DeleteAnnotation204Response) VisitDeleteAnnotationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteAnnotation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteAnnotation401JSONResponse) VisitDeleteAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAnnotation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteAnnotation404JSONResponse) VisitDeleteAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnnotationRequestObject struct {
+	AnnotationId AnnotationId `json:"annotationId"`
+	Body         *UpdateAnnotationJSONRequestBody
+}
+
+type UpdateAnnotationResponseObject interface {
+	VisitUpdateAnnotationResponse(w http.ResponseWriter) error
+}
+
+type UpdateAnnotation200JSONResponse Annotation
+
+func (response UpdateAnnotation200JSONResponse) VisitUpdateAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnnotation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response UpdateAnnotation400JSONResponse) VisitUpdateAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnnotation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response UpdateAnnotation401JSONResponse) VisitUpdateAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAnnotation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response UpdateAnnotation404JSONResponse) VisitUpdateAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -2985,6 +3940,264 @@ func (response GetDocument404JSONResponse) VisitGetDocumentResponse(w http.Respo
 	return err
 }
 
+type ListDocumentAnnotationsRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type ListDocumentAnnotationsResponseObject interface {
+	VisitListDocumentAnnotationsResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentAnnotations200JSONResponse []Annotation
+
+func (response ListDocumentAnnotations200JSONResponse) VisitListDocumentAnnotationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotations401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListDocumentAnnotations401JSONResponse) VisitListDocumentAnnotationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentAnnotations404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListDocumentAnnotations404JSONResponse) VisitListDocumentAnnotationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnnotationRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *CreateAnnotationJSONRequestBody
+}
+
+type CreateAnnotationResponseObject interface {
+	VisitCreateAnnotationResponse(w http.ResponseWriter) error
+}
+
+type CreateAnnotation201JSONResponse Annotation
+
+func (response CreateAnnotation201JSONResponse) VisitCreateAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnnotation400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response CreateAnnotation400JSONResponse) VisitCreateAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnnotation401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response CreateAnnotation401JSONResponse) VisitCreateAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAnnotation404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response CreateAnnotation404JSONResponse) VisitCreateAnnotationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentQuestionsRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+}
+
+type ListDocumentQuestionsResponseObject interface {
+	VisitListDocumentQuestionsResponse(w http.ResponseWriter) error
+}
+
+type ListDocumentQuestions200JSONResponse []DocQuestion
+
+func (response ListDocumentQuestions200JSONResponse) VisitListDocumentQuestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentQuestions401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListDocumentQuestions401JSONResponse) VisitListDocumentQuestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDocumentQuestions404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListDocumentQuestions404JSONResponse) VisitListDocumentQuestionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskDocumentRequestObject struct {
+	DocumentId DocumentId `json:"documentId"`
+	Body       *AskDocumentJSONRequestBody
+}
+
+type AskDocumentResponseObject interface {
+	VisitAskDocumentResponse(w http.ResponseWriter) error
+}
+
+type AskDocument202JSONResponse DocQuestion
+
+func (response AskDocument202JSONResponse) VisitAskDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskDocument400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response AskDocument400JSONResponse) VisitAskDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskDocument401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response AskDocument401JSONResponse) VisitAskDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskDocument404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response AskDocument404JSONResponse) VisitAskDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskDocument409JSONResponse Error
+
+func (response AskDocument409JSONResponse) VisitAskDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AskDocument429JSONResponse struct{ QuotaExceededJSONResponse }
+
+func (response AskDocument429JSONResponse) VisitAskDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetHealthRequestObject struct {
 }
 
@@ -3129,6 +4342,91 @@ func (response PutProfile400JSONResponse) VisitPutProfileResponse(w http.Respons
 type PutProfile401JSONResponse struct{ UnauthorizedJSONResponse }
 
 func (response PutProfile401JSONResponse) VisitPutProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReaderSettingsRequestObject struct {
+}
+
+type GetReaderSettingsResponseObject interface {
+	VisitGetReaderSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetReaderSettings200JSONResponse ReaderSettings
+
+func (response GetReaderSettings200JSONResponse) VisitGetReaderSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReaderSettings401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetReaderSettings401JSONResponse) VisitGetReaderSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReaderSettingsRequestObject struct {
+	Body *PutReaderSettingsJSONRequestBody
+}
+
+type PutReaderSettingsResponseObject interface {
+	VisitPutReaderSettingsResponse(w http.ResponseWriter) error
+}
+
+type PutReaderSettings200JSONResponse ReaderSettings
+
+func (response PutReaderSettings200JSONResponse) VisitPutReaderSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReaderSettings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutReaderSettings400JSONResponse) VisitPutReaderSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutReaderSettings401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutReaderSettings401JSONResponse) VisitPutReaderSettingsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
@@ -3373,6 +4671,57 @@ func (response UpdateProject401JSONResponse) VisitUpdateProjectResponse(w http.R
 type UpdateProject404JSONResponse struct{ NotFoundJSONResponse }
 
 func (response UpdateProject404JSONResponse) VisitUpdateProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAnnotationsRequestObject struct {
+	ProjectId ProjectId `json:"projectId"`
+	Params    ListProjectAnnotationsParams
+}
+
+type ListProjectAnnotationsResponseObject interface {
+	VisitListProjectAnnotationsResponse(w http.ResponseWriter) error
+}
+
+type ListProjectAnnotations200JSONResponse []ProjectAnnotation
+
+func (response ListProjectAnnotations200JSONResponse) VisitListProjectAnnotationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAnnotations401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response ListProjectAnnotations401JSONResponse) VisitListProjectAnnotationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectAnnotations404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response ListProjectAnnotations404JSONResponse) VisitListProjectAnnotationsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
@@ -4286,6 +5635,100 @@ func (response RetrySource409JSONResponse) VisitRetrySourceResponse(w http.Respo
 	return err
 }
 
+type DeleteQuestionRequestObject struct {
+	QuestionId QuestionId `json:"questionId"`
+}
+
+type DeleteQuestionResponseObject interface {
+	VisitDeleteQuestionResponse(w http.ResponseWriter) error
+}
+
+type DeleteQuestion204Response struct {
+}
+
+func (response DeleteQuestion204Response) VisitDeleteQuestionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteQuestion401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteQuestion401JSONResponse) VisitDeleteQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteQuestion404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteQuestion404JSONResponse) VisitDeleteQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuestionRequestObject struct {
+	QuestionId QuestionId `json:"questionId"`
+}
+
+type GetQuestionResponseObject interface {
+	VisitGetQuestionResponse(w http.ResponseWriter) error
+}
+
+type GetQuestion200JSONResponse DocQuestion
+
+func (response GetQuestion200JSONResponse) VisitGetQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuestion401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetQuestion401JSONResponse) VisitGetQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuestion404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetQuestion404JSONResponse) VisitGetQuestionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAiSettingsRequestObject struct {
 }
 
@@ -4631,6 +6074,71 @@ func (response GenerateLesson429JSONResponse) VisitGenerateLessonResponse(w http
 	return err
 }
 
+type PutTaskNoteRequestObject struct {
+	TaskId TaskId `json:"taskId"`
+	Body   *PutTaskNoteJSONRequestBody
+}
+
+type PutTaskNoteResponseObject interface {
+	VisitPutTaskNoteResponse(w http.ResponseWriter) error
+}
+
+type PutTaskNote200JSONResponse TaskNoteInput
+
+func (response PutTaskNote200JSONResponse) VisitPutTaskNoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutTaskNote400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutTaskNote400JSONResponse) VisitPutTaskNoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutTaskNote401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutTaskNote401JSONResponse) VisitPutTaskNoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutTaskNote404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutTaskNote404JSONResponse) VisitPutTaskNoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTodayRequestObject struct {
 	Params GetTodayParams
 }
@@ -4686,6 +6194,12 @@ type StrictServerInterface interface {
 	// GetAiCatalog Providers and suggested models the user can pick from
 	// (GET /ai/catalog)
 	GetAiCatalog(ctx context.Context, request GetAiCatalogRequestObject) (GetAiCatalogResponseObject, error)
+
+	// (DELETE /annotations/{annotationId})
+	DeleteAnnotation(ctx context.Context, request DeleteAnnotationRequestObject) (DeleteAnnotationResponseObject, error)
+	// UpdateAnnotation Change colour or note text, or resolve a weak/reread mark
+	// (PATCH /annotations/{annotationId})
+	UpdateAnnotation(ctx context.Context, request UpdateAnnotationRequestObject) (UpdateAnnotationResponseObject, error)
 	// Login Start a session with email and password
 	// (POST /auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
@@ -4698,6 +6212,18 @@ type StrictServerInterface interface {
 	// GetDocument One document with its full content
 	// (GET /documents/{documentId})
 	GetDocument(ctx context.Context, request GetDocumentRequestObject) (GetDocumentResponseObject, error)
+	// ListDocumentAnnotations Highlights, notes and marks of one document, in text order
+	// (GET /documents/{documentId}/annotations)
+	ListDocumentAnnotations(ctx context.Context, request ListDocumentAnnotationsRequestObject) (ListDocumentAnnotationsResponseObject, error)
+	// CreateAnnotation Highlight, note, or mark a passage as «خوب یاد نگرفتم» (weak) or «بعداً دوباره بخوان» (reread)
+	// (POST /documents/{documentId}/annotations)
+	CreateAnnotation(ctx context.Context, request CreateAnnotationRequestObject) (CreateAnnotationResponseObject, error)
+	// ListDocumentQuestions Questions asked about this document (and explain/simplify/translate requests), newest first
+	// (GET /documents/{documentId}/questions)
+	ListDocumentQuestions(ctx context.Context, request ListDocumentQuestionsRequestObject) (ListDocumentQuestionsResponseObject, error)
+	// AskDocument Ask the AI about a passage (or the whole document); answered in the background, poll getQuestion
+	// (POST /documents/{documentId}/questions)
+	AskDocument(ctx context.Context, request AskDocumentRequestObject) (AskDocumentResponseObject, error)
 	// GetHealth Liveness and database check
 	// (GET /health)
 	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
@@ -4710,6 +6236,12 @@ type StrictServerInterface interface {
 	// PutProfile Create or replace the learner profile; the first save marks the user as onboarded
 	// (PUT /me/profile)
 	PutProfile(ctx context.Context, request PutProfileRequestObject) (PutProfileResponseObject, error)
+	// GetReaderSettings The learner's reading settings (defaults when never saved)
+	// (GET /me/reader-settings)
+	GetReaderSettings(ctx context.Context, request GetReaderSettingsRequestObject) (GetReaderSettingsResponseObject, error)
+	// PutReaderSettings Save the reading settings
+	// (PUT /me/reader-settings)
+	PutReaderSettings(ctx context.Context, request PutReaderSettingsRequestObject) (PutReaderSettingsResponseObject, error)
 	// ListProjects The user's learning projects, newest first
 	// (GET /projects)
 	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
@@ -4725,6 +6257,9 @@ type StrictServerInterface interface {
 	// UpdateProject Rename a project or change its goal
 	// (PATCH /projects/{projectId})
 	UpdateProject(ctx context.Context, request UpdateProjectRequestObject) (UpdateProjectResponseObject, error)
+	// ListProjectAnnotations Every annotation of the project (the notebook), newest first
+	// (GET /projects/{projectId}/annotations)
+	ListProjectAnnotations(ctx context.Context, request ListProjectAnnotationsRequestObject) (ListProjectAnnotationsResponseObject, error)
 	// GetAssessment The project's current level test (concept map, self-check, questions, result)
 	// (GET /projects/{projectId}/assessment)
 	GetAssessment(ctx context.Context, request GetAssessmentRequestObject) (GetAssessmentResponseObject, error)
@@ -4764,6 +6299,12 @@ type StrictServerInterface interface {
 	// RetrySource Re-run ingestion for a failed source
 	// (POST /projects/{projectId}/sources/{sourceId}/retry)
 	RetrySource(ctx context.Context, request RetrySourceRequestObject) (RetrySourceResponseObject, error)
+
+	// (DELETE /questions/{questionId})
+	DeleteQuestion(ctx context.Context, request DeleteQuestionRequestObject) (DeleteQuestionResponseObject, error)
+
+	// (GET /questions/{questionId})
+	GetQuestion(ctx context.Context, request GetQuestionRequestObject) (GetQuestionResponseObject, error)
 	// GetAiSettings Effective model settings for all three tiers
 	// (GET /settings/ai)
 	GetAiSettings(ctx context.Context, request GetAiSettingsRequestObject) (GetAiSettingsResponseObject, error)
@@ -4785,6 +6326,9 @@ type StrictServerInterface interface {
 	// GenerateLesson Write the lesson of a `lesson` task (medium tier, in the background); poll getTask until it is ready
 	// (POST /tasks/{taskId}/lesson)
 	GenerateLesson(ctx context.Context, request GenerateLessonRequestObject) (GenerateLessonResponseObject, error)
+	// PutTaskNote Save the learner's own words for a task (recap answers, exercise notes); empty body clears it
+	// (PUT /tasks/{taskId}/note)
+	PutTaskNote(ctx context.Context, request PutTaskNoteRequestObject) (PutTaskNoteResponseObject, error)
 	// GetToday What to do today across all projects, sized to the learner's daily minutes
 	// (GET /today)
 	GetToday(ctx context.Context, request GetTodayRequestObject) (GetTodayResponseObject, error)
@@ -4849,6 +6393,65 @@ func (sh *strictHandler) GetAiCatalog(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetAiCatalogResponseObject); ok {
 		if err := validResponse.VisitGetAiCatalogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAnnotation operation middleware
+func (sh *strictHandler) DeleteAnnotation(w http.ResponseWriter, r *http.Request, annotationId AnnotationId) {
+	var request DeleteAnnotationRequestObject
+
+	request.AnnotationId = annotationId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAnnotation(ctx, request.(DeleteAnnotationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAnnotation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAnnotationResponseObject); ok {
+		if err := validResponse.VisitDeleteAnnotationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAnnotation operation middleware
+func (sh *strictHandler) UpdateAnnotation(w http.ResponseWriter, r *http.Request, annotationId AnnotationId) {
+	var request UpdateAnnotationRequestObject
+
+	request.AnnotationId = annotationId
+
+	var body UpdateAnnotationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAnnotation(ctx, request.(UpdateAnnotationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAnnotation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAnnotationResponseObject); ok {
+		if err := validResponse.VisitUpdateAnnotationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -4968,6 +6571,124 @@ func (sh *strictHandler) GetDocument(w http.ResponseWriter, r *http.Request, doc
 	}
 }
 
+// ListDocumentAnnotations operation middleware
+func (sh *strictHandler) ListDocumentAnnotations(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request ListDocumentAnnotationsRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDocumentAnnotations(ctx, request.(ListDocumentAnnotationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentAnnotations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentAnnotationsResponseObject); ok {
+		if err := validResponse.VisitListDocumentAnnotationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAnnotation operation middleware
+func (sh *strictHandler) CreateAnnotation(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request CreateAnnotationRequestObject
+
+	request.DocumentId = documentId
+
+	var body CreateAnnotationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAnnotation(ctx, request.(CreateAnnotationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAnnotation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAnnotationResponseObject); ok {
+		if err := validResponse.VisitCreateAnnotationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDocumentQuestions operation middleware
+func (sh *strictHandler) ListDocumentQuestions(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request ListDocumentQuestionsRequestObject
+
+	request.DocumentId = documentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDocumentQuestions(ctx, request.(ListDocumentQuestionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDocumentQuestions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDocumentQuestionsResponseObject); ok {
+		if err := validResponse.VisitListDocumentQuestionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AskDocument operation middleware
+func (sh *strictHandler) AskDocument(w http.ResponseWriter, r *http.Request, documentId DocumentId) {
+	var request AskDocumentRequestObject
+
+	request.DocumentId = documentId
+
+	var body AskDocumentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AskDocument(ctx, request.(AskDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AskDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AskDocumentResponseObject); ok {
+		if err := validResponse.VisitAskDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetHealth operation middleware
 func (sh *strictHandler) GetHealth(w http.ResponseWriter, r *http.Request) {
 	var request GetHealthRequestObject
@@ -5064,6 +6785,61 @@ func (sh *strictHandler) PutProfile(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(PutProfileResponseObject); ok {
 		if err := validResponse.VisitPutProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReaderSettings operation middleware
+func (sh *strictHandler) GetReaderSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetReaderSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetReaderSettings(ctx, request.(GetReaderSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReaderSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetReaderSettingsResponseObject); ok {
+		if err := validResponse.VisitGetReaderSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutReaderSettings operation middleware
+func (sh *strictHandler) PutReaderSettings(w http.ResponseWriter, r *http.Request) {
+	var request PutReaderSettingsRequestObject
+
+	var body PutReaderSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutReaderSettings(ctx, request.(PutReaderSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutReaderSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutReaderSettingsResponseObject); ok {
+		if err := validResponse.VisitPutReaderSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -5204,6 +6980,33 @@ func (sh *strictHandler) UpdateProject(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateProjectResponseObject); ok {
 		if err := validResponse.VisitUpdateProjectResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProjectAnnotations operation middleware
+func (sh *strictHandler) ListProjectAnnotations(w http.ResponseWriter, r *http.Request, projectId ProjectId, params ListProjectAnnotationsParams) {
+	var request ListProjectAnnotationsRequestObject
+
+	request.ProjectId = projectId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProjectAnnotations(ctx, request.(ListProjectAnnotationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectAnnotations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectAnnotationsResponseObject); ok {
+		if err := validResponse.VisitListProjectAnnotationsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -5579,6 +7382,58 @@ func (sh *strictHandler) RetrySource(w http.ResponseWriter, r *http.Request, pro
 	}
 }
 
+// DeleteQuestion operation middleware
+func (sh *strictHandler) DeleteQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId) {
+	var request DeleteQuestionRequestObject
+
+	request.QuestionId = questionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteQuestion(ctx, request.(DeleteQuestionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteQuestion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteQuestionResponseObject); ok {
+		if err := validResponse.VisitDeleteQuestionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetQuestion operation middleware
+func (sh *strictHandler) GetQuestion(w http.ResponseWriter, r *http.Request, questionId QuestionId) {
+	var request GetQuestionRequestObject
+
+	request.QuestionId = questionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetQuestion(ctx, request.(GetQuestionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetQuestion")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetQuestionResponseObject); ok {
+		if err := validResponse.VisitGetQuestionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetAiSettings operation middleware
 func (sh *strictHandler) GetAiSettings(w http.ResponseWriter, r *http.Request) {
 	var request GetAiSettingsRequestObject
@@ -5773,6 +7628,39 @@ func (sh *strictHandler) GenerateLesson(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// PutTaskNote operation middleware
+func (sh *strictHandler) PutTaskNote(w http.ResponseWriter, r *http.Request, taskId TaskId) {
+	var request PutTaskNoteRequestObject
+
+	request.TaskId = taskId
+
+	var body PutTaskNoteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutTaskNote(ctx, request.(PutTaskNoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutTaskNote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutTaskNoteResponseObject); ok {
+		if err := validResponse.VisitPutTaskNoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetToday operation middleware
 func (sh *strictHandler) GetToday(w http.ResponseWriter, r *http.Request, params GetTodayParams) {
 	var request GetTodayRequestObject
@@ -5804,145 +7692,178 @@ func (sh *strictHandler) GetToday(w http.ResponseWriter, r *http.Request, params
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"02Zd1H/b4528OPnPAQA=",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

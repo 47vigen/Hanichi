@@ -21,7 +21,8 @@ import type {
   Plan,
   PlanTask,
   TaskDetail,
-  TaskDoneInput
+  TaskDoneInput,
+  TaskNoteInput
 } from '../../types';
 
 import {
@@ -29,11 +30,12 @@ import {
   getGenerateLessonResponseMock,
   getGetPlanResponseMock,
   getGetTaskResponseMock,
+  getPutTaskNoteResponseMock,
   getRetryPlanResponseMock,
   getSetTaskDoneResponseMock
 } from './plan.faker';
 
-export { getGetPlanResponseMock, getCreatePlanResponseMock, getRetryPlanResponseMock, getGetTaskResponseMock, getSetTaskDoneResponseMock, getGenerateLessonResponseMock } from './plan.faker';
+export { getGetPlanResponseMock, getCreatePlanResponseMock, getRetryPlanResponseMock, getGetTaskResponseMock, getSetTaskDoneResponseMock, getGenerateLessonResponseMock, getPutTaskNoteResponseMock } from './plan.faker';
 
 
 export const getGetPlanMockHandler = (overrideResponse?: Plan | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<Plan> | Plan), options?: RequestHandlerOptions) => {
@@ -107,11 +109,24 @@ export const getGenerateLessonMockHandler = (overrideResponse?: TaskDetail | ((i
       })
   }, options)
 }
+
+export const getPutTaskNoteMockHandler = (overrideResponse?: TaskNoteInput | ((info: Parameters<HttpResponseResolver<{ taskId: string }, TaskNoteInput>>[0]) => Promise<TaskNoteInput> | TaskNoteInput), options?: RequestHandlerOptions) => {
+  return http.put<{ taskId: string }, TaskNoteInput>('*/tasks/:taskId/note', async (info: Parameters<HttpResponseResolver<{ taskId: string }, TaskNoteInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPutTaskNoteResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getPlanMock = () => [
   getGetPlanMockHandler(),
   getCreatePlanMockHandler(),
   getRetryPlanMockHandler(),
   getGetTaskMockHandler(),
   getSetTaskDoneMockHandler(),
-  getGenerateLessonMockHandler()
+  getGenerateLessonMockHandler(),
+  getPutTaskNoteMockHandler()
 ]

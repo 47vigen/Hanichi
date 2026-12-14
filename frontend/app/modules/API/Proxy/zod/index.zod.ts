@@ -5,4 +5,5 @@ export * from './health/health.zod';
 export * from './plan/plan.zod';
 export * from './profile/profile.zod';
 export * from './projects/projects.zod';
+export * from './reader/reader.zod';
 export * from './today/today.zod';

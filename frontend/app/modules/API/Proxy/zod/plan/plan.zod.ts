@@ -185,7 +185,8 @@ export const GetTaskResponse = zod.object({
   "lessonContent": zod.string().nullish().describe('Markdown, set when lessonStatus=ready'),
   "lessonError": zod.string().nullish().describe('Persian, set when lessonStatus=failed'),
   "prevTaskId": zod.uuid().nullish().describe('Previous task in plan order'),
-  "nextTaskId": zod.uuid().nullish().describe('Next task in plan order')
+  "nextTaskId": zod.uuid().nullish().describe('Next task in plan order'),
+  "note": zod.string().nullish().describe('The learner\'s saved words for this task (putTaskNote)')
 }))
 
 /**
@@ -249,6 +250,30 @@ export const GenerateLessonResponse = zod.object({
   "lessonContent": zod.string().nullish().describe('Markdown, set when lessonStatus=ready'),
   "lessonError": zod.string().nullish().describe('Persian, set when lessonStatus=failed'),
   "prevTaskId": zod.uuid().nullish().describe('Previous task in plan order'),
-  "nextTaskId": zod.uuid().nullish().describe('Next task in plan order')
+  "nextTaskId": zod.uuid().nullish().describe('Next task in plan order'),
+  "note": zod.string().nullish().describe('The learner\'s saved words for this task (putTaskNote)')
 }))
+
+/**
+ * @summary Save the learner's own words for a task (recap answers, exercise notes); empty body clears it
+ */
+export const PutTaskNoteParams = zod.object({
+  "taskId": zod.uuid()
+})
+
+export const putTaskNoteBodyBodyMax = 20000;
+
+
+
+export const PutTaskNoteBody = zod.object({
+  "body": zod.string().max(putTaskNoteBodyBodyMax)
+})
+
+export const putTaskNoteResponseBodyMax = 20000;
+
+
+
+export const PutTaskNoteResponse = zod.object({
+  "body": zod.string().max(putTaskNoteResponseBodyMax)
+})
 

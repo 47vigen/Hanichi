@@ -61,6 +61,15 @@ export const GetTodayResponse = zod.object({
   "projectId": zod.uuid(),
   "projectTitle": zod.string(),
   "reason": zod.enum(['sources_processing', 'needs_assessment', 'assessment_in_progress', 'needs_plan', 'plan_generating', 'plan_failed', 'finished'])
-})).describe('Projects without a ready plan, or finished, with what they need next')
+})).describe('Projects without a ready plan, or finished, with what they need next'),
+  "rereads": zod.array(zod.object({
+  "annotationId": zod.uuid(),
+  "documentId": zod.uuid(),
+  "documentTitle": zod.string(),
+  "projectId": zod.uuid(),
+  "projectTitle": zod.string(),
+  "quote": zod.string().describe('The marked passage (selector.exact, clipped to 300 chars)'),
+  "createdAt": zod.iso.datetime({"offset":true})
+})).describe('Passages marked «بعداً دوباره بخوان» before today and not yet resolved, oldest first (max 10)')
 })
 

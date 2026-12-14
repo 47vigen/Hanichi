@@ -8,6 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { RereadItem } from './rereadItem';
 import type { TodayAttention } from './todayAttention';
 import type { TodayItem } from './todayItem';
 
@@ -27,4 +28,6 @@ export interface Today {
   items: TodayItem[];
   /** Projects without a ready plan, or finished, with what they need next */
   attention: TodayAttention[];
+  /** Passages marked «بعداً دوباره بخوان» before today and not yet resolved, oldest first (max 10) */
+  rereads: RereadItem[];
 }

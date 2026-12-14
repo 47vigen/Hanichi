@@ -5,4 +5,5 @@ export * from './health/health';
 export * from './plan/plan';
 export * from './profile/profile';
 export * from './projects/projects';
+export * from './reader/reader';
 export * from './today/today';

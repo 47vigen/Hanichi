@@ -28,6 +28,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BadRequestResponse,
   Error,
   NotFoundResponse,
   Plan,
@@ -35,6 +36,7 @@ import type {
   QuotaExceededResponse,
   TaskDetail,
   TaskDoneInput,
+  TaskNoteInput,
   UnauthorizedResponse
 } from '../../types';
 
@@ -751,4 +753,105 @@ export const useGenerateLesson = <TError = ErrorType<UnauthorizedResponse | NotF
         TContext
       > => {
       return useMutation(getGenerateLessonMutationOptions(options), queryClient);
+    }
+    export type putTaskNoteResponse200 = {
+  data: TaskNoteInput
+  status: 200
+}
+
+export type putTaskNoteResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type putTaskNoteResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type putTaskNoteResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type putTaskNoteResponseSuccess = (putTaskNoteResponse200) & {
+  headers: Headers;
+};
+export type putTaskNoteResponseError = (putTaskNoteResponse400 | putTaskNoteResponse401 | putTaskNoteResponse404) & {
+  headers: Headers;
+};
+
+export type putTaskNoteResponse = (putTaskNoteResponseSuccess | putTaskNoteResponseError)
+
+export const getPutTaskNoteUrl = (taskId: string,) => {
+
+
+
+
+  return `/api/tasks/${taskId}/note`
+}
+
+/**
+ * @summary Save the learner's own words for a task (recap answers, exercise notes); empty body clears it
+ */
+export const putTaskNote = async (taskId: string,
+    taskNoteInput: TaskNoteInput, options?: Parameters<typeof customFetch>[1]): Promise<putTaskNoteResponse> => {
+
+  return customFetch<putTaskNoteResponse>(getPutTaskNoteUrl(taskId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(taskNoteInput)
+  }
+);}
+
+
+
+
+
+export const getPutTaskNoteMutationKey = () => ['putTaskNote'] as const;
+
+export const getPutTaskNoteMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putTaskNote>>, TError,PutTaskNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putTaskNote>>, TError,PutTaskNoteMutationVariables, TContext> => {
+
+const mutationKey = getPutTaskNoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putTaskNote>>, PutTaskNoteMutationVariables> = (props) => {
+          const {taskId,data} = props ?? {};
+
+          return  putTaskNote(taskId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutTaskNoteMutationResult = NonNullable<Awaited<ReturnType<typeof putTaskNote>>>
+    export type PutTaskNoteMutationBody = TaskNoteInput
+    export type PutTaskNoteMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+    export type PutTaskNoteMutationVariables = {taskId: string;data: TaskNoteInput}
+
+    /** @summary Save the learner's own words for a task (recap answers, exercise notes); empty body clears it */
+export const usePutTaskNote = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putTaskNote>>, TError,PutTaskNoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putTaskNote>>,
+        TError,
+        PutTaskNoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPutTaskNoteMutationOptions(options), queryClient);
     }
