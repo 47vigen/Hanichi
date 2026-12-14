@@ -20,6 +20,7 @@ tags:
   - name: today
   - name: reader
   - name: practice
+  - name: progress
 
 security:
   - sessionCookie: []
@@ -1752,6 +1753,79 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CodeSubmission'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /activity/heartbeat:
+    post:
+      tags: [progress]
+      operationId: postHeartbeat
+      summary: Record active study time (sent about every 30 s while the learner is actively studying)
+      description: |
+        Active means the tab is visible and there was input (scroll, key, pointer, editor typing) in the last 60 s,
+        on a study page (reader, lesson/task, review, quiz, code). Heartbeats closer than 5 minutes continue the
+        same session; seconds are capped per heartbeat and per wall-clock interval so time cannot be inflated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeartbeatInput'
+      responses:
+        '204':
+          description: Recorded
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /progress:
+    get:
+      tags: [progress]
+      operationId: getProgress
+      summary: Heatmap days, streak, totals and per-project step progress
+      parameters:
+        - name: tz
+          in: query
+          required: false
+          description: IANA time zone; decides local days. Defaults to `Asia/Tehran`.
+          schema:
+            type: string
+            maxLength: 64
+        - name: from
+          in: query
+          required: false
+          description: First local day (inclusive); defaults to 364 days before today
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: Last local day (inclusive); defaults to today. At most 400 days in range.
+          schema:
+            type: string
+            format: date
+        - name: projectId
+          in: query
+          required: false
+          description: Limit days and totals to one project
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Progress'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -3738,6 +3812,147 @@ components:
         createdAt:
           type: string
           format: date-time
+
+    ActivityKind:
+      type: string
+      enum: [read, lesson, review, quiz, code, assessment, other]
+
+    HeartbeatInput:
+      type: object
+      required: [kind, seconds]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ActivityKind'
+        seconds:
+          type: integer
+          minimum: 1
+          maximum: 60
+          description: Active seconds since the previous heartbeat (client-measured)
+        projectId:
+          type: string
+          format: uuid
+          nullable: true
+        documentId:
+          type: string
+          format: uuid
+          nullable: true
+        taskId:
+          type: string
+          format: uuid
+          nullable: true
+        tz:
+          type: string
+          maxLength: 64
+          description: IANA time zone for the local day; defaults to `Asia/Tehran`
+
+    ProgressDay:
+      type: object
+      required: [date, activeSeconds, tasksDone, reviews, quizItems]
+      properties:
+        date:
+          type: string
+          format: date
+        activeSeconds:
+          type: integer
+        tasksDone:
+          type: integer
+        reviews:
+          type: integer
+          description: Flashcard reviews
+        quizItems:
+          type: integer
+          description: Quiz items answered
+        level:
+          type: integer
+          minimum: 0
+          maximum: 4
+          description: Heatmap intensity relative to the daily goal (0 none, 4 ≥ goal)
+
+    Streak:
+      type: object
+      required: [current, longest, todayCounts]
+      description: A day counts when it has at least 5 active minutes or one finished task.
+      properties:
+        current:
+          type: integer
+          description: Consecutive counted days ending today (or yesterday if today does not count yet)
+        longest:
+          type: integer
+        todayCounts:
+          type: boolean
+
+    ProgressTotals:
+      type: object
+      required: [todaySeconds, weekSeconds, monthSeconds, rangeSeconds, activeDays]
+      properties:
+        todaySeconds:
+          type: integer
+        weekSeconds:
+          type: integer
+          description: Last 7 local days including today
+        monthSeconds:
+          type: integer
+          description: Last 30 local days including today
+        rangeSeconds:
+          type: integer
+        activeDays:
+          type: integer
+          description: Days with activity in the range
+
+    ProjectProgress:
+      type: object
+      required: [projectId, title, status, totalSteps, completedSteps, remainingSteps, activeSeconds]
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/ProjectStatus'
+        totalSteps:
+          type: integer
+        completedSteps:
+          type: integer
+        remainingSteps:
+          type: integer
+        remainingMinutes:
+          type: integer
+          nullable: true
+        estimatedFinish:
+          type: string
+          format: date
+          nullable: true
+        activeSeconds:
+          type: integer
+          description: In the requested range
+
+    Progress:
+      type: object
+      required: [from, to, dailyGoalMinutes, days, streak, totals, projects]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        dailyGoalMinutes:
+          type: integer
+          description: From the learner profile
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgressDay'
+          description: Every day in the range, oldest first (zeros included)
+        streak:
+          $ref: '#/components/schemas/Streak'
+        totals:
+          $ref: '#/components/schemas/ProgressTotals'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectProgress'
 
     RereadItem:
       type: object

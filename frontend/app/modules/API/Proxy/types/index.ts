@@ -9,6 +9,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './activityKind';
 export * from './aiCatalog';
 export * from './aiCatalogModel';
 export * from './aiCatalogProvider';
@@ -58,6 +59,7 @@ export * from './error';
 export * from './exerciseCreate';
 export * from './exerciseStatus';
 export * from './getDocumentTranslationParams';
+export * from './getProgressParams';
 export * from './getReviewQueueParams';
 export * from './getTodayParams';
 export * from './getTodayQuizParams';
@@ -65,6 +67,7 @@ export * from './gradingStatus';
 export * from './health';
 export * from './healthDatabase';
 export * from './healthStatus';
+export * from './heartbeatInput';
 export * from './highlightColor';
 export * from './learnerLevel';
 export * from './learnerProfile';
@@ -82,9 +85,13 @@ export * from './planStatus';
 export * from './planStep';
 export * from './planStructure';
 export * from './planTask';
+export * from './progress';
+export * from './progressDay';
+export * from './progressTotals';
 export * from './project';
 export * from './projectAnnotation';
 export * from './projectCreate';
+export * from './projectProgress';
 export * from './projectStatus';
 export * from './projectSummary';
 export * from './projectUpdate';
@@ -123,6 +130,7 @@ export * from './sourceKind';
 export * from './sourceStatus';
 export * from './startTodayQuizParams';
 export * from './stepStatus';
+export * from './streak';
 export * from './studyHabit';
 export * from './studyTime';
 export * from './submissionCreate';
