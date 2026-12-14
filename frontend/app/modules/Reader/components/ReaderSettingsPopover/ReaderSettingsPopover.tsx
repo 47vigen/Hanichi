@@ -134,7 +134,6 @@ export const ReaderSettingsControls = ({settings, onUpdate, className}: ReaderSe
         options={FA_FONTS.map((fontKey) => ({
           id: fontKey,
           label: FA_FONT_META[fontKey].label || fontKey,
-          description: FA_FONT_META[fontKey].hint,
           // Preview each option in its own font (falls back to Vazirmatn when the licensed file is absent).
           style: {fontFamily: `${FA_FONT_FAMILY[fontKey]}, 'Vazirmatn Variable'`}
         }))}
