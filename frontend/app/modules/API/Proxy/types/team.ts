@@ -8,6 +8,8 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { GroupAccess } from './groupAccess';
+import type { GroupCategory } from './groupCategory';
 import type { TeamInvite } from './teamInvite';
 import type { TeamMember } from './teamMember';
 import type { TeamProject } from './teamProject';
@@ -15,6 +17,19 @@ import type { TeamRole } from './teamRole';
 import type { TeamVisibility } from './teamVisibility';
 
 export interface Team {
+  code: string;
+  /** @nullable */
+  description?: string | null;
+  category: GroupCategory;
+  access: GroupAccess;
+  /** @nullable */
+  ratingAvg?: number | null;
+  ratingCount: number;
+  /**
+     * Managers only
+     * @nullable
+     */
+  pendingRequestCount?: number | null;
   id: string;
   name: string;
   myRole: TeamRole;

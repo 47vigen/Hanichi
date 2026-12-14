@@ -8,9 +8,18 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { GroupAccess } from './groupAccess';
+import type { GroupCategory } from './groupCategory';
 import type { TeamVisibility } from './teamVisibility';
 
 export interface TeamUpdate {
+  /**
+     * @maxLength 600
+     * @nullable
+     */
+  description?: string | null;
+  category?: GroupCategory;
+  access?: GroupAccess;
   /**
      * @minLength 1
      * @maxLength 80

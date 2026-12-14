@@ -15,6 +15,9 @@ import * as zod from 'zod';
  * @summary Teams I belong to
  */
 export const ListTeamsResponseItem = zod.object({
+  "code": zod.string(),
+  "category": zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']),
+  "access": zod.enum(['public', 'private']).describe('public: anyone can see details and join; private: listed with limited data, join by request'),
   "id": zod.uuid(),
   "name": zod.string(),
   "myRole": zod.enum(['owner', 'manager', 'member']),
@@ -26,16 +29,28 @@ export const ListTeamsResponse = zod.array(ListTeamsResponseItem)
 /**
  * @summary Create a team; the creator becomes owner
  */
+export const createTeamBodyDescriptionMax = 600;
+
 export const createTeamBodyNameMin = 1;
 export const createTeamBodyNameMax = 80;
 
 
 
 export const CreateTeamBody = zod.object({
+  "description": zod.string().max(createTeamBodyDescriptionMax).nullish(),
+  "category": zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']).optional(),
+  "access": zod.enum(['public', 'private']).optional().describe('public: anyone can see details and join; private: listed with limited data, join by request'),
   "name": zod.string().min(createTeamBodyNameMin).max(createTeamBodyNameMax)
 })
 
 export const CreateTeamResponse = zod.object({
+  "code": zod.string(),
+  "description": zod.string().nullish(),
+  "category": zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']),
+  "access": zod.enum(['public', 'private']).describe('public: anyone can see details and join; private: listed with limited data, join by request'),
+  "ratingAvg": zod.number().nullish(),
+  "ratingCount": zod.int(),
+  "pendingRequestCount": zod.int().nullish().describe('Managers only'),
   "id": zod.uuid(),
   "name": zod.string(),
   "myRole": zod.enum(['owner', 'manager', 'member']),
@@ -76,6 +91,13 @@ export const GetTeamParams = zod.object({
 })
 
 export const GetTeamResponse = zod.object({
+  "code": zod.string(),
+  "description": zod.string().nullish(),
+  "category": zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']),
+  "access": zod.enum(['public', 'private']).describe('public: anyone can see details and join; private: listed with limited data, join by request'),
+  "ratingAvg": zod.number().nullish(),
+  "ratingCount": zod.int(),
+  "pendingRequestCount": zod.int().nullish().describe('Managers only'),
   "id": zod.uuid(),
   "name": zod.string(),
   "myRole": zod.enum(['owner', 'manager', 'member']),
@@ -115,17 +137,29 @@ export const UpdateTeamParams = zod.object({
   "teamId": zod.uuid()
 })
 
+export const updateTeamBodyDescriptionMax = 600;
+
 export const updateTeamBodyNameMin = 1;
 export const updateTeamBodyNameMax = 80;
 
 
 
 export const UpdateTeamBody = zod.object({
+  "description": zod.string().max(updateTeamBodyDescriptionMax).nullish(),
+  "category": zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']).optional(),
+  "access": zod.enum(['public', 'private']).optional().describe('public: anyone can see details and join; private: listed with limited data, join by request'),
   "name": zod.string().min(updateTeamBodyNameMin).max(updateTeamBodyNameMax).optional(),
   "visibility": zod.enum(['managers', 'team']).optional()
 })
 
 export const UpdateTeamResponse = zod.object({
+  "code": zod.string(),
+  "description": zod.string().nullish(),
+  "category": zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']),
+  "access": zod.enum(['public', 'private']).describe('public: anyone can see details and join; private: listed with limited data, join by request'),
+  "ratingAvg": zod.number().nullish(),
+  "ratingCount": zod.int(),
+  "pendingRequestCount": zod.int().nullish().describe('Managers only'),
   "id": zod.uuid(),
   "name": zod.string(),
   "myRole": zod.enum(['owner', 'manager', 'member']),
@@ -230,6 +264,13 @@ export const AcceptInviteParams = zod.object({
 })
 
 export const AcceptInviteResponse = zod.object({
+  "code": zod.string(),
+  "description": zod.string().nullish(),
+  "category": zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']),
+  "access": zod.enum(['public', 'private']).describe('public: anyone can see details and join; private: listed with limited data, join by request'),
+  "ratingAvg": zod.number().nullish(),
+  "ratingCount": zod.int(),
+  "pendingRequestCount": zod.int().nullish().describe('Managers only'),
   "id": zod.uuid(),
   "name": zod.string(),
   "myRole": zod.enum(['owner', 'manager', 'member']),
@@ -275,6 +316,13 @@ export const UpdateTeamMemberBody = zod.object({
 })
 
 export const UpdateTeamMemberResponse = zod.object({
+  "code": zod.string(),
+  "description": zod.string().nullish(),
+  "category": zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']),
+  "access": zod.enum(['public', 'private']).describe('public: anyone can see details and join; private: listed with limited data, join by request'),
+  "ratingAvg": zod.number().nullish(),
+  "ratingCount": zod.int(),
+  "pendingRequestCount": zod.int().nullish().describe('Managers only'),
   "id": zod.uuid(),
   "name": zod.string(),
   "myRole": zod.enum(['owner', 'manager', 'member']),

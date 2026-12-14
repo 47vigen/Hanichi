@@ -26,6 +26,7 @@ tags:
   - name: mcp
   - name: teams
   - name: podcast
+  - name: groups
 
 security:
   - sessionCookie: []
@@ -3152,6 +3153,394 @@ paths:
         '206':
           description: Partial audio
         '404': *id002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /groups/explore:
+    get:
+      tags:
+      - groups
+      operationId: exploreGroups
+      summary: Browse and search groups
+      description: Every group is listed (public and private). Private groups expose only the limited card (no description, no projects); join them by request.
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+          maxLength: 80
+        description: Free text over name/description. Also matches a group code exactly (e.g. `K7QM2X9A`) and `@handle` returns groups owned by that public profile.
+      - name: category
+        in: query
+        schema:
+          $ref: '#/components/schemas/GroupCategory'
+      - name: access
+        in: query
+        schema:
+          $ref: '#/components/schemas/GroupAccess'
+      - name: sort
+        in: query
+        schema:
+          $ref: '#/components/schemas/GroupSort'
+      - name: cursor
+        in: query
+        schema:
+          type: string
+        description: Opaque cursor from the previous page
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+      responses:
+        '200':
+          description: Groups
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupPage'
+        '400': &id003
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /groups/categories:
+    get:
+      tags:
+      - groups
+      operationId: listGroupCategories
+      summary: Categories with group counts (for filter chips)
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroupCategoryCount'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /groups/{teamId}:
+    parameters:
+    - &id001
+      name: teamId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - groups
+      operationId: getGroup
+      summary: Group card for anyone signed in (limited for private groups unless I am a member)
+      responses:
+        '200':
+          description: Group
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupCard'
+        '404': &id002
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /groups/{teamId}/join:
+    parameters:
+    - *id001
+    post:
+      tags:
+      - groups
+      operationId: joinGroup
+      summary: Join a public group directly; team projects are copied to me
+      responses:
+        '200':
+          description: Joined
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '404': *id002
+        '409':
+          description: '`already_member` or `private_group` (send a join request instead)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /groups/{teamId}/join-requests:
+    parameters:
+    - *id001
+    post:
+      tags:
+      - groups
+      operationId: requestToJoinGroup
+      summary: Ask to join a private group; a manager approves or rejects
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinRequestCreate'
+      responses:
+        '201':
+          description: Requested
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequest'
+        '400': *id003
+        '404': *id002
+        '429': &id005
+          $ref: '#/components/responses/QuotaExceeded'
+        '409':
+          description: '`already_member`, `already_requested` or `public_group`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /groups/{teamId}/rating:
+    parameters:
+    - *id001
+    put:
+      tags:
+      - groups
+      operationId: rateGroup
+      summary: Rate a group 1–5 (members only; one rating per user, editable)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupRatingInput'
+      responses:
+        '200':
+          description: Rated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupCard'
+        '400': *id003
+        '404': *id002
+        '403': &id004
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+      - groups
+      operationId: deleteGroupRating
+      summary: Remove my rating
+      responses:
+        '204': &id006
+          description: Done
+        '404': *id002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /groups/{teamId}/ratings:
+    parameters:
+    - *id001
+    get:
+      tags:
+      - groups
+      operationId: listGroupRatings
+      summary: Recent ratings with comments (public groups, or members of private ones)
+      responses:
+        '200':
+          description: Ratings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GroupReview'
+        '404': *id002
+        '403': *id004
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /groups/{teamId}/projects/{teamProjectId}/clone:
+    parameters:
+    - *id001
+    - name: teamProjectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      tags:
+      - groups
+      operationId: cloneGroupProject
+      summary: Duplicate a group project (plan, steps, tasks, documents) into my own independent project that does not follow later edits
+      description: Allowed for any signed-in user on public groups, and for members of private groups.
+      responses:
+        '201':
+          description: Cloned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectCloneResult'
+        '404': *id002
+        '403': *id004
+        '429': *id005
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/join-requests:
+    parameters:
+    - *id001
+    get:
+      tags:
+      - groups
+      operationId: listTeamJoinRequests
+      summary: Pending join requests (owner/manager)
+      responses:
+        '200':
+          description: Requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JoinRequest'
+        '404': *id002
+        '403': *id004
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/join-requests/{requestId}/approve:
+    parameters:
+    - *id001
+    - name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      tags:
+      - groups
+      operationId: approveTeamJoinRequest
+      summary: 'Approve: the user becomes a member and gets the team projects'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequest'
+        '404': *id002
+        '403': *id004
+        '409':
+          description: '`not_pending`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /teams/{teamId}/join-requests/{requestId}/reject:
+    parameters:
+    - *id001
+    - name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      tags:
+      - groups
+      operationId: rejectTeamJoinRequest
+      summary: Reject the request
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinRequest'
+        '404': *id002
+        '403': *id004
+        '409':
+          description: '`not_pending`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/join-requests:
+    get:
+      tags:
+      - groups
+      operationId: listMyJoinRequests
+      summary: My join requests (latest first)
+      responses:
+        '200':
+          description: Requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JoinRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/join-requests/{requestId}:
+    parameters:
+    - name: requestId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    delete:
+      tags:
+      - groups
+      operationId: cancelMyJoinRequest
+      summary: Cancel a pending request
+      responses:
+        '204': *id006
+        '404': *id002
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects/{projectId}/to-group:
+    parameters:
+    - name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      tags:
+      - groups
+      operationId: convertProjectToGroup
+      summary: 'Turn my personal project into a group: creates the group (I am owner) and shares this project as its first team project'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectToGroupInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '400': *id003
+        '404': *id002
+        '409':
+          description: '`plan_not_ready`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -6354,6 +6743,12 @@ components:
     TeamSummary:
       type: object
       properties:
+        code:
+          type: string
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        access:
+          $ref: '#/components/schemas/GroupAccess'
         id: *id004
         name:
           type: string
@@ -6364,6 +6759,9 @@ components:
         projectCount:
           type: integer
       required:
+      - code
+      - category
+      - access
       - id
       - name
       - myRole
@@ -6438,6 +6836,24 @@ components:
     Team:
       type: object
       properties:
+        code:
+          type: string
+        description:
+          type: string
+          nullable: true
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        access:
+          $ref: '#/components/schemas/GroupAccess'
+        ratingAvg:
+          type: number
+          nullable: true
+        ratingCount:
+          type: integer
+        pendingRequestCount:
+          type: integer
+          nullable: true
+          description: Managers only
         id: *id004
         name:
           type: string
@@ -6460,6 +6876,10 @@ components:
             $ref: '#/components/schemas/TeamProject'
         createdAt: *id003
       required:
+      - code
+      - category
+      - access
+      - ratingCount
       - id
       - name
       - myRole
@@ -6470,6 +6890,14 @@ components:
     TeamCreate:
       type: object
       properties:
+        description:
+          type: string
+          maxLength: 600
+          nullable: true
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        access:
+          $ref: '#/components/schemas/GroupAccess'
         name:
           type: string
           minLength: 1
@@ -6479,6 +6907,14 @@ components:
     TeamUpdate:
       type: object
       properties:
+        description:
+          type: string
+          maxLength: 600
+          nullable: true
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        access:
+          $ref: '#/components/schemas/GroupAccess'
         name:
           type: string
           minLength: 1
@@ -6833,3 +7269,259 @@ components:
           minimum: 3
           maximum: 15
           description: Target length, default 6
+
+    # ----------------------------------------------------------------- M11 groups
+
+    GroupCategory:
+      type: string
+      enum:
+      - language
+      - programming
+      - science
+      - math
+      - art
+      - business
+      - personal_growth
+      - exam
+      - other
+    GroupAccess:
+      type: string
+      enum:
+      - public
+      - private
+      description: 'public: anyone can see details and join; private: listed with limited data, join by request'
+    GroupSort:
+      type: string
+      enum:
+      - popular
+      - rating
+      - new
+    GroupMemberStatus:
+      type: string
+      enum:
+      - none
+      - joined
+      - requested
+    GroupOwner:
+      type: object
+      properties:
+        displayName:
+          type: string
+        handle:
+          type: string
+          description: Only when the owner shares a public profile
+          nullable: true
+        avatarKey:
+          type: string
+          nullable: true
+      required:
+      - displayName
+    GroupProjectPreview:
+      type: object
+      properties:
+        id: &id001
+          type: string
+          format: uuid
+        title:
+          type: string
+        totalSteps:
+          type: integer
+      required:
+      - id
+      - title
+      - totalSteps
+    GroupCard:
+      type: object
+      properties:
+        id: *id001
+        code:
+          type: string
+          description: Short public code to search/share, 8 chars
+        name:
+          type: string
+        description:
+          type: string
+          description: Null for private groups when I am not a member
+          nullable: true
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        access:
+          $ref: '#/components/schemas/GroupAccess'
+        memberCount:
+          type: integer
+        projectCount:
+          type: integer
+        ratingAvg:
+          type: number
+          description: 1–5, null when unrated
+          nullable: true
+        ratingCount:
+          type: integer
+        myRating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          nullable: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/GroupOwner'
+          nullable: true
+        myStatus:
+          $ref: '#/components/schemas/GroupMemberStatus'
+        myRole:
+          allOf:
+          - $ref: '#/components/schemas/TeamRole'
+          nullable: true
+        myRequestId:
+          type: string
+          format: uuid
+          nullable: true
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupProjectPreview'
+          nullable: true
+        createdAt: &id002
+          type: string
+          format: date-time
+      required:
+      - id
+      - code
+      - name
+      - category
+      - access
+      - memberCount
+      - projectCount
+      - ratingCount
+      - myStatus
+      - createdAt
+    GroupPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupCard'
+        nextCursor:
+          type: string
+          nullable: true
+      required:
+      - items
+    GroupCategoryCount:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        count:
+          type: integer
+      required:
+      - category
+      - count
+    JoinRequestStatus:
+      type: string
+      enum:
+      - pending
+      - approved
+      - rejected
+      - cancelled
+    JoinRequest:
+      type: object
+      properties:
+        id: *id001
+        teamId: *id001
+        teamName:
+          type: string
+        status:
+          $ref: '#/components/schemas/JoinRequestStatus'
+        user:
+          $ref: '#/components/schemas/TeamMemberRef'
+        message:
+          type: string
+          nullable: true
+        createdAt: *id002
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - teamId
+      - teamName
+      - status
+      - user
+      - createdAt
+    TeamMemberRef:
+      type: object
+      properties:
+        userId: *id001
+        displayName:
+          type: string
+        handle:
+          type: string
+          nullable: true
+        avatarKey:
+          type: string
+          nullable: true
+      required:
+      - userId
+      - displayName
+    JoinRequestCreate:
+      type: object
+      properties:
+        message:
+          type: string
+          maxLength: 300
+          nullable: true
+    GroupRatingInput:
+      type: object
+      properties:
+        stars:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          maxLength: 300
+          nullable: true
+      required:
+      - stars
+    GroupReview:
+      type: object
+      properties:
+        stars:
+          type: integer
+        comment:
+          type: string
+          nullable: true
+        user:
+          $ref: '#/components/schemas/TeamMemberRef'
+        updatedAt: *id002
+      required:
+      - stars
+      - user
+      - updatedAt
+    ProjectToGroupInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          maxLength: 600
+          nullable: true
+        category:
+          $ref: '#/components/schemas/GroupCategory'
+        access:
+          $ref: '#/components/schemas/GroupAccess'
+      required:
+      - name
+      - category
+      - access
+    ProjectCloneResult:
+      type: object
+      properties:
+        projectId: *id001
+      required:
+      - projectId

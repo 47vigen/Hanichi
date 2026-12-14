@@ -8,9 +8,14 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { GroupAccess } from './groupAccess';
+import type { GroupCategory } from './groupCategory';
 import type { TeamRole } from './teamRole';
 
 export interface TeamSummary {
+  code: string;
+  category: GroupCategory;
+  access: GroupAccess;
   id: string;
   name: string;
   myRole: TeamRole;
