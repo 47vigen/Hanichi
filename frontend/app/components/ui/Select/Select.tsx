@@ -1,4 +1,5 @@
 import {Check, ChevronDown} from 'lucide-react';
+import type {CSSProperties} from 'react';
 import {
   Button as AriaButton,
   Select as AriaSelect,
@@ -16,6 +17,8 @@ export type SelectOption = {
   id: string;
   label: string;
   description?: string;
+  /** Optional inline style for the option label (e.g. previewing a font). */
+  style?: CSSProperties;
 };
 
 export type SelectProps = {
@@ -26,6 +29,8 @@ export type SelectProps = {
   placeholder?: string;
   errorMessage?: string;
   isDisabled?: boolean;
+  /** `sm` is a compact variant for popovers and toolbars. */
+  size?: 'md' | 'sm';
   className?: string;
 };
 
@@ -37,8 +42,10 @@ export const Select = ({
   placeholder = 'انتخاب کنید',
   errorMessage,
   isDisabled,
+  size = 'md',
   className
 }: SelectProps) => {
+  const selectedStyle = options.find((option) => option.id === value)?.style;
   const handleSelectionChange = (key: Key | null) => {
     if (key != null) onChange(String(key));
   };
@@ -52,15 +59,18 @@ export const Select = ({
       placeholder={placeholder}
       className={cn('flex flex-col gap-2', className)}
     >
-      <Label className="text-sm font-semibold text-ink-soft">{label}</Label>
+      <Label className={cn('font-semibold text-ink-soft', size === 'sm' ? 'text-xs font-bold' : 'text-sm')}>
+        {label}
+      </Label>
       <AriaButton
         className={cn(
-          'flex h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border-2 border-line bg-surface px-4 text-start text-base text-ink outline-none transition',
+          'flex w-full cursor-pointer items-center justify-between gap-2 rounded-2xl border-2 border-line bg-surface px-4 text-start text-ink outline-none transition',
+          size === 'sm' ? 'h-10 rounded-xl px-3 text-sm font-bold' : 'h-12 text-base',
           'focus-visible:border-ink disabled:cursor-not-allowed disabled:opacity-50',
           errorMessage && 'border-danger'
         )}
       >
-        <SelectValue className="truncate data-[placeholder]:text-ink-soft/60" />
+        <SelectValue className="truncate data-[placeholder]:text-ink-soft/60" style={selectedStyle} />
         <ChevronDown className="size-4 shrink-0 text-ink-soft" />
       </AriaButton>
       <FieldError className="text-sm text-danger">{errorMessage}</FieldError>
@@ -75,7 +85,9 @@ export const Select = ({
               {({isSelected}) => (
                 <>
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate" style={item.style}>
+                      {item.label}
+                    </span>
                     {item.description && <span className="text-xs text-ink-soft">{item.description}</span>}
                   </span>
                   {isSelected && <Check className="size-4 shrink-0 text-accent" />}

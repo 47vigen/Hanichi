@@ -16,6 +16,7 @@ import {cn} from 'tailwind-variants';
 
 import type {ReaderSettings, ReaderTheme, TranslationLang} from '@API/Proxy/types';
 
+import {Select} from '@components/ui/Select';
 import {Switch} from '@components/ui/Switch';
 import {THEME_ICONS} from '@components/widget/AppBar/themeOptions';
 import {useAppearance} from '@libs/Appearance';
@@ -125,36 +126,19 @@ export const ReaderSettingsControls = ({settings, onUpdate, className}: ReaderSe
       </RadioGroup>
 
       {/* Persian font */}
-      <RadioGroup
-        aria-label="فونت فارسی"
+      <Select
+        label="فونت فارسی"
+        size="sm"
         value={settings.faFont}
         onChange={(val) => onUpdate({faFont: val as ReaderSettings['faFont']})}
-        className="flex flex-col gap-2"
-      >
-        <Label className="text-xs font-bold text-ink-soft">فونت فارسی</Label>
-        <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-paper p-1">
-          {FA_FONTS.map((fontKey) => {
-            const meta = FA_FONT_META[fontKey];
-            return (
-              <Radio
-                key={fontKey}
-                value={fontKey}
-                // Preview each option in its own font (falls back to Vazirmatn when the licensed file is absent).
-                style={{fontFamily: `${FA_FONT_FAMILY[fontKey]}, 'Vazirmatn Variable'`}}
-                className={({isSelected, isFocusVisible}) =>
-                  cn(
-                    'cursor-pointer rounded-xl px-2 py-2 text-center text-xs font-bold transition outline-none',
-                    isSelected ? 'bg-surface text-ink shadow-xs' : 'text-ink-soft hover:text-ink',
-                    isFocusVisible && 'ring-2 ring-accent/40'
-                  )
-                }
-              >
-                {meta.label || fontKey}
-              </Radio>
-            );
-          })}
-        </div>
-      </RadioGroup>
+        options={FA_FONTS.map((fontKey) => ({
+          id: fontKey,
+          label: FA_FONT_META[fontKey].label || fontKey,
+          description: FA_FONT_META[fontKey].hint,
+          // Preview each option in its own font (falls back to Vazirmatn when the licensed file is absent).
+          style: {fontFamily: `${FA_FONT_FAMILY[fontKey]}, 'Vazirmatn Variable'`}
+        }))}
+      />
 
       {/* Latin font */}
       <RadioGroup
