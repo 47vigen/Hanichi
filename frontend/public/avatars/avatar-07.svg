@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" stroke="#302638" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<defs><linearGradient id="07-bg" x2="28%" y2="100%"><stop stop-color="#ffa9c2"/>
+<stop offset="1" stop-color="#d65280"/>
+</linearGradient><linearGradient id="07-main" x2="28%" y2="100%"><stop stop-color="#613442"/>
+<stop offset="1" stop-color="#2d2032"/>
+</linearGradient></defs>
+<rect width="128" height="128" rx="28" fill="url(#07-bg)" stroke="none"/>
+<path d="M17 26q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="#fff5d9" stroke="none"/>
+<path d="M110 12q1 4 5 5q-4 1 -5 5q-1 -4 -5 -5q4 -1 5 -5Z" fill="#fff5d9" stroke="none"/>
+<path d="M113 83q1 5 6 6q-5 1 -6 6q-1 -5 -6 -6q5 -1 6 -6Z" fill="#fff5d9" stroke="none"/>
+<path d="M14 73q1 3 4 4q-3 1 -4 4q-1 -3 -4 -4q3 -1 4 -4Z" fill="#fff5d9" stroke="none"/>
+<path d="M21 117Q23 84 64 84T107 117Q65 129 21 117Z" fill="#73dbcc" />
+<path d="M30 89Q8 84 20 64Q7 46 29 37Q27 15 48 20Q64 1 79 21Q100 14 101 39Q120 52 107 66Q117 89 92 91Z" fill="url(#07-main)" />
+<ellipse cx="64" cy="64" rx="32" ry="31" fill="#9e5439" />
+<path d="M30 53Q39 61 50 46Q61 55 73 39Q80 53 98 52L94 32 64 23 35 32Z" fill="#482839" stroke="none"/>
+<ellipse cx="51" cy="65" rx="4" ry="5" fill="#302638" stroke="none"/>
+<ellipse cx="52" cy="63" rx="1.6" ry="1.6" fill="#fff5d9" stroke="none"/>
+<ellipse cx="77" cy="65" rx="4" ry="5" fill="#302638" stroke="none"/>
+<ellipse cx="78" cy="63" rx="1.6" ry="1.6" fill="#fff5d9" stroke="none"/>
+<path d="M58 75q6 7 12 0" fill="none" />
+<ellipse cx="43" cy="72" rx="5" ry="2.8" fill="#f38069" stroke="none"/>
+<ellipse cx="85" cy="72" rx="5" ry="2.8" fill="#f38069" stroke="none"/>
+<ellipse cx="35" cy="81" rx="5" ry="5" fill="#ffbd42" />
+<ellipse cx="93" cy="81" rx="5" ry="5" fill="#ffbd42" />
+<path d="M90 41C90 34 82 32 82 23A16 16 0 0 1 114 23C114 32 106 34 106 41Z" fill="#ffe670" />
+<path d="M91 41H105V48H91Z" fill="#fff5d9" />
+<path d="M98 40V29L93 24M98 29L103 24M75 23H70M119 23H123" fill="none" />
+</svg>

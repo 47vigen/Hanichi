@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none" stroke="#302638" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<defs><linearGradient id="05-bg" x2="28%" y2="100%"><stop stop-color="#d9c2ff"/>
+<stop offset="1" stop-color="#9070cb"/>
+</linearGradient><linearGradient id="05-main" x2="28%" y2="100%"><stop stop-color="#fff9e5"/>
+<stop offset="1" stop-color="#d5b889"/>
+</linearGradient></defs>
+<rect width="128" height="128" rx="28" fill="url(#05-bg)" stroke="none"/>
+<path d="M17 26q1 6 7 7q-6 1 -7 7q-1 -6 -7 -7q6 -1 7 -7Z" fill="#fff5d9" stroke="none"/>
+<path d="M110 12q1 4 5 5q-4 1 -5 5q-1 -4 -5 -5q4 -1 5 -5Z" fill="#fff5d9" stroke="none"/>
+<path d="M113 83q1 5 6 6q-5 1 -6 6q-1 -5 -6 -6q5 -1 6 -6Z" fill="#fff5d9" stroke="none"/>
+<path d="M14 73q1 3 4 4q-3 1 -4 4q-1 -3 -4 -4q3 -1 4 -4Z" fill="#fff5d9" stroke="none"/>
+<path d="M21 117Q23 84 64 84T107 117Q65 129 21 117Z" fill="#e97b67" />
+<path d="M23 66L24 21Q25 12 50 34Q64 31 78 34Q103 12 104 21L105 66C111 113 17 113 23 66Z" fill="url(#05-main)" />
+<path d="M32 44V30L44 39M96 44V30L84 39" fill="#f39585" stroke="none"/>
+<path d="M54 36l3 10m7-11v13m10-12-3 10" fill="none" stroke="#aa7457" stroke-width="5"/>
+<ellipse cx="45" cy="61" rx="5" ry="6" fill="#302638" stroke="none"/>
+<ellipse cx="46" cy="59" rx="1.6" ry="1.6" fill="#fff5d9" stroke="none"/>
+<ellipse cx="83" cy="61" rx="5" ry="6" fill="#302638" stroke="none"/>
+<ellipse cx="84" cy="59" rx="1.6" ry="1.6" fill="#fff5d9" stroke="none"/>
+<ellipse cx="64" cy="69" rx="4" ry="3" fill="#ef6446" />
+<path d="M64 72q-4 9-11 3M64 72q4 9 11 3M32 70L13 66M32 76L14 80M96 70L115 66M96 76L114 80" fill="none" />
+<g transform="rotate(-18 64 100)"><path d="M28 93H93L110 100 93 107H28Z" fill="#ffbd42" />
+<path d="M90 93L110 100 90 107Z" fill="#fff5d9" />
+<path d="M102 97L110 100 102 103Z" fill="#302638" stroke="none"/>
+<path d="M28 93H40V107H28Z" fill="#ef6446" />
+</g><ellipse cx="42" cy="110" rx="10" ry="8" fill="url(#05-main)" />
+<ellipse cx="77" cy="103" rx="9" ry="8" fill="url(#05-main)" />
+</svg>
