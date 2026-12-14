@@ -6,10 +6,15 @@ export class ApiError extends Error {
   readonly code: string;
 
   constructor(status: number, body?: Partial<ApiErrorBody>) {
-    super(body?.message ?? `HTTP ${status}`);
+    const code = body?.code ?? 'unknown';
+    const message =
+      status === 409 && code === 'awaiting_agent'
+        ? 'این کار منتظر مدل متصل از طریق MCP است'
+        : (body?.message ?? `HTTP ${status}`);
+    super(message);
     this.name = 'ApiError';
     this.status = status;
-    this.code = body?.code ?? 'unknown';
+    this.code = code;
   }
 }
 

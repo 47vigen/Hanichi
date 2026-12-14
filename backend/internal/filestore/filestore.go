@@ -1,4 +1,4 @@
-// Package filestore stores user-uploaded PDFs on disk, one directory per user.
+// Package filestore stores private files on disk, one directory per user.
 package filestore
 
 import (
@@ -51,11 +51,20 @@ func (s Store) SavePDF(userID uuid.UUID, r io.Reader) (string, error) {
 		return "", ErrNotPDF
 	}
 
+	return s.save(userID, ".pdf", br)
+}
+
+// SaveMP3 stores audio produced by the podcast encoder.
+func (s Store) SaveMP3(userID uuid.UUID, r io.Reader) (string, error) {
+	return s.save(userID, ".mp3", r)
+}
+
+func (s Store) save(userID uuid.UUID, extension string, r io.Reader) (string, error) {
 	var rnd [16]byte
 	if _, err := rand.Read(rnd[:]); err != nil {
 		return "", err
 	}
-	rel := path.Join(userID.String(), hex.EncodeToString(rnd[:])+".pdf")
+	rel := path.Join(userID.String(), hex.EncodeToString(rnd[:])+extension)
 	full := filepath.Join(s.Dir, filepath.FromSlash(rel))
 	if err := os.MkdirAll(filepath.Dir(full), 0o700); err != nil {
 		return "", fmt.Errorf("create upload dir: %w", err)
@@ -64,7 +73,7 @@ func (s Store) SavePDF(userID uuid.UUID, r io.Reader) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("create upload: %w", err)
 	}
-	n, err := io.Copy(f, io.LimitReader(br, s.max()+1))
+	n, err := io.Copy(f, io.LimitReader(r, s.max()+1))
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}

@@ -13,6 +13,7 @@ import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
 
 import {BidiText} from '@components/ui/BidiText';
 import {Logo} from '@components/ui/Logo';
+import {UserAvatar} from '@components/ui/UserAvatar';
 import {APP_NAME} from '@constants/app';
 import {useCurrentUser} from '@libs/Authentication';
 import {daysAgoIsoDate, getUserTimeZone} from '@utils/date';
@@ -107,8 +108,6 @@ function UserMenu() {
     }
   });
 
-  const initial = user.name.trim().charAt(0) || 'ک';
-
   return (
     <DialogTrigger>
       <AriaButton
@@ -116,9 +115,7 @@ function UserMenu() {
         aria-label="منوی حساب کاربری"
         className="inline-flex h-9 max-w-44 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface ps-1.5 pe-2.5 text-xs font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
       >
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-[11px] font-black text-accent">
-          {initial}
-        </span>
+        <UserAvatar avatarKey={user.avatarKey} name={user.name} size="xs" />
         <span className="truncate">
           <BidiText>{user.name}</BidiText>
         </span>
@@ -133,15 +130,18 @@ function UserMenu() {
         <Dialog aria-label="حساب کاربری" className="flex flex-col gap-1 outline-none">
           {({close}) => (
             <>
-              <div className="border-b border-line px-3 py-2">
-                <p className="truncate text-sm font-bold text-ink">
-                  <BidiText>{user.name}</BidiText>
-                </p>
-                {user.email && (
-                  <p dir="ltr" className="truncate text-end text-xs text-ink-soft">
-                    {user.email}
+              <div className="flex items-center gap-2.5 border-b border-line px-3 py-2">
+                <UserAvatar avatarKey={user.avatarKey} name={user.name} size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-ink">
+                    <BidiText>{user.name}</BidiText>
                   </p>
-                )}
+                  {user.email && (
+                    <p dir="ltr" className="truncate text-end text-xs text-ink-soft">
+                      {user.email}
+                    </p>
+                  )}
+                </div>
               </div>
 
               <Link

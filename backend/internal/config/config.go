@@ -13,19 +13,21 @@ import (
 )
 
 type Config struct {
-	HTTPAddr     string
-	DatabaseURL  string
-	CookieSecure bool
-	SessionTTL   time.Duration
-	LogLevel     string
+	HTTPAddr      string
+	DatabaseURL   string
+	CookieSecure  bool
+	SessionTTL    time.Duration
+	LogLevel      string
+	PublicBaseURL string
 
 	// AIMasterKey is the base64 AES-256 key that seals users' API keys.
 	AIMasterKey string
 	// AI holds the optional server-wide default key per tier and its daily quota.
 	AI ai.Config
 
-	// UploadDir holds uploaded PDFs, one directory per user. API server and worker must share it.
+	// UploadDir holds private PDFs and podcast audio. API server and worker must share it.
 	UploadDir string
+	TTSURL    string
 	// IngestMaxPages caps how many pages one URL source may read.
 	IngestMaxPages int
 	// IngestWorkers is how many sources the worker ingests at the same time.
@@ -35,12 +37,14 @@ type Config struct {
 
 func Load() (Config, error) {
 	c := Config{
-		HTTPAddr:     env("HTTP_ADDR", ":8080"),
-		DatabaseURL:  os.Getenv("DATABASE_URL"),
-		CookieSecure: true,
-		SessionTTL:   30 * 24 * time.Hour,
-		LogLevel:     env("LOG_LEVEL", "info"),
-		UploadDir:    env("UPLOAD_DIR", "./uploads"),
+		HTTPAddr:      env("HTTP_ADDR", ":8080"),
+		DatabaseURL:   os.Getenv("DATABASE_URL"),
+		CookieSecure:  true,
+		SessionTTL:    30 * 24 * time.Hour,
+		LogLevel:      env("LOG_LEVEL", "info"),
+		PublicBaseURL: env("PUBLIC_BASE_URL", "http://localhost:8088"),
+		UploadDir:     env("UPLOAD_DIR", "./uploads"),
+		TTSURL:        env("TTS_URL", ""),
 	}
 	if c.DatabaseURL == "" {
 		return c, fmt.Errorf("DATABASE_URL is required")

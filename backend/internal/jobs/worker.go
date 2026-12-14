@@ -33,6 +33,7 @@ func NewWorkerClient(pool *pgxpool.Pool, cfg WorkerConfig, log *slog.Logger) (*r
 	httpClient := netguard.NewClient(netguard.Policy{HeaderTimeout: 20 * time.Second})
 
 	workers := river.NewWorkers()
+	river.AddWorker(workers, &wakeAgentWorker{})
 	river.AddWorker(workers, &IngestWorker{
 		Pool:    pool,
 		Queries: q,

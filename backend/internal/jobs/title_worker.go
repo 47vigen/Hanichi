@@ -44,6 +44,9 @@ const titleMaxTokens = 2048
 func (w *TitleWorker) Timeout(*river.Job[TitleArgs]) time.Duration { return time.Minute }
 
 func (w *TitleWorker) Work(ctx context.Context, job *river.Job[TitleArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	a := job.Args
 	g, err := w.Queries.GetProjectGoal(ctx, sqlc.GetProjectGoalParams{ID: a.ProjectID, UserID: a.UserID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && !g.TitleGenerated) {
@@ -55,8 +58,11 @@ func (w *TitleWorker) Work(ctx context.Context, job *river.Job[TitleArgs]) error
 
 	// The title itself is a few words, but reasoning models spend most of the budget thinking first;
 	// a small limit returns an empty answer.
-	res, err := w.AI.Complete(ctx, a.UserID, ai.Weak, ai.Request{ProjectID: a.ProjectID, System: titleSystemPrompt, User: g.Goal, MaxTokens: titleMaxTokens})
+	res, err := w.AI.Complete(ctx, a.UserID, ai.Weak, ai.Request{Title: "انتخاب عنوان پروژه", ProjectID: a.ProjectID, System: titleSystemPrompt, User: g.Goal, MaxTokens: titleMaxTokens})
 	if err != nil {
+		if parked := ParkForAgent(err); parked != nil {
+			return parked
+		}
 		var f *ai.Failure
 		if errors.Is(err, ai.ErrNotConfigured) || errors.Is(err, ai.ErrQuotaExceeded) || errors.As(err, &f) {
 			w.Log.Debug("project title skipped", "reason", err.Error())

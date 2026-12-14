@@ -7,7 +7,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cm
 
 # poppler-utils provides pdfinfo and pdftotext for PDF sources; ca-certificates for crawling https sites.
 FROM alpine:3.23
-RUN apk add --no-cache poppler-utils ca-certificates tzdata \
+RUN apk add --no-cache poppler-utils ca-certificates tzdata ffmpeg \
     && addgroup -S -g 10001 app && adduser -S -u 10001 -G app -h /home/app app \
     && mkdir -p /data/uploads && chown app:app /data/uploads
 COPY --from=build /out/server /out/worker /app/

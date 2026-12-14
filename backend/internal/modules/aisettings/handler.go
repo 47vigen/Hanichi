@@ -3,8 +3,10 @@ package aisettings
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"github.com/mahtifarahani/hanichi/backend/internal/ai"
@@ -130,11 +132,14 @@ func (h *AISettingsHandler) TestAiTier(ctx context.Context, req api.TestAiTierRe
 	defer cancel()
 
 	start := time.Now()
-	_, err := h.svc.Complete(ctx, u.ID, ai.Tier(req.Tier), ai.Request{User: testPrompt, MaxTokens: testMaxTokens})
+	_, err := h.svc.Complete(ctx, u.ID, ai.Tier(req.Tier), ai.Request{Interactive: true, User: testPrompt, MaxTokens: testMaxTokens})
 	latency := int(time.Since(start).Milliseconds())
 
 	var failure *ai.Failure
+	var awaiting *ai.ErrAwaitingAgent
 	switch {
+	case errors.As(err, &awaiting):
+		return awaitingAgentResponse{}, nil
 	case err == nil:
 		msg := "اتصال برقرار است."
 		return api.TestAiTier200JSONResponse{Ok: true, LatencyMs: latency, Message: &msg}, nil
@@ -151,4 +156,12 @@ func (h *AISettingsHandler) TestAiTier(ctx context.Context, req api.TestAiTierRe
 		return api.TestAiTier200JSONResponse{Ok: false, LatencyMs: latency, Message: &failure.Message}, nil
 	}
 	return nil, err
+}
+
+type awaitingAgentResponse struct{}
+
+func (awaitingAgentResponse) VisitTestAiTierResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusConflict)
+	return json.NewEncoder(w).Encode(api.Error{Code: "awaiting_agent", Message: ai.AwaitingAgentMessage})
 }

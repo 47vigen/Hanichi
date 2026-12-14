@@ -29,7 +29,7 @@ func GenerateCards(ctx context.Context, c ai.Completer, batch sqlc.CardBatch, ma
 	if err != nil {
 		return nil, err
 	}
-	out, err := ai.CompleteJSON(ctx, c, batch.UserID, ai.Weak, ai.Request{
+	out, err := ai.CompleteJSON(ctx, c, batch.UserID, ai.Weak, ai.Request{Kind: "cards",
 		ProjectID: batch.ProjectID, System: generationSystem,
 		User: fmt.Sprintf("Make up to %d flashcards grounded in the supplied material. Use one fact per card and avoid trivia. "+
 			"For annotations and selections, focus on the passage and note, using surrounding text as context. "+
@@ -142,7 +142,7 @@ func GenerateQuiz(ctx context.Context, c ai.Completer, quiz sqlc.Quiz, material 
 		return nil, err
 	}
 	titles := conceptTitles(material.Concepts)
-	out, err := ai.CompleteJSON(ctx, c, quiz.UserID, ai.Medium, ai.Request{
+	out, err := ai.CompleteJSON(ctx, c, quiz.UserID, ai.Medium, ai.Request{Kind: "quiz",
 		ProjectID: quiz.ProjectID, System: generationSystem,
 		User: "Choose 3 to 10 quiz items according to how much the learner has studied. Include choice, cloze, and short items. " +
 			"Make MOST items about the unresolved priorityWeakMarks and concepts with none, weak, or partial mastery when those are available. " +
@@ -262,7 +262,7 @@ func GradeShort(ctx context.Context, c ai.Completer, item sqlc.QuizItem) (Grade,
 	if err != nil {
 		return Grade{}, err
 	}
-	out, err := ai.CompleteJSON(ctx, c, item.UserID, ai.Medium, ai.Request{
+	out, err := ai.CompleteJSON(ctx, c, item.UserID, ai.Medium, ai.Request{Kind: "quiz",
 		System: generationSystem,
 		User: "Grade the learner's answer against the rubric. Allow equivalent wording and partial credit. " +
 			"Return a score between 0 and 1 (inclusive) and concise Persian Markdown feedback explaining gaps or why the answer is correct.\n\n" +

@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi "github.com/oapi-codegen/runtime/types"
 
@@ -78,24 +79,9 @@ func (s *Service) Get(ctx context.Context, userID uuid.UUID, params api.GetProgr
 		if projectID.Valid && len(projectRows) == 0 {
 			return errNotFound
 		}
-		out.DailyGoalMinutes, err = plan.DailyMinutes(ctx, q, userID)
-		if err != nil {
+		if err := loadDays(ctx, q, &out, userID, projectID, loc, today, from, to); err != nil {
 			return err
 		}
-		through := today
-		if to.After(through) {
-			through = to
-		}
-		// Pad the timestamp bounds so midnight clock changes cannot hide a local day's events.
-		// The response uses the grouped local dates to decide which rows belong in each window.
-		rows, err := q.ListProgressDays(ctx, sqlc.ListProgressDaysParams{
-			UserID: userID, ProjectID: projectID, Zone: loc.String(), ThroughDate: through,
-			HistoryEnd: through.AddDate(0, 0, 2), RangeStart: from.AddDate(0, 0, -1), RangeEnd: to.AddDate(0, 0, 2),
-		})
-		if err != nil {
-			return err
-		}
-		fillDays(&out, rows, today, from, to)
 		out.Projects = make([]api.ProjectProgress, 0, len(projectRows))
 		for _, row := range projectRows {
 			project := api.ProjectProgress{
@@ -116,6 +102,29 @@ func (s *Service) Get(ctx context.Context, userID uuid.UUID, params api.GetProgr
 		return api.Progress{}, err
 	}
 	return out, nil
+}
+
+func loadDays(ctx context.Context, q *sqlc.Queries, out *api.Progress, userID uuid.UUID, projectID pgtype.UUID, loc *time.Location, today, from, to time.Time) error {
+	var err error
+	out.DailyGoalMinutes, err = plan.DailyMinutes(ctx, q, userID)
+	if err != nil {
+		return err
+	}
+	through := today
+	if to.After(through) {
+		through = to
+	}
+	// Pad the timestamp bounds so midnight clock changes cannot hide a local day's events.
+	// The response uses the grouped local dates to decide which rows belong in each window.
+	rows, err := q.ListProgressDays(ctx, sqlc.ListProgressDaysParams{
+		UserID: userID, ProjectID: projectID, Zone: loc.String(), ThroughDate: through,
+		HistoryEnd: through.AddDate(0, 0, 2), RangeStart: from.AddDate(0, 0, -1), RangeEnd: to.AddDate(0, 0, 2),
+	})
+	if err != nil {
+		return err
+	}
+	fillDays(out, rows, today, from, to)
+	return nil
 }
 
 func fillDays(out *api.Progress, rows []sqlc.ListProgressDaysRow, today, from, to time.Time) {

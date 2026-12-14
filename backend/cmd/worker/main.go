@@ -21,6 +21,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/podcast"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/projects"
 )
 
@@ -77,6 +78,7 @@ func run() error {
 		AI:             aiSvc,
 		PeriodicJobs:   periodicJobs,
 		RegisterExtra: func(workers *river.Workers, inserter *jobs.Inserter) {
+			podcast.NewService(pool, inserter, aiSvc, keys, cfg.TTSURL, cfg.UploadDir).RegisterWorker(workers)
 			learner.NewService(pool, inserter, aiSvc).RegisterWorkers(workers, aiSvc, projects.VerifiedSearch(nil, ""), cfg.LearnerJobTimeout)
 		},
 	}, log)

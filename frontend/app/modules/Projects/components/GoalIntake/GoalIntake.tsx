@@ -28,6 +28,7 @@ import {normalizeHttpUrl, SuggestedSourcesList} from '@Projects/components/Sugge
 import {GOAL_EXAMPLES} from '@Projects/constants';
 import {IMPORTANCE_OPTIONS, PRIORITY_HINT, URGENCY_OPTIONS} from '@Projects/priorityMeta';
 import {formatFileSizeFa, isSingleHttpUrl, stripPdfExtension, validatePdfFile} from '@Projects/utils/helpers';
+import {McpGoalHint} from '@Settings/modules/Mcp/components/McpGoalHint';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
@@ -481,6 +482,8 @@ export const GoalIntake = ({
             </Button>
           </div>
         </form>
+
+        <McpGoalHint goal={goal} />
 
         {showSuggestions && (
           <div className="flex flex-col gap-4 border-t border-line pt-5">

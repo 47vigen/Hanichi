@@ -48,6 +48,9 @@ func TestPlanAPI(t *testing.T) {
 		return got
 	}
 
+	// Exercise the server-only configuration and quota errors.
+	check(alice, "PUT", "/api/mcp/settings", map[string]string{"mode": "server"}, 200, "")
+
 	p := check(alice, "POST", "/api/projects", map[string]string{"goal": "یادگیری"}, 201, "")
 	pid := p["id"].(string)
 	projectPath := "/api/projects/" + pid

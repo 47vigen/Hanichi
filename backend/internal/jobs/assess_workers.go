@@ -148,6 +148,9 @@ func (r *AssessRunner) commit(ctx context.Context, j stageJob, commit commitFn) 
 
 // handle decides what a failed stage means.
 func (r *AssessRunner) handle(ctx context.Context, j stageJob, err error) error {
+	if parked := ParkForAgent(err); parked != nil {
+		return parked
+	}
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return ctx.Err() // shutting down: River runs the job again
 	}
@@ -211,6 +214,9 @@ type AssessMapWorker struct {
 func (w *AssessMapWorker) Timeout(*river.Job[AssessMapArgs]) time.Duration { return assessTimeout }
 
 func (w *AssessMapWorker) Work(ctx context.Context, job *river.Job[AssessMapArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	a := job.Args
 	j := stageJob{assessmentID: a.AssessmentID, userID: a.UserID, attempt: job.Attempt, maxAttempts: job.MaxAttempts,
 		stage: StageMapping, expected: StageMapping}
@@ -233,7 +239,7 @@ func (w *AssessMapWorker) Work(ctx context.Context, job *river.Job[AssessMapArgs
 		sources := assess.SampleSources(outlineRows(rows), assess.SourceBudget)
 
 		out, err := ai.CompleteJSON(ctx, r.AI, a.UserID, ai.Strong, ai.Request{
-			ProjectID: asm.ProjectID, System: assess.MapSystem, User: assess.MapPrompt(goal.Goal, prof, sources), JSON: assess.MapSchema,
+			Kind: "assessment", Title: "نقشهٔ مفاهیم برای سطح‌سنجی", ProjectID: asm.ProjectID, System: assess.MapSystem, User: assess.MapPrompt(goal.Goal, prof, sources), JSON: assess.MapSchema,
 		}, assess.CheckMap)
 		if err != nil {
 			return nil, err
@@ -318,6 +324,9 @@ func (w *AssessQuestionsWorker) Timeout(*river.Job[AssessQuestionsArgs]) time.Du
 }
 
 func (w *AssessQuestionsWorker) Work(ctx context.Context, job *river.Job[AssessQuestionsArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	a := job.Args
 	j := stageJob{assessmentID: a.AssessmentID, userID: a.UserID, attempt: job.Attempt, maxAttempts: job.MaxAttempts,
 		stage: StageQuestioning, expected: StageQuestioning}
@@ -343,7 +352,7 @@ func (w *AssessQuestionsWorker) Work(ctx context.Context, job *river.Job[AssessQ
 		rng := r.rng()
 		var qs []assess.Question
 		_, err = ai.CompleteJSON(ctx, r.AI, a.UserID, ai.Strong, ai.Request{
-			ProjectID: asm.ProjectID, System: assess.QuestionsSystem, User: assess.QuestionsPrompt(goal.Goal, cs), JSON: assess.QuestionsSchema,
+			Kind: "assessment", Title: "پرسش‌های سطح‌سنجی", ProjectID: asm.ProjectID, System: assess.QuestionsSystem, User: assess.QuestionsPrompt(goal.Goal, cs), JSON: assess.QuestionsSchema,
 		}, func(o *assess.QuestionsOutput) error {
 			if err := assess.CheckQuestions(o, cs); err != nil {
 				return err
@@ -399,6 +408,9 @@ type resultJSON struct {
 }
 
 func (w *AssessGradeWorker) Work(ctx context.Context, job *river.Job[AssessGradeArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	a := job.Args
 	j := stageJob{assessmentID: a.AssessmentID, userID: a.UserID, attempt: job.Attempt, maxAttempts: job.MaxAttempts,
 		stage: StageGrading, expected: StageGrading}
@@ -451,7 +463,7 @@ func (w *AssessGradeWorker) Work(ctx context.Context, job *river.Job[AssessGrade
 		}
 
 		out, err := ai.CompleteJSON(ctx, r.AI, a.UserID, ai.Strong, ai.Request{
-			ProjectID: asm.ProjectID, System: assess.GradeSystem, User: assess.GradePrompt(goal.Goal, gcs, gqs), JSON: assess.GradeSchema,
+			Kind: "assessment", Title: "ارزیابی پاسخ‌های سطح‌سنجی", ProjectID: asm.ProjectID, System: assess.GradeSystem, User: assess.GradePrompt(goal.Goal, gcs, gqs), JSON: assess.GradeSchema,
 		}, func(o *assess.GradeOutput) error { return assess.CheckGrade(o, aqs, len(concepts)) })
 		if err != nil {
 			return nil, err

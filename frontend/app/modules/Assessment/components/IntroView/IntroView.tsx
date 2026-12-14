@@ -55,6 +55,23 @@ function StartErrorCard({error, projectId}: {error: ApiError; projectId: string}
     );
   }
 
+  if (error.code === 'awaiting_agent') {
+    return (
+      <Card className="flex flex-col items-start gap-3 border-accent/40 bg-accent-soft/35 p-5">
+        <div className="flex items-center gap-2 font-bold text-ink">
+          <Settings className="size-5 shrink-0 text-accent" />
+          <span>این کار منتظر مدل متصل از طریق MCP است</span>
+        </div>
+        <Link
+          to="/settings/mcp"
+          className="inline-flex h-9 items-center justify-center rounded-full bg-ink px-4 text-sm font-bold text-paper transition hover:bg-ink/90"
+        >
+          اتصال MCP
+        </Link>
+      </Card>
+    );
+  }
+
   if (error.code === 'ai_not_configured') {
     return (
       <Card className="flex flex-col items-start gap-3 border-accent/40 bg-accent-soft/35 p-5">

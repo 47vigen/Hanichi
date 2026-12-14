@@ -22,6 +22,9 @@ func (s *Service) RegisterWorkers(workers *river.Workers, model ai.Completer, se
 }
 
 func finishJob(ctx context.Context, job *rivertype.JobRow, cause error, fail func(context.Context, string) error) error {
+	if parked := jobs.ParkForAgent(cause); parked != nil {
+		return parked
+	}
 	refuseRetry := errors.Is(cause, ai.ErrNotConfigured) || errors.Is(cause, ai.ErrQuotaExceeded) || errors.Is(cause, errPlanChanged)
 	var invalid *ai.InvalidOutputError
 	if !refuseRetry && !errors.As(cause, &invalid) && job.Attempt < job.MaxAttempts {

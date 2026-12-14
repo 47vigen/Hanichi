@@ -33,6 +33,7 @@ import {TodayPracticeSection} from '@Practice/components/TodayPracticeSection';
 import {GoalIntake} from '@Projects/components/GoalIntake';
 import {HIGH_IMPORTANCE_BADGE, HIGH_URGENCY_BADGE} from '@Projects/priorityMeta';
 import {PROJECT_STATUS_META} from '@Projects/utils/statusMeta';
+import {McpRunwayBanner} from '@Settings/modules/Mcp/components/McpRunwayBanner';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
@@ -534,6 +535,8 @@ function HomePage() {
       )}
 
       {/* Empty state: no projects yet */}
+      {!isLoading && !fetchError && <McpRunwayBanner tz={tz} />}
+
       {isEmptyAccount && <GoalIntake className="max-w-4xl" />}
 
       {/* Main Today layout */}

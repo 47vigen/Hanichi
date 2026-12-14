@@ -53,6 +53,9 @@ func TestReaderAPI(t *testing.T) {
 		return out
 	}
 
+	// Exercise the server-only configuration and quota errors.
+	check(alice, "PUT", "/api/mcp/settings", map[string]string{"mode": "server"}, 200, "")
+
 	const settings = "/api/me/reader-settings"
 	check(anon, "GET", settings, nil, 401, "")
 	defaults := map[string]any{"theme": "sepia", "faFont": "pelak", "latinFont": "inter", "fontSize": float64(18), "lineHeight": 1.9, "width": "medium", "ruled": false, "translateTo": "fa"}

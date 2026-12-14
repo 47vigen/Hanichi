@@ -37,6 +37,7 @@ import {TaskExamplesPanel} from '@Learner/components/TaskExamplesPanel';
 import {TaskReflectionPrompt} from '@Learner/components/TaskReflectionPrompt';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
 import {StepFeedbackCard} from '@Plan/components/StepFeedbackCard';
+import {StepPodcastCard} from '@Plan/components/StepPodcastCard';
 import {StepTasksList} from '@Plan/components/StepTasksList';
 import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
 import {WaitingPanel} from '@Plan/components/WaitingPanel';
@@ -59,7 +60,8 @@ import type {ApiError} from '@libs/Http';
 import {toFaNumber} from '@utils/number';
 
 const taskSearchSchema = z.object({
-  annotationId: z.string().optional()
+  annotationId: z.string().optional(),
+  podcast: z.boolean().optional()
 });
 
 export const Route = createFileRoute('/_protected/_focus/tasks/$taskId')({
@@ -417,8 +419,9 @@ function RecapTaskBody({task}: {task: TaskDetail}) {
 
 function TaskPage() {
   const {taskId} = Route.useParams();
-  const {annotationId} = Route.useSearch();
+  const {annotationId, podcast} = Route.useSearch();
   const queryClient = useQueryClient();
+  const [isPodcastPlaying, setIsPodcastPlaying] = useState(false);
 
   const lessonTarget = useMemo<ReadingTarget>(() => ({kind: 'lesson', taskId}), [taskId]);
 
@@ -440,11 +443,12 @@ function TaskPage() {
     task?.kind === 'read' ? 'read' : task?.kind === 'exercise' ? 'code' : 'lesson';
 
   useStudyActivity({
-    kind: activityKind,
+    kind: isPodcastPlaying ? 'listen' : activityKind,
     projectId: task?.projectId,
     documentId: task?.documentId,
     taskId,
-    enabled: Boolean(task)
+    enabled: Boolean(task),
+    keepActive: isPodcastPlaying
   });
 
   const taskExerciseQuery = useGetTaskExercise(task?.id ?? '', {
@@ -593,6 +597,13 @@ function TaskPage() {
       <h1 className="text-2xl font-black leading-snug tracking-tight text-ink sm:text-3xl">
         <BidiText>{task.title}</BidiText>
       </h1>
+
+      <StepPodcastCard
+        stepId={task.stepId}
+        autoFocusPodcast={Boolean(podcast)}
+        onPlayingChange={setIsPodcastPlaying}
+        className="mt-1"
+      />
     </div>
   );
 

@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/riverqueue/river"
 
+	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/practice"
 )
@@ -41,6 +42,9 @@ func (*ExerciseGenerateWorker) Timeout(*river.Job[ExerciseGenerateArgs]) time.Du
 }
 
 func (w *ExerciseGenerateWorker) Work(ctx context.Context, job *river.Job[ExerciseGenerateArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	r, args := w.R, job.Args
 	row, err := r.Queries.GetCodeExercise(ctx, sqlc.GetCodeExerciseParams{ID: args.ExerciseID, UserID: args.UserID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (row.Status != "pending" || !row.AttemptAt.Equal(args.AttemptAt))) {
@@ -79,6 +83,9 @@ func (*CodeReviewWorker) Timeout(*river.Job[CodeReviewArgs]) time.Duration {
 }
 
 func (w *CodeReviewWorker) Work(ctx context.Context, job *river.Job[CodeReviewArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	r, args := w.R, job.Args
 	row, err := r.Queries.GetCodeSubmission(ctx, sqlc.GetCodeSubmissionParams{ID: args.SubmissionID, UserID: args.UserID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && row.Status != "pending") {

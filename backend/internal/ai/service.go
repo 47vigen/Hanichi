@@ -219,8 +219,16 @@ func (s *Service) Delete(ctx context.Context, userID uuid.UUID, t Tier) error {
 }
 
 // Complete runs a request through the tier's effective setting.
-// Errors: ErrNotConfigured, ErrQuotaExceeded, or *Failure for provider problems.
+// Server-only requests can return ErrNotConfigured or ErrQuotaExceeded.
+// Agent requests can return *ErrAwaitingAgent, and provider problems return *Failure.
 func (s *Service) Complete(ctx context.Context, userID uuid.UUID, t Tier, req Request) (Response, error) {
+	mode, err := s.generationMode(ctx, userID)
+	if err != nil {
+		return Response{}, err
+	}
+	if mode == "agent" {
+		return s.completeWithAgent(ctx, userID, t, req)
+	}
 	row, err := s.userRow(ctx, userID, t)
 	if err != nil {
 		return Response{}, err
@@ -231,9 +239,15 @@ func (s *Service) Complete(ctx context.Context, userID uuid.UUID, t Tier, req Re
 	var setting Setting
 	switch eff.Source {
 	case SourceNone:
+		if mode == "auto" {
+			return s.completeWithAgent(ctx, userID, t, req)
+		}
 		return Response{}, ErrNotConfigured
 	case SourceDefault:
 		if err := s.reserve(ctx, userID, t, day); err != nil {
+			if mode == "auto" && errors.Is(err, ErrQuotaExceeded) {
+				return s.completeWithAgent(ctx, userID, t, req)
+			}
 			return Response{}, err
 		}
 		d := s.cfg.Defaults[t]
@@ -253,10 +267,7 @@ func (s *Service) Complete(ctx context.Context, userID uuid.UUID, t Tier, req Re
 	if err != nil {
 		return Response{}, Classify(err)
 	}
-	if req.MaxTokens > 32 && req.System != "" {
-		req.System += coachPersonaPrompt(s.activePersona(ctx, userID))
-		req.System += s.learnerMemoryPrompt(ctx, userID, req.ProjectID)
-	}
+	req = s.withLearningContext(ctx, userID, req)
 	resp, err := prov.Complete(ctx, req)
 	if err != nil {
 		return Response{}, Classify(err)
@@ -286,8 +297,12 @@ func (s *Service) reserve(ctx context.Context, userID uuid.UUID, t Tier, day tim
 
 // Preflight says whether a call on the tier could be made right now: ErrNotConfigured when
 // nothing serves it, ErrQuotaExceeded when it is the server default and today's quota is used up.
-// It reserves nothing, so a call can still fail later when others use the quota meanwhile.
+// Agent-capable modes may enqueue work without a server tier. It reserves nothing.
 func (s *Service) Preflight(ctx context.Context, userID uuid.UUID, t Tier) error {
+	mode, err := s.generationMode(ctx, userID)
+	if err != nil || mode != "server" {
+		return err
+	}
 	row, err := s.userRow(ctx, userID, t)
 	if err != nil {
 		return err

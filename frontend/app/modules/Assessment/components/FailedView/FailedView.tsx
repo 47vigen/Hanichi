@@ -84,6 +84,13 @@ export const FailedView = ({projectId, assessment, onUpdated}: FailedViewProps) 
                   تنظیمات مدل‌ها
                 </Link>
               </div>
+            ) : actionError.code === 'awaiting_agent' ? (
+              <div className="flex flex-col items-start gap-2">
+                <p>این کار منتظر مدل متصل از طریق MCP است.</p>
+                <Link to="/settings/mcp" className="font-bold text-ink underline underline-offset-4">
+                  اتصال MCP
+                </Link>
+              </div>
             ) : actionError.code === 'ai_not_configured' ? (
               <div className="flex flex-col items-start gap-2">
                 <p>مدل قوی تنظیم نشده است. لطفاً در تنظیمات مدل‌ها یک کلید API اضافه کن.</p>

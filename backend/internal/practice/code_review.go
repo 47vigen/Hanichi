@@ -27,7 +27,7 @@ func ReviewCode(ctx context.Context, c ai.Completer, exercise sqlc.CodeExercise,
 	if err != nil {
 		return CodeReview{}, err
 	}
-	return ai.CompleteJSON(ctx, c, submission.UserID, ai.Strong, ai.Request{
+	return ai.CompleteJSON(ctx, c, submission.UserID, ai.Strong, ai.Request{Kind: "review",
 		ProjectID: exercise.ProjectID, System: generationSystem,
 		User: "Review the learner's code against the exercise requirements and tests. The clientReportedRun is the client's unverified report. " +
 			"Read the code and tests to judge correctness independently. Return score between 0 and 1 and a Persian Markdown review. " +

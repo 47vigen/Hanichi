@@ -1,5 +1,5 @@
 import {createFileRoute, Link} from '@tanstack/react-router';
-import {AlertCircle, ArrowLeft, Brain, Cpu, Palette, RefreshCw} from 'lucide-react';
+import {AlertCircle, ArrowLeft, Brain, Cable, Cpu, Headphones, Palette, RefreshCw, User} from 'lucide-react';
 import {useMemo} from 'react';
 import {Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
@@ -15,6 +15,9 @@ import {PageHeader} from '@components/widget/AppBar';
 import {useAppearance} from '@libs/Appearance';
 
 import {TIER_ORDER} from '../../constants';
+import {McpSection} from '../Mcp/components/McpSection';
+import {ProfileSettingsPanel} from '../Profile/components';
+import {VoiceSettingsSection} from '../Voice/components/VoiceSettingsSection';
 import {PersonaSection} from './components/PersonaSection';
 import {TierCard} from './components/TierCard';
 
@@ -22,7 +25,7 @@ export const Route = createFileRoute('/_protected/_page/settings/models')({
   component: ModelsSettingsPage
 });
 
-export type SettingsTabKey = 'appearance' | 'models';
+export type SettingsTabKey = 'appearance' | 'models' | 'voice' | 'mcp' | 'profile';
 
 export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: SettingsTabKey}) {
   const {settings: appearance, updateSettings: updateAppearance} = useAppearance();
@@ -55,7 +58,7 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
       <Tabs defaultSelectedKey={defaultTab} className="flex flex-col gap-6">
         <TabList
           aria-label="بخش‌های تنظیمات"
-          className="inline-flex w-fit items-center gap-1 rounded-full border border-line bg-surface p-1"
+          className="inline-flex w-fit flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1"
         >
           <Tab
             id="appearance"
@@ -82,6 +85,45 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
           >
             <Cpu className="size-4" />
             مدل‌های هوش مصنوعی
+          </Tab>
+          <Tab
+            id="voice"
+            className={({isSelected, isFocusVisible}) =>
+              cn(
+                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition outline-none',
+                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
+                isFocusVisible && 'ring-4 ring-accent/30'
+              )
+            }
+          >
+            <Headphones className="size-4" />
+            صدا و پادکست
+          </Tab>
+          <Tab
+            id="mcp"
+            className={({isSelected, isFocusVisible}) =>
+              cn(
+                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition outline-none',
+                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
+                isFocusVisible && 'ring-4 ring-accent/30'
+              )
+            }
+          >
+            <Cable className="size-4" />
+            اتصال MCP
+          </Tab>
+          <Tab
+            id="profile"
+            className={({isSelected, isFocusVisible}) =>
+              cn(
+                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition outline-none',
+                isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
+                isFocusVisible && 'ring-4 ring-accent/30'
+              )
+            }
+          >
+            <User className="size-4" />
+            پروفایل
           </Tab>
         </TabList>
 
@@ -183,6 +225,18 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
               </div>
             )}
           </section>
+        </TabPanel>
+
+        <TabPanel id="voice" className="outline-none">
+          <VoiceSettingsSection />
+        </TabPanel>
+
+        <TabPanel id="mcp" className="outline-none">
+          <McpSection />
+        </TabPanel>
+
+        <TabPanel id="profile" className="outline-none">
+          <ProfileSettingsPanel />
         </TabPanel>
       </Tabs>
     </section>

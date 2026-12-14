@@ -103,43 +103,49 @@ func (s *Service) Get(ctx context.Context, userID, projectID uuid.UUID) (api.Pla
 		if err != nil {
 			return err
 		}
-		out = planSummary(row)
-		if row.Status != "ready" {
-			return nil
-		}
-		plans, err := loadSteps(ctx, q, userID, []uuid.UUID{row.ID})
-		if err != nil {
-			return err
-		}
-		if steps := plans[row.ID]; len(steps) > 0 {
-			out.Steps = steps
-		}
-		out.TotalSteps = len(out.Steps)
-		for _, step := range out.Steps {
-			out.TotalMinutes += step.Minutes
-			if step.Status == api.Done {
-				out.CompletedSteps++
-			}
-			for _, task := range step.Tasks {
-				if task.DoneAt == nil {
-					out.RemainingMinutes += task.Minutes
-				}
-			}
-		}
-		if out.RemainingMinutes > 0 {
-			minutes, err := DailyMinutes(ctx, q, userID)
-			if err != nil {
-				return err
-			}
-			loc, err := time.LoadLocation(defaultZone)
-			if err != nil {
-				return err
-			}
-			out.EstimatedFinish = EstimatedFinish(s.now().In(loc), out.RemainingMinutes, minutes)
-		}
-		return nil
+		out, err = s.planView(ctx, q, row)
+		return err
 	})
 	return out, err
+}
+
+func (s *Service) planView(ctx context.Context, q *sqlc.Queries, row sqlc.Plan) (api.Plan, error) {
+	out := planSummary(row)
+	userID := row.UserID
+	if row.Status != "ready" {
+		return out, nil
+	}
+	plans, err := loadSteps(ctx, q, userID, []uuid.UUID{row.ID})
+	if err != nil {
+		return out, err
+	}
+	if steps := plans[row.ID]; len(steps) > 0 {
+		out.Steps = steps
+	}
+	out.TotalSteps = len(out.Steps)
+	for _, step := range out.Steps {
+		out.TotalMinutes += step.Minutes
+		if step.Status == api.Done {
+			out.CompletedSteps++
+		}
+		for _, task := range step.Tasks {
+			if task.DoneAt == nil {
+				out.RemainingMinutes += task.Minutes
+			}
+		}
+	}
+	if out.RemainingMinutes > 0 {
+		minutes, err := DailyMinutes(ctx, q, userID)
+		if err != nil {
+			return out, err
+		}
+		loc, err := time.LoadLocation(defaultZone)
+		if err != nil {
+			return out, err
+		}
+		out.EstimatedFinish = EstimatedFinish(s.now().In(loc), out.RemainingMinutes, minutes)
+	}
+	return out, nil
 }
 
 func (s *Service) Start(ctx context.Context, userID, projectID uuid.UUID, retry bool) (api.Plan, error) {
@@ -205,8 +211,19 @@ func (s *Service) checkStart(ctx context.Context, q *sqlc.Queries, userID, proje
 		// The learner could have restarted the assessment since the first plan attempt.
 		return old, requireCompletedAssessment(ctx, q, userID, projectID, errRetryAssessment)
 	}
-	if old.Status == "generating" && s.now().Sub(old.UpdatedAt) < stuckAfter {
-		return old, errGenerating
+	if old.Status == "generating" {
+		if s.now().Sub(old.UpdatedAt) < stuckAfter {
+			return old, errGenerating
+		}
+		waiting, err := q.HasActiveAgentGeneration(ctx, sqlc.HasActiveAgentGenerationParams{
+			UserID: userID, SubjectID: old.ID, Kind: "plan", Generation: old.UpdatedAt,
+		})
+		if err != nil {
+			return old, err
+		}
+		if waiting {
+			return old, errGenerating
+		}
 	}
 	return old, nil
 }
@@ -344,7 +361,10 @@ func (s *Service) GenerateLesson(ctx context.Context, userID, taskID uuid.UUID) 
 		if row.PlanTask.Kind != "lesson" {
 			return errNotLesson
 		}
-		needsGeneration = s.lessonNeedsGeneration(row.PlanTask)
+		needsGeneration, err = s.lessonNeedsGeneration(ctx, q, row.PlanTask)
+		if err != nil {
+			return err
+		}
 		if !needsGeneration {
 			out, err = taskDetail(ctx, q, row)
 		}
@@ -363,7 +383,11 @@ func (s *Service) GenerateLesson(ctx context.Context, userID, taskID uuid.UUID) 
 		if err != nil {
 			return missing(err, errTask)
 		}
-		if s.lessonNeedsGeneration(task) {
+		needsGeneration, err := s.lessonNeedsGeneration(ctx, q, task)
+		if err != nil {
+			return err
+		}
+		if needsGeneration {
 			task, err = q.BeginLesson(ctx, sqlc.BeginLessonParams{ID: taskID, UserID: userID})
 			if err != nil {
 				return err
@@ -382,9 +406,21 @@ func (s *Service) GenerateLesson(ctx context.Context, userID, taskID uuid.UUID) 
 	return out, err
 }
 
-func (s *Service) lessonNeedsGeneration(task sqlc.PlanTask) bool {
-	return task.LessonStatus != "ready" &&
-		(task.LessonStatus != "generating" || s.now().Sub(task.LessonUpdatedAt) >= stuckAfter)
+func (s *Service) lessonNeedsGeneration(ctx context.Context, q *sqlc.Queries, task sqlc.PlanTask) (bool, error) {
+	switch task.LessonStatus {
+	case "ready":
+		return false, nil
+	case "generating":
+		if s.now().Sub(task.LessonUpdatedAt) < stuckAfter {
+			return false, nil
+		}
+		waiting, err := q.HasActiveAgentGeneration(ctx, sqlc.HasActiveAgentGenerationParams{
+			UserID: task.UserID, SubjectID: task.ID, Kind: "lesson", Generation: task.LessonUpdatedAt,
+		})
+		return !waiting, err
+	default:
+		return true, nil
+	}
 }
 
 // DailyMinutes reads the learner’s study budget, with a default for users without a profile.

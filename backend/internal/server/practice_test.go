@@ -127,6 +127,8 @@ func TestPracticeAPI(t *testing.T) {
 	check(alice, "POST", "/api/projects/"+other+"/cards/generate", map[string]any{"documentId": doc}, 404)
 	check(alice, "POST", generatePath, map[string]any{"documentId": doc,
 		"selector": map[string]any{"exact": "بخش ناموجود", "start": 1, "end": 10}}, 400)
+	// Exercise the server-only configuration and quota errors.
+	check(alice, "PUT", "/api/mcp/settings", map[string]string{"mode": "server"}, 200)
 	check(alice, "POST", generatePath, map[string]any{"documentId": doc}, 429)
 	check(alice, "POST", quizPath, nil, 429)
 	cfg.AI = ai.Config{}

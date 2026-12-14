@@ -61,6 +61,9 @@ type PlanGenerateWorker struct {
 func (*PlanGenerateWorker) Timeout(*river.Job[PlanGenerateArgs]) time.Duration { return assessTimeout }
 
 func (w *PlanGenerateWorker) Work(ctx context.Context, job *river.Job[PlanGenerateArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	r, a := w.R, job.Args
 	plan, err := r.Queries.GetPlan(ctx, sqlc.GetPlanParams{ID: a.PlanID, UserID: a.UserID})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -151,7 +154,7 @@ func (r *PlanningRunner) generatePlan(ctx context.Context, plan sqlc.Plan) error
 	}
 	preferences := planning.PlanPreferences{Urgency: goal.Urgency, Importance: goal.Importance, RecentStepFeedback: feedback}
 	out, err := ai.CompleteJSON(ctx, r.AI, userID, ai.Strong, ai.Request{
-		ProjectID: projectID, System: planning.PlanSystem, User: planning.PlanPrompt(goal.Goal, time.Now().In(tehran).Format(time.DateOnly), profile, level, concepts, documents, preferences),
+		Kind: "plan", SubjectID: plan.ID, ProjectID: projectID, System: planning.PlanSystem, User: planning.PlanPrompt(goal.Goal, plan.UpdatedAt.In(tehran).Format(time.DateOnly), profile, level, concepts, documents, preferences),
 		JSON: planning.PlanSchema, MaxTokens: planning.PlanTokens,
 	}, func(out *planning.Output) error {
 		if err := planning.Normalize(out, conceptIDs, documentIDs); err != nil {
@@ -227,8 +230,20 @@ type lessonEnqueuer interface {
 
 // PrefetchLessons starts eligible lessons in the caller's transaction. Callers hold
 // the project lock so progress changes cannot move the window while it is selected.
-func PrefetchLessons(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, enq lessonEnqueuer, params sqlc.LockUpcomingLessonsParams) error {
-	lessons, err := q.LockUpcomingLessons(ctx, params)
+func PrefetchLessons(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, enq lessonEnqueuer, params sqlc.LockUpcomingLessonsParams, taskIDs ...uuid.UUID) error {
+	var lessons []sqlc.LockUpcomingLessonsRow
+	var err error
+	if len(taskIDs) == 0 {
+		lessons, err = q.LockUpcomingLessons(ctx, params)
+	} else {
+		var selected []sqlc.LockMCPLessonsRow
+		selected, err = q.LockMCPLessons(ctx, sqlc.LockMCPLessonsParams{
+			UserID: params.UserID, PlanID: params.PlanID, TaskIds: taskIDs,
+		})
+		for _, task := range selected {
+			lessons = append(lessons, sqlc.LockUpcomingLessonsRow(task))
+		}
+	}
 	if err != nil {
 		return err
 	}
@@ -259,6 +274,9 @@ func (*LessonGenerateWorker) Timeout(*river.Job[LessonGenerateArgs]) time.Durati
 }
 
 func (w *LessonGenerateWorker) Work(ctx context.Context, job *river.Job[LessonGenerateArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	r, a := w.R, job.Args
 	row, err := r.Queries.GetPlanTask(ctx, sqlc.GetPlanTaskParams{ID: a.TaskID, UserID: a.UserID})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -332,7 +350,7 @@ func (r *PlanningRunner) generateLesson(ctx context.Context, row sqlc.GetPlanTas
 	if err != nil {
 		return "", err
 	}
-	req := ai.Request{ProjectID: row.ProjectID, System: planning.LessonSystem, User: planning.LessonPrompt(input), MaxTokens: planning.LessonTokens}
+	req := ai.Request{Kind: "lesson", SubjectID: task.ID, Title: "درس: " + task.Title, ProjectID: row.ProjectID, System: planning.LessonSystem, User: planning.LessonPrompt(input), MaxTokens: planning.LessonTokens}
 	for range 2 {
 		callCtx, cancel := context.WithTimeout(ctx, ai.JSONCallTimeout)
 		res, err := r.AI.Complete(callCtx, task.UserID, ai.Medium, req)
@@ -394,6 +412,9 @@ func currentGeneration(status string, registered, queued time.Time) bool {
 }
 
 func (r *PlanningRunner) generationResult(ctx context.Context, tier ai.Tier, id uuid.UUID, attempt, maxAttempts int, err error, fail func(context.Context, string) error) error {
+	if parked := ParkForAgent(err); parked != nil {
+		return parked
+	}
 	if err == nil {
 		return nil
 	}

@@ -34,6 +34,13 @@ export const PlanErrorAlert = ({error, projectId, className}: PlanErrorAlertProp
             </Link>{' '}
             کلید شخصی اضافه کنی یا فردا دوباره امتحان کنی.
           </p>
+        ) : apiErr?.code === 'awaiting_agent' ? (
+          <p>
+            این کار منتظر مدل متصل از طریق MCP است.{' '}
+            <Link to="/settings/mcp" className="font-bold text-ink underline underline-offset-4">
+              رفتن به اتصال MCP
+            </Link>
+          </p>
         ) : apiErr?.code === 'ai_not_configured' ? (
           <p>
             مدل هوش مصنوعی تنظیم نشده است.{' '}

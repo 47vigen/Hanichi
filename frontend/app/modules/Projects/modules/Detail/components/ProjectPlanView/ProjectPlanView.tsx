@@ -1,5 +1,17 @@
 import {Link} from '@tanstack/react-router';
-import {ArrowLeft, Calendar, Check, CheckCircle2, ChevronDown, Clock, Sparkles, Star} from 'lucide-react';
+import {
+  ArrowLeft,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Headphones,
+  Pencil,
+  Plus,
+  Sparkles,
+  Star
+} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
@@ -14,10 +26,20 @@ import {MarkdownContent} from '@Reader/components/MarkdownContent';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
+import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
 import {formatJalaliDateFa} from '@utils/date';
 import {formatMinutesFa, toFaNumber} from '@utils/number';
+
+import {
+  AddPlanStepDialog,
+  DeletePlanStepDialog,
+  InlineStepEditForm,
+  StepEditToolbar,
+  TeamSourceEditBanner
+} from './PlanStepEditor';
+import {useIsTeamSourceProject, useMovePlanStep} from './usePlanStepEdit';
 
 export type ProjectPlanViewProps = {
   projectId: string;
@@ -85,7 +107,17 @@ function StepTimelineRow({
   isCurrent,
   isLast,
   onToggleTask,
-  pendingTaskId
+  pendingTaskId,
+  isEditMode,
+  isEditingInline,
+  canMoveUp,
+  canMoveDown,
+  isMoveBusy,
+  onStartInlineEdit,
+  onCancelInlineEdit,
+  onMoveUp,
+  onMoveDown,
+  onRequestDelete
 }: {
   step: PlanStep;
   projectId: string;
@@ -93,9 +125,20 @@ function StepTimelineRow({
   isLast: boolean;
   onToggleTask: (task: PlanTask) => void;
   pendingTaskId?: string;
+  isEditMode: boolean;
+  isEditingInline: boolean;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  isMoveBusy: boolean;
+  onStartInlineEdit: () => void;
+  onCancelInlineEdit: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onRequestDelete: () => void;
 }) {
   const statusMeta = STEP_STATUS_META[step.status];
   const orderedTasks = useMemo(() => [...step.tasks].sort((a, b) => a.position - b.position), [step.tasks]);
+  const podcastTargetTask = orderedTasks.find((t) => !t.doneAt) ?? orderedTasks[0];
   const doneCount = orderedTasks.filter((t) => Boolean(t.doneAt)).length;
   const isDone = step.status === 'done';
   const [showFeedbackForm, setShowFeedbackForm] = useState(false);
@@ -126,98 +169,135 @@ function StepTimelineRow({
       </span>
 
       {/* Expandable step content */}
-      <Disclosure defaultExpanded={isCurrent} className="min-w-0 flex-1">
-        {({isExpanded}) => (
-          <div
-            className={cn(
-              'rounded-2xl transition',
-              isCurrent ? 'bg-surface px-4 py-3.5 ring-1 ring-line' : 'px-2 py-1 hover:bg-surface/60'
-            )}
-          >
-            <AriaButton
-              slot="trigger"
-              className="flex w-full cursor-pointer items-start justify-between gap-3 text-start outline-none focus-visible:ring-4 focus-visible:ring-accent/30"
+      {isEditMode && isEditingInline ? (
+        <div className="min-w-0 flex-1">
+          <InlineStepEditForm projectId={projectId} step={step} onDone={onCancelInlineEdit} />
+        </div>
+      ) : (
+        <Disclosure defaultExpanded={isCurrent} className="min-w-0 flex-1">
+          {({isExpanded}) => (
+            <div
+              className={cn(
+                'rounded-2xl transition',
+                isCurrent ? 'bg-surface px-4 py-3.5 ring-1 ring-line' : 'px-2 py-1 hover:bg-surface/60'
+              )}
             >
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3
-                    className={cn('text-base font-bold leading-snug', isDone ? 'text-ink-soft' : 'text-ink')}
-                  >
-                    <BidiText>{step.title}</BidiText>
-                  </h3>
-                  {isCurrent && !isDone && (
-                    <Badge variant={statusMeta?.tone ?? 'accent'}>
-                      {statusMeta?.label || 'در حال انجام'}
-                    </Badge>
-                  )}
-                  {step.feedback && (
-                    <Badge
-                      variant="neutral"
-                      className="border-amber-200/80 bg-amber-50/70 text-amber-700"
-                      aria-label={`امتیاز ${toFaNumber(step.feedback.rating)} از ۵`}
-                    >
-                      <Star className="size-3 fill-amber-400 text-amber-500" aria-hidden="true" />
-                      {toFaNumber(step.feedback.rating)}
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-sm leading-relaxed text-ink-soft">
-                  <BidiText>{step.summary}</BidiText>
-                </p>
-              </div>
+              <div className="flex items-start gap-2">
+                <AriaButton
+                  slot="trigger"
+                  className="flex min-w-0 flex-1 cursor-pointer items-start justify-between gap-3 text-start outline-none focus-visible:ring-4 focus-visible:ring-accent/30"
+                >
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3
+                        className={cn(
+                          'text-base font-bold leading-snug',
+                          isDone ? 'text-ink-soft' : 'text-ink'
+                        )}
+                      >
+                        <BidiText>{step.title}</BidiText>
+                      </h3>
+                      {isCurrent && !isDone && (
+                        <Badge variant={statusMeta?.tone ?? 'accent'}>
+                          {statusMeta?.label || 'در حال انجام'}
+                        </Badge>
+                      )}
+                      {step.feedback && (
+                        <Badge
+                          variant="neutral"
+                          className="border-amber-200/80 bg-amber-50/70 text-amber-700"
+                          aria-label={`امتیاز ${toFaNumber(step.feedback.rating)} از ۵`}
+                        >
+                          <Star className="size-3 fill-amber-400 text-amber-500" aria-hidden="true" />
+                          {toFaNumber(step.feedback.rating)}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-sm leading-relaxed text-ink-soft">
+                      <BidiText>{step.summary}</BidiText>
+                    </p>
+                  </div>
 
-              <div className="flex shrink-0 items-center gap-2.5 pt-0.5 text-xs text-ink-soft">
-                <span>{toFaNumber(step.minutes)} دقیقه</span>
-                {orderedTasks.length > 0 && (
-                  <span className="hidden sm:inline">
-                    ({toFaNumber(doneCount)}/{toFaNumber(orderedTasks.length)})
-                  </span>
-                )}
-                <ChevronDown
-                  className={cn(
-                    'size-4 text-ink-soft transition-transform duration-200',
-                    isExpanded && 'rotate-180'
-                  )}
-                />
-              </div>
-            </AriaButton>
+                  <div className="flex shrink-0 items-center gap-2.5 pt-0.5 text-xs text-ink-soft">
+                    <span>{toFaNumber(step.minutes)} دقیقه</span>
+                    {orderedTasks.length > 0 && (
+                      <span className="hidden sm:inline">
+                        ({toFaNumber(doneCount)}/{toFaNumber(orderedTasks.length)})
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={cn(
+                        'size-4 text-ink-soft transition-transform duration-200',
+                        isExpanded && 'rotate-180'
+                      )}
+                    />
+                  </div>
+                </AriaButton>
 
-            <DisclosurePanel className="mt-3 border-t border-line/70 pt-2">
-              <div className="flex flex-col gap-0.5">
-                {orderedTasks.map((task) => (
-                  <PlanTaskItem
-                    key={task.id}
-                    task={task}
-                    projectId={projectId}
-                    disabled={pendingTaskId === task.id}
-                    onToggle={onToggleTask}
-                  />
-                ))}
-              </div>
-
-              <div className="mt-3 border-t border-line/60 pt-3">
-                {shouldShowFeedbackCard ? (
-                  <StepFeedbackCard
-                    stepId={step.id}
-                    projectId={projectId}
-                    initialFeedback={step.feedback}
-                    compact
+                {isEditMode ? (
+                  <StepEditToolbar
+                    step={step}
+                    canMoveUp={canMoveUp}
+                    canMoveDown={canMoveDown}
+                    isBusy={isMoveBusy}
+                    onStartEdit={onStartInlineEdit}
+                    onMoveUp={onMoveUp}
+                    onMoveDown={onMoveDown}
+                    onRequestDelete={onRequestDelete}
                   />
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => setShowFeedbackForm(true)}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-ink-soft transition outline-none hover:bg-paper hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40"
-                  >
-                    <Star className="size-3.5 text-amber-500" />
-                    ثبت بازخورد
-                  </button>
+                  podcastTargetTask && (
+                    <Link
+                      to="/tasks/$taskId"
+                      params={{taskId: podcastTargetTask.id}}
+                      search={{podcast: true}}
+                      title="پادکست این قدم"
+                      aria-label={`پادکست قدم ${step.title}`}
+                      className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-paper/70 text-ink-soft transition outline-none hover:border-accent/50 hover:bg-accent-soft hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <Headphones className="size-3.5" aria-hidden="true" />
+                    </Link>
+                  )
                 )}
               </div>
-            </DisclosurePanel>
-          </div>
-        )}
-      </Disclosure>
+
+              <DisclosurePanel className="mt-3 border-t border-line/70 pt-2">
+                <div className="flex flex-col gap-0.5">
+                  {orderedTasks.map((task) => (
+                    <PlanTaskItem
+                      key={task.id}
+                      task={task}
+                      projectId={projectId}
+                      disabled={pendingTaskId === task.id}
+                      onToggle={onToggleTask}
+                    />
+                  ))}
+                </div>
+
+                <div className="mt-3 border-t border-line/60 pt-3">
+                  {shouldShowFeedbackCard ? (
+                    <StepFeedbackCard
+                      stepId={step.id}
+                      projectId={projectId}
+                      initialFeedback={step.feedback}
+                      compact
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowFeedbackForm(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-ink-soft transition outline-none hover:bg-paper hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <Star className="size-3.5 text-amber-500" />
+                      ثبت بازخورد
+                    </button>
+                  )}
+                </div>
+              </DisclosurePanel>
+            </div>
+          )}
+        </Disclosure>
+      )}
     </li>
   );
 }
@@ -225,6 +305,13 @@ function StepTimelineRow({
 /** Plan-first main view for a project whose learning plan is ready. */
 export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
   const {toggle, pendingTaskId} = useToggleTaskDone();
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editingStepId, setEditingStepId] = useState<string | null>(null);
+  const [deletingStep, setDeletingStep] = useState<PlanStep | null>(null);
+  const [isAddStepOpen, setIsAddStepOpen] = useState(false);
+
+  const isTeamSource = useIsTeamSourceProject(projectId, isEditMode);
+  const {move, movingStepId, moveError, clearMoveError} = useMovePlanStep(projectId);
 
   const orderedSteps = useMemo(() => [...plan.steps].sort((a, b) => a.position - b.position), [plan.steps]);
 
@@ -379,28 +466,98 @@ export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
       {/* Vertical timeline of all steps */}
       {orderedSteps.length > 0 && (
         <section className="flex flex-col gap-5">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-xl font-black tracking-tight text-ink">مسیر قدم‌به‌قدم</h2>
-            <span className="text-xs font-semibold text-ink-soft">
-              {toFaNumber(plan.completedSteps)} از {toFaNumber(plan.totalSteps)} انجام‌شده
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-baseline gap-3">
+              <h2 className="text-xl font-black tracking-tight text-ink">مسیر قدم‌به‌قدم</h2>
+              <span className="text-xs font-semibold text-ink-soft">
+                {toFaNumber(plan.completedSteps)} از {toFaNumber(plan.totalSteps)} انجام‌شده
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {isEditMode && (
+                <Button type="button" size="sm" onPress={() => setIsAddStepOpen(true)}>
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  افزودن قدم
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={isEditMode ? 'outline' : 'ghost'}
+                size="sm"
+                onPress={() => {
+                  setIsEditMode((prev) => {
+                    if (prev) {
+                      setEditingStepId(null);
+                      clearMoveError();
+                    }
+                    return !prev;
+                  });
+                }}
+              >
+                <Pencil className="size-3.5" aria-hidden="true" />
+                {isEditMode ? 'پایان ویرایش' : 'ویرایش برنامه'}
+              </Button>
+            </div>
           </div>
 
+          {isEditMode && isTeamSource && <TeamSourceEditBanner />}
+
+          {moveError && (
+            <p role="alert" className="rounded-xl bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger">
+              {moveError}
+            </p>
+          )}
+
           <ol className="flex flex-col">
-            {orderedSteps.map((step, index) => (
-              <StepTimelineRow
-                key={step.id}
-                step={step}
-                projectId={projectId}
-                isCurrent={nextStep?.id === step.id}
-                isLast={index === orderedSteps.length - 1}
-                onToggleTask={handleToggleTask}
-                pendingTaskId={pendingTaskId}
-              />
-            ))}
+            {orderedSteps.map((step, index) => {
+              const prevStep = index > 0 ? orderedSteps[index - 1] : undefined;
+              const prevPrevStep = index > 1 ? orderedSteps[index - 2] : undefined;
+              const nextAdjacentStep = index < orderedSteps.length - 1 ? orderedSteps[index + 1] : undefined;
+              const canMoveUp = step.status !== 'done' && Boolean(prevStep && prevStep.status !== 'done');
+              const canMoveDown =
+                step.status !== 'done' && Boolean(nextAdjacentStep && nextAdjacentStep.status !== 'done');
+
+              return (
+                <StepTimelineRow
+                  key={step.id}
+                  step={step}
+                  projectId={projectId}
+                  isCurrent={nextStep?.id === step.id}
+                  isLast={index === orderedSteps.length - 1}
+                  onToggleTask={handleToggleTask}
+                  pendingTaskId={pendingTaskId}
+                  isEditMode={isEditMode}
+                  isEditingInline={editingStepId === step.id}
+                  canMoveUp={canMoveUp}
+                  canMoveDown={canMoveDown}
+                  isMoveBusy={Boolean(movingStepId)}
+                  onStartInlineEdit={() => setEditingStepId(step.id)}
+                  onCancelInlineEdit={() => setEditingStepId(null)}
+                  onMoveUp={() => {
+                    const afterId = prevPrevStep && prevPrevStep.status !== 'done' ? prevPrevStep.id : null;
+                    move(step.id, afterId);
+                  }}
+                  onMoveDown={() => {
+                    if (!nextAdjacentStep) return;
+                    move(step.id, nextAdjacentStep.id);
+                  }}
+                  onRequestDelete={() => setDeletingStep(step)}
+                />
+              );
+            })}
           </ol>
         </section>
       )}
+
+      <AddPlanStepDialog
+        projectId={projectId}
+        steps={orderedSteps}
+        isOpen={isAddStepOpen}
+        onOpenChange={setIsAddStepOpen}
+      />
+
+      <DeletePlanStepDialog projectId={projectId} step={deletingStep} onClose={() => setDeletingStep(null)} />
     </div>
   );
 };

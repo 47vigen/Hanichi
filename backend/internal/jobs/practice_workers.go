@@ -64,6 +64,9 @@ type CardGenerateWorker struct {
 func (*CardGenerateWorker) Timeout(*river.Job[CardGenerateArgs]) time.Duration { return assessTimeout }
 
 func (w *CardGenerateWorker) Work(ctx context.Context, job *river.Job[CardGenerateArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	r, a := w.R, job.Args
 	row, err := r.Queries.GetCardBatch(ctx, sqlc.GetCardBatchParams{ID: a.BatchID, UserID: a.UserID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && row.Status != "pending") {
@@ -120,6 +123,9 @@ type QuizGenerateWorker struct {
 func (*QuizGenerateWorker) Timeout(*river.Job[QuizGenerateArgs]) time.Duration { return assessTimeout }
 
 func (w *QuizGenerateWorker) Work(ctx context.Context, job *river.Job[QuizGenerateArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	r, a := w.R, job.Args
 	row, err := r.Queries.GetPracticeQuiz(ctx, sqlc.GetPracticeQuizParams{ID: a.QuizID, UserID: a.UserID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (row.Status != "pending" || row.GenerationID != a.GenerationID)) {
@@ -171,6 +177,9 @@ type QuizGradeWorker struct {
 func (*QuizGradeWorker) Timeout(*river.Job[QuizGradeArgs]) time.Duration { return assessTimeout }
 
 func (w *QuizGradeWorker) Work(ctx context.Context, job *river.Job[QuizGradeArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	r, a := w.R, job.Args
 	row, err := r.Queries.GetPracticeQuizItem(ctx, sqlc.GetPracticeQuizItemParams{ID: a.ItemID, UserID: a.UserID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (row.GradingStatus != "pending" || row.Kind != "short")) {
@@ -213,6 +222,9 @@ func (w *QuizGradeWorker) Work(ctx context.Context, job *river.Job[QuizGradeArgs
 // finishPracticeJob retries transient failures with sanitized provider errors.
 // A terminal failure is saved even when the worker's deadline has expired.
 func finishPracticeJob(ctx context.Context, job *rivertype.JobRow, err error, modelCall bool, fail func(context.Context, string) error) error {
+	if parked := ParkForAgent(err); parked != nil {
+		return parked
+	}
 	if err == nil {
 		return nil
 	}

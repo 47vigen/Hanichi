@@ -15,23 +15,31 @@ import { Route as modulesLoginPageRouteImport } from './modules/Login/Page'
 import { Route as modulesLoginModulesRegisterPageRouteImport } from './modules/Login/modules/Register/Page'
 import { Route as modulesLayoutsModulesFocusLayoutRouteImport } from './modules/Layouts/modules/Focus/Layout'
 import { Route as modulesLayoutsModulesPageLayoutRouteImport } from './modules/Layouts/modules/Page/Layout'
+import { Route as modulesTeamsModulesInvitePageRouteImport } from './modules/Teams/modules/Invite/Page'
+import { Route as modulesPublicProfilePageRouteImport } from './modules/PublicProfile/Page'
 import { Route as modulesOnboardingPageRouteImport } from './modules/Onboarding/Page'
 import { Route as modulesPracticeModulesReviewPageRouteImport } from './modules/Practice/modules/Review/Page'
 import { Route as modulesHomePageRouteImport } from './modules/Home/Page'
 import { Route as modulesLearnerPageRouteImport } from './modules/Learner/Page'
 import { Route as modulesProgressPageRouteImport } from './modules/Progress/Page'
 import { Route as modulesSettingsPageRouteImport } from './modules/Settings/Page'
+import { Route as modulesTeamsPageRouteImport } from './modules/Teams/Page'
 import { Route as modulesPracticeModulesExercisePageRouteImport } from './modules/Practice/modules/Exercise/Page'
 import { Route as modulesPlanModulesTaskPageRouteImport } from './modules/Plan/modules/Task/Page'
 import { Route as modulesProjectsModulesDetailPageRouteImport } from './modules/Projects/modules/Detail/Page'
 import { Route as modulesProjectsModulesNewPageRouteImport } from './modules/Projects/modules/New/Page'
+import { Route as modulesSettingsModulesMcpPageRouteImport } from './modules/Settings/modules/Mcp/Page'
 import { Route as modulesSettingsModulesModelsPageRouteImport } from './modules/Settings/modules/Models/Page'
+import { Route as modulesSettingsModulesProfilePageRouteImport } from './modules/Settings/modules/Profile/Page'
+import { Route as modulesSettingsModulesVoicePageRouteImport } from './modules/Settings/modules/Voice/Page'
+import { Route as modulesTeamsModulesDetailPageRouteImport } from './modules/Teams/modules/Detail/Page'
 import { Route as modulesAssessmentPageRouteImport } from './modules/Assessment/Page'
 import { Route as modulesPracticeModulesQuizPageRouteImport } from './modules/Practice/modules/Quiz/Page'
 import { Route as modulesPracticeModulesCardsPageRouteImport } from './modules/Practice/modules/Cards/Page'
 import { Route as modulesPracticeModulesExercisesPageRouteImport } from './modules/Practice/modules/Exercises/Page'
 import { Route as modulesReaderPageRouteImport } from './modules/Reader/Page'
 import { Route as modulesLearnerModulesReviewPageRouteImport } from './modules/Learner/modules/Review/Page'
+import { Route as modulesTeamsModulesProjectProgressPageRouteImport } from './modules/Teams/modules/ProjectProgress/Page'
 
 const modulesLoginLayoutRoute = modulesLoginLayoutRouteImport.update({
   id: '/_auth',
@@ -62,6 +70,18 @@ const modulesLayoutsModulesPageLayoutRoute =
   modulesLayoutsModulesPageLayoutRouteImport.update({
     id: '/_page',
     getParentRoute: () => modulesLayoutsModulesProtectedLayoutRoute,
+  } as any)
+const modulesTeamsModulesInvitePageRoute =
+  modulesTeamsModulesInvitePageRouteImport.update({
+    id: '/invites/$token',
+    path: '/invites/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const modulesPublicProfilePageRoute =
+  modulesPublicProfilePageRouteImport.update({
+    id: '/u/$handle',
+    path: '/u/$handle',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const modulesOnboardingPageRoute = modulesOnboardingPageRouteImport.update({
   id: '/onboarding',
@@ -94,6 +114,11 @@ const modulesSettingsPageRoute = modulesSettingsPageRouteImport.update({
   path: '/settings',
   getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
 } as any)
+const modulesTeamsPageRoute = modulesTeamsPageRouteImport.update({
+  id: '/teams',
+  path: '/teams',
+  getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+} as any)
 const modulesPracticeModulesExercisePageRoute =
   modulesPracticeModulesExercisePageRouteImport.update({
     id: '/exercises/$exerciseId',
@@ -118,10 +143,34 @@ const modulesProjectsModulesNewPageRoute =
     path: '/projects/new',
     getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
   } as any)
+const modulesSettingsModulesMcpPageRoute =
+  modulesSettingsModulesMcpPageRouteImport.update({
+    id: '/settings/mcp',
+    path: '/settings/mcp',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+  } as any)
 const modulesSettingsModulesModelsPageRoute =
   modulesSettingsModulesModelsPageRouteImport.update({
     id: '/settings/models',
     path: '/settings/models',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+  } as any)
+const modulesSettingsModulesProfilePageRoute =
+  modulesSettingsModulesProfilePageRouteImport.update({
+    id: '/settings/profile',
+    path: '/settings/profile',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+  } as any)
+const modulesSettingsModulesVoicePageRoute =
+  modulesSettingsModulesVoicePageRouteImport.update({
+    id: '/settings/voice',
+    path: '/settings/voice',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+  } as any)
+const modulesTeamsModulesDetailPageRoute =
+  modulesTeamsModulesDetailPageRouteImport.update({
+    id: '/teams/$teamId',
+    path: '/teams/$teamId',
     getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
   } as any)
 const modulesAssessmentPageRoute = modulesAssessmentPageRouteImport.update({
@@ -158,48 +207,70 @@ const modulesLearnerModulesReviewPageRoute =
     path: '/projects/$projectId/reviews/$reviewId',
     getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
   } as any)
+const modulesTeamsModulesProjectProgressPageRoute =
+  modulesTeamsModulesProjectProgressPageRouteImport.update({
+    id: '/teams/$teamId/projects/$teamProjectId',
+    path: '/teams/$teamId/projects/$teamProjectId',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof modulesHomePageRoute
   '/login': typeof modulesLoginPageRoute
   '/register': typeof modulesLoginModulesRegisterPageRoute
+  '/invites/$token': typeof modulesTeamsModulesInvitePageRoute
+  '/u/$handle': typeof modulesPublicProfilePageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/review': typeof modulesPracticeModulesReviewPageRoute
   '/memory': typeof modulesLearnerPageRoute
   '/progress': typeof modulesProgressPageRoute
   '/settings': typeof modulesSettingsPageRoute
+  '/teams': typeof modulesTeamsPageRoute
   '/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
+  '/settings/mcp': typeof modulesSettingsModulesMcpPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
+  '/settings/profile': typeof modulesSettingsModulesProfilePageRoute
+  '/settings/voice': typeof modulesSettingsModulesVoicePageRoute
+  '/teams/$teamId': typeof modulesTeamsModulesDetailPageRoute
   '/projects/$projectId/assessment': typeof modulesAssessmentPageRoute
   '/projects/$projectId/quiz': typeof modulesPracticeModulesQuizPageRoute
   '/projects/$projectId/cards': typeof modulesPracticeModulesCardsPageRoute
   '/projects/$projectId/exercises': typeof modulesPracticeModulesExercisesPageRoute
   '/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
   '/projects/$projectId/reviews/$reviewId': typeof modulesLearnerModulesReviewPageRoute
+  '/teams/$teamId/projects/$teamProjectId': typeof modulesTeamsModulesProjectProgressPageRoute
 }
 export interface FileRoutesByTo {
   '/': typeof modulesHomePageRoute
   '/login': typeof modulesLoginPageRoute
   '/register': typeof modulesLoginModulesRegisterPageRoute
+  '/invites/$token': typeof modulesTeamsModulesInvitePageRoute
+  '/u/$handle': typeof modulesPublicProfilePageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/review': typeof modulesPracticeModulesReviewPageRoute
   '/memory': typeof modulesLearnerPageRoute
   '/progress': typeof modulesProgressPageRoute
   '/settings': typeof modulesSettingsPageRoute
+  '/teams': typeof modulesTeamsPageRoute
   '/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
+  '/settings/mcp': typeof modulesSettingsModulesMcpPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
+  '/settings/profile': typeof modulesSettingsModulesProfilePageRoute
+  '/settings/voice': typeof modulesSettingsModulesVoicePageRoute
+  '/teams/$teamId': typeof modulesTeamsModulesDetailPageRoute
   '/projects/$projectId/assessment': typeof modulesAssessmentPageRoute
   '/projects/$projectId/quiz': typeof modulesPracticeModulesQuizPageRoute
   '/projects/$projectId/cards': typeof modulesPracticeModulesCardsPageRoute
   '/projects/$projectId/exercises': typeof modulesPracticeModulesExercisesPageRoute
   '/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
   '/projects/$projectId/reviews/$reviewId': typeof modulesLearnerModulesReviewPageRoute
+  '/teams/$teamId/projects/$teamProjectId': typeof modulesTeamsModulesProjectProgressPageRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -209,23 +280,31 @@ export interface FileRoutesById {
   '/_auth/register': typeof modulesLoginModulesRegisterPageRoute
   '/_protected/_focus': typeof modulesLayoutsModulesFocusLayoutRouteWithChildren
   '/_protected/_page': typeof modulesLayoutsModulesPageLayoutRouteWithChildren
+  '/invites/$token': typeof modulesTeamsModulesInvitePageRoute
+  '/u/$handle': typeof modulesPublicProfilePageRoute
   '/_protected/_page/': typeof modulesHomePageRoute
   '/_protected/_focus/onboarding': typeof modulesOnboardingPageRoute
   '/_protected/_focus/review': typeof modulesPracticeModulesReviewPageRoute
   '/_protected/_page/memory': typeof modulesLearnerPageRoute
   '/_protected/_page/progress': typeof modulesProgressPageRoute
   '/_protected/_page/settings': typeof modulesSettingsPageRoute
+  '/_protected/_page/teams': typeof modulesTeamsPageRoute
   '/_protected/_focus/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/_protected/_focus/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
   '/_protected/_page/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/_protected/_page/projects/new': typeof modulesProjectsModulesNewPageRoute
+  '/_protected/_page/settings/mcp': typeof modulesSettingsModulesMcpPageRoute
   '/_protected/_page/settings/models': typeof modulesSettingsModulesModelsPageRoute
+  '/_protected/_page/settings/profile': typeof modulesSettingsModulesProfilePageRoute
+  '/_protected/_page/settings/voice': typeof modulesSettingsModulesVoicePageRoute
+  '/_protected/_page/teams/$teamId': typeof modulesTeamsModulesDetailPageRoute
   '/_protected/_focus/projects/$projectId/assessment': typeof modulesAssessmentPageRoute
   '/_protected/_focus/projects/$projectId/quiz': typeof modulesPracticeModulesQuizPageRoute
   '/_protected/_page/projects/$projectId/cards': typeof modulesPracticeModulesCardsPageRoute
   '/_protected/_page/projects/$projectId/exercises': typeof modulesPracticeModulesExercisesPageRoute
   '/_protected/_focus/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
   '/_protected/_page/projects/$projectId/reviews/$reviewId': typeof modulesLearnerModulesReviewPageRoute
+  '/_protected/_page/teams/$teamId/projects/$teamProjectId': typeof modulesTeamsModulesProjectProgressPageRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -233,43 +312,59 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/register'
+    | '/invites/$token'
+    | '/u/$handle'
     | '/onboarding'
     | '/review'
     | '/memory'
     | '/progress'
     | '/settings'
+    | '/teams'
     | '/exercises/$exerciseId'
     | '/tasks/$taskId'
     | '/projects/$projectId'
     | '/projects/new'
+    | '/settings/mcp'
     | '/settings/models'
+    | '/settings/profile'
+    | '/settings/voice'
+    | '/teams/$teamId'
     | '/projects/$projectId/assessment'
     | '/projects/$projectId/quiz'
     | '/projects/$projectId/cards'
     | '/projects/$projectId/exercises'
     | '/projects/$projectId/documents/$documentId'
     | '/projects/$projectId/reviews/$reviewId'
+    | '/teams/$teamId/projects/$teamProjectId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/register'
+    | '/invites/$token'
+    | '/u/$handle'
     | '/onboarding'
     | '/review'
     | '/memory'
     | '/progress'
     | '/settings'
+    | '/teams'
     | '/exercises/$exerciseId'
     | '/tasks/$taskId'
     | '/projects/$projectId'
     | '/projects/new'
+    | '/settings/mcp'
     | '/settings/models'
+    | '/settings/profile'
+    | '/settings/voice'
+    | '/teams/$teamId'
     | '/projects/$projectId/assessment'
     | '/projects/$projectId/quiz'
     | '/projects/$projectId/cards'
     | '/projects/$projectId/exercises'
     | '/projects/$projectId/documents/$documentId'
     | '/projects/$projectId/reviews/$reviewId'
+    | '/teams/$teamId/projects/$teamProjectId'
   id:
     | '__root__'
     | '/_auth'
@@ -278,28 +373,38 @@ export interface FileRouteTypes {
     | '/_auth/register'
     | '/_protected/_focus'
     | '/_protected/_page'
+    | '/invites/$token'
+    | '/u/$handle'
     | '/_protected/_page/'
     | '/_protected/_focus/onboarding'
     | '/_protected/_focus/review'
     | '/_protected/_page/memory'
     | '/_protected/_page/progress'
     | '/_protected/_page/settings'
+    | '/_protected/_page/teams'
     | '/_protected/_focus/exercises/$exerciseId'
     | '/_protected/_focus/tasks/$taskId'
     | '/_protected/_page/projects/$projectId'
     | '/_protected/_page/projects/new'
+    | '/_protected/_page/settings/mcp'
     | '/_protected/_page/settings/models'
+    | '/_protected/_page/settings/profile'
+    | '/_protected/_page/settings/voice'
+    | '/_protected/_page/teams/$teamId'
     | '/_protected/_focus/projects/$projectId/assessment'
     | '/_protected/_focus/projects/$projectId/quiz'
     | '/_protected/_page/projects/$projectId/cards'
     | '/_protected/_page/projects/$projectId/exercises'
     | '/_protected/_focus/projects/$projectId/documents/$documentId'
     | '/_protected/_page/projects/$projectId/reviews/$reviewId'
+    | '/_protected/_page/teams/$teamId/projects/$teamProjectId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   modulesLoginLayoutRoute: typeof modulesLoginLayoutRouteWithChildren
   modulesLayoutsModulesProtectedLayoutRoute: typeof modulesLayoutsModulesProtectedLayoutRouteWithChildren
+  modulesTeamsModulesInvitePageRoute: typeof modulesTeamsModulesInvitePageRoute
+  modulesPublicProfilePageRoute: typeof modulesPublicProfilePageRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -346,6 +451,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesLayoutsModulesPageLayoutRouteImport
       parentRoute: typeof modulesLayoutsModulesProtectedLayoutRoute
     }
+    '/invites/$token': {
+      id: '/invites/$token'
+      path: '/invites/$token'
+      fullPath: '/invites/$token'
+      preLoaderRoute: typeof modulesTeamsModulesInvitePageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$handle': {
+      id: '/u/$handle'
+      path: '/u/$handle'
+      fullPath: '/u/$handle'
+      preLoaderRoute: typeof modulesPublicProfilePageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_protected/_focus/onboarding': {
       id: '/_protected/_focus/onboarding'
       path: '/onboarding'
@@ -388,6 +507,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesSettingsPageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
+    '/_protected/_page/teams': {
+      id: '/_protected/_page/teams'
+      path: '/teams'
+      fullPath: '/teams'
+      preLoaderRoute: typeof modulesTeamsPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
     '/_protected/_focus/exercises/$exerciseId': {
       id: '/_protected/_focus/exercises/$exerciseId'
       path: '/exercises/$exerciseId'
@@ -416,11 +542,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesProjectsModulesNewPageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
+    '/_protected/_page/settings/mcp': {
+      id: '/_protected/_page/settings/mcp'
+      path: '/settings/mcp'
+      fullPath: '/settings/mcp'
+      preLoaderRoute: typeof modulesSettingsModulesMcpPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
     '/_protected/_page/settings/models': {
       id: '/_protected/_page/settings/models'
       path: '/settings/models'
       fullPath: '/settings/models'
       preLoaderRoute: typeof modulesSettingsModulesModelsPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_page/settings/profile': {
+      id: '/_protected/_page/settings/profile'
+      path: '/settings/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof modulesSettingsModulesProfilePageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_page/settings/voice': {
+      id: '/_protected/_page/settings/voice'
+      path: '/settings/voice'
+      fullPath: '/settings/voice'
+      preLoaderRoute: typeof modulesSettingsModulesVoicePageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_page/teams/$teamId': {
+      id: '/_protected/_page/teams/$teamId'
+      path: '/teams/$teamId'
+      fullPath: '/teams/$teamId'
+      preLoaderRoute: typeof modulesTeamsModulesDetailPageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
     '/_protected/_focus/projects/$projectId/assessment': {
@@ -463,6 +617,13 @@ declare module '@tanstack/react-router' {
       path: '/projects/$projectId/reviews/$reviewId'
       fullPath: '/projects/$projectId/reviews/$reviewId'
       preLoaderRoute: typeof modulesLearnerModulesReviewPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
+    '/_protected/_page/teams/$teamId/projects/$teamProjectId': {
+      id: '/_protected/_page/teams/$teamId/projects/$teamProjectId'
+      path: '/teams/$teamId/projects/$teamProjectId'
+      fullPath: '/teams/$teamId/projects/$teamProjectId'
+      preLoaderRoute: typeof modulesTeamsModulesProjectProgressPageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
   }
@@ -514,12 +675,18 @@ interface modulesLayoutsModulesPageLayoutRouteChildren {
   modulesLearnerPageRoute: typeof modulesLearnerPageRoute
   modulesProgressPageRoute: typeof modulesProgressPageRoute
   modulesSettingsPageRoute: typeof modulesSettingsPageRoute
+  modulesTeamsPageRoute: typeof modulesTeamsPageRoute
   modulesProjectsModulesDetailPageRoute: typeof modulesProjectsModulesDetailPageRoute
   modulesProjectsModulesNewPageRoute: typeof modulesProjectsModulesNewPageRoute
+  modulesSettingsModulesMcpPageRoute: typeof modulesSettingsModulesMcpPageRoute
   modulesSettingsModulesModelsPageRoute: typeof modulesSettingsModulesModelsPageRoute
+  modulesSettingsModulesProfilePageRoute: typeof modulesSettingsModulesProfilePageRoute
+  modulesSettingsModulesVoicePageRoute: typeof modulesSettingsModulesVoicePageRoute
+  modulesTeamsModulesDetailPageRoute: typeof modulesTeamsModulesDetailPageRoute
   modulesPracticeModulesCardsPageRoute: typeof modulesPracticeModulesCardsPageRoute
   modulesPracticeModulesExercisesPageRoute: typeof modulesPracticeModulesExercisesPageRoute
   modulesLearnerModulesReviewPageRoute: typeof modulesLearnerModulesReviewPageRoute
+  modulesTeamsModulesProjectProgressPageRoute: typeof modulesTeamsModulesProjectProgressPageRoute
 }
 
 const modulesLayoutsModulesPageLayoutRouteChildren: modulesLayoutsModulesPageLayoutRouteChildren =
@@ -528,15 +695,23 @@ const modulesLayoutsModulesPageLayoutRouteChildren: modulesLayoutsModulesPageLay
     modulesLearnerPageRoute: modulesLearnerPageRoute,
     modulesProgressPageRoute: modulesProgressPageRoute,
     modulesSettingsPageRoute: modulesSettingsPageRoute,
+    modulesTeamsPageRoute: modulesTeamsPageRoute,
     modulesProjectsModulesDetailPageRoute:
       modulesProjectsModulesDetailPageRoute,
     modulesProjectsModulesNewPageRoute: modulesProjectsModulesNewPageRoute,
+    modulesSettingsModulesMcpPageRoute: modulesSettingsModulesMcpPageRoute,
     modulesSettingsModulesModelsPageRoute:
       modulesSettingsModulesModelsPageRoute,
+    modulesSettingsModulesProfilePageRoute:
+      modulesSettingsModulesProfilePageRoute,
+    modulesSettingsModulesVoicePageRoute: modulesSettingsModulesVoicePageRoute,
+    modulesTeamsModulesDetailPageRoute: modulesTeamsModulesDetailPageRoute,
     modulesPracticeModulesCardsPageRoute: modulesPracticeModulesCardsPageRoute,
     modulesPracticeModulesExercisesPageRoute:
       modulesPracticeModulesExercisesPageRoute,
     modulesLearnerModulesReviewPageRoute: modulesLearnerModulesReviewPageRoute,
+    modulesTeamsModulesProjectProgressPageRoute:
+      modulesTeamsModulesProjectProgressPageRoute,
   }
 
 const modulesLayoutsModulesPageLayoutRouteWithChildren =
@@ -566,6 +741,8 @@ const rootRouteChildren: RootRouteChildren = {
   modulesLoginLayoutRoute: modulesLoginLayoutRouteWithChildren,
   modulesLayoutsModulesProtectedLayoutRoute:
     modulesLayoutsModulesProtectedLayoutRouteWithChildren,
+  modulesTeamsModulesInvitePageRoute: modulesTeamsModulesInvitePageRoute,
+  modulesPublicProfilePageRoute: modulesPublicProfilePageRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

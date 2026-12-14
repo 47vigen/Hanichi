@@ -21,7 +21,7 @@ WHERE id = $1 AND user_id = $2 AND created_at = $3 AND status = 'pending'
 RETURNING *;
 
 -- name: GetDocTranslationSource :one
-SELECT content FROM documents WHERE id = $1 AND user_id = $2;
+SELECT project_id, content FROM documents WHERE id = $1 AND user_id = $2;
 
 -- name: UpdateDocTranslationProgress :execrows
 UPDATE doc_translations SET progress = sqlc.arg(progress), updated_at = clock_timestamp()

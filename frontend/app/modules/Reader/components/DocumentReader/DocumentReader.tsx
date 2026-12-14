@@ -349,6 +349,16 @@ export const DocumentReader = ({
                       </Link>{' '}
                       کلید شخصی اضافه کنی یا فردا دوباره امتحان کنی.
                     </p>
+                  ) : translateError?.status === 409 && translateError.code === 'awaiting_agent' ? (
+                    <p>
+                      این کار منتظر مدل متصل از طریق MCP است.{' '}
+                      <Link
+                        to="/settings/mcp"
+                        className="font-bold text-[var(--reader-text)] underline underline-offset-4"
+                      >
+                        اتصال MCP
+                      </Link>
+                    </p>
                   ) : translateError?.status === 409 && translateError.code === 'ai_not_configured' ? (
                     <p>
                       مدل هوش مصنوعی تنظیم نشده است.{' '}

@@ -1,4 +1,5 @@
-import {AlertCircle, Award, Calendar, Lock, RefreshCw, Sparkles} from 'lucide-react';
+import {Link} from '@tanstack/react-router';
+import {AlertCircle, Award, Calendar, Lock, RefreshCw, Share2, Sparkles} from 'lucide-react';
 import {useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
@@ -72,6 +73,14 @@ export const BadgesSection = ({tz}: BadgesSectionProps) => {
             </Badge>
           )}
         </div>
+
+        <Link
+          to="/settings/profile"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-line bg-paper/70 px-3 text-xs font-bold text-ink-soft transition outline-none hover:border-ink/30 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
+        >
+          <Share2 className="size-3.5 text-accent" aria-hidden="true" />
+          اشتراک پروفایل
+        </Link>
       </div>
 
       {/* Category filter pills */}

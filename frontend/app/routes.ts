@@ -11,6 +11,10 @@ export const routes = rootRoute('root.tsx', [
     route('/register', 'modules/Login/modules/Register/Page.tsx')
   ]),
 
+  /* ----------------------------- Public Routes ----------------------------- */
+  route('/u/$handle', 'modules/PublicProfile/Page.tsx'),
+  route('/invites/$token', 'modules/Teams/modules/Invite/Page.tsx'),
+
   /* ---------------------------- Protected Layout --------------------------- */
   layout('protected', 'modules/Layouts/modules/Protected/Layout.tsx', [
     layout('focus', 'modules/Layouts/modules/Focus/Layout.tsx', [
@@ -26,13 +30,19 @@ export const routes = rootRoute('root.tsx', [
       index('modules/Home/Page.tsx'),
       route('/progress', 'modules/Progress/Page.tsx'),
       route('/memory', 'modules/Learner/Page.tsx'),
+      route('/teams', 'modules/Teams/Page.tsx'),
+      route('/teams/$teamId', 'modules/Teams/modules/Detail/Page.tsx'),
+      route('/teams/$teamId/projects/$teamProjectId', 'modules/Teams/modules/ProjectProgress/Page.tsx'),
       route('/projects/new', 'modules/Projects/modules/New/Page.tsx'),
       route('/projects/$projectId', 'modules/Projects/modules/Detail/Page.tsx'),
       route('/projects/$projectId/reviews/$reviewId', 'modules/Learner/modules/Review/Page.tsx'),
       route('/projects/$projectId/cards', 'modules/Practice/modules/Cards/Page.tsx'),
       route('/projects/$projectId/exercises', 'modules/Practice/modules/Exercises/Page.tsx'),
       route('/settings', 'modules/Settings/Page.tsx'),
-      route('/settings/models', 'modules/Settings/modules/Models/Page.tsx')
+      route('/settings/models', 'modules/Settings/modules/Models/Page.tsx'),
+      route('/settings/voice', 'modules/Settings/modules/Voice/Page.tsx'),
+      route('/settings/profile', 'modules/Settings/modules/Profile/Page.tsx'),
+      route('/settings/mcp', 'modules/Settings/modules/Mcp/Page.tsx')
     ])
   ])
 ]);

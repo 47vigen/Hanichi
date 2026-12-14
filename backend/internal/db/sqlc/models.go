@@ -19,6 +19,33 @@ type ActivityDay struct {
 	ActiveSeconds int32
 }
 
+type AgentCompletion struct {
+	JobID       uuid.UUID
+	Output      string
+	SubmittedAt time.Time
+	ConsumedAt  *time.Time
+}
+
+type AgentJob struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	Fingerprint  []byte
+	Tier         string
+	Kind         string
+	Title        string
+	SubjectID    uuid.UUID
+	ProjectID    pgtype.UUID
+	SystemPrompt string
+	UserContent  string
+	JsonSchema   []byte
+	MaxTokens    int32
+	RiverJobID   int64
+	Status       string
+	CreatedAt    time.Time
+	RequestedAt  time.Time
+	ClaimedAt    *time.Time
+}
+
 type AiPersona struct {
 	ID           uuid.UUID
 	UserID       uuid.UUID
@@ -261,17 +288,18 @@ type DocTranslation struct {
 }
 
 type Document struct {
-	ID        uuid.UUID
-	SourceID  uuid.UUID
-	ProjectID uuid.UUID
-	UserID    uuid.UUID
-	Title     string
-	Url       pgtype.Text
-	Position  int32
-	Content   string
-	CharCount int32
-	Lang      pgtype.Text
-	CreatedAt time.Time
+	ID             uuid.UUID
+	SourceID       uuid.UUID
+	ProjectID      uuid.UUID
+	UserID         uuid.UUID
+	Title          string
+	Url            pgtype.Text
+	Position       int32
+	Content        string
+	CharCount      int32
+	Lang           pgtype.Text
+	CreatedAt      time.Time
+	TeamDocumentID pgtype.UUID
 }
 
 type HeartbeatState struct {
@@ -324,6 +352,19 @@ type LearnerProfile struct {
 	UpdatedAt      time.Time
 }
 
+type McpToken struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	Name       string
+	Prefix     string
+	SecretHash []byte
+	Scopes     []string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+	RateMinute *time.Time
+	RateCount  int32
+}
+
 type Plan struct {
 	ID                      uuid.UUID
 	ProjectID               uuid.UUID
@@ -363,6 +404,7 @@ type PlanStep struct {
 	Summary     string
 	ConceptIds  []uuid.UUID
 	CompletedAt *time.Time
+	TeamStepID  pgtype.UUID
 }
 
 type PlanTask struct {
@@ -386,6 +428,7 @@ type PlanTask struct {
 	LessonUpdatedAt time.Time
 	Note            pgtype.Text
 	NoteUpdatedAt   *time.Time
+	TeamTaskID      pgtype.UUID
 }
 
 type Project struct {
@@ -503,6 +546,20 @@ type StepFeedbackHistory struct {
 	UpdatedAt time.Time
 }
 
+type StepPodcast struct {
+	ID          uuid.UUID
+	StepID      uuid.UUID
+	UserID      uuid.UUID
+	Status      string
+	Progress    int32
+	Title       pgtype.Text
+	Transcript  []byte
+	DurationSec pgtype.Float4
+	AudioPath   pgtype.Text
+	Error       pgtype.Text
+	CreatedAt   time.Time
+}
+
 type StudySession struct {
 	ID            uuid.UUID
 	UserID        uuid.UUID
@@ -535,13 +592,64 @@ type TaskExampleSet struct {
 	Error     pgtype.Text
 }
 
+type Team struct {
+	ID         uuid.UUID
+	Name       string
+	Visibility string
+	CreatedAt  time.Time
+}
+
+type TeamInvite struct {
+	ID        uuid.UUID
+	TeamID    uuid.UUID
+	InviterID pgtype.UUID
+	TokenHash []byte
+	Role      string
+	Label     pgtype.Text
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+	CreatedAt time.Time
+}
+
+type TeamMember struct {
+	TeamID   uuid.UUID
+	UserID   uuid.UUID
+	Role     string
+	JoinedAt time.Time
+}
+
+type TeamProject struct {
+	ID               uuid.UUID
+	TeamID           uuid.UUID
+	ManagerProjectID uuid.UUID
+	SourcePlanID     uuid.UUID
+	ManagerID        uuid.UUID
+	CreatedAt        time.Time
+}
+
+type TeamProjectCopy struct {
+	TeamProjectID uuid.UUID
+	TeamID        uuid.UUID
+	UserID        uuid.UUID
+	ProjectID     uuid.UUID
+}
+
 type User struct {
-	ID           uuid.UUID
-	Email        string
-	Name         string
-	PasswordHash string
-	CreatedAt    time.Time
-	OnboardedAt  *time.Time
+	ID             uuid.UUID
+	Email          string
+	Name           string
+	PasswordHash   string
+	CreatedAt      time.Time
+	OnboardedAt    *time.Time
+	Handle         pgtype.Text
+	AvatarKey      pgtype.Text
+	Bio            string
+	ProfileShared  bool
+	ShowBadges     bool
+	ShowStreak     bool
+	ShowHeatmap    bool
+	ShowProjects   bool
+	FeaturedBadges []string
 }
 
 type UserAiPreference struct {
@@ -555,4 +663,21 @@ type UserBadge struct {
 	BadgeKey   string
 	UnlockedAt time.Time
 	SeenAt     *time.Time
+}
+
+type UserMcpSetting struct {
+	UserID uuid.UUID
+	Mode   string
+}
+
+type VoiceSetting struct {
+	UserID           uuid.UUID
+	Provider         string
+	HostVoice        string
+	GuestVoice       string
+	Speed            float32
+	Model            pgtype.Text
+	BaseUrl          pgtype.Text
+	ApiKeyCiphertext []byte
+	KeyVersion       pgtype.Int4
 }

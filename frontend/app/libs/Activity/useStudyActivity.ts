@@ -20,25 +20,33 @@ export type StudyActivityOptions = {
   taskId?: string | null;
   /** Set to false while the study target is still loading. Defaults to true. */
   enabled?: boolean;
+  /** Explicit active signal (e.g. while podcast audio is playing), counts time even without pointer/key input. */
+  keepActive?: boolean;
 };
 
 /**
  * Tracks active study time on a study page and sends heartbeats every ~30 active seconds.
- * Active = tab visible AND user input (pointer, key, scroll/wheel, touch, or typing) within the last 60 s.
- * Flushes remaining seconds on tab hide, pagehide, and unmount using keepalive. Errors are silently ignored.
+ * Active = keepActive is true, OR tab visible AND user input (pointer, key, scroll/wheel, touch, or typing) within the last 60 s.
+ * Flushes remaining seconds on kind change, tab hide (when not keepActive), pagehide, and unmount using keepalive. Errors are silently ignored.
  */
 export function useStudyActivity({
   kind,
   projectId,
   documentId,
   taskId,
-  enabled = true
+  enabled = true,
+  keepActive = false
 }: StudyActivityOptions): void {
-  const optionsRef = useRef({kind, projectId, documentId, taskId});
+  const optionsRef = useRef({kind, projectId, documentId, taskId, keepActive});
+  const flushRef = useRef<((keepalive: boolean) => void) | null>(null);
 
   useEffect(() => {
-    optionsRef.current = {kind, projectId, documentId, taskId};
-  }, [kind, projectId, documentId, taskId]);
+    const prev = optionsRef.current;
+    if (prev.kind !== kind || (prev.keepActive && !keepActive)) {
+      flushRef.current?.(false);
+    }
+    optionsRef.current = {kind, projectId, documentId, taskId, keepActive};
+  }, [kind, projectId, documentId, taskId, keepActive]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -55,7 +63,8 @@ export function useStudyActivity({
     };
 
     const isActive = () =>
-      document.visibilityState === 'visible' && Date.now() - lastInputAt <= IDLE_TIMEOUT_MS;
+      optionsRef.current.keepActive ||
+      (document.visibilityState === 'visible' && Date.now() - lastInputAt <= IDLE_TIMEOUT_MS);
 
     const flush = (keepalive: boolean) => {
       const seconds = Math.min(MAX_HEARTBEAT_SECONDS, Math.round(accumulatedSeconds));
@@ -77,9 +86,13 @@ export function useStudyActivity({
       });
     };
 
+    flushRef.current = flush;
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
-        flush(true);
+        if (!optionsRef.current.keepActive) {
+          flush(true);
+        }
       } else {
         lastInputAt = Date.now();
       }
@@ -123,6 +136,7 @@ export function useStudyActivity({
       window.removeEventListener('pagehide', handlePageHide);
 
       flush(true);
+      flushRef.current = null;
       if (activeOwner === owner) {
         activeOwner = null;
       }

@@ -482,6 +482,13 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
               <div>
                 {restartMutation.error.status === 429 ? (
                   <p>سهمیه‌ی رایگان امروزت تمام شده است.</p>
+                ) : restartMutation.error.code === 'awaiting_agent' ? (
+                  <p>
+                    این کار منتظر مدل متصل از طریق MCP است.{' '}
+                    <Link to="/settings/mcp" className="font-bold text-ink underline">
+                      اتصال MCP
+                    </Link>
+                  </p>
                 ) : restartMutation.error.code === 'ai_not_configured' ? (
                   <p>
                     مدل قوی تنظیم نشده است.{' '}

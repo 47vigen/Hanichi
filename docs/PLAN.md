@@ -351,10 +351,10 @@ Pelak is a commercial font (FontIran) and the `Hanichi` repo is **public**. Deci
 | **M4 Practice** ✅ (M4a: FSRS flashcards, AI cards, daily quiz with cloze; M4b: code exercises run in the browser — JS/TS Web Worker, Python via self-hosted Pyodide — with AI review) | FSRS flashcards, daily quiz, cloze, code practice with execution and review | The daily quiz asks weak items more often |
 | **M5 Progress** ✅ (plus sidebar pin, urgency/importance priority, 1–5 step feedback, AI coach personas, 20 badges with SVG art, source suggestions) | Active-time tracking, heatmap, streak, «چند قدم مانده» ("how many steps left") | The heatmap fills with real data |
 | **M6 AI loop** ✅ (learner memory injected into every prompt, «امروز چی یاد گرفتم؟» reflections, weekly plan reviews with approve/apply, real web examples per task) | Learner memory, weekly plan review, finding examples from the web | After a week of use, the plan adjusts itself |
-| **M7 Rename + profile** | Brand «هنی‌چی» / HaniChi, 10 avatars, bio, public profile with badges and share link | The user picks an avatar and shares their profile link |
-| **M8 MCP** | Remote MCP server + personal tokens; the user's own model (e.g. Claude Code) defines projects, generates queued lessons/quizzes/cards and moves forward; «prepared until» runway on the dashboard | Without a server model, Claude Code fills the next 3 days of content via MCP |
-| **M9 Teams** | Teams, email invites, manager-defined shared plans, per-member progress dashboard, visibility setting | A manager sees each member's steps, quiz scores and card retention |
-| **M10 Podcast** | Fourth «صوت» (voice/TTS) tier; per-step two-host Persian podcast with transcript and player | Each step has a playable podcast that counts as study time |
+| **M7 Rename + profile** ✅ | Brand «هنی‌چی» / HaniChi, 10 avatars, bio, public profile with badges and share link | The user picks an avatar and shares their profile link |
+| **M8 MCP** ✅ | Remote MCP server + personal tokens; the user's own model (e.g. Claude Code) defines projects, generates queued lessons/quizzes/cards and moves forward; «prepared until» runway on the dashboard | Without a server model, Claude Code fills the next 3 days of content via MCP |
+| **M9 Teams** ✅ | Teams, email invites, manager-defined shared plans, per-member progress dashboard, visibility setting | A manager sees each member's steps, quiz scores and card retention |
+| **M10 Podcast** ✅ (Piper, self-hosted; Token Harbor has no TTS) | Fourth «صوت» (voice/TTS) tier; per-step two-host Persian podcast with transcript and player | Each step has a playable podcast that counts as study time |
 
 ---
 

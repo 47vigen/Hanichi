@@ -49,6 +49,9 @@ type DocQuestionWorker struct {
 func (*DocQuestionWorker) Timeout(*river.Job[DocQuestionArgs]) time.Duration { return assessTimeout }
 
 func (w *DocQuestionWorker) Work(ctx context.Context, job *river.Job[DocQuestionArgs]) error {
+	if job.JobRow != nil {
+		ctx = ai.WithRiverJob(ctx, job.ID)
+	}
 	a := job.Args
 	row, err := w.Queries.StartDocQuestion(ctx, sqlc.StartDocQuestionParams{
 		ID: a.QuestionID, UserID: a.UserID, CreatedAt: a.CreatedAt,
@@ -85,6 +88,9 @@ func (w *DocQuestionWorker) Work(ctx context.Context, job *river.Job[DocQuestion
 		if err == nil {
 			params.Status, params.Answer = "ready", textVal(answer)
 			return w.Queries.FinishDocQuestion(ctx, params)
+		}
+		if parked := ParkForAgent(err); parked != nil {
+			return parked
 		}
 		message = questionFailure(err)
 	}
@@ -130,7 +136,7 @@ func (w *DocQuestionWorker) answer(ctx context.Context, row sqlc.DocQuestion, so
 	}
 
 	tier := DocQuestionTier(row.Mode)
-	req := ai.Request{ProjectID: row.ProjectID, System: reading.QuestionSystem, User: reading.Prompt(row.Mode, input), MaxTokens: reading.QuestionTokens}
+	req := ai.Request{Title: "پاسخ به پرسش متن", ProjectID: row.ProjectID, System: reading.QuestionSystem, User: reading.Prompt(row.Mode, input), MaxTokens: reading.QuestionTokens}
 	for range 2 {
 		callCtx, cancel := context.WithTimeout(ctx, ai.JSONCallTimeout)
 		res, err := w.AI.Complete(callCtx, row.UserID, tier, req)

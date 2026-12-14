@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3filter"
@@ -26,12 +27,16 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/auth"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/health"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/mcp"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/plan"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/podcast"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/practice"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/profile"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/progress"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/projects"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/reader"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/social"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/teams"
 )
 
 // handlers composes every module's handler into api.StrictServerInterface.
@@ -44,10 +49,14 @@ type handlers struct {
 	*projects.ProjectsHandler
 	*assessment.AssessmentHandler
 	*plan.PlanHandler
+	*podcast.PodcastHandler
 	*reader.ReaderHandler
+	*teams.TeamsHandler
 	*practice.PracticeHandler
 	*progress.ProgressHandler
 	*learner.LearnerHandler
+	*mcp.MCPHandler
+	*social.SocialHandler
 }
 
 var _ api.StrictServerInterface = handlers{}
@@ -81,26 +90,36 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 	projectsSvc := projects.NewService(pool, inserter, filestore.Store{Dir: cfg.UploadDir}, log,
 		projects.WithDiscovery(aiSvc, nil, ""))
 
+	progressSvc := progress.NewService(pool)
+	learnerSvc := learner.NewService(pool, inserter, aiSvc)
+	assessmentSvc := assessment.NewService(pool, inserter, aiSvc)
+	planSvc := plan.NewService(pool, inserter, aiSvc)
+	practiceSvc := practice.NewService(pool, inserter, aiSvc)
+	mcpSvc := mcp.NewService(pool, aiSvc, inserter, cfg.PublicBaseURL)
 	impl := handlers{
-		LearnerHandler:    learner.NewHandler(learner.NewService(pool, inserter, aiSvc)),
+		LearnerHandler:    learner.NewHandler(learnerSvc),
+		MCPHandler:        mcp.NewHandler(mcpSvc),
 		HealthHandler:     health.NewHandler(pool),
 		AuthHandler:       auth.NewHandler(authSvc, auth.Cookies{Secure: cfg.CookieSecure, TTL: cfg.SessionTTL}),
 		ProfileHandler:    profile.NewHandler(profile.NewService(q)),
 		AISettingsHandler: aisettings.NewHandler(aiSvc, ai.NewPersonaService(pool), log),
 		ProjectsHandler:   projects.NewHandler(projectsSvc),
-		AssessmentHandler: assessment.NewHandler(assessment.NewService(pool, inserter, aiSvc)),
-		PlanHandler:       plan.NewHandler(plan.NewService(pool, inserter, aiSvc)),
+		AssessmentHandler: assessment.NewHandler(assessmentSvc),
+		PodcastHandler:    podcast.NewHandler(podcast.NewService(pool, inserter, aiSvc, keys, cfg.TTSURL, cfg.UploadDir)),
+		PlanHandler:       plan.NewHandler(planSvc),
+		TeamsHandler:      teams.NewHandler(teams.NewService(pool, inserter, cfg.PublicBaseURL)),
 		ReaderHandler:     reader.NewHandler(reader.NewService(pool, inserter, aiSvc)),
-		PracticeHandler:   practice.NewHandler(practice.NewService(pool, inserter, aiSvc)),
-		ProgressHandler:   progress.NewHandler(progress.NewService(pool)),
+		PracticeHandler:   practice.NewHandler(practiceSvc),
+		ProgressHandler:   progress.NewHandler(progressSvc),
+		SocialHandler:     social.NewHandler(social.NewService(pool, progressSvc)),
 	}
 
-	strict := api.NewStrictHandlerWithOptions(impl, nil, api.StrictHTTPServerOptions{
+	strict := api.NewStrictHandlerWithOptions(impl, []api.StrictMiddlewareFunc{social.PublicProfileHeaders, podcast.AudioRequest}, api.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
 			writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		},
 		ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-			log.ErrorContext(r.Context(), "handler error", "err", err, "path", r.URL.Path)
+			log.ErrorContext(r.Context(), "handler error", "err", err, "path", requestLogPath(r.URL.Path))
 			writeError(w, http.StatusInternalServerError, "internal", "خطای داخلی سرور.")
 		},
 	})
@@ -122,10 +141,9 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 			// Sessions are resolved by auth.Middleware; handlers enforce them.
 			AuthenticationFunc: func(context.Context, *openapi3filter.AuthenticationInput) error { return nil },
 		},
-		ErrorHandler: func(w http.ResponseWriter, message string, status int) {
-			writeError(w, status, "invalid_request", message)
-		},
+		ErrorHandlerWithOpts: apiValidationError,
 	}))
+	apiRouter.Use(plan.ManualStepPosition)
 	api.HandlerWithOptions(strict, api.ChiServerOptions{
 		BaseRouter: apiRouter,
 		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
@@ -140,6 +158,10 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(spec)
 	})
+	root.Handle("/mcp", mcp.StreamHandler(mcpSvc, mcp.Services{
+		Projects: projectsSvc, Learner: learnerSvc, Assessment: assessmentSvc,
+		Plan: planSvc, Practice: practiceSvc, Progress: progressSvc,
+	}, log))
 	root.Mount("/api", apiRouter)
 
 	return &Server{Handler: root, Auth: authSvc}, nil
@@ -161,6 +183,16 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 	_ = json.NewEncoder(w).Encode(api.Error{Code: code, Message: message})
 }
 
+func requestLogPath(path string) string {
+	if rest, ok := strings.CutPrefix(path, "/api/invites/"); ok {
+		if _, suffix, found := strings.Cut(rest, "/"); found && suffix == "accept" {
+			return "/api/invites/{token}/accept"
+		}
+		return "/api/invites/{token}"
+	}
+	return path
+}
+
 func requestLogger(log *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -168,7 +200,7 @@ func requestLogger(log *slog.Logger) func(http.Handler) http.Handler {
 			ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
 			next.ServeHTTP(ww, r)
 			log.InfoContext(r.Context(), "http",
-				"method", r.Method, "path", r.URL.Path, "status", ww.Status(),
+				"method", r.Method, "path", requestLogPath(r.URL.Path), "status", ww.Status(),
 				"duration_ms", time.Since(start).Milliseconds(),
 				"request_id", middleware.GetReqID(r.Context()))
 		})

@@ -4,7 +4,7 @@ VALUES ($1, $2, $3)
 RETURNING id, email, name, created_at, onboarded_at;
 
 -- name: GetUserByEmail :one
-SELECT id, email, name, password_hash, created_at, onboarded_at
+SELECT id, email, name, password_hash, created_at, onboarded_at, avatar_key
 FROM users
 WHERE email = $1;
 

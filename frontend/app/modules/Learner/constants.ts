@@ -82,6 +82,7 @@ export const PLAN_REVIEW_STATUS_META: Record<
 export const LEARNER_CONFLICT_MESSAGES: Record<string, string> = {
   memory_updating: 'حافظه در حال به‌روزرسانی است. لطفاً کمی صبر کن.',
   ai_not_configured: 'مدل هوش مصنوعی تنظیم نشده است.',
+  awaiting_agent: 'این کار منتظر مدل متصل از طریق MCP است',
   plan_not_ready: 'برنامه‌ی این پروژه هنوز آماده نیست.',
   review_generating: 'بازبینی برنامه در حال آماده شدن است.',
   review_not_ready: 'این بازبینی آماده‌ی تصمیم‌گیری نیست یا قبلاً بررسی شده است.',

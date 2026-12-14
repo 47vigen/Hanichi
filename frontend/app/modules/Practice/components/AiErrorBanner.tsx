@@ -20,12 +20,15 @@ export type AiErrorBannerProps = {
 export const AiErrorBanner = ({error, message, className}: AiErrorBannerProps) => {
   const isQuota = error?.status === 429;
   const isNotConfigured = error?.status === 409 && error?.code === 'ai_not_configured';
+  const isAwaitingAgent = error?.status === 409 && error?.code === 'awaiting_agent';
 
   const text = isQuota
     ? AI_ERROR_COPY.quotaExceeded
-    : isNotConfigured
-      ? AI_ERROR_COPY.notConfigured
-      : message?.trim() || error?.message || AI_ERROR_COPY.fallback;
+    : isAwaitingAgent
+      ? AI_ERROR_COPY.awaitingAgent
+      : isNotConfigured
+        ? AI_ERROR_COPY.notConfigured
+        : message?.trim() || error?.message || AI_ERROR_COPY.fallback;
 
   return (
     <div
@@ -38,10 +41,16 @@ export const AiErrorBanner = ({error, message, className}: AiErrorBannerProps) =
       <AlertCircle className="mt-0.5 size-4 shrink-0" />
       <div className="flex flex-col items-start gap-1.5">
         <p className="leading-relaxed">{isQuota || isNotConfigured ? text : <BidiText>{text}</BidiText>}</p>
-        {(isQuota || isNotConfigured) && (
-          <Link to="/settings/models" className="font-bold text-ink underline underline-offset-4">
-            {AI_ERROR_COPY.settingsLink}
+        {isAwaitingAgent ? (
+          <Link to="/settings/mcp" className="font-bold text-ink underline underline-offset-4">
+            {AI_ERROR_COPY.mcpSettingsLink}
           </Link>
+        ) : (
+          (isQuota || isNotConfigured) && (
+            <Link to="/settings/models" className="font-bold text-ink underline underline-offset-4">
+              {AI_ERROR_COPY.settingsLink}
+            </Link>
+          )
         )}
       </div>
     </div>

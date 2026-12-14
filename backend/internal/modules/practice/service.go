@@ -74,35 +74,52 @@ func cardList(rows []sqlc.Card) []api.Card {
 }
 
 func (s *Service) CreateCard(ctx context.Context, userID, projectID uuid.UUID, in api.CardCreate) (api.Card, error) {
-	var row sqlc.Card
+	out, err := s.CreateCards(ctx, userID, projectID, []api.CardCreate{in})
+	if err != nil {
+		return api.Card{}, err
+	}
+	return out[0], nil
+}
+
+// CreateCards inserts the whole batch or rolls it back if any card is invalid.
+func (s *Service) CreateCards(ctx context.Context, userID, projectID uuid.UUID, cards []api.CardCreate) ([]api.Card, error) {
+	out := make([]api.Card, 0, len(cards))
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if err := checkProject(ctx, q, userID, projectID); err != nil {
 			return err
 		}
-		p := sqlc.InsertCardParams{UserID: userID, ProjectID: projectID, Source: "manual",
-			Kind: string(in.Kind), Front: strings.TrimSpace(in.Front)}
-		if in.Back != nil {
-			p.Back = strings.TrimSpace(*in.Back)
-		}
-		if err := practice.ValidateCard(p.Kind, p.Front, p.Back); err != nil {
-			return err
-		}
-		if in.AnnotationId != nil {
-			a, err := q.LockAnnotation(ctx, sqlc.LockAnnotationParams{ID: *in.AnnotationId, UserID: userID})
+		for _, in := range cards {
+			p := sqlc.InsertCardParams{UserID: userID, ProjectID: projectID, Source: "manual",
+				Kind: string(in.Kind), Front: strings.TrimSpace(in.Front)}
+			if in.Back != nil {
+				p.Back = strings.TrimSpace(*in.Back)
+			}
+			if err := practice.ValidateCard(p.Kind, p.Front, p.Back); err != nil {
+				return err
+			}
+			if in.AnnotationId != nil {
+				a, err := q.LockAnnotation(ctx, sqlc.LockAnnotationParams{ID: *in.AnnotationId, UserID: userID})
+				if err != nil {
+					return err
+				}
+				if a.ProjectID != projectID {
+					return pgx.ErrNoRows
+				}
+				p.AnnotationID, p.DocumentID, p.TaskID = practice.DBUUID(in.AnnotationId), a.DocumentID, a.TaskID
+			}
+			row, err := q.InsertCard(ctx, p)
 			if err != nil {
 				return err
 			}
-			if a.ProjectID != projectID {
-				return pgx.ErrNoRows
-			}
-			p.AnnotationID, p.DocumentID, p.TaskID = practice.DBUUID(in.AnnotationId), a.DocumentID, a.TaskID
+			out = append(out, practice.Card(row))
 		}
-		var err error
-		row, err = q.InsertCard(ctx, p)
-		return err
+		return nil
 	})
-	return practice.Card(row), err
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (s *Service) UpdateCard(ctx context.Context, userID, id uuid.UUID, in api.CardUpdate) (api.Card, error) {

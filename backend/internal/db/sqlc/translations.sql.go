@@ -75,7 +75,7 @@ func (q *Queries) GetDocTranslation(ctx context.Context, arg GetDocTranslationPa
 }
 
 const getDocTranslationSource = `-- name: GetDocTranslationSource :one
-SELECT content FROM documents WHERE id = $1 AND user_id = $2
+SELECT project_id, content FROM documents WHERE id = $1 AND user_id = $2
 `
 
 type GetDocTranslationSourceParams struct {
@@ -83,11 +83,16 @@ type GetDocTranslationSourceParams struct {
 	UserID uuid.UUID
 }
 
-func (q *Queries) GetDocTranslationSource(ctx context.Context, arg GetDocTranslationSourceParams) (string, error) {
+type GetDocTranslationSourceRow struct {
+	ProjectID uuid.UUID
+	Content   string
+}
+
+func (q *Queries) GetDocTranslationSource(ctx context.Context, arg GetDocTranslationSourceParams) (GetDocTranslationSourceRow, error) {
 	row := q.db.QueryRow(ctx, getDocTranslationSource, arg.ID, arg.UserID)
-	var content string
-	err := row.Scan(&content)
-	return content, err
+	var i GetDocTranslationSourceRow
+	err := row.Scan(&i.ProjectID, &i.Content)
+	return i, err
 }
 
 const queueDocTranslation = `-- name: QueueDocTranslation :one

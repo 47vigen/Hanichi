@@ -18,6 +18,7 @@ export const LearnerErrorAlert = ({error, className}: LearnerErrorAlertProps) =>
   const apiErr = error instanceof ApiError ? error : null;
   const isQuota = apiErr?.status === 429;
   const isAiNotConfigured = apiErr?.code === 'ai_not_configured';
+  const isAwaitingAgent = apiErr?.code === 'awaiting_agent';
 
   return (
     <div
@@ -36,6 +37,13 @@ export const LearnerErrorAlert = ({error, className}: LearnerErrorAlertProps) =>
               تنظیمات مدل‌ها
             </Link>{' '}
             کلید شخصی اضافه کنی یا فردا دوباره امتحان کنی.
+          </p>
+        ) : isAwaitingAgent ? (
+          <p>
+            این کار منتظر مدل متصل از طریق MCP است.{' '}
+            <Link to="/settings/mcp" className="font-bold text-ink underline underline-offset-4">
+              رفتن به اتصال MCP
+            </Link>
           </p>
         ) : isAiNotConfigured ? (
           <p>

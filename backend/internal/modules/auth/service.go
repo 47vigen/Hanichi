@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 )
@@ -29,6 +30,7 @@ type User struct {
 	CreatedAt time.Time
 	// OnboardedAt is nil until the learner profile is first saved.
 	OnboardedAt *time.Time
+	AvatarKey   *string
 }
 
 type Service struct {
@@ -77,7 +79,7 @@ func (s *Service) Register(ctx context.Context, email, name, password string) (U
 		}
 		return User{}, "", err
 	}
-	u := User(row)
+	u := User{ID: row.ID, Email: row.Email, Name: row.Name, CreatedAt: row.CreatedAt, OnboardedAt: row.OnboardedAt}
 	token, err := s.startSession(ctx, u.ID)
 	return u, token, err
 }
@@ -103,7 +105,7 @@ func (s *Service) Login(ctx context.Context, email, password string) (User, stri
 	if !ok {
 		return User{}, "", ErrInvalidCredentials
 	}
-	u := User{ID: row.ID, Email: row.Email, Name: row.Name, CreatedAt: row.CreatedAt, OnboardedAt: row.OnboardedAt}
+	u := User{ID: row.ID, Email: row.Email, Name: row.Name, CreatedAt: row.CreatedAt, OnboardedAt: row.OnboardedAt, AvatarKey: nullableAvatar(row.AvatarKey)}
 	token, err := s.startSession(ctx, u.ID)
 	return u, token, err
 }
@@ -123,7 +125,7 @@ func (s *Service) UserByToken(ctx context.Context, token string) (User, error) {
 	if err != nil {
 		return User{}, err
 	}
-	return User(row), nil
+	return User{ID: row.ID, Email: row.Email, Name: row.Name, CreatedAt: row.CreatedAt, OnboardedAt: row.OnboardedAt, AvatarKey: nullableAvatar(row.AvatarKey)}, nil
 }
 
 func (s *Service) DeleteExpiredSessions(ctx context.Context) error {
@@ -141,4 +143,11 @@ func (s *Service) startSession(ctx context.Context, userID uuid.UUID) (string, e
 		ExpiresAt: time.Now().Add(s.ttl),
 	})
 	return raw, err
+}
+
+func nullableAvatar(key pgtype.Text) *string {
+	if !key.Valid {
+		return nil
+	}
+	return &key.String
 }

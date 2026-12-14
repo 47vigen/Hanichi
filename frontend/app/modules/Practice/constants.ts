@@ -52,6 +52,8 @@ export const QUIZ_STATUS_META: QuizStatusMetaMap = {
 /** Shared AI configuration & quota error messages. */
 export const AI_ERROR_COPY = {
   notConfigured: 'مدل هوش مصنوعی هنوز تنظیم نشده؛ از تنظیمات مدل‌ها یه کلید API اضافه کن.',
+  awaitingAgent: 'این کار منتظر مدل متصل از طریق MCP است',
+  mcpSettingsLink: 'اتصال MCP',
   quotaExceeded: 'سهمیه‌ی رایگان امروزت تموم شده؛ فردا برگرد یا کلید شخصی خودت رو وارد کن.',
   settingsLink: 'تنظیمات مدل‌ها',
   fallback: 'یه مشکل کوچیک پیش اومد؛ لطفاً دوباره تلاش کن.'

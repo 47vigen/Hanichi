@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {BarChart3, Brain, Flame, Layers, LogOut, Settings} from 'lucide-react';
+import {BarChart3, Brain, Flame, Layers, LogOut, Settings, Users} from 'lucide-react';
 import {useState} from 'react';
 import {
   Button as AriaButton,
@@ -20,6 +20,7 @@ import {THEME_META} from '@Reader/constants';
 
 import {BidiText} from '@components/ui/BidiText';
 import {Dialog} from '@components/ui/Dialog';
+import {UserAvatar} from '@components/ui/UserAvatar';
 import {useAppearance} from '@libs/Appearance';
 import {useCurrentUser} from '@libs/Authentication';
 import {toFaNumber} from '@utils/number';
@@ -104,7 +105,6 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
     }
   });
 
-  const initial = user.name.trim().charAt(0) || 'ک';
   const totalDueCards = !hideTodayProgress ? (summary?.totalDueCards ?? 0) : 0;
   const streakCurrent = !hideTodayProgress ? (summary?.streakCurrent ?? 0) : 0;
   const showMinutes = !hideTodayProgress && Boolean(summary && summary.plannedMinutes > 0);
@@ -119,9 +119,7 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
           }
           className="relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
         >
-          <span className="grid size-7 place-items-center rounded-full bg-accent-soft text-xs font-black text-accent">
-            {initial}
-          </span>
+          <UserAvatar avatarKey={user.avatarKey} name={user.name} size="sm" />
           {totalDueCards > 0 && (
             <span
               aria-hidden="true"
@@ -139,15 +137,18 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
             {({close}) => (
               <>
                 {/* User name */}
-                <div className="border-b border-line px-3 py-2">
-                  <p className="truncate text-sm font-bold text-ink">
-                    <BidiText>{user.name}</BidiText>
-                  </p>
-                  {user.email && (
-                    <p dir="ltr" className="truncate text-end text-xs text-ink-soft">
-                      {user.email}
+                <div className="flex items-center gap-2.5 border-b border-line px-3 py-2">
+                  <UserAvatar avatarKey={user.avatarKey} name={user.name} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-ink">
+                      <BidiText>{user.name}</BidiText>
                     </p>
-                  )}
+                    {user.email && (
+                      <p dir="ltr" className="truncate text-end text-xs text-ink-soft">
+                        {user.email}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Progress & Review */}
@@ -213,6 +214,17 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                       <span className="flex items-center gap-2.5">
                         <Brain className="size-4 text-ink-soft" aria-hidden="true" />
                         <span>حافظه‌ی من</span>
+                      </span>
+                    </Link>
+
+                    <Link
+                      to="/teams"
+                      onClick={close}
+                      className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Users className="size-4 text-ink-soft" aria-hidden="true" />
+                        <span>تیم‌ها</span>
                       </span>
                     </Link>
                   </div>

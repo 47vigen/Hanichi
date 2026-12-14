@@ -78,6 +78,13 @@ export const resolveLevel = (day: ProgressDay | undefined, dailyGoalMinutes: num
   return 1;
 };
 
+const LEVEL_TOOLTIP_LABELS: Record<Exclude<HeatmapLevel, 0>, string> = {
+  1: 'فعالیت کم',
+  2: 'فعالیت متوسط',
+  3: 'فعالیت زیاد',
+  4: 'فعالیت عالی'
+};
+
 export const formatHeatmapTooltip = (date: Date, day?: ProgressDay): string => {
   const dateLabel = toFaDigits(formatJalali(date, 'd MMMM yyyy', {locale: faIR}));
   if (!day) return `${dateLabel} — بدون فعالیت`;
@@ -97,7 +104,13 @@ export const formatHeatmapTooltip = (date: Date, day?: ProgressDay): string => {
     parts.push(`${toFaNumber(day.quizItems)} سؤال آزمون`);
   }
 
-  if (parts.length === 0) return `${dateLabel} — بدون فعالیت`;
+  if (parts.length === 0) {
+    if (typeof day.level === 'number' && day.level > 0) {
+      const clamped = Math.max(1, Math.min(4, Math.round(day.level))) as Exclude<HeatmapLevel, 0>;
+      return `${dateLabel} — ${LEVEL_TOOLTIP_LABELS[clamped]}`;
+    }
+    return `${dateLabel} — بدون فعالیت`;
+  }
   return `${dateLabel} — ${parts.join(' · ')}`;
 };
 

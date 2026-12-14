@@ -1,0 +1,243 @@
+package mcp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/assessment"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/plan"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/practice"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/progress"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/projects"
+)
+
+type Services struct {
+	Projects   *projects.Service
+	Plan       *plan.Service
+	Practice   *practice.Service
+	Learner    *learner.Service
+	Progress   *progress.Service
+	Assessment *assessment.Service
+}
+
+type tool struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	InputSchema schema `json:"inputSchema"`
+	scope       api.McpScope
+	run         func(context.Context, uuid.UUID, json.RawMessage) (any, error)
+}
+
+type schema map[string]any
+
+func object(properties schema, required ...string) schema {
+	if properties == nil {
+		properties = schema{}
+	}
+	out := schema{"type": "object", "properties": properties, "additionalProperties": false}
+	if len(required) != 0 {
+		out["required"] = required
+	}
+	return out
+}
+
+var (
+	idField          = schema{"type": "string", "format": "uuid"}
+	textField        = schema{"type": "string"}
+	tzField          = schema{"type": "string", "description": "IANA time zone, defaults to Asia/Tehran"}
+	errToolArguments = errors.New("آرگومان‌های ابزار معتبر نیستند.")
+)
+
+func bind[T, R any](name, description string, scope api.McpScope, input schema, call func(context.Context, uuid.UUID, T) (R, error)) tool {
+	return tool{Name: name, Description: description, InputSchema: input, scope: scope,
+		run: func(ctx context.Context, userID uuid.UUID, raw json.RawMessage) (any, error) {
+			var args T
+			if len(raw) == 0 {
+				raw = json.RawMessage("{}")
+			}
+			if trimmed := bytes.TrimSpace(raw); len(trimmed) == 0 || trimmed[0] != '{' {
+				return nil, errToolArguments
+			}
+			d := json.NewDecoder(bytes.NewReader(raw))
+			d.DisallowUnknownFields()
+			if err := d.Decode(&args); err != nil {
+				return nil, errToolArguments
+			}
+			return call(ctx, userID, args)
+		}}
+}
+
+type noArgs struct{}
+type projectArgs struct {
+	ProjectID uuid.UUID `json:"projectId"`
+}
+type taskArgs struct {
+	TaskID uuid.UUID `json:"taskId"`
+}
+type zoneArgs struct {
+	TZ *string `json:"tz"`
+}
+type agentJobArgs struct {
+	JobID uuid.UUID `json:"jobId"`
+}
+type submitJobArgs struct {
+	agentJobArgs
+	Output json.RawMessage `json:"output"`
+}
+type markDoneArgs struct {
+	taskArgs
+	Done *bool `json:"done"`
+}
+type quizArgs struct {
+	ItemID uuid.UUID `json:"itemId"`
+	api.QuizAnswerInput
+}
+type addCardsArgs struct {
+	projectArgs
+	Cards []api.CardCreate `json:"cards"`
+}
+type prepareArgs struct {
+	Days      int        `json:"days"`
+	ProjectID *uuid.UUID `json:"projectId"`
+}
+type submitAssessmentArgs struct {
+	projectArgs
+	SelfCheck *api.SelfCheckInput `json:"selfCheck"`
+	Answers   *api.AnswersInput   `json:"answers"`
+}
+
+func toolsFor(s *Service, svc Services) []tool {
+	read, write, generate := api.McpScopeRead, api.McpScopeWrite, api.McpScopeGenerate
+	none := object(nil)
+	project := object(schema{"projectId": idField}, "projectId")
+	task := object(schema{"taskId": idField}, "taskId")
+	zone := object(schema{"tz": tzField})
+	return []tool{
+		bind("list_projects", "List the learner’s projects.", read, none,
+			func(ctx context.Context, u uuid.UUID, _ noArgs) ([]api.ProjectSummary, error) {
+				return svc.Projects.List(ctx, u)
+			}),
+		bind("get_project", "Read a project and its sources.", read, project,
+			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Project, error) {
+				return svc.Projects.Get(ctx, u, in.ProjectID)
+			}),
+		bind("get_plan", "Read a project’s learning plan and task summaries.", read, project,
+			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Plan, error) {
+				return svc.Plan.Get(ctx, u, in.ProjectID)
+			}),
+		bind("get_today", "Read today’s learning tasks.", read, zone,
+			func(ctx context.Context, u uuid.UUID, in zoneArgs) (api.Today, error) {
+				return svc.Plan.Today(ctx, u, zoneOrDefault(in.TZ))
+			}),
+		bind("get_task", "Read a task, including generated lesson Markdown.", read, task,
+			func(ctx context.Context, u uuid.UUID, in taskArgs) (api.TaskDetail, error) {
+				return svc.Plan.GetTask(ctx, u, in.TaskID)
+			}),
+		bind("get_progress", "Read learning progress and activity for a date range.", read,
+			object(schema{"projectId": idField, "tz": tzField, "from": schema{"type": "string", "format": "date"}, "to": schema{"type": "string", "format": "date"}}),
+			svc.Progress.Get),
+		bind("get_learner_memory", "Read learning preferences and memory items.", read, none,
+			func(ctx context.Context, u uuid.UUID, _ noArgs) (api.LearnerMemory, error) {
+				return svc.Learner.Memory(ctx, u)
+			}),
+		bind("list_agent_jobs", "List pending and claimed jobs without their prompts.", read, none,
+			func(ctx context.Context, u uuid.UUID, _ noArgs) ([]api.AgentJob, error) {
+				return s.ListJobs(ctx, u)
+			}),
+		bind("get_runway", "Check how many study days are prepared and how many jobs need an agent.", read, zone,
+			func(ctx context.Context, u uuid.UUID, in zoneArgs) (api.McpStatus, error) {
+				return s.Status(ctx, u, zoneOrDefault(in.TZ))
+			}),
+		bind("create_project", "Create a learning project from a goal or URL. A URL is queued for ingestion.", write,
+			object(schema{"goal": schema{"type": "string", "minLength": 1, "maxLength": 1000}, "urgency": priorityField(), "importance": priorityField()}, "goal"),
+			func(ctx context.Context, u uuid.UUID, in api.ProjectCreate) (api.Project, error) {
+				if utf8.RuneCountInString(in.Goal) > 1000 {
+					return api.Project{}, errToolArguments
+				}
+				return svc.Projects.Create(ctx, u, in)
+			}),
+		bind("save_reflection", "Save the learner’s reflection.", write,
+			object(schema{"text": textField, "projectId": idField, "tz": tzField}, "text"), svc.Learner.SaveReflection),
+		bind("mark_task_done", "Mark a learning task done, or undo it with done=false.", write,
+			object(schema{"taskId": idField, "done": schema{"type": "boolean", "default": true}}, "taskId"),
+			func(ctx context.Context, u uuid.UUID, in markDoneArgs) (api.PlanTask, error) {
+				return svc.Plan.SetDone(ctx, u, in.TaskID, in.Done == nil || *in.Done)
+			}),
+		bind("add_memory_item", "Save a learner-provided fact or preference.", write,
+			object(schema{"text": textField, "kind": schema{"type": "string", "enum": []string{"goal", "habit", "note", "preference", "strength", "weakness"}}, "projectId": idField}, "kind", "text"),
+			svc.Learner.AddMemoryItem),
+		bind("answer_quiz_item", "Submit a learner’s choice, cloze, or short answer.", write,
+			object(schema{"itemId": idField, "choiceIndex": schema{"type": "integer"}, "text": textField, "texts": schema{"type": "array", "items": textField}}, "itemId"),
+			func(ctx context.Context, u uuid.UUID, in quizArgs) (api.QuizItem, error) {
+				return svc.Practice.AnswerQuiz(ctx, u, in.ItemID, in.QuizAnswerInput)
+			}),
+		bind("add_cards", "Add a batch of flashcards to a project.", write,
+			object(schema{"projectId": idField, "cards": schema{"type": "array", "minItems": 1, "maxItems": 20,
+				"items": object(schema{"kind": schema{"type": "string", "enum": []string{"basic", "cloze"}}, "front": textField, "back": textField, "annotationId": idField}, "kind", "front")}}, "projectId", "cards"),
+			func(ctx context.Context, u uuid.UUID, in addCardsArgs) ([]api.Card, error) {
+				if len(in.Cards) < 1 || len(in.Cards) > 20 {
+					return nil, errToolArguments
+				}
+				return svc.Practice.CreateCards(ctx, u, in.ProjectID, in.Cards)
+			}),
+		bind("get_agent_job", "Claim a job and read its instructions, input, and exact output schema.", generate,
+			object(schema{"jobId": idField}, "jobId"),
+			func(ctx context.Context, u uuid.UUID, in agentJobArgs) (AgentInstructions, error) {
+				return s.ClaimJob(ctx, u, in.JobID)
+			}),
+		bind("submit_agent_job", "Submit an output matching the job’s JSON schema. For text jobs, pass a JSON string.", generate,
+			object(schema{"jobId": idField, "output": schema{"description": "A JSON value matching the schema returned by get_agent_job."}}, "jobId", "output"),
+			func(ctx context.Context, u uuid.UUID, in submitJobArgs) (map[string]bool, error) {
+				err := s.SubmitJob(ctx, u, in.JobID, in.Output)
+				return map[string]bool{"accepted": err == nil}, err
+			}),
+		bind("prepare_ahead", "Queue lesson and practice generation for 1 to 14 study days.", generate,
+			object(schema{"days": schema{"type": "integer", "minimum": 1, "maximum": 14}, "projectId": idField}, "days"),
+			func(ctx context.Context, u uuid.UUID, in prepareArgs) (prepareResult, error) {
+				return s.prepareAhead(ctx, svc.Practice, u, in.Days, in.ProjectID)
+			}),
+		bind("get_assessment", "Read a project’s current level assessment.", read, project,
+			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Assessment, error) {
+				return svc.Assessment.Get(ctx, u, in.ProjectID)
+			}),
+		bind("start_assessment", "Start a level assessment after the project’s sources are ready.", write, project,
+			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Assessment, error) {
+				return svc.Assessment.Start(ctx, u, in.ProjectID)
+			}),
+		bind("submit_assessment", "Submit learner-provided self-check ratings or assessment answers.", write, assessmentInput(),
+			func(ctx context.Context, u uuid.UUID, in submitAssessmentArgs) (api.Assessment, error) {
+				if in.SelfCheck != nil && in.Answers == nil {
+					return svc.Assessment.SubmitSelfCheck(ctx, u, in.ProjectID, *in.SelfCheck)
+				}
+				if in.Answers != nil && in.SelfCheck == nil {
+					return svc.Assessment.SubmitAnswers(ctx, u, in.ProjectID, *in.Answers)
+				}
+				return api.Assessment{}, errToolArguments
+			}),
+		bind("start_plan", "Start generating a learning plan after the assessment is complete.", write, project,
+			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Plan, error) {
+				return svc.Plan.Start(ctx, u, in.ProjectID, false)
+			}),
+	}
+}
+
+func priorityField() schema {
+	return schema{"type": "string", "enum": []string{"low", "normal", "high"}}
+}
+
+func assessmentInput() schema {
+	rating := object(schema{"conceptId": idField, "rating": schema{"type": "string", "enum": []string{"know", "some", "none"}}}, "conceptId", "rating")
+	answer := object(schema{"questionId": idField, "choiceIndex": schema{"type": "integer"}, "text": textField,
+		"dontKnow": schema{"type": "boolean"}}, "questionId", "dontKnow")
+	return object(schema{"projectId": idField,
+		"selfCheck": object(schema{"ratings": schema{"type": "array", "items": rating}}, "ratings"),
+		"answers":   object(schema{"answers": schema{"type": "array", "items": answer}}, "answers"),
+	}, "projectId")
+}

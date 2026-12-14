@@ -1,0 +1,89 @@
+import type {AgentJobKind, GenerationMode, McpScope} from '@API/Proxy/types';
+
+export const AWAITING_AGENT_MESSAGE = 'این کار منتظر مدل متصل از طریق MCP است';
+
+export const PREPARE_NEXT_DAYS_PROMPT_FA = 'با ابزارهای hanichi، prompt «prepare_next_days» را اجرا کن';
+export const PREPARE_NEXT_DAYS_PROMPT_EN = 'Using the hanichi MCP tools, run the "prepare_next_days" prompt.';
+
+export const GENERATION_MODE_OPTIONS: ReadonlyArray<{
+  value: GenerationMode;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'auto',
+    label: 'خودکار',
+    description:
+      'اگر مدل سرور تنظیم شده باشد از آن استفاده می‌شود؛ وگرنه کارها در صف مدل متصل (MCP) قرار می‌گیرند.'
+  },
+  {
+    value: 'server',
+    label: 'فقط مدل سرور',
+    description: 'همه‌ی درس‌ها و تمرین‌ها فقط با مدل‌های تنظیم‌شده روی سرور ساخته می‌شوند.'
+  },
+  {
+    value: 'agent',
+    label: 'فقط مدل متصل (MCP)',
+    description: 'هیچ درخواستی به مدل سرور ارسال نمی‌شود و همه‌ی کارها منتظر مدل متصل تو می‌مانند.'
+  }
+];
+
+export const MCP_SCOPE_ORDER: readonly McpScope[] = ['read', 'write', 'generate'] as const;
+
+export const MCP_SCOPE_META: Record<McpScope, {label: string; description: string}> = {
+  read: {
+    label: 'خواندن',
+    description: 'مشاهده‌ی پروژه‌ها، برنامه، کارهای امروز و حافظه‌ی یادگیرنده'
+  },
+  write: {
+    label: 'نوشتن',
+    description: 'ساخت پروژه، ثبت پیشرفت، افزودن فلش‌کارت و یادداشت حافظه'
+  },
+  generate: {
+    label: 'تولید محتوا',
+    description: 'برداشتن کارهای صف انتظار و ارسال درس، آزمون، تمرین و برنامه'
+  }
+};
+
+export const AGENT_JOB_KIND_LABELS: Record<AgentJobKind, string> = {
+  lesson: 'درس',
+  plan: 'برنامه',
+  assessment: 'تعیین سطح',
+  quiz: 'آزمون',
+  cards: 'فلش‌کارت',
+  exercise: 'تمرین کد',
+  review: 'بررسی کد',
+  examples: 'مثال‌ها',
+  memory: 'حافظه',
+  plan_review: 'بازبینی برنامه',
+  translation: 'ترجمه',
+  other: 'سایر'
+};
+
+export const buildClaudeCodeCommand = (mcpUrl: string, secret: string): string =>
+  `claude mcp add --transport http hanichi ${mcpUrl} --header "Authorization: Bearer ${secret}"`;
+
+export const buildGenericMcpJson = (mcpUrl: string, secret: string): string =>
+  JSON.stringify(
+    {
+      mcpServers: {
+        hanichi: {
+          type: 'http',
+          url: mcpUrl,
+          headers: {
+            Authorization: `Bearer ${secret}`
+          }
+        }
+      }
+    },
+    null,
+    2
+  );
+
+export const buildCreateProjectPrompt = (goal: string): string => {
+  const trimmed = goal.trim();
+  if (trimmed) {
+    return `با ابزارهای hanichi و فراخوانی create_project، یک پروژه‌ی یادگیری برای این هدف بساز و مراحل اولیه را آماده کن: «${trimmed}»`;
+  }
+  return 'با ابزارهای hanichi و فراخوانی create_project، یک پروژه‌ی یادگیری تازه برای من بساز و مراحل اولیه را آماده کن.';
+};
