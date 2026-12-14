@@ -59,17 +59,6 @@ const VALID_WIDTHS = new Set<ReaderSettings['width']>(['narrow', 'medium', 'wide
 const VALID_TRANSLATE_TO = new Set<TranslationLang>(['fa', 'en']);
 
 /**
- * Maps fontSize (14–28px) to a safe root `html` font-size percentage (87.5%–125%)
- * so UI chrome scales harmoniously without breaking layouts.
- */
-export function computeRootFontSizePercent(fontSize: number): string {
-  const clamped = Math.min(28, Math.max(14, fontSize));
-  const ratio = (clamped - 14) / (28 - 14);
-  const percent = 87.5 + ratio * (125 - 87.5);
-  return `${Math.round(percent * 100) / 100}%`;
-}
-
-/**
  * Builds the app & reading font stack: Latin font first so Latin glyphs use Inter/Literata
  * while Persian glyphs fall through to Pelak or Vazirmatn.
  * When `latinFont === 'system'`, the Persian font comes first so system Arabic fonts do not override it.
@@ -114,7 +103,7 @@ export function buildReaderStyleVars(settings: ReaderSettings): CSSProperties {
   } as CSSProperties;
 }
 
-/** Applies theme, fonts, root UI scale, and reading CSS variables to `<html>`. */
+/** Applies theme, fonts, and reading CSS variables to `<html>`. */
 export function applyAppearanceToDocument(settings: ReaderSettings): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -123,7 +112,8 @@ export function applyAppearanceToDocument(settings: ReaderSettings): void {
 
   root.dataset.theme = settings.theme;
   root.dataset.ruled = settings.ruled ? 'true' : 'false';
-  root.style.fontSize = computeRootFontSizePercent(settings.fontSize);
+  // Text size and line height only affect reading content (via --reader-*), never the app UI.
+  root.style.removeProperty('font-size');
   root.style.setProperty('--font-sans', fontStack);
   root.style.setProperty('--reader-font', fontStack);
   root.style.setProperty('--reader-font-size', `${settings.fontSize}px`);
