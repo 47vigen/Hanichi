@@ -62,7 +62,7 @@ func (h *ProjectsHandler) CreateProject(ctx context.Context, req api.CreateProje
 	if !ok {
 		return api.CreateProject401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
 	}
-	p, err := h.svc.Create(ctx, u.ID, req.Body.Goal)
+	p, err := h.svc.Create(ctx, u.ID, *req.Body)
 	switch {
 	case isValidation(err):
 		return api.CreateProject400JSONResponse{BadRequestJSONResponse: badRequest(err)}, nil
@@ -92,7 +92,7 @@ func (h *ProjectsHandler) UpdateProject(ctx context.Context, req api.UpdateProje
 	if !ok {
 		return api.UpdateProject401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
 	}
-	p, err := h.svc.Update(ctx, u.ID, req.ProjectId, req.Body.Title, req.Body.Goal)
+	p, err := h.svc.Update(ctx, u.ID, req.ProjectId, *req.Body)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return api.UpdateProject404JSONResponse{NotFoundJSONResponse: noProject}, nil

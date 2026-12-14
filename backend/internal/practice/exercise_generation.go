@@ -28,13 +28,14 @@ type exerciseTaskContext struct {
 }
 
 type ExerciseMaterial struct {
-	Goal     string               `json:"projectGoal"`
-	Profile  *planning.Profile    `json:"learnerProfile,omitempty"`
-	Level    string               `json:"learnerLevel,omitempty"`
-	Concepts []planning.Concept   `json:"concepts,omitempty"`
-	Topic    *string              `json:"topic,omitempty"`
-	Language *api.CodeLanguage    `json:"requestedLanguage,omitempty"`
-	Task     *exerciseTaskContext `json:"task,omitempty"`
+	Goal               string                    `json:"projectGoal"`
+	Profile            *planning.Profile         `json:"learnerProfile,omitempty"`
+	Level              string                    `json:"learnerLevel,omitempty"`
+	Concepts           []planning.Concept        `json:"concepts,omitempty"`
+	Topic              *string                   `json:"topic,omitempty"`
+	Language           *api.CodeLanguage         `json:"requestedLanguage,omitempty"`
+	Task               *exerciseTaskContext      `json:"task,omitempty"`
+	RecentStepFeedback []planning.RecentFeedback `json:"recentStepFeedback,omitempty"`
 }
 
 func CheckExerciseConcepts(ctx context.Context, q *sqlc.Queries, userID, projectID uuid.UUID, keys []string) error {
@@ -115,7 +116,8 @@ func LoadExerciseMaterial(ctx context.Context, q *sqlc.Queries, row sqlc.CodeExe
 			}
 		}
 	}
-	return m, nil
+	m.RecentStepFeedback, err = planning.LoadRecentFeedback(ctx, q, userID, projectID)
+	return m, err
 }
 
 type generatedExercise struct {
@@ -142,6 +144,7 @@ func GenerateExercise(ctx context.Context, c ai.Completer, row sqlc.CodeExercise
 		System: generationSystem,
 		User: "Create one browser coding exercise grounded in the supplied subject and sized to the learner. " +
 			"Use the task instructions, step, and ready lesson when present. For standalone exercises, focus on the topic and selected concepts when provided. " +
+			planning.FeedbackRule + " " +
 			"If the subject is not programming, set notApplicable=true, return empty strings and arrays for the rest, and stop. " +
 			"Otherwise set notApplicable=false and use the requested language if given. Infer JavaScript, TypeScript, or Python from the subject otherwise. " +
 			"Use TypeScript for TypeScript and React subjects by default. Prefer pure functions. For React, practice plain logic such as reducers, selectors or query key builders. " +

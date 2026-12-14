@@ -61,7 +61,7 @@ func TestPlanPromptOutlineBudget(t *testing.T) {
 	for i := range docs {
 		docs[i] = Document{Position: i + 1, Title: strings.Repeat("منبع", 90), URL: strings.Repeat("x", 600)}
 	}
-	prompt := PlanPrompt("هدف", "2026-12-14", Profile{DailyMinutes: 30}, Assessment{}, nil, docs)
+	prompt := PlanPrompt("هدف", "2026-12-14", Profile{DailyMinutes: 30}, Assessment{}, nil, docs, PlanPreferences{})
 	outline := strings.SplitN(prompt, `"documents":`, 2)[1]
 	if n := len([]rune(outline)); n > SourceBudget+1 || !strings.Contains(outline, `"position":1,`) || !strings.Contains(outline, `"position":2,`) {
 		t.Fatalf("outline length=%d", n)

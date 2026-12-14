@@ -4,6 +4,7 @@ package plan
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -36,6 +37,9 @@ var (
 	errPlan            = &apiError{"plan_not_found", "هنوز برنامه‌ای برای این پروژه ساخته نشده است."}
 	errNoteLength      = &apiError{"invalid_request", "متن یادداشت بیش از حد طولانی است."}
 	errTask            = &apiError{"task_not_found", "کار پیدا نشد."}
+	errStep            = &apiError{"step_not_found", "گام پیدا نشد."}
+	errFeedbackRating  = &apiError{"invalid_request", "امتیاز بازخورد باید بین ۱ تا ۵ باشد."}
+	errFeedbackComment = &apiError{"invalid_request", "متن بازخورد باید معتبر و حداکثر ۲۰۰۰ نویسه باشد."}
 	errAssessment      = &apiError{"assessment_incomplete", "ابتدا سنجش سطح پروژه را کامل کنید."}
 	errGenerating      = &apiError{"plan_generating", "برنامه در حال ساخت است؛ کمی صبر کنید."}
 	errWrongStage      = &apiError{"wrong_stage", "فقط برنامهٔ ناموفق را می‌توان دوباره امتحان کرد."}
@@ -163,6 +167,9 @@ func (s *Service) Start(ctx context.Context, userID, projectID uuid.UUID, retry 
 			row, err = q.RestartPlan(ctx, sqlc.RestartPlanParams{ID: old.ID, UserID: userID})
 		} else {
 			if old.ID != uuid.Nil {
+				if err := q.ArchivePlanStepFeedback(ctx, sqlc.ArchivePlanStepFeedbackParams{PlanID: old.ID, UserID: userID}); err != nil {
+					return err
+				}
 				if err := q.DeletePlan(ctx, sqlc.DeletePlanParams{ID: old.ID, UserID: userID}); err != nil {
 					return err
 				}
@@ -218,6 +225,41 @@ func (s *Service) PutTaskNote(ctx context.Context, userID, taskID uuid.UUID, bod
 	}
 	_, err := s.q.PutTaskNote(ctx, sqlc.PutTaskNoteParams{ID: taskID, UserID: userID, Body: body})
 	return missing(err, errTask)
+}
+
+func (s *Service) PutStepFeedback(ctx context.Context, userID, stepID uuid.UUID, in api.StepFeedbackInput) (api.StepFeedback, error) {
+	if in.Rating < 1 || in.Rating > 5 {
+		return api.StepFeedback{}, errFeedbackRating
+	}
+	var comment string
+	if in.Comment != nil {
+		comment = *in.Comment
+		if utf8.RuneCountInString(comment) > 2000 || strings.ContainsRune(comment, 0) {
+			return api.StepFeedback{}, errFeedbackComment
+		}
+	}
+
+	var out api.StepFeedback
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		projectID, err := q.GetStepProject(ctx, sqlc.GetStepProjectParams{StepID: stepID, UserID: userID})
+		if err != nil {
+			return missing(err, errStep)
+		}
+		// Serialize with rebuilds so feedback is either archived or rejected for a replaced step.
+		if _, err := q.LockProject(ctx, sqlc.LockProjectParams{ID: projectID, UserID: userID}); err != nil {
+			return missing(err, errStep)
+		}
+		row, err := q.UpsertStepFeedback(ctx, sqlc.UpsertStepFeedbackParams{
+			UserID: userID, ProjectID: projectID, StepID: stepID, Rating: int32(in.Rating), Comment: comment,
+		})
+		if err != nil {
+			return missing(err, errStep)
+		}
+		out = api.StepFeedback{Rating: int(row.Rating), Comment: row.Comment, UpdatedAt: row.UpdatedAt}
+		return nil
+	})
+	return out, err
 }
 
 func (s *Service) GetTask(ctx context.Context, userID, taskID uuid.UUID) (api.TaskDetail, error) {
@@ -365,6 +407,14 @@ func loadSteps(ctx context.Context, q *sqlc.Queries, userID uuid.UUID, planIDs [
 	if err != nil {
 		return nil, err
 	}
+	feedbackRows, err := q.ListStepFeedbackByPlans(ctx, sqlc.ListStepFeedbackByPlansParams{UserID: userID, PlanIds: planIDs})
+	if err != nil {
+		return nil, err
+	}
+	feedbackByStep := make(map[uuid.UUID]*api.StepFeedback, len(feedbackRows))
+	for _, row := range feedbackRows {
+		feedbackByStep[row.StepID] = &api.StepFeedback{Rating: int(row.Rating), Comment: row.Comment, UpdatedAt: row.UpdatedAt}
+	}
 	byStep := make(map[uuid.UUID][]api.PlanTask, len(steps))
 	for _, task := range tasks {
 		byStep[task.StepID] = append(byStep[task.StepID], planTask(task))
@@ -373,6 +423,7 @@ func loadSteps(ctx context.Context, q *sqlc.Queries, userID uuid.UUID, planIDs [
 		step := api.PlanStep{
 			Id: row.ID, Position: int(row.Position), Title: row.Title, Summary: row.Summary,
 			Status: api.Todo, CompletedAt: row.CompletedAt, ConceptIds: row.ConceptIds, Tasks: byStep[row.ID],
+			Feedback: feedbackByStep[row.ID],
 		}
 		if step.Tasks == nil {
 			step.Tasks = []api.PlanTask{}
@@ -408,12 +459,19 @@ func taskDetail(ctx context.Context, q *sqlc.Queries, row sqlc.GetPlanTaskRow) (
 	if err != nil {
 		return api.TaskDetail{}, err
 	}
+	feedback, feedbackErr := q.GetStepFeedback(ctx, sqlc.GetStepFeedbackParams{UserID: task.UserID, StepID: task.StepID})
+	if feedbackErr != nil && !errors.Is(feedbackErr, pgx.ErrNoRows) {
+		return api.TaskDetail{}, feedbackErr
+	}
 	out := api.TaskDetail{
 		Id: task.ID, StepId: task.StepID, Position: int(task.Position), Kind: api.TaskKind(task.Kind),
 		Title: task.Title, Minutes: int(task.Minutes), DocumentId: uuidPointer(task.DocumentID), DoneAt: task.DoneAt,
 		ProjectId: row.ProjectID, ProjectTitle: row.ProjectTitle, StepTitle: row.StepTitle, StepPosition: int(row.StepPosition),
 		TotalSteps: int(nav.TotalSteps), Focus: textPointer(task.Focus), Prompt: textPointer(task.Prompt),
 		Note: textPointer(task.Note), Hint: textPointer(task.Hint), Solution: textPointer(task.Solution), LessonStatus: api.LessonStatusNone,
+	}
+	if feedbackErr == nil {
+		out.StepFeedback = &api.StepFeedback{Rating: int(feedback.Rating), Comment: feedback.Comment, UpdatedAt: feedback.UpdatedAt}
 	}
 	if nav.PrevID != "" {
 		id := uuid.MustParse(nav.PrevID)

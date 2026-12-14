@@ -326,6 +326,9 @@ type Project struct {
 	TitleGenerated bool
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
+	PinnedAt       *time.Time
+	Urgency        string
+	Importance     string
 }
 
 type Quiz struct {
@@ -395,6 +398,27 @@ type Source struct {
 	Error     pgtype.Text
 	Progress  pgtype.Text
 	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type StepFeedback struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	ProjectID uuid.UUID
+	StepID    uuid.UUID
+	Rating    int32
+	Comment   string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type StepFeedbackHistory struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	ProjectID uuid.UUID
+	StepTitle string
+	Rating    int32
+	Comment   string
 	UpdatedAt time.Time
 }
 

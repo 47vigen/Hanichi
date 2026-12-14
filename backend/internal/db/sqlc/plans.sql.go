@@ -28,6 +28,24 @@ func (q *Queries) ActivatePlannedProject(ctx context.Context, arg ActivatePlanne
 	return err
 }
 
+const archivePlanStepFeedback = `-- name: ArchivePlanStepFeedback :exec
+INSERT INTO step_feedback_history (id, user_id, project_id, step_title, rating, comment, updated_at)
+SELECT f.id, f.user_id, f.project_id, s.title, f.rating, f.comment, f.updated_at
+FROM plan_steps s
+JOIN step_feedback f ON f.step_id = s.id AND f.user_id = s.user_id
+WHERE s.plan_id = $1 AND s.user_id = $2
+`
+
+type ArchivePlanStepFeedbackParams struct {
+	PlanID uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) ArchivePlanStepFeedback(ctx context.Context, arg ArchivePlanStepFeedbackParams) error {
+	_, err := q.db.Exec(ctx, archivePlanStepFeedback, arg.PlanID, arg.UserID)
+	return err
+}
+
 const beginLesson = `-- name: BeginLesson :one
 UPDATE plan_tasks
 SET lesson_status = 'generating', lesson_error = NULL, lesson_content = NULL, lesson_updated_at = clock_timestamp()
@@ -278,6 +296,47 @@ func (q *Queries) GetPlanTask(ctx context.Context, arg GetPlanTaskParams) (GetPl
 		&i.ProjectGoal,
 	)
 	return i, err
+}
+
+const getStepFeedback = `-- name: GetStepFeedback :one
+SELECT rating, comment, updated_at FROM step_feedback WHERE user_id = $1 AND step_id = $2
+`
+
+type GetStepFeedbackParams struct {
+	UserID uuid.UUID
+	StepID uuid.UUID
+}
+
+type GetStepFeedbackRow struct {
+	Rating    int32
+	Comment   string
+	UpdatedAt time.Time
+}
+
+func (q *Queries) GetStepFeedback(ctx context.Context, arg GetStepFeedbackParams) (GetStepFeedbackRow, error) {
+	row := q.db.QueryRow(ctx, getStepFeedback, arg.UserID, arg.StepID)
+	var i GetStepFeedbackRow
+	err := row.Scan(&i.Rating, &i.Comment, &i.UpdatedAt)
+	return i, err
+}
+
+const getStepProject = `-- name: GetStepProject :one
+SELECT p.project_id
+FROM plan_steps s
+JOIN plans p ON p.id = s.plan_id AND p.user_id = s.user_id
+WHERE s.id = $1 AND s.user_id = $2
+`
+
+type GetStepProjectParams struct {
+	StepID uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) GetStepProject(ctx context.Context, arg GetStepProjectParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getStepProject, arg.StepID, arg.UserID)
+	var project_id uuid.UUID
+	err := row.Scan(&project_id)
+	return project_id, err
 }
 
 const getTaskNavigation = `-- name: GetTaskNavigation :one
@@ -547,8 +606,119 @@ func (q *Queries) ListPlanningDocuments(ctx context.Context, arg ListPlanningDoc
 	return items, nil
 }
 
+const listRecentStepFeedback = `-- name: ListRecentStepFeedback :many
+WITH feedback AS NOT MATERIALIZED (
+    SELECT f.id, f.project_id, s.title AS step_title, f.rating, f.comment, f.updated_at
+    FROM step_feedback f
+    JOIN plan_steps s ON s.id = f.step_id AND s.user_id = f.user_id
+    WHERE f.user_id = $2
+    UNION ALL
+    SELECT id, project_id, step_title, rating, comment, updated_at
+    FROM step_feedback_history
+    WHERE user_id = $2
+), other_projects AS (
+    SELECT id, project_id, step_title, rating, comment, updated_at FROM feedback WHERE project_id <> $1::uuid
+    ORDER BY updated_at DESC, id
+    LIMIT 12
+), this_project AS (
+    SELECT id, project_id, step_title, rating, comment, updated_at FROM feedback WHERE project_id = $1::uuid
+    ORDER BY updated_at DESC, id
+    LIMIT (CASE WHEN EXISTS (SELECT 1 FROM other_projects) THEN 11 ELSE 12 END)
+)
+SELECT (f.project_id = $1::uuid)::boolean AS same_project,
+       pr.title AS project_title, f.step_title, f.rating, f.comment
+FROM (SELECT id, project_id, step_title, rating, comment, updated_at FROM this_project UNION ALL SELECT id, project_id, step_title, rating, comment, updated_at FROM other_projects) f
+JOIN projects pr ON pr.id = f.project_id AND pr.user_id = $2
+ORDER BY same_project DESC, f.updated_at DESC, f.id
+LIMIT 12
+`
+
+type ListRecentStepFeedbackParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+}
+
+type ListRecentStepFeedbackRow struct {
+	SameProject  bool
+	ProjectTitle string
+	StepTitle    string
+	Rating       int32
+	Comment      string
+}
+
+// Reserve room for one other-project entry when available.
+func (q *Queries) ListRecentStepFeedback(ctx context.Context, arg ListRecentStepFeedbackParams) ([]ListRecentStepFeedbackRow, error) {
+	rows, err := q.db.Query(ctx, listRecentStepFeedback, arg.ProjectID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRecentStepFeedbackRow{}
+	for rows.Next() {
+		var i ListRecentStepFeedbackRow
+		if err := rows.Scan(
+			&i.SameProject,
+			&i.ProjectTitle,
+			&i.StepTitle,
+			&i.Rating,
+			&i.Comment,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listStepFeedbackByPlans = `-- name: ListStepFeedbackByPlans :many
+SELECT f.step_id, f.rating, f.comment, f.updated_at
+FROM plan_steps s
+JOIN step_feedback f ON f.step_id = s.id AND f.user_id = s.user_id
+WHERE s.user_id = $1 AND s.plan_id = ANY($2::uuid[])
+`
+
+type ListStepFeedbackByPlansParams struct {
+	UserID  uuid.UUID
+	PlanIds []uuid.UUID
+}
+
+type ListStepFeedbackByPlansRow struct {
+	StepID    uuid.UUID
+	Rating    int32
+	Comment   string
+	UpdatedAt time.Time
+}
+
+func (q *Queries) ListStepFeedbackByPlans(ctx context.Context, arg ListStepFeedbackByPlansParams) ([]ListStepFeedbackByPlansRow, error) {
+	rows, err := q.db.Query(ctx, listStepFeedbackByPlans, arg.UserID, arg.PlanIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListStepFeedbackByPlansRow{}
+	for rows.Next() {
+		var i ListStepFeedbackByPlansRow
+		if err := rows.Scan(
+			&i.StepID,
+			&i.Rating,
+			&i.Comment,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listTodayProjects = `-- name: ListTodayProjects :many
-SELECT pr.id AS project_id, pr.title, p.id AS plan_id,
+SELECT pr.id AS project_id, pr.title, pr.urgency, pr.importance, pr.pinned_at, p.id AS plan_id,
        COALESCE(p.status, '')::text AS plan_status,
        COALESCE(a.status, '')::text AS assessment_status,
        EXISTS (SELECT 1 FROM sources s WHERE s.project_id = pr.id AND s.user_id = pr.user_id
@@ -557,7 +727,12 @@ FROM projects pr
 LEFT JOIN plans p ON p.project_id = pr.id AND p.user_id = pr.user_id
 LEFT JOIN assessments a ON a.project_id = pr.id AND a.user_id = pr.user_id
 WHERE pr.user_id = $1
-ORDER BY COALESCE((SELECT max(t.done_at) FROM plan_tasks t
+ORDER BY ((CASE pr.urgency WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END) +
+          (CASE pr.importance WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END)) DESC,
+         (CASE pr.urgency WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END) DESC,
+         (CASE pr.importance WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END) DESC,
+         (pr.pinned_at IS NOT NULL) DESC,
+         COALESCE((SELECT max(t.done_at) FROM plan_tasks t
                    WHERE t.plan_id = p.id AND t.user_id = pr.user_id AND t.done_at IS NOT NULL),
                   p.created_at, pr.created_at) DESC, pr.id
 `
@@ -565,6 +740,9 @@ ORDER BY COALESCE((SELECT max(t.done_at) FROM plan_tasks t
 type ListTodayProjectsRow struct {
 	ProjectID        uuid.UUID
 	Title            string
+	Urgency          string
+	Importance       string
+	PinnedAt         *time.Time
 	PlanID           pgtype.UUID
 	PlanStatus       string
 	AssessmentStatus string
@@ -583,6 +761,9 @@ func (q *Queries) ListTodayProjects(ctx context.Context, userID uuid.UUID) ([]Li
 		if err := rows.Scan(
 			&i.ProjectID,
 			&i.Title,
+			&i.Urgency,
+			&i.Importance,
+			&i.PinnedAt,
 			&i.PlanID,
 			&i.PlanStatus,
 			&i.AssessmentStatus,
@@ -811,5 +992,43 @@ func (q *Queries) SetPlanTaskDone(ctx context.Context, arg SetPlanTaskDoneParams
 		&i.Note,
 		&i.NoteUpdatedAt,
 	)
+	return i, err
+}
+
+const upsertStepFeedback = `-- name: UpsertStepFeedback :one
+INSERT INTO step_feedback (user_id, project_id, step_id, rating, comment)
+SELECT s.user_id, p.project_id, s.id, $1::int, $2::text
+FROM plan_steps s
+JOIN plans p ON p.id = s.plan_id AND p.user_id = s.user_id
+WHERE s.id = $3 AND s.user_id = $4 AND p.project_id = $5
+ON CONFLICT (user_id, step_id) DO UPDATE
+SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, updated_at = clock_timestamp()
+RETURNING rating, comment, updated_at
+`
+
+type UpsertStepFeedbackParams struct {
+	Rating    int32
+	Comment   string
+	StepID    uuid.UUID
+	UserID    uuid.UUID
+	ProjectID uuid.UUID
+}
+
+type UpsertStepFeedbackRow struct {
+	Rating    int32
+	Comment   string
+	UpdatedAt time.Time
+}
+
+func (q *Queries) UpsertStepFeedback(ctx context.Context, arg UpsertStepFeedbackParams) (UpsertStepFeedbackRow, error) {
+	row := q.db.QueryRow(ctx, upsertStepFeedback,
+		arg.Rating,
+		arg.Comment,
+		arg.StepID,
+		arg.UserID,
+		arg.ProjectID,
+	)
+	var i UpsertStepFeedbackRow
+	err := row.Scan(&i.Rating, &i.Comment, &i.UpdatedAt)
 	return i, err
 }

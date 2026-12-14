@@ -118,6 +118,24 @@ func (h *PlanHandler) PutTaskNote(ctx context.Context, req api.PutTaskNoteReques
 	return api.PutTaskNote200JSONResponse(*req.Body), nil
 }
 
+func (h *PlanHandler) PutStepFeedback(ctx context.Context, req api.PutStepFeedbackRequestObject) (api.PutStepFeedbackResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.PutStepFeedback401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	out, err := h.svc.PutStepFeedback(ctx, u.ID, req.StepId, *req.Body)
+	if body, ok := errorBody(err, errStep); ok {
+		return api.PutStepFeedback404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if body, ok := errorBody(err, errFeedbackRating, errFeedbackComment); ok {
+		return api.PutStepFeedback400JSONResponse{BadRequestJSONResponse: api.BadRequestJSONResponse(body)}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.PutStepFeedback200JSONResponse(out), nil
+}
+
 func (h *PlanHandler) SetTaskDone(ctx context.Context, req api.SetTaskDoneRequestObject) (api.SetTaskDoneResponseObject, error) {
 	u, ok := auth.CurrentUser(ctx)
 	if !ok {

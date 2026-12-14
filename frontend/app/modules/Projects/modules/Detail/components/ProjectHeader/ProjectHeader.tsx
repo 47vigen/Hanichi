@@ -1,6 +1,19 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {AlertCircle, Check, Compass, Loader2, MoreVertical, Pencil, RefreshCw, Trash2, X} from 'lucide-react';
+import {
+  AlertCircle,
+  Check,
+  Compass,
+  Flag,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Pin,
+  PinOff,
+  RefreshCw,
+  Trash2,
+  X
+} from 'lucide-react';
 import {type FormEvent, useEffect, useRef, useState} from 'react';
 
 import {getGetPlanQueryKey, useCreatePlan} from '@API/Proxy/endpoints/plan/plan';
@@ -10,11 +23,21 @@ import {
   useDeleteProject,
   useUpdateProject
 } from '@API/Proxy/endpoints/projects/projects';
-import type {Plan, Project} from '@API/Proxy/types';
+import {getGetTodayQueryKey} from '@API/Proxy/endpoints/today/today';
+import type {Plan, PriorityLevel, Project} from '@API/Proxy/types';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
+import {
+  HIGH_IMPORTANCE_BADGE,
+  HIGH_URGENCY_BADGE,
+  IMPORTANCE_OPTIONS,
+  PRIORITY_HINT,
+  URGENCY_OPTIONS
+} from '@Projects/priorityMeta';
 
+import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
+import {Chip} from '@components/ui/Chip';
 import {Dialog} from '@components/ui/Dialog';
 import {PageTitle} from '@components/ui/PageTitle';
 import {ApiError} from '@libs/Http';
@@ -43,6 +66,11 @@ export const ProjectHeader = ({
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  const [isPriorityOpen, setIsPriorityOpen] = useState(false);
+  const [urgencyDraft, setUrgencyDraft] = useState<PriorityLevel>(project.urgency);
+  const [importanceDraft, setImportanceDraft] = useState<PriorityLevel>(project.importance);
+  const [priorityError, setPriorityError] = useState<string | null>(null);
+
   const [isRebuildOpen, setIsRebuildOpen] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
@@ -57,7 +85,7 @@ export const ProjectHeader = ({
           onPlanCreated?.(res.data, res.headers);
           setIsRebuildOpen(false);
           await Promise.all([
-            queryClient.invalidateQueries({queryKey: ['/api/today']}),
+            queryClient.invalidateQueries({queryKey: getGetTodayQueryKey()}),
             queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)}),
             queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()})
           ]);
@@ -122,11 +150,55 @@ export const ProjectHeader = ({
       await Promise.all([
         queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)}),
         queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()}),
-        queryClient.invalidateQueries({queryKey: ['/api/today']})
+        queryClient.invalidateQueries({queryKey: getGetTodayQueryKey()})
       ]);
       setIsEditingTitle(false);
     } catch (err) {
       setRenameError(err instanceof ApiError ? err.message : 'تغییر نام انجام نشد.');
+    }
+  };
+
+  const handleTogglePin = async () => {
+    setIsMenuOpen(false);
+    try {
+      await updateProject.mutateAsync({projectId: project.id, data: {pinned: !project.pinned}});
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)}),
+        queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()})
+      ]);
+    } catch {
+      // Pin state stays synced with server data on failure.
+    }
+  };
+
+  const openPriorityDialog = () => {
+    setIsMenuOpen(false);
+    setUrgencyDraft(project.urgency);
+    setImportanceDraft(project.importance);
+    setPriorityError(null);
+    setIsPriorityOpen(true);
+  };
+
+  const handlePrioritySave = async () => {
+    if (urgencyDraft === project.urgency && importanceDraft === project.importance) {
+      setIsPriorityOpen(false);
+      return;
+    }
+
+    setPriorityError(null);
+    try {
+      await updateProject.mutateAsync({
+        projectId: project.id,
+        data: {urgency: urgencyDraft, importance: importanceDraft}
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)}),
+        queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()}),
+        queryClient.invalidateQueries({queryKey: getGetTodayQueryKey()})
+      ]);
+      setIsPriorityOpen(false);
+    } catch (err) {
+      setPriorityError(err instanceof ApiError ? err.message : 'ذخیره‌ی اولویت انجام نشد.');
     }
   };
 
@@ -138,7 +210,7 @@ export const ProjectHeader = ({
       queryClient.removeQueries({queryKey: getGetPlanQueryKey(project.id)});
       await Promise.all([
         queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()}),
-        queryClient.invalidateQueries({queryKey: ['/api/today']})
+        queryClient.invalidateQueries({queryKey: getGetTodayQueryKey()})
       ]);
       setIsDeleteOpen(false);
       await navigate({to: '/'});
@@ -172,6 +244,36 @@ export const ProjectHeader = ({
           >
             <Pencil className="size-4 text-ink-soft" />
             تغییر نام
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={openPriorityDialog}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
+          >
+            <Flag className="size-4 text-ink-soft" />
+            تنظیم اولویت
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            disabled={updateProject.isPending}
+            onClick={() => void handleTogglePin()}
+            className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper disabled:opacity-50"
+          >
+            {project.pinned ? (
+              <>
+                <PinOff className="size-4 text-ink-soft" />
+                برداشتن پین از منو
+              </>
+            ) : (
+              <>
+                <Pin className="size-4 text-ink-soft" />
+                پین کردن در منو
+              </>
+            )}
           </button>
 
           {hasCompletedAssessment && (
@@ -283,9 +385,99 @@ export const ProjectHeader = ({
             </div>
           )
         }
-        subtitle={<BidiText>{project.goal}</BidiText>}
+        subtitle={
+          <span className="flex flex-col gap-2">
+            <span>
+              <BidiText>{project.goal}</BidiText>
+            </span>
+            {(project.urgency === 'high' || project.importance === 'high') && (
+              <span className="flex flex-wrap items-center gap-1.5">
+                {project.urgency === 'high' && (
+                  <Badge variant={HIGH_URGENCY_BADGE.variant}>{HIGH_URGENCY_BADGE.label}</Badge>
+                )}
+                {project.importance === 'high' && (
+                  <Badge variant={HIGH_IMPORTANCE_BADGE.variant}>{HIGH_IMPORTANCE_BADGE.label}</Badge>
+                )}
+              </span>
+            )}
+          </span>
+        }
         actions={menuButton}
       />
+
+      {/* Edit project priority dialog */}
+      <Dialog
+        isOpen={isPriorityOpen}
+        onOpenChange={(open) => {
+          if (!open) setPriorityError(null);
+          setIsPriorityOpen(open);
+        }}
+        title="تنظیم اولویت پروژه"
+        description={PRIORITY_HINT}
+      >
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-bold text-ink">فوریت زمانی</span>
+            <div className="flex flex-wrap gap-2">
+              {URGENCY_OPTIONS.map((option) => (
+                <Chip
+                  key={option.value}
+                  variant={urgencyDraft === option.value ? 'selected' : 'subtle'}
+                  isDisabled={updateProject.isPending}
+                  onPress={() => setUrgencyDraft(option.value)}
+                >
+                  {option.label}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-bold text-ink">اهمیت</span>
+            <div className="flex flex-wrap gap-2">
+              {IMPORTANCE_OPTIONS.map((option) => (
+                <Chip
+                  key={option.value}
+                  variant={importanceDraft === option.value ? 'selected' : 'subtle'}
+                  isDisabled={updateProject.isPending}
+                  onPress={() => setImportanceDraft(option.value)}
+                >
+                  {option.label}
+                </Chip>
+              ))}
+            </div>
+          </div>
+
+          {priorityError && (
+            <div className="flex items-start gap-2 rounded-2xl border border-danger/20 bg-red-50 px-4 py-3 text-sm text-danger">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              <span>{priorityError}</span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="md"
+              isDisabled={updateProject.isPending}
+              onPress={() => setIsPriorityOpen(false)}
+            >
+              انصراف
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              isDisabled={updateProject.isPending}
+              onPress={() => void handlePrioritySave()}
+            >
+              {updateProject.isPending && <Loader2 className="size-4 animate-spin" />}
+              ذخیره
+            </Button>
+          </div>
+        </div>
+      </Dialog>
 
       {/* Confirm rebuild plan dialog */}
       <Dialog

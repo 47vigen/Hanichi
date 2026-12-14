@@ -11,7 +11,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
+	"github.com/mahtifarahani/hanichishi/backend/internal/db/dbtest"
 	"github.com/mahtifarahani/hanichishi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichishi/backend/internal/planning"
 )
 
 const planReply = `{"overview":"آموزش کش","steps":[{"title":"کش", "summary":"کار با کش", "conceptKeys":["c1","missing"], "tasks":[
@@ -167,6 +169,126 @@ func TestPlanGenerateWorker(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestPlanAndLessonWorkersUseRecentFeedback(t *testing.T) {
+	ctx := t.Context()
+	e := newAssessEnv(t, planReply, "# درس بعدی")
+	old, runner := seedPlan(t, e)
+	exec := func(query string, args ...any) {
+		t.Helper()
+		if _, err := runner.Pool.Exec(ctx, query, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	insertFeedback := func(plan sqlc.Plan, count int, comment string) {
+		t.Helper()
+		exec(`
+WITH steps AS (
+    INSERT INTO plan_steps (plan_id, user_id, position, title, summary)
+    SELECT $1, $2, pos, 'Prior step', 'Summary' FROM generate_series(1, $3::int) pos
+    RETURNING id, user_id, position
+)
+INSERT INTO step_feedback (user_id, project_id, step_id, rating, comment, updated_at)
+SELECT user_id, $4, id, 2, $5, now() + position * interval '1 second' FROM steps`,
+			plan.ID, plan.UserID, count, plan.ProjectID, comment)
+	}
+	otherPlan := func(user uuid.UUID, title string) sqlc.Plan {
+		t.Helper()
+		project, err := e.q.CreateProject(ctx, sqlc.CreateProjectParams{UserID: user, Title: title, Goal: title})
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, err := e.q.CreatePlan(ctx, sqlc.CreatePlanParams{ProjectID: project.ID, UserID: user})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	insertFeedback(old, 12, "وقت بیشتری برای مثال‌ها")
+	insertFeedback(otherPlan(e.user, "Old project"), 1, "تمرین عملی بیشتر")
+	otherUser := dbtest.User(t, e.q, "private-feedback@example.com")
+	insertFeedback(otherPlan(otherUser, "Private project"), 1, "Private feedback")
+
+	if err := e.q.ArchivePlanStepFeedback(ctx, sqlc.ArchivePlanStepFeedbackParams{PlanID: old.ID, UserID: e.user}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.q.DeletePlan(ctx, sqlc.DeletePlanParams{ID: old.ID, UserID: e.user}); err != nil {
+		t.Fatal(err)
+	}
+	exec("UPDATE projects SET urgency = 'high', importance = 'low' WHERE id = $1", e.project)
+	p, err := e.q.CreatePlan(ctx, sqlc.CreatePlanParams{ProjectID: e.project, UserID: e.user})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := (&PlanGenerateWorker{R: runner}).Work(ctx, job(PlanGenerateArgs{PlanID: p.ID, UserID: e.user, Generation: p.UpdatedAt})); err != nil {
+		t.Fatal(err)
+	}
+	readPrompt := func(index int) planning.PlanPreferences {
+		t.Helper()
+		if len(e.fake.reqs) <= index {
+			t.Fatalf("missing model call %d", index)
+		}
+		req := e.fake.reqs[index]
+		_, data, ok := strings.Cut(req.User, "\n\nDATA\n")
+		var out planning.PlanPreferences
+		if !ok || strings.Contains(data, "Private feedback") {
+			t.Fatal("invalid feedback data boundary or private feedback leaked")
+		}
+		if err := json.Unmarshal([]byte(data), &out); err != nil {
+			t.Fatal(err)
+		}
+		if n := len(out.RecentStepFeedback); n != 12 {
+			t.Fatalf("feedback count = %d, want 12", n)
+		}
+		other := out.RecentStepFeedback[11]
+		if other.Project != "Old project" || other.Scope != "در پروژه‌های دیگر کاربر" || other.Comment != "تمرین عملی بیشتر" || other.Rating != 2 {
+			t.Fatalf("other-project feedback = %+v", other)
+		}
+		return out
+	}
+	planPrompt := readPrompt(0)
+	if planPrompt.Urgency != "high" || planPrompt.Importance != "low" {
+		t.Fatalf("plan priority = %s/%s", planPrompt.Urgency, planPrompt.Importance)
+	}
+	if first := planPrompt.RecentStepFeedback[0]; first.Scope != "در همین پروژه" || first.Comment != "وقت بیشتری برای مثال‌ها" {
+		t.Fatalf("archived feedback = %+v", first)
+	}
+
+	steps, err := e.q.ListPlanSteps(ctx, sqlc.ListPlanStepsParams{UserID: e.user, PlanIds: []uuid.UUID{p.ID}})
+	if err != nil || len(steps) != 1 {
+		t.Fatalf("generated steps = %+v, error %v", steps, err)
+	}
+	if _, err := e.q.UpsertStepFeedback(ctx, sqlc.UpsertStepFeedbackParams{
+		UserID: e.user, ProjectID: e.project, StepID: steps[0].ID, Rating: 5, Comment: "نمونهٔ واقعی مفید بود",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// Make the live feedback newest even if the test finishes before the seeded timestamps.
+	exec("UPDATE step_feedback SET updated_at = now() + interval '1 minute' WHERE step_id = $1", steps[0].ID)
+	var nextLesson uuid.UUID
+	if err := runner.Pool.QueryRow(ctx, `
+WITH step AS (
+    INSERT INTO plan_steps (plan_id, user_id, position, title, summary)
+    VALUES ($1, $2, 2, 'Next step', 'Summary') RETURNING id
+)
+INSERT INTO plan_tasks (plan_id, step_id, user_id, position, kind, title, minutes)
+SELECT $1, id, $2, 1, 'lesson', 'Next lesson', 10 FROM step RETURNING id`, p.ID, e.user).Scan(&nextLesson); err != nil {
+		t.Fatal(err)
+	}
+	task, err := e.q.BeginLesson(ctx, sqlc.BeginLessonParams{ID: nextLesson, UserID: e.user})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := (&LessonGenerateWorker{R: runner}).Work(ctx, job(LessonGenerateArgs{
+		TaskID: task.ID, UserID: e.user, Generation: task.LessonUpdatedAt,
+	})); err != nil {
+		t.Fatal(err)
+	}
+	lessonPrompt := readPrompt(1)
+	if first := lessonPrompt.RecentStepFeedback[0]; first.Scope != "در همین پروژه" || first.Comment != "نمونهٔ واقعی مفید بود" || first.Rating != 5 {
+		t.Fatalf("next lesson feedback = %+v", first)
 	}
 }
 

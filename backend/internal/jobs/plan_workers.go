@@ -145,8 +145,13 @@ func (r *PlanningRunner) generatePlan(ctx context.Context, plan sqlc.Plan) error
 	if err != nil {
 		return err
 	}
+	feedback, err := planning.LoadRecentFeedback(ctx, r.Queries, userID, projectID)
+	if err != nil {
+		return err
+	}
+	preferences := planning.PlanPreferences{Urgency: goal.Urgency, Importance: goal.Importance, RecentStepFeedback: feedback}
 	out, err := ai.CompleteJSON(ctx, r.AI, userID, ai.Strong, ai.Request{
-		System: planning.PlanSystem, User: planning.PlanPrompt(goal.Goal, time.Now().In(tehran).Format(time.DateOnly), profile, level, concepts, documents),
+		System: planning.PlanSystem, User: planning.PlanPrompt(goal.Goal, time.Now().In(tehran).Format(time.DateOnly), profile, level, concepts, documents, preferences),
 		JSON: planning.PlanSchema, MaxTokens: planning.PlanTokens,
 	}, func(out *planning.Output) error {
 		if err := planning.Normalize(out, conceptIDs, documentIDs); err != nil {
@@ -322,6 +327,10 @@ func (r *PlanningRunner) generateLesson(ctx context.Context, row sqlc.GetPlanTas
 			input.Excerpts = append(input.Excerpts, planning.Excerpt{Document: title, Heading: heading, Content: content})
 			remaining -= overhead + utf8.RuneCountInString(content)
 		}
+	}
+	input.RecentStepFeedback, err = planning.LoadRecentFeedback(ctx, r.Queries, task.UserID, row.ProjectID)
+	if err != nil {
+		return "", err
 	}
 	req := ai.Request{System: planning.LessonSystem, User: planning.LessonPrompt(input), MaxTokens: planning.LessonTokens}
 	for range 2 {

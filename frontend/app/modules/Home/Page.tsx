@@ -29,6 +29,7 @@ import {ATTENTION_META, TASK_KIND_META, TODAY_DONE_MESSAGES} from '@Plan/constan
 import {useToggleTaskDone} from '@Plan/hooks';
 import {TodayPracticeSection} from '@Practice/components/TodayPracticeSection';
 import {GoalIntake} from '@Projects/components/GoalIntake';
+import {HIGH_IMPORTANCE_BADGE, HIGH_URGENCY_BADGE} from '@Projects/priorityMeta';
 import {PROJECT_STATUS_META} from '@Projects/utils/statusMeta';
 
 import {Badge} from '@components/ui/Badge';
@@ -137,6 +138,12 @@ function TodayStepCard({
             <span>
               قدم {toFaNumber(item.step.position)} از {toFaNumber(item.totalSteps)}
             </span>
+            {item.urgency === 'high' && (
+              <Badge variant={HIGH_URGENCY_BADGE.variant}>{HIGH_URGENCY_BADGE.label}</Badge>
+            )}
+            {item.importance === 'high' && (
+              <Badge variant={HIGH_IMPORTANCE_BADGE.variant}>{HIGH_IMPORTANCE_BADGE.label}</Badge>
+            )}
           </div>
 
           <div className="flex items-center gap-2">

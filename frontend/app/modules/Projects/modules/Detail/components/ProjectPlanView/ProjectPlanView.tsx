@@ -1,10 +1,11 @@
 import {Link} from '@tanstack/react-router';
-import {ArrowLeft, Calendar, Check, CheckCircle2, ChevronDown, Clock, Sparkles} from 'lucide-react';
-import {useMemo} from 'react';
+import {ArrowLeft, Calendar, Check, CheckCircle2, ChevronDown, Clock, Sparkles, Star} from 'lucide-react';
+import {useMemo, useState} from 'react';
 import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
 import type {Plan, PlanStep, PlanTask} from '@API/Proxy/types';
+import {StepFeedbackCard} from '@Plan/components/StepFeedbackCard';
 import {TaskCheckButton} from '@Plan/components/TaskCheckButton';
 import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
 import {STEP_STATUS_META, TASK_KIND_META} from '@Plan/constants';
@@ -97,6 +98,9 @@ function StepTimelineRow({
   const orderedTasks = useMemo(() => [...step.tasks].sort((a, b) => a.position - b.position), [step.tasks]);
   const doneCount = orderedTasks.filter((t) => Boolean(t.doneAt)).length;
   const isDone = step.status === 'done';
+  const [showFeedbackForm, setShowFeedbackForm] = useState(false);
+  const shouldShowFeedbackCard =
+    isDone || step.status === 'in_progress' || Boolean(step.feedback) || showFeedbackForm;
 
   return (
     <li className="relative flex gap-4 pb-5 last:pb-0">
@@ -146,6 +150,16 @@ function StepTimelineRow({
                       {statusMeta?.label || 'در حال انجام'}
                     </Badge>
                   )}
+                  {step.feedback && (
+                    <Badge
+                      variant="neutral"
+                      className="border-amber-200/80 bg-amber-50/70 text-amber-700"
+                      aria-label={`امتیاز ${toFaNumber(step.feedback.rating)} از ۵`}
+                    >
+                      <Star className="size-3 fill-amber-400 text-amber-500" aria-hidden="true" />
+                      {toFaNumber(step.feedback.rating)}
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-sm leading-relaxed text-ink-soft">
                   <BidiText>{step.summary}</BidiText>
@@ -179,6 +193,26 @@ function StepTimelineRow({
                     onToggle={onToggleTask}
                   />
                 ))}
+              </div>
+
+              <div className="mt-3 border-t border-line/60 pt-3">
+                {shouldShowFeedbackCard ? (
+                  <StepFeedbackCard
+                    stepId={step.id}
+                    projectId={projectId}
+                    initialFeedback={step.feedback}
+                    compact
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowFeedbackForm(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-ink-soft transition outline-none hover:bg-paper hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/40"
+                  >
+                    <Star className="size-3.5 text-amber-500" />
+                    ثبت بازخورد
+                  </button>
+                )}
               </div>
             </DisclosurePanel>
           </div>

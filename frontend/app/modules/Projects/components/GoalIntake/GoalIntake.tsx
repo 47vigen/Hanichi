@@ -23,9 +23,10 @@ import {
   useDiscoverSources,
   useUploadPdfSource
 } from '@API/Proxy/endpoints/projects/projects';
-import type {SuggestedSource} from '@API/Proxy/types';
+import type {PriorityLevel, SuggestedSource} from '@API/Proxy/types';
 import {normalizeHttpUrl, SuggestedSourcesList} from '@Projects/components/SuggestedSources';
 import {GOAL_EXAMPLES} from '@Projects/constants';
+import {IMPORTANCE_OPTIONS, PRIORITY_HINT, URGENCY_OPTIONS} from '@Projects/priorityMeta';
 import {formatFileSizeFa, isSingleHttpUrl, stripPdfExtension, validatePdfFile} from '@Projects/utils/helpers';
 
 import {Badge} from '@components/ui/Badge';
@@ -60,6 +61,8 @@ export const GoalIntake = ({
   const addedSourceUrlsRef = useRef<Set<string>>(new Set());
 
   const [goal, setGoal] = useState('');
+  const [urgency, setUrgency] = useState<PriorityLevel>('normal');
+  const [importance, setImportance] = useState<PriorityLevel>('normal');
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -203,7 +206,9 @@ export const GoalIntake = ({
 
       if (!projectId) {
         setSubmitStage('creating');
-        const created = await createProject.mutateAsync({data: {goal: effectiveGoal}});
+        const created = await createProject.mutateAsync({
+          data: {goal: effectiveGoal, urgency, importance}
+        });
         if (created.status !== 201) {
           setErrorMessage('ساخت پروژه انجام نشد. دوباره تلاش کن.');
           return;
@@ -382,6 +387,44 @@ export const GoalIntake = ({
               <p className="text-xs text-ink-soft">حداکثر ۵۰ مگابایت</p>
             </div>
           )}
+
+          <div className="flex flex-col gap-3 rounded-2xl border border-line/80 bg-paper/45 px-4 py-3.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="min-w-20 text-xs font-bold text-ink">فوریت زمانی</span>
+              <div className="flex flex-wrap gap-1.5">
+                {URGENCY_OPTIONS.map((option) => (
+                  <Chip
+                    key={option.value}
+                    variant={urgency === option.value ? 'selected' : 'subtle'}
+                    isDisabled={isPending}
+                    onPress={() => setUrgency(option.value)}
+                    className="px-3 py-1 text-xs"
+                  >
+                    {option.label}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="min-w-20 text-xs font-bold text-ink">اهمیت</span>
+              <div className="flex flex-wrap gap-1.5">
+                {IMPORTANCE_OPTIONS.map((option) => (
+                  <Chip
+                    key={option.value}
+                    variant={importance === option.value ? 'selected' : 'subtle'}
+                    isDisabled={isPending}
+                    onPress={() => setImportance(option.value)}
+                    className="px-3 py-1 text-xs"
+                  >
+                    {option.label}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+
+            <p className="text-xs text-ink-soft">{PRIORITY_HINT}</p>
+          </div>
 
           {errorMessage && (
             <div

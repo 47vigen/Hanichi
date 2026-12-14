@@ -71,14 +71,20 @@ func (s *Service) inTx(ctx context.Context, fn func(q *sqlc.Queries, tx pgx.Tx) 
 // --- projects ---
 
 // Create starts a project from the goal. A goal that is one URL also becomes a crawled URL source.
-func (s *Service) Create(ctx context.Context, userID uuid.UUID, goal string) (api.Project, error) {
-	goal = strings.TrimSpace(ingest.Clean(goal))
+func (s *Service) Create(ctx context.Context, userID uuid.UUID, in api.ProjectCreate) (api.Project, error) {
+	goal := strings.TrimSpace(ingest.Clean(in.Goal))
 	if goal == "" {
 		return api.Project{}, invalid("invalid_goal", "هدف یادگیری را بنویسید.")
 	}
+	urgency, importance, err := projectPriorities(in.Urgency, in.Importance)
+	if err != nil {
+		return api.Project{}, err
+	}
 	var id uuid.UUID
-	err := s.inTx(ctx, func(q *sqlc.Queries, tx pgx.Tx) error {
-		p, err := q.CreateProject(ctx, sqlc.CreateProjectParams{UserID: userID, Title: DeriveTitle(goal), Goal: goal})
+	err = s.inTx(ctx, func(q *sqlc.Queries, tx pgx.Tx) error {
+		p, err := q.CreateProject(ctx, sqlc.CreateProjectParams{
+			UserID: userID, Title: DeriveTitle(goal), Goal: goal, Urgency: urgency, Importance: importance,
+		})
 		if err != nil {
 			return err
 		}
@@ -117,6 +123,7 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]api.ProjectSumm
 	for i, r := range rows {
 		out[i] = api.ProjectSummary{
 			Id: r.ID, Title: r.Title, Goal: r.Goal, Status: api.ProjectStatus(r.Status),
+			Pinned: r.PinnedAt != nil, Urgency: api.PriorityLevel(r.Urgency), Importance: api.PriorityLevel(r.Importance),
 			SourceCount: int(r.SourceCount), DocumentCount: int(r.DocumentCount),
 			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		}
@@ -142,23 +149,31 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (api.Project, e
 	}
 	return api.Project{
 		Id: p.ID, Title: p.Title, Goal: p.Goal, Status: api.ProjectStatus(p.Status),
+		Pinned: p.PinnedAt != nil, Urgency: api.PriorityLevel(p.Urgency), Importance: api.PriorityLevel(p.Importance),
 		SourceCount: int(p.SourceCount), DocumentCount: int(p.DocumentCount),
 		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, Sources: sources,
 	}, nil
 }
 
-// Update renames a project or changes its goal. A new title is the user's own from then on.
-func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, title, goal *string) (api.Project, error) {
-	arg := sqlc.UpdateProjectParams{ID: id, UserID: userID}
-	if title != nil {
-		t := oneLine(*title)
+// Update changes the project's metadata. A new title is the user's own from then on.
+func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in api.ProjectUpdate) (api.Project, error) {
+	urgency, importance, err := projectPriorities(in.Urgency, in.Importance)
+	if err != nil {
+		return api.Project{}, err
+	}
+	arg := sqlc.UpdateProjectParams{ID: id, UserID: userID, Urgency: urgency, Importance: importance}
+	if in.Pinned != nil {
+		arg.Pinned = pgtype.Bool{Bool: *in.Pinned, Valid: true}
+	}
+	if in.Title != nil {
+		t := oneLine(*in.Title)
 		if t == "" {
 			return api.Project{}, invalid("invalid_title", "عنوان نمی‌تواند خالی باشد.")
 		}
 		arg.Title = pgtype.Text{String: t, Valid: true}
 	}
-	if goal != nil {
-		g := strings.TrimSpace(ingest.Clean(*goal))
+	if in.Goal != nil {
+		g := strings.TrimSpace(ingest.Clean(*in.Goal))
 		if g == "" {
 			return api.Project{}, invalid("invalid_goal", "هدف یادگیری نمی‌تواند خالی باشد.")
 		}
@@ -170,6 +185,23 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, title, goal 
 		return api.Project{}, err
 	}
 	return s.Get(ctx, userID, id)
+}
+
+func projectPriorities(urgency, importance *api.PriorityLevel) (pgtype.Text, pgtype.Text, error) {
+	var u, i pgtype.Text
+	if urgency != nil {
+		if !urgency.Valid() {
+			return u, i, invalid("invalid_urgency", "فوریت پروژه معتبر نیست.")
+		}
+		u = text(string(*urgency))
+	}
+	if importance != nil {
+		if !importance.Valid() {
+			return u, i, invalid("invalid_importance", "اهمیت پروژه معتبر نیست.")
+		}
+		i = text(string(*importance))
+	}
+	return u, i, nil
 }
 
 // Delete removes the project, everything under it, and its uploaded files.

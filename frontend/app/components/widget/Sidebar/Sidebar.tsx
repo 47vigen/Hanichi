@@ -1,8 +1,16 @@
+import {useQueryClient} from '@tanstack/react-query';
 import {Link} from '@tanstack/react-router';
-import {BarChart3, CalendarCheck, Layers, Plus, Settings} from 'lucide-react';
+import {BarChart3, CalendarCheck, Layers, Pin, PinOff, Plus, Settings} from 'lucide-react';
+import {type MouseEvent, useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
-import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
+import {
+  getGetProjectQueryKey,
+  getListProjectsQueryKey,
+  useListProjects,
+  useUpdateProject
+} from '@API/Proxy/endpoints/projects/projects';
+import type {ProjectSummary} from '@API/Proxy/types';
 import {ENTRY_COPY} from '@Practice/constants';
 
 import {BidiText} from '@components/ui/BidiText';
@@ -16,8 +24,87 @@ const navItemActive = 'bg-ink/[0.07] text-ink';
 
 /** Desktop navigation: app name, main sections, and the learner's projects. */
 export const Sidebar = ({className}: SidebarProps) => {
+  const queryClient = useQueryClient();
   const projectsQuery = useListProjects();
-  const projects = projectsQuery.data?.status === 200 ? projectsQuery.data.data : [];
+  const updateProject = useUpdateProject();
+  const [pendingProjectId, setPendingProjectId] = useState<string | null>(null);
+
+  const projects = useMemo(
+    () => (projectsQuery.data?.status === 200 ? projectsQuery.data.data : []),
+    [projectsQuery.data]
+  );
+
+  const {pinnedProjects, unpinnedProjects} = useMemo(() => {
+    const pinned: ProjectSummary[] = [];
+    const unpinned: ProjectSummary[] = [];
+    for (const project of projects) {
+      if (project.pinned) {
+        pinned.push(project);
+      } else {
+        unpinned.push(project);
+      }
+    }
+    return {pinnedProjects: pinned, unpinnedProjects: unpinned};
+  }, [projects]);
+
+  const handleTogglePin = async (event: MouseEvent<HTMLButtonElement>, project: ProjectSummary) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (pendingProjectId === project.id) return;
+
+    const nextPinned = !project.pinned;
+    setPendingProjectId(project.id);
+    try {
+      await updateProject.mutateAsync({projectId: project.id, data: {pinned: nextPinned}});
+      await Promise.all([
+        queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()}),
+        queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)})
+      ]);
+    } finally {
+      setPendingProjectId((current) => (current === project.id ? null : current));
+    }
+  };
+
+  const renderProjectRow = (project: ProjectSummary) => {
+    const isPinPending = pendingProjectId === project.id;
+    return (
+      <div key={project.id} className="group relative flex items-center">
+        <Link
+          to="/projects/$projectId"
+          params={{projectId: project.id}}
+          activeProps={{className: navItemActive}}
+          className={cn(navItem, 'h-9 min-w-0 flex-1 pe-9 font-medium')}
+        >
+          <span className="truncate">
+            <BidiText>{project.title}</BidiText>
+          </span>
+        </Link>
+
+        <button
+          type="button"
+          disabled={isPinPending}
+          onClick={(event) => void handleTogglePin(event, project)}
+          aria-label={project.pinned ? 'برداشتن پین' : 'پین کردن پروژه'}
+          title={project.pinned ? 'برداشتن پین' : 'پین کردن پروژه'}
+          className={cn(
+            'group/pin absolute end-1.5 grid size-7 cursor-pointer place-items-center rounded-lg transition outline-none hover:bg-ink/8 focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-40',
+            project.pinned
+              ? 'text-accent opacity-100'
+              : 'text-ink-soft opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:text-ink'
+          )}
+        >
+          {project.pinned ? (
+            <>
+              <Pin className="size-3.5 fill-current group-hover/pin:hidden" />
+              <PinOff className="hidden size-3.5 group-hover/pin:block" />
+            </>
+          ) : (
+            <Pin className="size-3.5" />
+          )}
+        </button>
+      </div>
+    );
+  };
 
   return (
     <aside
@@ -65,19 +152,11 @@ export const Sidebar = ({className}: SidebarProps) => {
       {projects.length > 0 && (
         <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1" aria-label="پروژه‌ها">
           <p className="px-3 pb-1 text-xs font-bold text-ink-soft/80">پروژه‌ها</p>
-          {projects.map((project) => (
-            <Link
-              key={project.id}
-              to="/projects/$projectId"
-              params={{projectId: project.id}}
-              activeProps={{className: navItemActive}}
-              className={cn(navItem, 'h-9 font-medium')}
-            >
-              <span className="truncate">
-                <BidiText>{project.title}</BidiText>
-              </span>
-            </Link>
-          ))}
+          {pinnedProjects.map(renderProjectRow)}
+          {pinnedProjects.length > 0 && unpinnedProjects.length > 0 && (
+            <div role="separator" className="mx-3 my-1 border-t border-line/70" />
+          )}
+          {unpinnedProjects.map(renderProjectRow)}
         </nav>
       )}
     </aside>

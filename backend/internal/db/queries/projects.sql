@@ -1,20 +1,20 @@
 -- Every query takes user_id: rows of other users are never visible, even by id.
 
 -- name: CreateProject :one
-INSERT INTO projects (user_id, title, goal)
-VALUES ($1, $2, $3)
-RETURNING id, user_id, title, goal, status, title_generated, created_at, updated_at;
+INSERT INTO projects (user_id, title, goal, urgency, importance)
+VALUES ($1, $2, $3, COALESCE(sqlc.narg(urgency)::text, 'normal'), COALESCE(sqlc.narg(importance)::text, 'normal'))
+RETURNING id, user_id, title, goal, status, title_generated, created_at, updated_at, pinned_at, urgency, importance;
 
 -- name: ListProjects :many
-SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at,
+SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
        (SELECT count(*) FROM sources s WHERE s.project_id = p.id)::int   AS source_count,
        (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count
 FROM projects p
 WHERE p.user_id = $1
-ORDER BY p.created_at DESC, p.id;
+ORDER BY (p.pinned_at IS NOT NULL) DESC, p.pinned_at ASC, p.created_at DESC, p.id;
 
 -- name: GetProject :one
-SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at,
+SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
        (SELECT count(*) FROM sources s WHERE s.project_id = p.id)::int   AS source_count,
        (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count
 FROM projects p
@@ -26,6 +26,13 @@ UPDATE projects SET
     title           = COALESCE(sqlc.narg(title)::text, title),
     title_generated = CASE WHEN sqlc.narg(title)::text IS NOT NULL THEN false ELSE title_generated END,
     goal            = COALESCE(sqlc.narg(goal)::text, goal),
+    pinned_at       = CASE sqlc.narg(pinned)::boolean
+                          WHEN true THEN COALESCE(pinned_at, now())
+                          WHEN false THEN NULL
+                          ELSE pinned_at
+                      END,
+    urgency         = COALESCE(sqlc.narg(urgency)::text, urgency),
+    importance      = COALESCE(sqlc.narg(importance)::text, importance),
     updated_at      = now()
 WHERE id = $1 AND user_id = $2
 RETURNING id;
@@ -35,7 +42,7 @@ UPDATE projects SET title = $3, updated_at = now()
 WHERE id = $1 AND user_id = $2 AND title_generated;
 
 -- name: GetProjectGoal :one
-SELECT goal, title_generated FROM projects WHERE id = $1 AND user_id = $2;
+SELECT goal, title_generated, urgency, importance FROM projects WHERE id = $1 AND user_id = $2;
 
 -- name: LockProject :one
 SELECT id FROM projects WHERE id = $1 AND user_id = $2 FOR NO KEY UPDATE;

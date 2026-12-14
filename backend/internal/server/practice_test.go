@@ -91,6 +91,7 @@ func TestPracticeAPI(t *testing.T) {
 	planID := insertID("INSERT INTO plans (project_id,user_id,status) VALUES ($1,$2,'ready')", pid, user.ID)
 	stepID := insertID("INSERT INTO plan_steps (plan_id,user_id,position,title,summary,completed_at) VALUES ($1,$2,1,'قدم اخیر','خلاصه',now())",
 		planID, user.ID)
+	check(alice, "PUT", "/api/steps/"+stepID+"/feedback", map[string]any{"rating": 4, "comment": "مرور با مثال مفید بود"}, 200)
 	taskID := insertID(`INSERT INTO plan_tasks (step_id,plan_id,user_id,position,kind,title,minutes,lesson_status,lesson_content,done_at)
 		VALUES ($1,$2,$3,1,'lesson','درس اخیر',10,'ready','متن درس اخیر',now())`, stepID, planID, user.ID)
 	assessment := insertID("INSERT INTO assessments (project_id,user_id,status,result) VALUES ($1,$2,'completed','{}')", pid, user.ID)
@@ -245,7 +246,7 @@ func TestPracticeAPI(t *testing.T) {
 	runner.AI = practiceAI(func(tier ai.Tier, req ai.Request) string {
 		calls++
 		checkPracticePrompt(t, tier, ai.Medium, req, "practice_quiz", "MOST", "یادداشت ضعف", "عمر کش",
-			"کش مرورگر", `"mastery":"weak"`, "قدم اخیر", "متن درس اخیر", "زمان [[انقضا]]")
+			"کش مرورگر", `"mastery":"weak"`, "قدم اخیر", "متن درس اخیر", "زمان [[انقضا]]", "مرور با مثال مفید بود", `"rating":4`)
 		return `{"items":[
 			{"kind":"choice","prompt":"c1 چیست؟","correctChoiceIndex":1,"choices":["الف","ب"],"explanation":"توضیح انتخاب","conceptKey":"c1"},
 			{"kind":"cloze","prompt":"پاسخ: ____ و ____","answers":["يك ۱۲","کش"],"acceptedVariants":[[],["Cache"]],"fromWeakMark":true},

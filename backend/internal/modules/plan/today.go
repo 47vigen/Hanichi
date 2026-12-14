@@ -134,6 +134,7 @@ func selectToday(today time.Time, minutes int, projects []sqlc.ListTodayProjects
 		for _, step := range steps {
 			item := api.TodayItem{
 				ProjectId: project.ProjectID, ProjectTitle: project.Title, Step: step,
+				Urgency: api.PriorityLevel(project.Urgency), Importance: api.PriorityLevel(project.Importance),
 				TotalSteps: len(steps), CompletedSteps: completedSteps,
 			}
 			if step.Status == api.Done {

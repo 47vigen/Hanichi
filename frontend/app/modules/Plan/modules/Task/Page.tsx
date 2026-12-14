@@ -34,6 +34,7 @@ import {
 } from '@API/Proxy/endpoints/practice/practice';
 import type {ActivityKind, CodeExercise, TaskDetail} from '@API/Proxy/types';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
+import {StepFeedbackCard} from '@Plan/components/StepFeedbackCard';
 import {StepTasksList} from '@Plan/components/StepTasksList';
 import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
 import {WaitingPanel} from '@Plan/components/WaitingPanel';
@@ -605,6 +606,14 @@ function TaskPage() {
           <span>{toggleError}</span>
         </div>
       )}
+
+      <StepFeedbackCard
+        stepId={task.stepId}
+        projectId={task.projectId}
+        taskId={task.id}
+        initialFeedback={task.stepFeedback}
+        className="mt-2"
+      />
 
       <footer className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
         <div className="flex items-center gap-2">

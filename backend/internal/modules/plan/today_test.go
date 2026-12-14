@@ -3,6 +3,7 @@ package plan
 import (
 	"context"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -157,6 +158,72 @@ func TestTodayAndEstimatedFinish(t *testing.T) {
 		if err != nil || got.EstimatedFinish != nil {
 			t.Errorf("no estimated finish for plan %s: %+v %v", id, got, err)
 		}
+	}
+}
+
+func TestTodayProjectPriorities(t *testing.T) {
+	pool := dbtest.New(t)
+	svc := NewService(pool, nil, nil)
+	user := dbtest.User(t, svc.q, "today-priorities@example.com")
+	now := time.Now()
+	svc.now = func() time.Time { return now }
+
+	// Lower priorities are more recent (and some are pinned). Only the
+	// top-priority project should fill the remaining five minutes.
+	projects := []struct {
+		urgency, importance api.PriorityLevel
+		pinned              bool
+	}{
+		{api.High, api.High, false},
+		{api.High, api.Low, false},
+		{api.Normal, api.Normal, true},
+		{api.Normal, api.Normal, false},
+		{api.Low, api.Low, true},
+	}
+	var wantProjects []uuid.UUID
+	for i, p := range projects {
+		var id uuid.UUID
+		err := pool.QueryRow(t.Context(), `
+WITH project AS (
+    INSERT INTO projects (user_id, title, goal, urgency, importance, created_at, pinned_at)
+    VALUES ($1, 'Title', 'Goal', $2, $3, $4::timestamptz, CASE WHEN $5::boolean THEN $4::timestamptz END)
+    RETURNING id
+), plan AS (
+    INSERT INTO plans (project_id, user_id, status, created_at)
+    SELECT id, $1, 'ready', $4::timestamptz FROM project RETURNING id
+), steps AS (
+    INSERT INTO plan_steps (plan_id, user_id, position, title, summary)
+    SELECT plan.id, $1, pos, 'Step', 'Summary' FROM plan CROSS JOIN generate_series(1, 2) pos
+    RETURNING id, plan_id
+), tasks AS (
+    INSERT INTO plan_tasks (plan_id, step_id, user_id, position, kind, title, minutes)
+    SELECT plan_id, id, $1, 1, 'recap', 'Recap', 5 FROM steps
+)
+SELECT id FROM project`, user, p.urgency, p.importance, now.Add(time.Duration(i-5)*time.Hour), p.pinned).Scan(&id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantProjects = append(wantProjects, id)
+	}
+	wantProjects = append(wantProjects, wantProjects[0])
+	today, err := svc.Today(t.Context(), user, "UTC")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var gotProjects []uuid.UUID
+	for _, item := range today.Items {
+		gotProjects = append(gotProjects, item.ProjectId)
+		i := slices.Index(wantProjects, item.ProjectId)
+		if i < 0 {
+			t.Fatalf("unexpected Today project %s", item.ProjectId)
+		}
+		p := projects[i]
+		if item.Urgency != p.urgency || item.Importance != p.importance {
+			t.Errorf("Today priority = %s/%s, want %s/%s", item.Urgency, item.Importance, p.urgency, p.importance)
+		}
+	}
+	if today.PlannedMinutes != 30 || !slices.Equal(gotProjects, wantProjects) || today.Items[len(today.Items)-1].Step.Position != 2 {
+		t.Fatalf("Today projects = %v, want %v, planned minutes = %d", gotProjects, wantProjects, today.PlannedMinutes)
 	}
 }
 

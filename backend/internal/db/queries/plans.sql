@@ -131,7 +131,7 @@ SET lesson_status = $4, lesson_content = $5, lesson_error = $6, lesson_updated_a
 WHERE id = $1 AND user_id = $2 AND lesson_updated_at = $3 AND lesson_status = 'generating';
 
 -- name: ListTodayProjects :many
-SELECT pr.id AS project_id, pr.title, p.id AS plan_id,
+SELECT pr.id AS project_id, pr.title, pr.urgency, pr.importance, pr.pinned_at, p.id AS plan_id,
        COALESCE(p.status, '')::text AS plan_status,
        COALESCE(a.status, '')::text AS assessment_status,
        EXISTS (SELECT 1 FROM sources s WHERE s.project_id = pr.id AND s.user_id = pr.user_id
@@ -140,7 +140,12 @@ FROM projects pr
 LEFT JOIN plans p ON p.project_id = pr.id AND p.user_id = pr.user_id
 LEFT JOIN assessments a ON a.project_id = pr.id AND a.user_id = pr.user_id
 WHERE pr.user_id = $1
-ORDER BY COALESCE((SELECT max(t.done_at) FROM plan_tasks t
+ORDER BY ((CASE pr.urgency WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END) +
+          (CASE pr.importance WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END)) DESC,
+         (CASE pr.urgency WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END) DESC,
+         (CASE pr.importance WHEN 'high' THEN 2 WHEN 'normal' THEN 1 ELSE 0 END) DESC,
+         (pr.pinned_at IS NOT NULL) DESC,
+         COALESCE((SELECT max(t.done_at) FROM plan_tasks t
                    WHERE t.plan_id = p.id AND t.user_id = pr.user_id AND t.done_at IS NOT NULL),
                   p.created_at, pr.created_at) DESC, pr.id;
 
@@ -163,3 +168,62 @@ ORDER BY s.created_at, s.id, d.position;
 UPDATE plan_tasks SET note = NULLIF(sqlc.arg(body)::text, ''), note_updated_at = clock_timestamp()
 WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id)
 RETURNING id;
+
+-- name: GetStepProject :one
+SELECT p.project_id
+FROM plan_steps s
+JOIN plans p ON p.id = s.plan_id AND p.user_id = s.user_id
+WHERE s.id = sqlc.arg(step_id) AND s.user_id = sqlc.arg(user_id);
+
+-- name: UpsertStepFeedback :one
+INSERT INTO step_feedback (user_id, project_id, step_id, rating, comment)
+SELECT s.user_id, p.project_id, s.id, sqlc.arg(rating)::int, sqlc.arg(comment)::text
+FROM plan_steps s
+JOIN plans p ON p.id = s.plan_id AND p.user_id = s.user_id
+WHERE s.id = sqlc.arg(step_id) AND s.user_id = sqlc.arg(user_id) AND p.project_id = sqlc.arg(project_id)
+ON CONFLICT (user_id, step_id) DO UPDATE
+SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, updated_at = clock_timestamp()
+RETURNING rating, comment, updated_at;
+
+-- name: ListStepFeedbackByPlans :many
+SELECT f.step_id, f.rating, f.comment, f.updated_at
+FROM plan_steps s
+JOIN step_feedback f ON f.step_id = s.id AND f.user_id = s.user_id
+WHERE s.user_id = sqlc.arg(user_id) AND s.plan_id = ANY(sqlc.arg(plan_ids)::uuid[]);
+
+-- name: GetStepFeedback :one
+SELECT rating, comment, updated_at FROM step_feedback WHERE user_id = $1 AND step_id = $2;
+
+-- name: ArchivePlanStepFeedback :exec
+INSERT INTO step_feedback_history (id, user_id, project_id, step_title, rating, comment, updated_at)
+SELECT f.id, f.user_id, f.project_id, s.title, f.rating, f.comment, f.updated_at
+FROM plan_steps s
+JOIN step_feedback f ON f.step_id = s.id AND f.user_id = s.user_id
+WHERE s.plan_id = sqlc.arg(plan_id) AND s.user_id = sqlc.arg(user_id);
+
+-- name: ListRecentStepFeedback :many
+-- Reserve room for one other-project entry when available.
+WITH feedback AS NOT MATERIALIZED (
+    SELECT f.id, f.project_id, s.title AS step_title, f.rating, f.comment, f.updated_at
+    FROM step_feedback f
+    JOIN plan_steps s ON s.id = f.step_id AND s.user_id = f.user_id
+    WHERE f.user_id = sqlc.arg(user_id)
+    UNION ALL
+    SELECT id, project_id, step_title, rating, comment, updated_at
+    FROM step_feedback_history
+    WHERE user_id = sqlc.arg(user_id)
+), other_projects AS (
+    SELECT * FROM feedback WHERE project_id <> sqlc.arg(project_id)::uuid
+    ORDER BY updated_at DESC, id
+    LIMIT 12
+), this_project AS (
+    SELECT * FROM feedback WHERE project_id = sqlc.arg(project_id)::uuid
+    ORDER BY updated_at DESC, id
+    LIMIT (CASE WHEN EXISTS (SELECT 1 FROM other_projects) THEN 11 ELSE 12 END)
+)
+SELECT (f.project_id = sqlc.arg(project_id)::uuid)::boolean AS same_project,
+       pr.title AS project_title, f.step_title, f.rating, f.comment
+FROM (SELECT * FROM this_project UNION ALL SELECT * FROM other_projects) f
+JOIN projects pr ON pr.id = f.project_id AND pr.user_id = sqlc.arg(user_id)
+ORDER BY same_project DESC, f.updated_at DESC, f.id
+LIMIT 12;

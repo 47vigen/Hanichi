@@ -91,6 +91,7 @@ func TestCodeExercisesAPI(t *testing.T) {
 	plan := insertID("INSERT INTO plans (project_id,user_id,status) VALUES ($1,$2,'ready')", pid, user.ID)
 	step := insertID(`INSERT INTO plan_steps (plan_id,user_id,position,title,summary,concept_ids)
 		VALUES ($1,$2,1,'مرحلهٔ تابع','کدنویسی تابع',ARRAY[$3::uuid])`, plan, user.ID, concept)
+	check(alice, "PUT", "/api/steps/"+step+"/feedback", map[string]any{"rating": 3, "comment": "نمونه‌های کاربردی بیشتر"}, 200)
 	lesson := insertID(`INSERT INTO plan_tasks (step_id,plan_id,user_id,position,kind,title,minutes,lesson_status,lesson_content)
 		VALUES ($1,$2,$3,1,'lesson','درس',10,'ready','متن درس آماده')`, step, plan, user.ID)
 	task := insertID(`INSERT INTO plan_tasks (step_id,plan_id,user_id,position,kind,title,minutes,prompt)
@@ -146,7 +147,7 @@ func TestCodeExercisesAPI(t *testing.T) {
 	runner.AI = practiceAI(func(tier ai.Tier, req ai.Request) string {
 		calls++
 		checkPracticePrompt(t, tier, ai.Medium, req, "code_exercise", "دستور تمرین کاربر", "تمرین کاربر",
-			"مرحلهٔ تابع", "متن درس آماده", "مبانی TypeScript", "تابع خالص", "beginner", "آرایه‌ها")
+			"مرحلهٔ تابع", "متن درس آماده", "مبانی TypeScript", "تابع خالص", "beginner", "آرایه‌ها", "نمونه‌های کاربردی بیشتر", `"rating":3`)
 		return strings.Replace(readyExerciseJSON, `"language":"typescript"`, `"language":"ruby"`, 1)
 	})
 	stale := readExerciseJob(id)

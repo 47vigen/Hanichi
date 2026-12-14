@@ -4,9 +4,12 @@ import (
 	"context"
 	"encoding/base64"
 	"log/slog"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/mahtifarahani/hanichishi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichishi/backend/internal/config"
@@ -94,6 +97,53 @@ func TestPlanAPI(t *testing.T) {
 	insert(&last, taskSQL, planID, step2, u.ID, 1, "exercise", 15)
 
 	taskPath := "/api/tasks/" + lesson
+	feedbackPath := "/api/steps/" + step1 + "/feedback"
+	rating := map[string]any{"rating": 5, "comment": "مثال‌ها روشن بودند."}
+	check(anon, "PUT", feedbackPath, rating, 401, "unauthorized")
+	check(bob, "PUT", feedbackPath, rating, 404, "step_not_found")
+	check(alice, "PUT", "/api/steps/00000000-0000-0000-0000-000000000001/feedback", rating, 404, "step_not_found")
+	for _, invalid := range []map[string]any{
+		{"rating": 0}, {"rating": 6}, {"comment": "missing rating"},
+		{"rating": 5, "comment": strings.Repeat("آ", 2001)}, {"rating": 5, "comment": "\x00"},
+	} {
+		check(alice, "PUT", feedbackPath, invalid, 400, "invalid_request")
+	}
+	if got := check(alice, "GET", taskPath, nil, 200, ""); got["stepFeedback"] != nil {
+		t.Fatalf("task initially has feedback: %v", got)
+	}
+	feedback := check(alice, "PUT", feedbackPath, rating, 200, "")
+	if feedback["rating"] != float64(5) || feedback["comment"] != rating["comment"] {
+		t.Fatalf("saved feedback = %v", feedback)
+	}
+	firstUpdated, err := time.Parse(time.RFC3339Nano, feedback["updatedAt"].(string))
+	if err != nil {
+		t.Fatal(err)
+	}
+	feedback = check(alice, "PUT", feedbackPath, map[string]int{"rating": 1}, 200, "")
+	secondUpdated, err := time.Parse(time.RFC3339Nano, feedback["updatedAt"].(string))
+	if err != nil || !secondUpdated.After(firstUpdated) || feedback["rating"] != float64(1) || feedback["comment"] != "" {
+		t.Fatalf("updated feedback = %v, first updated at %v, error %v", feedback, firstUpdated, err)
+	}
+	feedback = check(alice, "PUT", feedbackPath, map[string]any{"rating": 2, "comment": strings.Repeat("آ", 2000)}, 200, "")
+	var feedbackCount int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM step_feedback WHERE step_id = $1", step1).Scan(&feedbackCount); err != nil || feedbackCount != 1 {
+		t.Fatalf("feedback count = %d, error %v", feedbackCount, err)
+	}
+	planSteps := check(alice, "GET", planPath, nil, 200, "")["steps"].([]any)
+	todayItems := check(alice, "GET", "/api/today", nil, 200, "")["items"].([]any)
+	todayStep := todayItems[0].(map[string]any)["step"].(map[string]any)
+	for label, got := range map[string]any{
+		"plan":  planSteps[0].(map[string]any)["feedback"],
+		"task":  check(alice, "GET", taskPath, nil, 200, "")["stepFeedback"],
+		"today": todayStep["feedback"],
+	} {
+		if !reflect.DeepEqual(got, feedback) {
+			t.Errorf("%s feedback = %v, want saved feedback", label, got)
+		}
+	}
+	if got := planSteps[1].(map[string]any)["feedback"]; got != nil {
+		t.Fatalf("second step has feedback: %v", got)
+	}
 	done := map[string]bool{"done": true}
 	for _, path := range []string{planPath, taskPath} {
 		check(bob, "GET", path, nil, 404, "")
@@ -189,5 +239,15 @@ func TestPlanAPI(t *testing.T) {
 	var jobCount int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM river_job WHERE kind = 'lesson_generate'").Scan(&jobCount); err != nil || jobCount != 3 {
 		t.Fatalf("lesson job count = %d, want 3: %v", jobCount, err)
+	}
+
+	rebuilt := check(alice, "POST", planPath, nil, 202, "")
+	if rebuilt["id"] == planID {
+		t.Fatalf("plan was not replaced: %v", rebuilt)
+	}
+	check(alice, "PUT", feedbackPath, rating, 404, "step_not_found")
+	recent, err := q.ListRecentStepFeedback(ctx, sqlc.ListRecentStepFeedbackParams{UserID: u.ID, ProjectID: uuid.MustParse(pid)})
+	if err != nil || len(recent) != 1 || !recent[0].SameProject || recent[0].Rating != 2 || recent[0].Comment != feedback["comment"] || recent[0].StepTitle != "قدم" {
+		t.Fatalf("feedback after rebuild = %+v, error %v", recent, err)
 	}
 }
