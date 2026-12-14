@@ -34,7 +34,7 @@ function ModelsSettingsPage() {
   const error = settingsQuery.error ?? catalogQuery.error;
 
   return (
-    <section className="mx-auto flex max-w-3xl flex-col gap-8">
+    <section className="flex flex-col gap-8">
       <div>
         <h1 className="text-3xl font-black tracking-tight sm:text-4xl">مدل‌های هوش مصنوعی</h1>
         <p className="mt-2 max-w-prose text-ink-soft">
@@ -44,7 +44,7 @@ function ModelsSettingsPage() {
       </div>
 
       {isLoading && (
-        <div className="flex flex-col gap-4">
+        <div className="grid gap-5 xl:grid-cols-3">
           {TIER_ORDER.map((tier) => (
             <Card key={tier} className="h-48 animate-pulse bg-surface/70" />
           ))}
@@ -74,7 +74,7 @@ function ModelsSettingsPage() {
       )}
 
       {!isLoading && !error && (
-        <div className="flex flex-col gap-5">
+        <div className="grid gap-5 xl:grid-cols-3">
           {orderedTiers.map((setting) => (
             <TierCard key={setting.tier} setting={setting} providers={providers} />
           ))}

@@ -168,7 +168,7 @@ export const TagsQuestion = ({question, values, onChange, onNext}: TagsQuestionP
         </div>
       )}
 
-      <Button size="lg" block onPress={onNext}>
+      <Button size="lg" block className="md:w-auto md:min-w-60 md:self-end" onPress={onNext}>
         {values.length > 0 ? 'ادامه' : 'رد کردن و ادامه'}
       </Button>
     </div>

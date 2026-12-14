@@ -9,7 +9,7 @@ export const Route = createFileRoute('/_protected/_page/projects/new')({
 
 function NewProjectPage() {
   return (
-    <section className="mx-auto flex max-w-3xl flex-col gap-6">
+    <section className="mx-auto flex max-w-4xl flex-col gap-6">
       <div>
         <Link
           to="/"

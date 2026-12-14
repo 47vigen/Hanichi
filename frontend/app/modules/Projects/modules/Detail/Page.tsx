@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {createFileRoute, Link} from '@tanstack/react-router';
-import {AlertCircle, ArrowRight, Compass, RefreshCw} from 'lucide-react';
+import {AlertCircle, ArrowRight, RefreshCw} from 'lucide-react';
 import {useEffect, useRef} from 'react';
 
 import {
@@ -9,12 +9,12 @@ import {
   useListDocuments
 } from '@API/Proxy/endpoints/projects/projects';
 
-import {Badge} from '@components/ui/Badge';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {toFaNumber} from '@utils/number';
 
 import {AddSource} from './components/AddSource';
+import {AssessmentCard} from './components/AssessmentCard';
 import {DocumentList} from './components/DocumentList';
 import {ProjectHeader} from './components/ProjectHeader';
 import {SourceList} from './components/SourceList';
@@ -64,7 +64,7 @@ function ProjectDetailPage() {
 
   if (projectQuery.isPending) {
     return (
-      <section className="mx-auto flex max-w-4xl flex-col gap-6">
+      <section className="flex flex-col gap-6">
         <div className="h-8 w-36 animate-pulse rounded-full bg-line/60" />
         <div className="h-10 w-2/3 animate-pulse rounded-2xl bg-line/60" />
         <Card className="h-44 animate-pulse bg-surface/70" />
@@ -113,71 +113,62 @@ function ProjectDetailPage() {
   }
 
   return (
-    <section className="mx-auto flex max-w-4xl flex-col gap-10">
+    <section className="flex flex-col gap-8 lg:gap-10">
       <ProjectHeader project={project} />
 
-      <Card
-        aria-disabled="true"
-        className="flex flex-wrap items-center justify-between gap-4 border-dashed bg-surface/60 p-5 opacity-70 sm:p-6"
-      >
-        <div className="flex items-start gap-3.5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-paper text-ink-soft">
-            <Compass className="size-5" />
-          </span>
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-bold text-ink">تعیین سطح — به‌زودی</h2>
-              <Badge variant="neutral">به‌زودی</Badge>
+      {/* Desktop: reading material and the level test in the main column, sources in a side column. */}
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="flex min-w-0 flex-col gap-10">
+          <AssessmentCard projectId={project.id} hasProcessingSources={hasProcessingSources} />
+
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-xl font-black tracking-tight">
+                اسناد قابل خواندن{' '}
+                <span className="text-base font-semibold text-ink-soft">
+                  ({toFaNumber(documents.length)})
+                </span>
+              </h2>
             </div>
-            <p className="text-sm text-ink-soft">
-              پس از خواندن منابع، چند سؤال کوتاه می‌پرسم تا نقشه‌ی یادگیری اختصاصی تو ساخته شود.
-            </p>
+
+            {documentsQuery.isPending ? (
+              <Card className="h-32 animate-pulse bg-surface/70" />
+            ) : documentsQuery.error ? (
+              <Card className="flex flex-col items-start gap-3 p-5">
+                <p className="text-sm text-danger">{documentsQuery.error.message}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => void documentsQuery.refetch()}
+                >
+                  <RefreshCw className="size-3.5" />
+                  تلاش دوباره
+                </Button>
+              </Card>
+            ) : (
+              <DocumentList
+                projectId={project.id}
+                documents={documents}
+                isProcessingSources={hasProcessingSources}
+              />
+            )}
           </div>
         </div>
-        <Button type="button" size="sm" isDisabled>
-          شروع تعیین سطح
-        </Button>
-      </Card>
 
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-black tracking-tight">
-            منابع{' '}
-            <span className="text-base font-semibold text-ink-soft">
-              ({toFaNumber(project.sources.length)})
-            </span>
-          </h2>
-        </div>
+        <aside className="flex min-w-0 flex-col gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-black tracking-tight">
+              منابع{' '}
+              <span className="text-base font-semibold text-ink-soft">
+                ({toFaNumber(project.sources.length)})
+              </span>
+            </h2>
+          </div>
 
-        <SourceList projectId={project.id} sources={project.sources} />
-        <AddSource projectId={project.id} />
-      </div>
-
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-black tracking-tight">
-            اسناد قابل خواندن{' '}
-            <span className="text-base font-semibold text-ink-soft">({toFaNumber(documents.length)})</span>
-          </h2>
-        </div>
-
-        {documentsQuery.isPending ? (
-          <Card className="h-32 animate-pulse bg-surface/70" />
-        ) : documentsQuery.error ? (
-          <Card className="flex flex-col items-start gap-3 p-5">
-            <p className="text-sm text-danger">{documentsQuery.error.message}</p>
-            <Button type="button" variant="outline" size="sm" onPress={() => void documentsQuery.refetch()}>
-              <RefreshCw className="size-3.5" />
-              تلاش دوباره
-            </Button>
-          </Card>
-        ) : (
-          <DocumentList
-            projectId={project.id}
-            documents={documents}
-            isProcessingSources={hasProcessingSources}
-          />
-        )}
+          <SourceList projectId={project.id} sources={project.sources} />
+          <AddSource projectId={project.id} />
+        </aside>
       </div>
     </section>
   );

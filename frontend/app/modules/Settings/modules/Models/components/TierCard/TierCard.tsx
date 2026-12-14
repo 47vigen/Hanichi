@@ -60,7 +60,7 @@ export const TierCard = ({setting, providers}: TierCardProps) => {
 
   return (
     <>
-      <Card className="flex flex-col gap-5 p-6">
+      <Card className="flex h-full flex-col gap-5 p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -71,7 +71,7 @@ export const TierCard = ({setting, providers}: TierCardProps) => {
           </div>
         </div>
 
-        <div className="grid gap-3 rounded-2xl bg-paper/70 p-4 text-sm sm:grid-cols-2">
+        <div className="grid gap-3 rounded-2xl bg-paper/70 p-4 text-sm sm:grid-cols-2 xl:grid-cols-1">
           <div className="flex flex-col gap-0.5">
             <span className="text-xs font-semibold text-ink-soft">سرویس‌دهنده</span>
             <span className="font-bold text-ink">
@@ -159,7 +159,7 @@ export const TierCard = ({setting, providers}: TierCardProps) => {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
           <Button type="button" variant="primary" size="sm" onPress={() => setIsEditOpen(true)}>
             <Pencil className="size-3.5" />
             ویرایش

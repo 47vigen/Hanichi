@@ -128,7 +128,13 @@ export const SummaryStep = ({
       </p>
     )}
 
-    <Button size="lg" block onPress={onSubmit} isPending={isSubmitting}>
+    <Button
+      size="lg"
+      block
+      className="md:w-auto md:min-w-60 md:self-end"
+      onPress={onSubmit}
+      isPending={isSubmitting}
+    >
       بساز برنامه‌ام
     </Button>
   </div>

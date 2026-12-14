@@ -1,42 +1,42 @@
-# هنی‌چیشی (Hanichishi)
+# Hanichishi (هنی‌چیشی)
 
-> «هنی‌چیشی» به اراکی یعنی «هنوز چی؟»: هنوز چی می‌خوای یاد بگیری؟
+> "Hanichishi" (هنی‌چیشی) means "what else?" in the Araki dialect: what else do you want to learn?
 
-یک همراه یادگیری شخصی با AI. پلن کامل محصول و معماری: [docs/PLAN.md](docs/PLAN.md)
+A personal learning companion with AI. Full product and architecture plan: [docs/PLAN.md](docs/PLAN.md)
 
-## استک
+## Stack
 
 | | |
 |---|---|
-| قرارداد API | `api/openapi.yaml`، منبع حقیقت |
-| بک‌اند | Go، chi، oapi-codegen (strict server)، pgx، sqlc، goose |
-| فرانت | React، Vite، TypeScript، TanStack Router، TanStack Query، Tailwind v4، react-aria |
-| کلاینت API | orval: hookهای TanStack Query، zod و mockهای MSW در `frontend/app/modules/API/Proxy` |
-| دیتابیس | Postgres 17 + pgvector |
-| اجرا | Docker compose + nginx (self-hosted) |
+| API contract | `api/openapi.yaml`, source of truth |
+| Back-end | Go, chi, oapi-codegen (strict server), pgx, sqlc, goose |
+| Front-end | React, Vite, TypeScript, TanStack Router, TanStack Query, Tailwind v4, react-aria |
+| API client | orval: TanStack Query hooks, zod, and MSW mocks in `frontend/app/modules/API/Proxy` |
+| Database | Postgres 17 + pgvector |
+| Runtime | Docker Compose + nginx (self-hosted) |
 
-## شروع
+## Getting Started
 
-پیش‌نیازها: Go، Node 22 + pnpm، Docker، gitleaks.
+Prerequisites: Go, Node 22 + pnpm, Docker, gitleaks.
 
 ```sh
-make setup        # وابستگی‌ها + git hook (gitleaks) + ساخت .env از .env.example
-make fonts        # (اختیاری) کپی فونت پلاک از PELAK_FONT_DIR — فونت هرگز commit نمی‌شود
-make dev          # Postgres در Docker + بک‌اند :8080 + فرانت http://localhost:5173
+make setup        # dependencies + git hook (gitleaks) + create .env from .env.example
+make fonts        # (optional) copy the Pelak font from PELAK_FONT_DIR — the font is never committed
+make dev          # Postgres in Docker + back-end :8080 + front-end http://localhost:5173
 ```
 
 Swagger UI: http://localhost:5173/api/docs
 
-## روال تغییر API
+## API Change Workflow
 
-1. `api/openapi.yaml` را تغییر بده.
-2. `make gen`: کد سرور Go، لایه‌ی دیتابیس (sqlc) و کلاینت فرانت (orval) بازتولید می‌شوند.
-3. handler جدید را در `backend/internal/modules/<module>` پیاده کن؛ تا پیاده نشود، کامپایل نمی‌شود.
-4. در فرانت از hookهای `@API/Proxy/endpoints/...` استفاده کن. `fetch` دستی نداریم.
+1. Edit `api/openapi.yaml`.
+2. `make gen`: the Go server code, the database layer (sqlc), and the front-end client (orval) are regenerated.
+3. Implement the new handler in `backend/internal/modules/<module>`; until it is implemented, it does not compile.
+4. In the front-end, use the hooks from `@API/Proxy/endpoints/...`. No manual `fetch`.
 
-کد generate‌شده commit می‌شود و CI چک می‌کند که با spec یکی باشد.
+Generated code is committed, and CI checks that it matches the spec.
 
-## ساختار
+## Structure
 
 ```
 api/openapi.yaml
@@ -48,13 +48,13 @@ frontend/
 deploy/{docker-compose.yml,docker-compose.dev.yml,nginx.conf}
 ```
 
-## امنیت
+## Security
 
-ریپو public است. `.env`، کلیدها، فایل‌های آپلودی و فونت‌های پلاک commit نمی‌شوند. hook موقع commit و CI هر دو gitleaks اجرا می‌کنند.
+The repo is public. `.env`, keys, uploaded files, and Pelak fonts are not committed. Both the commit-time hook and CI run gitleaks.
 
 ## Self-host
 
 ```sh
-cp .env.example .env   # POSTGRES_PASSWORD و PELAK_FONT_DIR را تنظیم کن
+cp .env.example .env   # set POSTGRES_PASSWORD and PELAK_FONT_DIR
 make up                # http://<server>:${WEB_PORT}
 ```

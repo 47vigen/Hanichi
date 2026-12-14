@@ -21,6 +21,7 @@ import { Route as modulesSettingsPageRouteImport } from './modules/Settings/Page
 import { Route as modulesProjectsModulesDetailPageRouteImport } from './modules/Projects/modules/Detail/Page'
 import { Route as modulesProjectsModulesNewPageRouteImport } from './modules/Projects/modules/New/Page'
 import { Route as modulesSettingsModulesModelsPageRouteImport } from './modules/Settings/modules/Models/Page'
+import { Route as modulesAssessmentPageRouteImport } from './modules/Assessment/Page'
 import { Route as modulesReaderPageRouteImport } from './modules/Reader/Page'
 
 const modulesLoginLayoutRoute = modulesLoginLayoutRouteImport.update({
@@ -86,6 +87,11 @@ const modulesSettingsModulesModelsPageRoute =
     path: '/settings/models',
     getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
   } as any)
+const modulesAssessmentPageRoute = modulesAssessmentPageRouteImport.update({
+  id: '/projects/$projectId/assessment',
+  path: '/projects/$projectId/assessment',
+  getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
+} as any)
 const modulesReaderPageRoute = modulesReaderPageRouteImport.update({
   id: '/projects/$projectId/documents/$documentId',
   path: '/projects/$projectId/documents/$documentId',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
+  '/projects/$projectId/assessment': typeof modulesAssessmentPageRoute
   '/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
 }
 export interface FileRoutesByTo {
@@ -112,6 +119,7 @@ export interface FileRoutesByTo {
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/settings/models': typeof modulesSettingsModulesModelsPageRoute
+  '/projects/$projectId/assessment': typeof modulesAssessmentPageRoute
   '/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
 }
 export interface FileRoutesById {
@@ -128,6 +136,7 @@ export interface FileRoutesById {
   '/_protected/_page/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/_protected/_page/projects/new': typeof modulesProjectsModulesNewPageRoute
   '/_protected/_page/settings/models': typeof modulesSettingsModulesModelsPageRoute
+  '/_protected/_focus/projects/$projectId/assessment': typeof modulesAssessmentPageRoute
   '/_protected/_focus/projects/$projectId/documents/$documentId': typeof modulesReaderPageRoute
 }
 export interface FileRouteTypes {
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId'
     | '/projects/new'
     | '/settings/models'
+    | '/projects/$projectId/assessment'
     | '/projects/$projectId/documents/$documentId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId'
     | '/projects/new'
     | '/settings/models'
+    | '/projects/$projectId/assessment'
     | '/projects/$projectId/documents/$documentId'
   id:
     | '__root__'
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/_protected/_page/projects/$projectId'
     | '/_protected/_page/projects/new'
     | '/_protected/_page/settings/models'
+    | '/_protected/_focus/projects/$projectId/assessment'
     | '/_protected/_focus/projects/$projectId/documents/$documentId'
   fileRoutesById: FileRoutesById
 }
@@ -261,6 +273,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesSettingsModulesModelsPageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
+    '/_protected/_focus/projects/$projectId/assessment': {
+      id: '/_protected/_focus/projects/$projectId/assessment'
+      path: '/projects/$projectId/assessment'
+      fullPath: '/projects/$projectId/assessment'
+      preLoaderRoute: typeof modulesAssessmentPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
+    }
     '/_protected/_focus/projects/$projectId/documents/$documentId': {
       id: '/_protected/_focus/projects/$projectId/documents/$documentId'
       path: '/projects/$projectId/documents/$documentId'
@@ -286,12 +305,14 @@ const modulesLoginLayoutRouteWithChildren =
 
 interface modulesLayoutsModulesFocusLayoutRouteChildren {
   modulesOnboardingPageRoute: typeof modulesOnboardingPageRoute
+  modulesAssessmentPageRoute: typeof modulesAssessmentPageRoute
   modulesReaderPageRoute: typeof modulesReaderPageRoute
 }
 
 const modulesLayoutsModulesFocusLayoutRouteChildren: modulesLayoutsModulesFocusLayoutRouteChildren =
   {
     modulesOnboardingPageRoute: modulesOnboardingPageRoute,
+    modulesAssessmentPageRoute: modulesAssessmentPageRoute,
     modulesReaderPageRoute: modulesReaderPageRoute,
   }
 

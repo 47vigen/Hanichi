@@ -4,6 +4,7 @@ import {createFileRoute, Outlet, useNavigate} from '@tanstack/react-router';
 import {useLogout} from '@API/Proxy/endpoints/auth/auth';
 
 import {AppBar} from '@components/widget/AppBar';
+import {Sidebar} from '@components/widget/Sidebar';
 import {useCurrentUser} from '@libs/Authentication';
 
 export const Route = createFileRoute('/_protected/_page')({
@@ -25,11 +26,25 @@ function PageLayout() {
   });
 
   return (
-    <div className="min-h-dvh">
-      <AppBar userName={user.name} onLogout={() => logout.mutate()} isLoggingOut={logout.isPending} />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
-        <Outlet />
-      </main>
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+      {/* Desktop: fixed side navigation. Mobile/tablet: compact top bar. */}
+      <Sidebar
+        userName={user.name}
+        onLogout={() => logout.mutate()}
+        isLoggingOut={logout.isPending}
+        className="sticky top-0 hidden lg:flex"
+      />
+      <div className="min-w-0">
+        <AppBar
+          userName={user.name}
+          onLogout={() => logout.mutate()}
+          isLoggingOut={logout.isPending}
+          className="lg:hidden"
+        />
+        <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10 lg:py-12">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

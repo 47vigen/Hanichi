@@ -11,7 +11,7 @@ export type ReaderHeaderProps = {
 
 export const ReaderHeader = ({projectId, currentIndex, totalCount}: ReaderHeaderProps) => (
   <header className="sticky top-0 z-10 border-b border-line/80 bg-paper/90 backdrop-blur">
-    <div className="mx-auto flex h-14 max-w-[70ch] items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
       <Link
         to="/projects/$projectId"
         params={{projectId}}

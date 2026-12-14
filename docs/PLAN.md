@@ -1,168 +1,168 @@
-# هنی‌چیشی (Hanichishi) — پلن محصول و فنی
+# Hanichishi (هنی‌چیشی) — Product and Technical Plan
 
-> «هنی‌چیشی» از اراکی: «هنوز چی؟» — یعنی «هنوز چی می‌خوای بگی که یادت بدم؟»
-> یک همراه یادگیری شخصی: زبان، کد، R&D روی پکیج‌ها، بک‌اند/فرانت، یا خواندن کتاب و متن.
+> "Hanichishi" (هنی‌چیشی) means "what else?" in the Araki dialect — roughly: "What else do you want me to teach you?"
+> A personal learning companion: languages, code, R&D on packages, back-end/front-end, or reading books and texts.
 
-نسخه: پیش‌نویس ۱ — ۲۴ آذر ۱۴۰۵ (2026-12-14)
-
----
-
-## ۱. اصل‌های طراحی
-
-1. **فقط یادگیری.** هر صفحه یک کار اصلی دارد. منوی شلوغ، نوتیفیکیشن بی‌دلیل و گیمیفیکیشن پر سر و صدا نداریم.
-2. **AI مربی است، نه چت‌بات.** AI همیشه در پس‌زمینه context جمع می‌کند و برنامه را برای همین کاربر بهتر می‌کند؛ کاربر لازم نیست برایش prompt بنویسد.
-3. **هر یادگیری یک «پروژه» است** که کاربر هر روز همان را ادامه می‌دهد.
-4. **داده‌ی هر کاربر کاملاً خصوصی است** (row-level isolation، کلیدهای API رمزشده).
-5. **رابط فارسی و RTL، محتوا به هر زبانی.** متن انگلیسی/کد داخل صفحه‌ی فارسی درست نمایش داده شود (bidi per-block).
+Version: Draft 1 — 24 Azar 1405 (2026-12-14)
 
 ---
 
-## ۲. سفر کاربر (User Journey)
+## 1. Design Principles
+
+1. **Learning only.** Every page has one main job. We have no cluttered menus, pointless notifications, or loud gamification.
+2. **AI is a coach, not a chatbot.** AI always collects context in the background and improves the plan for this specific user; the user does not need to write prompts for it.
+3. **Every learning goal is a "project"** that the user continues every day.
+4. **Each user's data is completely private** (row-level isolation, encrypted API keys).
+5. **Persian, RTL interface; content in any language.** English text/code inside a Persian page is displayed correctly (bidi per-block).
+
+---
+
+## 2. User Journey
 
 ```
-ورود/ثبت‌نام
-   → آشنایی (۶–۸ سؤال شخصیت یادگیری)
-   → «چی می‌خوای یاد بگیری؟» (لینک / موضوع / PDF / متن)
-   → AI قوی: مصاحبه‌ی کوتاه + تعیین سطح
-   → نقشه‌ی یادگیری (پیش‌نیازها، چیزهایی که بلدی، ترتیب)
-   → پروژه ساخته می‌شود + برنامه‌ی روزانه
-   → هر روز: «امروز» ← بخوان / تمرین کن / فلش‌کارت / آزمون روزانه
-   → AI بعد از هر جلسه مدل کاربر را به‌روز می‌کند و برنامه را تنظیم می‌کند
+Sign-in / sign-up
+   → Onboarding (6–8 learning-personality questions)
+   → «چی می‌خوای یاد بگیری؟» ("What do you want to learn?") (link / topic / PDF / text)
+   → Strong AI: short interview + level assessment
+   → Learning map (prerequisites, things you already know, the order)
+   → Project is created + daily plan
+   → Every day: «امروز» ("Today") → read / practice / flashcards / daily quiz
+   → After each session, AI updates the user model and adjusts the plan
 ```
 
-### ۲.۱ آشنایی و شخصیت یادگیری (Onboarding)
+### 2.1 Onboarding and Learning Personality (Onboarding)
 
-سؤال‌ها یکی‌یکی، تمام‌صفحه، با نوار پیشرفت بالای صفحه (الگو از Babbel و Codecademy، پایین ببینید):
+Questions one at a time, full-screen, with a progress bar at the top of the page (pattern from Babbel and Codecademy, see below):
 
-| سؤال | چرا لازم است |
+| Question | Why it is needed |
 |---|---|
-| چقدر اهل مطالعه‌ای؟ (کم / متوسط / زیاد) | طول هر جلسه و حجم متن |
-| بیشتر چه ساعتی یاد می‌گیری؟ (صبح / ظهر / شب / متغیر) | زمان یادآوری و آزمون روزانه |
-| روزی چقدر وقت داری؟ (۱۵، ۳۰، ۶۰، ۹۰+ دقیقه) | ظرفیت برنامه |
-| چقدر جدی‌ای؟ (کنجکاوی / هدف شغلی / ددلاین مشخص) | سخت‌گیری برنامه و تکرار |
-| ساختارمند یا آزاد؟ | برنامه‌ی دقیق روزانه یا فهرست پیشنهادی |
-| ترجیح روش: خواندن، دیدن مثال، تمرین عملی، سؤال و جواب | ترکیب متدهای آموزشی |
-| چیزهایی که از قبل بلدی (تگ آزاد: مثلاً React، Turbo، انگلیسی B1) | مقایسه با مفاهیم آشنا |
+| How much do you study? (little / medium / a lot) | Length of each session and amount of text |
+| At what time do you usually learn? (morning / noon / night / variable) | Reminder time and daily quiz |
+| How much time do you have per day? (15, 30, 60, 90+ minutes) | Plan capacity |
+| How serious are you? (curiosity / career goal / specific deadline) | Strictness of the plan and repetition |
+| Structured or free-form? | Precise daily plan or a suggested list |
+| Preferred method: reading, seeing examples, hands-on practice, Q&A | Mix of teaching methods |
+| Things you already know (free tags: e.g. React, Turbo, English B1) | Comparison with familiar concepts |
 
-جواب‌ها در `learner_profile` ذخیره می‌شود و بعداً AI آن را از روی رفتار واقعی کاربر اصلاح می‌کند (مثلاً گفته شب، ولی همیشه صبح می‌خواند).
+Answers are stored in `learner_profile`, and AI later corrects it based on the user's actual behaviour (e.g. they said night, but always read in the morning).
 
-### ۲.۲ ورودی هدف یادگیری
+### 2.2 Learning Goal Input
 
-یک باکس ساده، شبیه سرچ:
+A simple box, similar to a search box:
 
-- **لینک** (مثلاً `https://tanstack.com/query/latest`) → خزش مستندات، تبدیل به متن تمیز، chunk و embedding.
-- **موضوع آزاد** («می‌خوام TanStack Query یاد بگیرم»، «انگلیسی»، «بک‌اند») → AI منابع را پیشنهاد می‌کند و با تأیید کاربر اضافه می‌کند.
-- **PDF / کتاب / متن** → استخراج متن، فصل‌بندی، خواندن در Reader.
-- **لینک تمرین** (مثلاً صفحه‌ی مسائل LeetCode) → AI موضوع و الگوی مسائل را می‌فهمد و **تمرین‌های خودش** را با همان سبک می‌سازد. محتوای سایت‌ها را کپی نمی‌کنیم؛ کاربر اگر خواست متن یک مسئله را خودش paste می‌کند.
+- **Link** (e.g. `https://tanstack.com/query/latest`) → crawl the documentation, convert to clean text, chunk and embed.
+- **Free topic** («می‌خوام TanStack Query یاد بگیرم» ("I want to learn TanStack Query"), «انگلیسی» ("English"), «بک‌اند» ("back-end")) → AI suggests resources and adds them with the user's approval.
+- **PDF / book / text** → extract text, split into chapters, read in the Reader.
+- **Practice link** (e.g. a LeetCode problems page) → AI understands the topic and pattern of the problems and creates **its own exercises** in the same style. We do not copy content from websites; if the user wants, they paste the text of a problem themselves.
 
-### ۲.۳ تعیین سطح و نقشه‌ی یادگیری
+### 2.3 Level Assessment and Learning Map
 
-- AI قوی ۳ تا ۱۰ سؤال تطبیقی می‌پرسد (سخت‌تر اگر درست جواب داد، ساده‌تر اگر غلط).
-- خروجی: **گراف مفاهیم** پروژه، با سه وضعیت: بلدی / نیمه / بلد نیستی.
-- **Overview**: «پیش‌نیاز این چیه، بعدش چی، الان چی می‌تونی یاد بگیری».
-- **پل از چیزهای آشنا**: «Turbo بلدی؟ Nx همان ایده‌ی task graph و cache است، فرقش اینجاست…» — جدول مقایسه‌ی مفهوم‌به‌مفهوم.
+- Strong AI asks 3 to 10 adaptive questions (harder if answered correctly, easier if answered incorrectly).
+- Output: the project's **concept graph**, with three states: «بلدی» ("you know it") / «نیمه» ("partially") / «بلد نیستی» ("you don't know it").
+- **Overview**: "What is the prerequisite for this, what comes after it, what can you learn now?"
+- **Bridge from familiar things**: «Turbo بلدی؟ Nx همان ایده‌ی task graph و cache است، فرقش اینجاست…» ("You know Turbo? Nx is the same task graph and cache idea; the difference is here…") — a concept-by-concept comparison table.
 
-### ۲.۴ برنامه و «امروز»
+### 2.4 Plan and «امروز» ("Today")
 
-- برنامه بر اساس شخصیت + اهمیت هدف + زمان روزانه ساخته می‌شود.
-- صفحه‌ی **امروز**: فقط کارهای امروز (مثلاً «۲۰ دقیقه بخوان: useQuery»، «۱۰ فلش‌کارت مرور»، «آزمون ۵ سؤالی»).
-- **پیشرفت**: «قدم ۷ از ۲۴ — ۱۷ قدم مانده»، ساعت مطالعه‌ی هر روز، و **heatmap ماهانه/سالانه شبیه GitHub** با شدت رنگ بر اساس ساعت مطالعه.
+- The plan is built based on personality + importance of the goal + daily available time.
+- **«امروز» ("Today")** page: only today's tasks (e.g. «۲۰ دقیقه بخوان: useQuery» ("read for 20 minutes: useQuery"), «۱۰ فلش‌کارت مرور» ("review 10 flashcards"), «آزمون ۵ سؤالی» ("a 5-question quiz")).
+- **Progress**: «قدم ۷ از ۲۴ — ۱۷ قدم مانده» ("Step 7 of 24 — 17 steps left"), study hours for each day, and a **monthly/yearly heatmap similar to GitHub** with colour intensity based on study hours.
 
 ---
 
-## ۳. امکانات
+## 3. Features
 
-### ۳.۱ Reader (خواندن)
+### 3.1 Reader (Reading)
 
-- تنظیمات خواندن: فونت (پلاک، و فونت‌های لاتین مثل Inter / Literata برای متن انگلیسی)، اندازه، فاصله‌ی خط، پهنای ستون، رنگ متن و پس‌زمینه.
-- تم‌های آماده: **روشن**، **کاغذی (sepia)**، **شب**، **کنتراست بالا**، **سبز چشم‌نواز**. به‌علاوه تم دلخواه.
-- با انتخاب متن با موس، یک نوار ابزار کوچک ظاهر می‌شود:
-  - هایلایت (چند رنگ)
-  - یادداشت (روی یک کلمه، یک جمله یا کل بخش)
-  - «خوب یاد نگرفتم» → در آزمون‌های روزانه بیشتر پرسیده می‌شود
-  - «بعداً دوباره بخوان» → به صف «امروز» در روزهای بعد اضافه می‌شود
-  - «بپرس» → سؤال از agent درباره‌ی همین تکه، با context همان سند
-  - «فلش‌کارت بساز»
-  - «ترجمه/ساده کن»
-  - ویرایش متن (نسخه‌ی شخصی کاربر از سند؛ اصل حفظ می‌شود)
-- پنل کناری یادداشت‌ها (الگو از Matter، پایین ببینید).
-- anchor هایلایت‌ها با W3C text-quote/position selector، تا بعد از تغییر جزئی متن هم سر جایشان بمانند.
+- Reading settings: font (Pelak, and Latin fonts such as Inter / Literata for English text), size, line spacing, column width, text and background colour.
+- Built-in themes: «روشن» ("light"), «کاغذی (sepia)» ("paper (sepia)"), «شب» ("night"), «کنتراست بالا» ("high contrast"), «سبز چشم‌نواز» ("easy-on-the-eyes green"). Plus a custom theme.
+- When text is selected with the mouse, a small toolbar appears:
+  - Highlight (multiple colours)
+  - Note (on a word, a sentence, or the whole section)
+  - «خوب یاد نگرفتم» ("I didn't learn this well") → asked more often in daily quizzes
+  - «بعداً دوباره بخوان» ("Read again later") → added to the "Today" queue on following days
+  - «بپرس» ("Ask") → ask the agent about this passage, with the same document as context
+  - «فلش‌کارت بساز» ("Create a flashcard")
+  - «ترجمه/ساده کن» ("Translate / simplify")
+  - Edit text (the user's personal version of the document; the original is preserved)
+- Side notes panel (pattern from Matter, see below).
+- Highlight anchors use the W3C text-quote/position selector, so they stay in place even after minor changes to the text.
 
-### ۳.۲ متدهای آموزشی
+### 3.2 Teaching Methods
 
-| متد | توضیح |
+| Method | Description |
 |---|---|
-| فلش‌کارت | زمان‌بندی با الگوریتم **FSRS** (`go-fsrs` سمت سرور). از هایلایت/یادداشت/کلمه‌ی جدید ساخته می‌شود. |
-| تیک (چک‌لیست) | قدم‌های پروژه و تسک‌های روزانه |
-| Cloze (جای خالی) | برای زبان و تعریف‌ها |
-| آزمون روزانه | تعداد سؤال را AI تعیین می‌کند؛ موارد «خوب یاد نگرفتم» وزن بیشتری دارند |
-| سؤال تشریحی | تصحیح با AI قوی و بازخورد |
-| کدنویسی | ادیتور Monaco، اجرای JS/TS در Web Worker sandbox، زبان‌های دیگر با کانتینر Piston (self-host)؛ AI کد را review می‌کند |
-| مثال از اینترنت | AI برای هر مفهوم نمونه‌ی واقعی پیدا می‌کند (web search) یا خودش می‌سازد |
-| Feynman | «این را به زبان ساده برایم توضیح بده» و AI شکاف‌ها را پیدا می‌کند |
+| Flashcards | Scheduling with the **FSRS** algorithm (`go-fsrs` server-side). Created from highlights/notes/new words. |
+| Tick (checklist) | Project steps and daily tasks |
+| Cloze (fill in the blank) | For language and definitions |
+| Daily quiz | AI decides the number of questions; items marked "didn't learn well" carry more weight |
+| Essay question | Correction with strong AI and feedback |
+| Coding | Monaco editor, running JS/TS in a Web Worker sandbox, other languages with the Piston container (self-host); AI reviews the code |
+| Example from the internet | AI finds a real example for each concept (web search) or creates one itself |
+| Feynman | «این را به زبان ساده برایم توضیح بده» ("Explain this to me in simple language") and AI finds the gaps |
 
-### ۳.۳ مدل کاربر (Learner Model) — حلقه‌ی یادگیری AI
+### 3.3 Learner Model — The AI Learning Loop
 
-- بعد از هر جلسه، یک job پس‌زمینه رویدادها را خلاصه می‌کند: زمان خواندن، اشتباه‌ها، هایلایت‌ها، سؤال‌هایی که پرسیده، سرعت.
-- یک سند `learner_memory` برای هر کاربر نگه داشته می‌شود (نقاط قوت، ضعف، ترجیح‌ها، ساعت‌های واقعی مطالعه) و به همه‌ی promptها تزریق می‌شود.
-- هفته‌ای یک بار AI قوی برنامه را بازبینی می‌کند و پیشنهاد تغییر می‌دهد (کاربر تأیید می‌کند).
+- After each session, a background job summarises the events: reading time, mistakes, highlights, questions asked, speed.
+- A `learner_memory` document is kept for each user (strengths, weaknesses, preferences, real study hours) and injected into all prompts.
+- Once a week, strong AI reviews the plan and suggests changes (the user approves).
 
 ---
 
-## ۴. سه سطح مدل AI
+## 4. Three AI Model Tiers
 
-کاربر برای هر سطح provider، مدل و API key خودش را وارد می‌کند (Anthropic، OpenAI، Google، OpenRouter، یا هر endpoint سازگار با OpenAI). پیش‌فرض‌ها:
+The user enters their own provider, model, and API key for each tier (Anthropic, OpenAI, Google, OpenRouter, or any OpenAI-compatible endpoint). Defaults:
 
-| سطح | پیش‌فرض | کارها |
+| Tier | Default | Tasks |
 |---|---|---|
-| **قوی** | `claude-opus-5-5` | مصاحبه‌ی شروع، تعیین سطح، ساخت نقشه و برنامه، تصحیح تشریحی و code review، بازبینی هفتگی مدل کاربر |
-| **متوسط** | `claude-sonnet-5-5` | توضیح‌ها، «بپرس» در Reader، ساخت سؤال آزمون، مقایسه‌ی مفاهیم، پیدا کردن مثال |
-| **ضعیف** | `claude-haiku-5-5` | ساخت فلش‌کارت از هایلایت، ترجمه‌ی تکه‌ی کوتاه، عنوان‌گذاری، دسته‌بندی، خلاصه‌ی جلسه |
+| **«قوی» ("Strong")** | `claude-opus-5-5` | Starting interview, level assessment, building the map and plan, essay correction and code review, weekly review of the learner model |
+| **«متوسط» ("Medium")** | `claude-sonnet-5-5` | Explanations, "Ask" in the Reader, generating quiz questions, concept comparison, finding examples |
+| **«ضعیف» ("Weak")** | `claude-haiku-5-5` | Creating flashcards from highlights, translating short passages, titling, categorising, session summary |
 
-- یک interface واحد `Provider` در Go (`backend/internal/ai`) با پیاده‌سازی روی SDKهای رسمی (`anthropic-sdk-go`، `openai-go` که endpointهای سازگار با OpenAI مثل OpenRouter را هم پوشش می‌دهد، `google.golang.org/genai`).
-- کلیدها با AES-256-GCM (envelope encryption) رمز می‌شوند و هیچ‌وقت به کلاینت برنمی‌گردند.
-- **شروع رایگان با کلید پیش‌فرض سرور:** کاربر بدون کلید هم می‌تواند شروع کند. سرور یک کلید پیش‌فرض برای هر سطح دارد (از env) با **سهمیه‌ی روزانه برای هر کاربر** (توکن و تعداد درخواست، در جدول `ai_usage`) و rate limit. وقتی سهمیه تمام شود، پیشنهاد می‌شود کلید خودش را بگذارد. کلید کاربر همیشه بر کلید پیش‌فرض اولویت دارد.
-- هر فراخوانی با `tier` صدا زده می‌شود، نه نام مدل: `ai.Run(ctx, ai.Strong, tasks.Diagnostic, input)`.
-- خروجی‌ها structured هستند (struct در Go → JSON Schema با `invopop/jsonschema`)، نه متن آزاد.
+- A single `Provider` interface in Go (`backend/internal/ai`) with implementations on the official SDKs (`anthropic-sdk-go`, `openai-go`, which also covers OpenAI-compatible endpoints such as OpenRouter, `google.golang.org/genai`).
+- Keys are encrypted with AES-256-GCM (envelope encryption) and are never returned to the client.
+- **Free start with a server default key:** the user can start without a key. The server has a default key for each tier (from env) with a **daily quota per user** (tokens and number of requests, in the `ai_usage` table) and rate limiting. When the quota runs out, the user is prompted to add their own key. The user's key always takes priority over the default key.
+- Every call is made with a `tier`, not a model name: `ai.Run(ctx, ai.Strong, tasks.Diagnostic, input)`.
+- Outputs are structured (a Go struct → JSON Schema with `invopop/jsonschema`), not free text.
 
 ---
 
-## ۵. معماری فنی
+## 5. Technical Architecture
 
-فقط **پوشه‌بندی** فرانت از `hamrahtel-app-frontend` گرفته شده؛ استک جداست. همه‌چیز self-host با Docker اجرا می‌شود.
+Only the **folder layout** of the front-end is taken from `hamrahtel-app-frontend`; the stack is separate. Everything runs self-hosted with Docker.
 
 ```
-           ┌──────────── api/openapi.yaml (قرارداد، منبع حقیقت) ────────────┐
+           ┌──────────── api/openapi.yaml (contract, source of truth) ────────────┐
            │                                                                 │
      oapi-codegen                                                          orval
            ▼                                                                 ▼
   backend/ (Go) ── Postgres + pgvector ── worker (river)        frontend/ (React + Vite)
            ▲                                                                 │
-           └────────────── nginx: /api → backend ، / → SPA ◄────────────────┘
+           └────────────── nginx: /api → backend, / → SPA ◄────────────────┘
 ```
 
-### ۵.۱ قرارداد API (spec-first)
+### 5.1 API Contract (spec-first)
 
-- `api/openapi.yaml` (OpenAPI 3.0) **اول نوشته می‌شود**، بعد هر دو طرف از رویش کد می‌سازند:
-  - **Go**: `oapi-codegen` با strict server → interfaceهایی که handlerها پیاده می‌کنند؛ اگر endpoint یا تایپی جا بیفتد، کامپایل نمی‌شود.
-  - **فرانت**: `orval` با `client: 'react-query'` → hookهای TanStack Query + تایپ‌ها + zod schema + **mockهای MSW** در `frontend/app/modules/API/Proxy/` (همان جای پروژه‌ی مرجع).
-- Swagger UI روی `/api/docs` سرو می‌شود.
-- `make gen` هر دو generator را اجرا می‌کند؛ CI چک می‌کند کد generate‌شده با spec یکی باشد.
-- مزیت برای کار چندمدلی: Opus قرارداد را می‌نویسد؛ بک‌اند و فرانت **هم‌زمان** کار می‌کنند و فرانت تا آماده شدن بک‌اند روی mockهای MSW جلو می‌رود.
+- `api/openapi.yaml` (OpenAPI 3.0) is **written first**, then both sides generate code from it:
+  - **Go**: `oapi-codegen` with a strict server → interfaces that handlers implement; if an endpoint or type is missing, it does not compile.
+  - **Front-end**: `orval` with `client: 'react-query'` → TanStack Query hooks + types + zod schema + **MSW mocks** in `frontend/app/modules/API/Proxy/` (the same place as in the reference project).
+- Swagger UI is served at `/api/docs`.
+- `make gen` runs both generators; CI checks that the generated code matches the spec.
+- Benefit for multi-model work: Opus writes the contract; back-end and front-end work **in parallel**, and the front-end proceeds on the MSW mocks until the back-end is ready.
 
-### ۵.۲ بک‌اند (Go)
+### 5.2 Back-end (Go)
 
-| لایه | انتخاب |
+| Layer | Choice |
 |---|---|
-| HTTP | `chi` + handlerهای strict از `oapi-codegen` |
-| دیتابیس | Postgres 17 + **pgvector**، درایور `pgx`، کوئری‌های type-safe با **sqlc**، migration با `goose` |
-| صف کارها | **river** (صف روی خود Postgres) در باینری جدای `cmd/worker` |
-| Auth | session cookie (HttpOnly، در Postgres)، رمز با argon2id، OAuth گوگل و گیت‌هاب با `x/oauth2` |
-| AI | interface `Provider` روی SDKهای رسمی Anthropic / OpenAI / Google (بخش ۴) |
-| ingestion | `go-shiori/go-readability` برای لینک + crawler محدود به دامنه؛ `pdftotext` (poppler) داخل image برای PDF |
-| تکرار فاصله‌دار | `open-spaced-repetition/go-fsrs` |
-| اجرای کد | کانتینر Piston برای زبان‌های غیر JS |
-| لاگ و کانفیگ | `log/slog` + env |
+| HTTP | `chi` + strict handlers from `oapi-codegen` |
+| Database | Postgres 17 + **pgvector**, `pgx` driver, type-safe queries with **sqlc**, migrations with `goose` |
+| Job queue | **river** (queue on Postgres itself) in a separate `cmd/worker` binary |
+| Auth | Session cookie (HttpOnly, in Postgres), password hashing with argon2id, Google and GitHub OAuth with `x/oauth2` |
+| AI | `Provider` interface over the official Anthropic / OpenAI / Google SDKs (section 4) |
+| Ingestion | `go-shiori/go-readability` for links + a domain-limited crawler; `pdftotext` (poppler) inside the image for PDFs |
+| Spaced repetition | `open-spaced-repetition/go-fsrs` |
+| Code execution | Piston container for non-JS languages |
+| Logging and config | `log/slog` + env |
 
 ```
 backend/
@@ -170,46 +170,46 @@ backend/
     server/main.go
     worker/main.go
   internal/
-    api/                 # کد generate‌شده‌ی oapi-codegen (دست نزن)
-    modules/             # هم‌نام ماژول‌های فرانت
+    api/                 # oapi-codegen generated code (don't touch)
+    modules/             # same-named as the front-end modules
       auth/          handler.go service.go
       onboarding/
       projects/
-      reader/        # اسناد، annotationها
-      practice/      # فلش‌کارت، آزمون، کد
-      progress/      # جلسه‌ها، heatmap
+      reader/        # documents, annotations
+      practice/      # flashcards, quizzes, code
+      progress/      # sessions, heatmap
       ask/
-      settings/      # سطح‌های مدل و کلیدها
-    ai/                  # tier router، providerها، promptها، task schemaها
+      settings/      # model tiers and keys
+    ai/                  # tier router, providers, prompts, task schemas
     ingest/
     srs/
     crypto/
     db/
       migrations/
-      queries/           # فایل‌های .sql برای sqlc
-      sqlc/              # کد generate‌شده
-    jobs/                # تعریف jobهای river
+      queries/           # .sql files for sqlc
+      sqlc/              # generated code
+    jobs/                # river job definitions
   go.mod
   sqlc.yaml
   oapi-codegen.yaml
 ```
 
-قاعده: هر query در `queries/` شرط `user_id = $1` دارد (به‌علاوه‌ی Postgres RLS) تا داده‌ی هر کاربر خصوصی بماند.
+Rule: every query in `queries/` has a `user_id = $1` condition (plus Postgres RLS) so each user's data stays private.
 
-### ۵.۳ فرانت (React + Vite + TypeScript + TanStack)
+### 5.3 Front-end (React + Vite + TypeScript + TanStack)
 
-| لایه | انتخاب |
+| Layer | Choice |
 |---|---|
-| build | Vite + React 19 + TypeScript، SPA |
-| routing | **TanStack Router** با *virtual file routes*: یک `app/routes.ts` صریح که به `Page.tsx`ِ هر ماژول اشاره می‌کند؛ همان حس پروژه‌ی مرجع، به‌علاوه‌ی search param و loaderهای type-safe |
-| server state | **TanStack Query** با hookهای orval؛ `queryClient.ensureQueryData` در loaderهای router |
-| app state | Jotai (تنظیمات Reader، تم) |
+| Build | Vite + React 19 + TypeScript, SPA |
+| Routing | **TanStack Router** with *virtual file routes*: an explicit `app/routes.ts` that points to each module's `Page.tsx`; the same feel as the reference project, plus search params and type-safe loaders |
+| Server state | **TanStack Query** with orval hooks; `queryClient.ensureQueryData` in the router loaders |
+| App state | Jotai (Reader settings, theme) |
 | UI | Tailwind v4 + react-aria-components + `tailwind-variants` (`tv` + `cn`) + lucide |
-| فرم | react-hook-form + zod (zod از orval) |
-| تاریخ | date-fns + date-fns-jalali |
-| ادیتور کد | Monaco + Web Worker |
-| mock | MSW با mockهای orval |
-| کیفیت | oxlint + oxfmt (مرتب‌سازی importها) + git hook با gitleaks |
+| Forms | react-hook-form + zod (zod from orval) |
+| Dates | date-fns + date-fns-jalali |
+| Code editor | Monaco + Web Worker |
+| Mock | MSW with orval mocks |
+| Quality | oxlint + oxfmt (import sorting) + git hook with gitleaks |
 
 ```
 frontend/
@@ -227,15 +227,15 @@ frontend/
     utils/       dateHelper.ts numberHelper.ts stringHelper.ts style.ts env.ts
     constants/
     libs/
-      Authentication/            # وضعیت session، guard برای routeهای protected
-      Http/                      # mutator مشترک orval (fetch، خطاهای تایپ‌شده)
+      Authentication/            # session state, guard for protected routes
+      Http/                      # shared orval mutator (fetch, typed errors)
     modules/
       API/
-        Proxy/                   # خروجی orval: endpoints/ types/ zod/ mocks/
+        Proxy/                   # orval output: endpoints/ types/ zod/ mocks/
       Layouts/      Layout.tsx  modules/{Protected,Page,Focus}/Layout.tsx
       Login/        Page.tsx Layout.tsx hooks/ modules/{Register}/
       Onboarding/   Page.tsx components/ constants.ts modules/{Personality,Goal,Diagnostic}/
-      Home/         Page.tsx  ← «امروز»
+      Home/         Page.tsx  ← «امروز» ("Today")
       Projects/     Page.tsx  modules/{Detail,Overview,Map,Plan}/
       Reader/       Page.tsx  components/{SelectionToolbar,NotesPanel,ReaderSettings}/ hooks/ utils/anchors.ts
       Practice/     modules/{Flashcards,DailyQuiz,Code,Cloze}/
@@ -243,20 +243,20 @@ frontend/
       Ask/          components/AskDrawer/ hooks/useAsk.ts
       Settings/     Page.tsx  modules/{Models,Reading,Profile}/
       Error/
-  public/webfont/                # پلاک (gitignore) + Vazirmatn fallback
+  public/webfont/                # Pelak (gitignore) + Vazirmatn fallback
   orval.config.ts
   vite.config.ts
-  tsconfig.json                  # alias برای هر ماژول: @Reader/* @Practice/* @API/* ...
+  tsconfig.json                  # alias for each module: @Reader/* @Practice/* @API/* ...
   package.json
 ```
 
-قراردادهای فرانت (از مرجع):
+Front-end conventions (from the reference):
 
-- هر ماژول: `Page.tsx`، `Layout.tsx` در صورت نیاز، `components/`، `hooks/` با `index.ts`، `utils/`، `constants.ts`، `types.ts`، و زیرصفحه‌ها در `modules/<Sub>/Page.tsx`.
-- هر کامپوننت در پوشه‌ی خودش با `index.ts` که `export *` می‌کند.
-- هیچ `fetch` دستی نداریم؛ همه از hookهای orval.
+- Each module: `Page.tsx`, `Layout.tsx` if needed, `components/`, `hooks/` with `index.ts`, `utils/`, `constants.ts`, `types.ts`, and sub-pages in `modules/<Sub>/Page.tsx`.
+- Each component in its own folder with an `index.ts` that does `export *`.
+- No manual `fetch`; everything goes through orval hooks.
 
-### ۵.۴ ریشه‌ی ریپو و Docker
+### 5.4 Repository Root and Docker
 
 ```
 Hanichishi/
@@ -264,25 +264,25 @@ Hanichishi/
   backend/
   frontend/
   deploy/
-    nginx.conf                   # /api → backend:8080 ، بقیه → SPA
+    nginx.conf                   # /api → backend:8080, rest → SPA
     docker-compose.yml           # postgres(pgvector) backend worker web piston
-    docker-compose.dev.yml       # فقط Postgres؛ بک‌اند و فرانت با `make dev` روی خود سیستم اجرا می‌شوند
+    docker-compose.dev.yml       # Postgres only; back-end and front-end run on the host with `make dev`
   Makefile                       # gen, dev, migrate, test, lint
   docs/
 ```
 
-- فرانت و بک‌اند پشت یک nginx و یک دامنه‌اند، پس CORS لازم نیست و cookie ساده کار می‌کند.
-- imageها multi-stage: Go → distroless (+ poppler برای worker)، فرانت → nginx:alpine.
-- volume برای Postgres و فایل‌های آپلودی (PDFها).
+- Front-end and back-end are behind one nginx and one domain, so CORS is not needed and simple cookies work.
+- Images are multi-stage: Go → distroless (+ poppler for the worker), front-end → nginx:alpine.
+- A volume for Postgres and uploaded files (PDFs).
 
-### ۵.۵ مدل داده (خلاصه)
+### 5.5 Data Model (Summary)
 
 ```
 users, sessions, accounts
 learner_profiles      (onboarding answers, preferences)
 learner_memory        (AI-maintained summary, versioned)
 ai_settings           (user_id, tier, provider, model, enc_key)
-ai_usage              (user_id, day, tier, tokens_in, tokens_out, requests)  → سهمیه‌ی کلید پیش‌فرض
+ai_usage              (user_id, day, tier, tokens_in, tokens_out, requests)  → default-key quota
 projects              (goal, status, importance)
 sources               (project_id, kind: url|pdf|topic|text, meta)
 documents, chunks     (text, embedding vector)
@@ -295,93 +295,94 @@ quizzes, quiz_items, attempts
 events                (raw learning events for the AI loop)
 ```
 
-همه‌ی جدول‌ها `user_id` دارند و همه‌ی query‌ها از یک لایه‌ی repository که `user_id` را اجباری می‌کند رد می‌شوند (به‌علاوه‌ی Postgres RLS).
+All tables have `user_id`, and all queries go through a repository layer that enforces `user_id` (plus Postgres RLS).
 
 ---
 
-### ۵.۶ امنیت و GitHub
+### 5.6 Security and GitHub
 
-ریپو public است، پس **هیچ چیز حساس روی GitHub نمی‌رود**:
+The repo is public, so **nothing sensitive goes on GitHub**:
 
-- `.gitignore` از روز اول: `.env*` (به‌جز `.env.example`)، `frontend/public/webfont/Pelak*`، فایل‌های لایسنس فونت، `uploads/`، dumpهای دیتابیس، `*.pem`/`*.key`، `.claude/settings.local.json`.
-- فقط `.env.example` با مقدارهای خالی commit می‌شود.
-- secretها (کلید رمزنگاری master، کلیدهای AI پیش‌فرض، OAuth secretها، رمز Postgres) فقط در `.env` روی سرور یا Docker secrets.
-- **gitleaks** در pre-commit hook (husky) و در CI، تا اگر کلیدی اشتباهی stage شد commit رد شود.
-- داده‌ی کاربران و فایل‌های آپلودی فقط در volumeهای سرور.
-- فونت پلاک موقع deploy از یک مسیر خصوصی روی سرور به image/volume اضافه می‌شود؛ در محیط dev هم از یک پوشه‌ی خارج از ریپو mount می‌شود.
+- `.gitignore` from day one: `.env*` (except `.env.example`), `frontend/public/webfont/Pelak*`, font licence files, `uploads/`, database dumps, `*.pem`/`*.key`, `.claude/settings.local.json`.
+- Only `.env.example` with empty values is committed.
+- Secrets (the master encryption key, the default AI keys, the OAuth secrets, the Postgres password) only in `.env` on the server or in Docker secrets.
+- **gitleaks** in the pre-commit hook (husky) and in CI, so that if a key is accidentally staged, the commit is rejected.
+- User data and uploaded files only in server volumes.
+- The Pelak font is added to the image/volume at deploy time from a private path on the server; in the dev environment it is also mounted from a folder outside the repo.
 
-## ۶. طراحی بصری
+## 6. Visual Design
 
-مرجع‌های کاربر: IFTTT، Writer، Adobe Express (لینک‌های Mobbin). جهت:
+User references: IFTTT, Writer, Adobe Express (Mobbin links). Direction:
 
-- پس‌زمینه‌ی روشن و گرم (نه سفید خالص)، متن تیره‌ی پررنگ، **دکمه‌های pill بزرگ و تیره** (الگوی IFTTT)، فضای خالی زیاد.
-- یک رنگ اکسنت گرم برای کارهای اصلی و heatmap.
-- تیترهای درشت با پلاک Bold/Black، متن با پلاک Regular.
-- کارت‌های گرد با سایه‌ی خیلی کم.
-- Reader کاملاً خلوت، ابزارها فقط وقتی متن انتخاب می‌شود.
+- Light, warm background (not pure white), bold dark text, **large dark pill buttons** (the IFTTT pattern), lots of whitespace.
+- One warm accent colour for primary actions and the heatmap.
+- Large headings in Pelak Bold/Black, body text in Pelak Regular.
+- Rounded cards with a very subtle shadow.
+- Reader completely uncluttered; tools appear only when text is selected.
+- **Desktop-first, responsive.** From `lg` up: a fixed side navigation (sections + the learner's projects), content up to `max-w-7xl`, multi-column grids (project cards, tier cards, concept maps) and two-column pages (project: material + sources; reader: document list + text). Reading text stays ~70ch wide. Below `lg`: a top bar and single-column layouts.
 
-مرجع‌هایی که در Mobbin پیدا شد:
+References found on Mobbin:
 
-- آنبوردینگ سؤال‌به‌سؤال با نوار پیشرفت: [Babbel onboarding](https://mobbin.com/flows/332ff84d-d0f2-4669-bed6-7f1992729eb4)، [Codecademy onboarding](https://mobbin.com/flows/9e0051c2-a775-4a37-adcd-a9649df80a60)، [Preply lesson setup](https://mobbin.com/flows/65654ae5-4244-480c-8eff-b098e726dbe2) (سؤال ساعت در هفته و تمرکز با chipها)
-- Reader با هایلایت و پنل یادداشت: [Matter](https://mobbin.com/screens/0ace1526-12c5-4a54-b135-e7d525e8c363)
-- نوار ابزار شناور روی متن انتخاب‌شده: [Superhuman Docs](https://mobbin.com/screens/e8c06974-1e47-4018-9f34-99f7f5ed0038)، [Canva «Ask Canva»](https://mobbin.com/screens/7b5e3beb-9ff1-46ce-9741-0b17a4afd629)
-- سبک دکمه و تایپوگرافی IFTTT: [IFTTT applet](https://mobbin.com/screens/fed1816a-005c-4efc-b672-b9584fc044f5)
+- Question-by-question onboarding with a progress bar: [Babbel onboarding](https://mobbin.com/flows/332ff84d-d0f2-4669-bed6-7f1992729eb4), [Codecademy onboarding](https://mobbin.com/flows/9e0051c2-a775-4a37-adcd-a9649df80a60), [Preply lesson setup](https://mobbin.com/flows/65654ae5-4244-480c-8eff-b098e726dbe2) (question about hours per week and focus, with chips)
+- Reader with highlighting and a notes panel: [Matter](https://mobbin.com/screens/0ace1526-12c5-4a54-b135-e7d525e8c363)
+- Floating toolbar over selected text: [Superhuman Docs](https://mobbin.com/screens/e8c06974-1e47-4018-9f34-99f7f5ed0038), [Canva «Ask Canva»](https://mobbin.com/screens/7b5e3beb-9ff1-46ce-9741-0b17a4afd629)
+- IFTTT button style and typography: [IFTTT applet](https://mobbin.com/screens/fed1816a-005c-4efc-b672-b9584fc044f5)
 
-### فونت پلاک — هشدار لایسنس
+### Pelak Font — Licence Warning
 
-پلاک فونت تجاری (فونت‌ایران) است و ریپوی `Hanichishi` **public** است. تصمیم: **پلاک خصوصی می‌ماند و هرگز روی GitHub نمی‌رود.**
+Pelak is a commercial font (FontIran) and the `Hanichishi` repo is **public**. Decision: **Pelak stays private and never goes on GitHub.**
 
-- فایل‌های فونت **commit نمی‌شوند** (`frontend/public/webfont/Pelak*` در `.gitignore`).
-- در build از یک مسیر خصوصی (env/secret یا storage خصوصی) کپی می‌شوند.
-- کد ۶ رقمی لایسنس در `FontLicense.txt` کنار فونت‌ها درج می‌شود.
-- fallback عمومی: Vazirmatn (OFL) برای وقتی فونت در دسترس نیست.
-- از نسخه‌ی `PelakFA` (اعداد فارسی) برای UI و `Pelak` برای متن‌های مخلوط استفاده می‌کنیم.
+- Font files are **not committed** (`frontend/public/webfont/Pelak*` is in `.gitignore`).
+- At build time they are copied from a private path (env/secret or private storage).
+- The 6-digit licence code is included in `FontLicense.txt` next to the fonts.
+- Public fallback: Vazirmatn (OFL) for when the font is not available.
+- We use the `PelakFA` version (Persian digits) for the UI and `Pelak` for mixed texts.
 
 ---
 
-## ۷. فازها
+## 7. Phases
 
-| فاز | خروجی | قابل تست وقتی… |
+| Phase | Output | Testable when… |
 |---|---|---|
-| **M0 پایه** ✅ (بخش اول) | Docker compose، اسکلت Go + فرانت، `openapi.yaml` اولیه و pipeline `make gen` (oapi-codegen + orval)، RTL + پلاک، design tokens و تم‌ها، Auth، DB، تنظیمات سه سطح AI با کلید رمزشده | کاربر لاگین می‌کند و کلید API می‌گذارد و «تست اتصال» سبز می‌شود |
-| **M1 آشنایی و هدف** (M1a ✅: پروژه، منابع، ingestion و Reader ساده؛ M1b: تعیین سطح) | onboarding، باکس هدف (لینک/موضوع/PDF)، ingestion، تعیین سطح | با لینک TanStack Query پروژه ساخته می‌شود و آزمون تعیین سطح اجرا می‌شود |
-| **M2 نقشه و برنامه** | گراف مفاهیم، overview پیش‌نیاز/پس‌نیاز، مقایسه با مفاهیم آشنا، برنامه‌ی روزانه، صفحه‌ی «امروز» | صفحه‌ی امروز تسک‌های واقعی دارد |
-| **M3 Reader** | تنظیمات خواندن، هایلایت، یادداشت، علامت ضعیف/بازخوانی، «بپرس»، ویرایش شخصی | PDF یک کتاب خوانده و حاشیه‌نویسی می‌شود |
-| **M4 تمرین** | فلش‌کارت FSRS، آزمون روزانه، cloze، تمرین کد با اجرا و review | آزمون روزانه موارد ضعیف را بیشتر می‌پرسد |
-| **M5 پیشرفت** | ردیابی زمان فعال، heatmap، استریک، «چند قدم مانده» | heatmap با داده‌ی واقعی پر می‌شود |
-| **M6 حلقه‌ی AI** | learner memory، بازبینی هفتگی برنامه، پیدا کردن مثال از وب | برنامه بعد از یک هفته استفاده خودش را تنظیم می‌کند |
+| **M0 Foundation** ✅ (part one) | Docker Compose, Go + front-end skeleton, initial `openapi.yaml` and the `make gen` pipeline (oapi-codegen + orval), RTL + Pelak, design tokens and themes, Auth, DB, three-tier AI settings with an encrypted key | The user logs in, sets an API key, and «تست اتصال» ("connection test") turns green |
+| **M1 Onboarding and goal** (M1a ✅: project, sources, ingestion, and a simple Reader; M1b: level assessment) | Onboarding, goal box (link/topic/PDF), ingestion, level assessment | A project is created from a TanStack Query link and the level assessment quiz runs |
+| **M2 Map and plan** | Concept graph, prerequisite/follow-on overview, comparison with familiar concepts, daily plan, "Today" page | The Today page has real tasks |
+| **M3 Reader** | Reading settings, highlighting, notes, weak/reread marking, "Ask", personal editing | A book PDF can be read and annotated |
+| **M4 Practice** | FSRS flashcards, daily quiz, cloze, code practice with execution and review | The daily quiz asks weak items more often |
+| **M5 Progress** | Active-time tracking, heatmap, streak, «چند قدم مانده» ("how many steps left") | The heatmap fills with real data |
+| **M6 AI loop** | Learner memory, weekly plan review, finding examples from the web | After a week of use, the plan adjusts itself |
 
 ---
 
-## ۸. تقسیم کار بین مدل‌ها
+## 8. Division of Work Between Models
 
-| نقش | مدل | مسئولیت |
+| Role | Model | Responsibility |
 |---|---|---|
-| مدیر و معمار | Claude Opus 5.5 | این پلن، **`api/openapi.yaml`**، schema دیتابیس، task schemaهای AI، تقسیم تسک، review و merge هر PR |
-| بک‌اند و AI | Claude Sonnet 5.5 (effort: high) | Go: `internal/{modules,ai,ingest,srs,db,jobs}`، worker، ساخت برنامه، آزمون، learner memory |
-| فرانت و UI | Gemini 4 Neon (thought: medium) | `frontend/`: `components/{ui,widget}`، RTL، routes، ماژول‌های Onboarding، Home، Reader، Progress |
-| تسک‌های موازی کوچک | muse-ember-1.1 | بانک سؤال onboarding، متن‌های فارسی UI، تم‌ها، seed data، تست‌ها |
+| Manager and architect | Claude Opus 5.5 | This plan, **`api/openapi.yaml`**, the database schema, AI task schemas, task division, review and merge of every PR |
+| Back-end and AI | Claude Sonnet 5.5 (effort: high) | Go: `internal/{modules,ai,ingest,srs,db,jobs}`, worker, plan building, quizzes, learner memory |
+| Front-end and UI | Gemini 4 Neon (thought: medium) | `frontend/`: `components/{ui,widget}`, RTL, routes, the Onboarding, Home, Reader, and Progress modules |
+| Small parallel tasks | muse-ember-1.1 | Onboarding question bank, Persian UI texts, themes, seed data, tests |
 
-هر تسک در worktree جدا اجرا می‌شود؛ Opus قبل از merge review می‌کند. M0 را Opus خودش می‌سازد تا بقیه روی پایه‌ی ثابت کار کنند.
-
----
-
-## ۹. ایده‌های اضافه (اختیاری)
-
-- **حالت تمرکز**: تایمر پومودورو داخل Reader که مستقیم در heatmap ثبت می‌شود.
-- **«امروز چی یاد گرفتم؟»**: آخر هر جلسه یک جمله از کاربر؛ بهترین داده برای مدل کاربر.
-- **صدا**: خواندن متن با TTS برای زبان؛ ضبط تلفظ و بازخورد.
-- **PWA آفلاین** برای فلش‌کارت‌ها.
-- **Export** یادداشت‌ها و هایلایت‌ها به Markdown.
-- **پروژه‌ی عملی پایانی**: AI برای هر هدف یک پروژه‌ی کوچک واقعی تعریف می‌کند (مثلاً «یک اپ todo با TanStack Query و optimistic update»).
+Each task runs in a separate worktree; Opus reviews before merging. Opus builds M0 itself so the rest can work on a stable foundation.
 
 ---
 
-## ۱۰. سؤال‌های باز
+## 9. Additional Ideas (Optional)
 
-1. ~~استک~~ → تصمیم: فرانت React + Vite + TS + TanStack Router/Query با پوشه‌بندی `hamrahtel-app-frontend`؛ بک‌اند Go؛ قرارداد OpenAPI + orval.
-2. ~~میزبانی~~ → تصمیم: self-host با Docker.
-3. ~~پلاک~~ → تصمیم: خصوصی می‌ماند و فقط از طریق volume یا build secret به image می‌رسد.
-4. ~~پلتفرم~~ → تصمیم: فعلاً فقط وب.
-5. ~~کلید API~~ → تصمیم: کلید پیش‌فرض سرور با سهمیه‌ی روزانه + امکان کلید شخصی.
-6. سقف سهمیه‌ی روزانه‌ی رایگان → فعلاً تعیین نمی‌شود؛ در کد یک مقدار قابل تنظیم از env است.
+- **Focus mode**: a Pomodoro timer inside the Reader that records directly into the heatmap.
+- **«امروز چی یاد گرفتم؟» ("What did I learn today?")**: at the end of each session, one sentence from the user; the best data for the learner model.
+- **Voice**: reading text aloud with TTS for language; pronunciation recording and feedback.
+- **Offline PWA** for flashcards.
+- **Export** of notes and highlights to Markdown.
+- **Final hands-on project**: AI defines a small real project for each goal (e.g. «یک اپ todo با TanStack Query و optimistic update» ("a todo app with TanStack Query and optimistic update")).
+
+---
+
+## 10. Open Questions
+
+1. ~~Stack~~ → Decision: front-end React + Vite + TS + TanStack Router/Query with the `hamrahtel-app-frontend` folder layout; back-end Go; OpenAPI contract + orval.
+2. ~~Hosting~~ → Decision: self-hosted with Docker.
+3. ~~Pelak~~ → Decision: it stays private and reaches the image only via a volume or a build secret.
+4. ~~Platform~~ → Decision: web only for now.
+5. ~~API key~~ → Decision: server default key with a daily quota + the option of a personal key.
+6. The daily quota cap for the free tier → not decided for now; in the code it is a configurable value from env.

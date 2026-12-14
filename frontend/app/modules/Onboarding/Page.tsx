@@ -117,7 +117,7 @@ function OnboardingPage() {
   const progressText = isSummary ? 'مرور نهایی' : `${toFaNumber(step + 1)} از ${toFaNumber(totalQuestions)}`;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 py-6 sm:py-10">
+    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 py-6 sm:py-10 md:max-w-3xl lg:max-w-4xl">
       <header className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-3">
           {step > 0 ? (

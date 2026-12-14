@@ -28,13 +28,14 @@ function HomePage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-ink-soft">سلام {user.name} 👋</p>
-          <h1 className="mt-1 text-4xl font-black tracking-tight">امروز</h1>
+          <h1 className="mt-1 text-4xl font-black tracking-tight lg:text-5xl">امروز</h1>
         </div>
 
         {!projectsQuery.isPending && projects.length > 0 && (
+          // Hidden on desktop: the sidebar has the same action.
           <Link
             to="/projects/new"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-base font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+            className="inline-flex h-12 lg:hidden items-center justify-center gap-2 rounded-full bg-ink px-6 text-base font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
           >
             <Plus className="size-5" />
             یادگیری تازه
@@ -43,8 +44,8 @@ function HomePage() {
       </div>
 
       {projectsQuery.isPending && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[0, 1].map((item) => (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((item) => (
             <Card key={item} className="h-44 animate-pulse bg-surface/70" />
           ))}
         </div>
@@ -65,11 +66,11 @@ function HomePage() {
       )}
 
       {!projectsQuery.isPending && !projectsQuery.error && projects.length === 0 && (
-        <GoalIntake className="max-w-3xl" />
+        <GoalIntake className="max-w-4xl" />
       )}
 
       {!projectsQuery.isPending && !projectsQuery.error && projects.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {projects.map((project) => {
             const statusMeta = PROJECT_STATUS_META[project.status];
             return (

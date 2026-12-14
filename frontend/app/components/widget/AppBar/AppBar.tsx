@@ -1,14 +1,15 @@
 import {Link} from '@tanstack/react-router';
 import {LogOut, Settings} from 'lucide-react';
+import {cn} from 'tailwind-variants';
 
 import {Button} from '@components/ui/Button';
 import {APP_NAME} from '@constants/app';
 
-type AppBarProps = {userName: string; onLogout: () => void; isLoggingOut?: boolean};
+type AppBarProps = {userName: string; onLogout: () => void; isLoggingOut?: boolean; className?: string};
 
-export const AppBar = ({userName, onLogout, isLoggingOut}: AppBarProps) => (
-  <header className="border-b border-line bg-paper/80 backdrop-blur">
-    <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-2 px-4">
+export const AppBar = ({userName, onLogout, isLoggingOut, className}: AppBarProps) => (
+  <header className={cn('sticky top-0 z-20 border-b border-line bg-paper/80 backdrop-blur', className)}>
+    <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
       <Link to="/" className="shrink-0 text-xl font-black tracking-tight">
         {APP_NAME}
       </Link>

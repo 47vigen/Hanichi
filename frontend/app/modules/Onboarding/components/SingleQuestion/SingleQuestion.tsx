@@ -59,7 +59,7 @@ export const SingleQuestion = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3 md:grid-cols-2">
         {question.options.map((option) => (
           <ToggleCard
             key={String(option.value)}
@@ -83,7 +83,13 @@ export const SingleQuestion = ({
             onChange={(nextValue) => onDeadlineChange(nextValue || null)}
             minLength={10}
           />
-          <Button size="lg" block onPress={onNext} isDisabled={!isDeadlineValid}>
+          <Button
+            size="lg"
+            block
+            className="md:w-auto md:min-w-60 md:self-end"
+            onPress={onNext}
+            isDisabled={!isDeadlineValid}
+          >
             ادامه
           </Button>
         </div>
