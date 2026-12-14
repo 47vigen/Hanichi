@@ -13,6 +13,7 @@ import (
 
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/notifications"
 )
 
 var (
@@ -245,7 +246,15 @@ func (s *Service) JoinGroup(ctx context.Context, teamID, userID uuid.UUID) (api.
 			return err
 		}
 		out, err = loadTeam(ctx, q, teamID, userID)
-		return err
+		if err != nil {
+			return err
+		}
+		var name string
+		if err := tx.QueryRow(ctx, "SELECT name FROM users WHERE id = $1", userID).Scan(&name); err != nil {
+			return err
+		}
+		return notifications.NotifyTeamManagers(ctx, tx, teamID, userID, api.NotificationKindGroupJoined,
+			"عضو جدید در گروه", name+" به گروه «"+out.Name+"» پیوست.", "/teams/"+teamID.String(), userID, true)
 	})
 	return out, err
 }

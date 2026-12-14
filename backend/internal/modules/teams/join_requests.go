@@ -10,6 +10,7 @@ import (
 
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/notifications"
 )
 
 var (
@@ -57,7 +58,12 @@ func (s *Service) RequestToJoinGroup(ctx context.Context, teamID, userID uuid.UU
 			return err
 		}
 		out, err = loadJoinRequest(ctx, q, id)
-		return err
+		if err != nil {
+			return err
+		}
+		return notifications.NotifyTeamManagers(ctx, tx, teamID, userID, api.NotificationKindJoinRequest,
+			"درخواست عضویت جدید", out.User.DisplayName+" می‌خواهد به گروه «"+out.TeamName+"» بپیوندد.",
+			"/teams/"+teamID.String(), userID, false)
 	})
 	return out, err
 }
@@ -135,7 +141,17 @@ func (s *Service) DecideJoinRequest(ctx context.Context, teamID, userID, request
 			return err
 		}
 		out, err = loadJoinRequest(ctx, q, requestID)
-		return err
+		if err != nil {
+			return err
+		}
+		if status == api.JoinRequestStatusApproved {
+			return notifications.Notify(ctx, tx, row.UserID, api.NotificationKindJoinApproved,
+				"درخواست عضویت شما پذیرفته شد", "اکنون عضو گروه «"+out.TeamName+"» هستید.",
+				"/teams/"+teamID.String(), userID)
+		}
+		return notifications.Notify(ctx, tx, row.UserID, api.NotificationKindJoinRejected,
+			"درخواست عضویت شما رد شد", "درخواست شما برای گروه «"+out.TeamName+"» پذیرفته نشد.",
+			"/groups", userID)
 	})
 	return out, err
 }

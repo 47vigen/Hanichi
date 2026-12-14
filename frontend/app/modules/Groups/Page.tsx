@@ -54,7 +54,7 @@ export const Route = createFileRoute('/_protected/_page/groups')({
 
 const tabClasses = ({isSelected, isFocusVisible}: {isSelected: boolean; isFocusVisible: boolean}) =>
   cn(
-    'inline-flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-bold transition outline-none',
+    'inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold transition outline-none',
     isSelected ? 'bg-ink text-paper shadow-xs' : 'text-ink-soft hover:text-ink',
     isFocusVisible && 'ring-4 ring-accent/30'
   );
@@ -132,7 +132,7 @@ function GroupsPage() {
         >
           <TabList
             aria-label="بخش‌های گروه‌ها"
-            className="inline-flex w-fit flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1"
+            className="flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain rounded-full border border-line bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <Tab id="explore" className={tabClasses}>
               <Compass className="size-4" aria-hidden="true" />

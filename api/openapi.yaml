@@ -3931,6 +3931,62 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /projects/starters:
+    get:
+      tags:
+      - projects
+      operationId: listProjectStarters
+      summary: Personalised starter ideas for the new-project page (AI ideas from my learner profile + trending public group projects + defaults); cached per user per day
+      parameters:
+      - name: refresh
+        in: query
+        schema:
+          type: boolean
+        description: Regenerate the AI ideas now (limited per day)
+      responses:
+        '200':
+          description: Starters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectStarters'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /groups/similar:
+    get:
+      tags:
+      - groups
+      operationId: findSimilarGroups
+      summary: Groups whose name, description or projects resemble a goal I am about to create, so I can join or clone instead of starting from scratch
+      parameters:
+      - name: goal
+        in: query
+        schema:
+          type: string
+          minLength: 3
+          maxLength: 500
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 10
+      responses:
+        '200':
+          description: Groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SimilarGroup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -8234,3 +8290,81 @@ components:
       required:
       - type
       description: JSON frame the server sends over the WebSocket at /api/ws (cookie session auth, chi route outside the OpenAPI strict server). The client only sends {"type":"ping"}; everything else goes through REST.
+
+    # ----------------------------------------------------------------- M13 starters + similar groups
+
+    ProjectStarterSource:
+      type: string
+      enum:
+      - personal
+      - trending
+      - default
+    ProjectStarter:
+      type: object
+      properties:
+        goal:
+          type: string
+          description: Text placed into the goal box (may be a URL)
+        label:
+          type: string
+          description: Short chip label
+        emoji:
+          type: string
+        category:
+          allOf:
+          - $ref: '#/components/schemas/GroupCategory'
+          nullable: true
+        source:
+          $ref: '#/components/schemas/ProjectStarterSource'
+        reason:
+          type: string
+          description: One short Persian line why it fits me (personal ideas)
+          nullable: true
+        teamId:
+          type: string
+          format: uuid
+          nullable: true
+        teamProjectId:
+          type: string
+          format: uuid
+          nullable: true
+        memberCount:
+          type: integer
+          nullable: true
+      required:
+      - goal
+      - label
+      - emoji
+      - source
+    ProjectStarters:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectStarter'
+        generatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        canRefresh:
+          type: boolean
+        refreshing:
+          type: boolean
+      required:
+      - items
+    SimilarGroup:
+      type: object
+      properties:
+        group:
+          $ref: '#/components/schemas/GroupCard'
+        score:
+          type: number
+          description: 0–1 relevance
+        matchedProject:
+          allOf:
+          - $ref: '#/components/schemas/GroupProjectPreview'
+          nullable: true
+      required:
+      - group
+      - score

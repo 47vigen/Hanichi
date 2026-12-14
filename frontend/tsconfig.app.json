@@ -44,6 +44,8 @@
       "@Settings/*": ["./app/modules/Settings/*"],
       "@Groups/*": ["./app/modules/Groups/*"],
       "@Teams/*": ["./app/modules/Teams/*"],
+      "@Chat/*": ["./app/modules/Chat/*"],
+      "@Notifications/*": ["./app/modules/Notifications/*"],
       "@Error/*": ["./app/modules/Error/*"]
     }
   },

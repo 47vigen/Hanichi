@@ -2,6 +2,7 @@ import {createFileRoute, Outlet} from '@tanstack/react-router';
 import {useAtomValue} from 'jotai';
 
 import {AppBar, HeaderBackLink, pageHeaderAtom} from '@components/widget/AppBar';
+import {MobileTabBar} from '@components/widget/MobileTabBar';
 import {Sidebar} from '@components/widget/Sidebar';
 
 export const Route = createFileRoute('/_protected/_page')({
@@ -29,9 +30,11 @@ function PageLayout() {
       <Sidebar className="sticky top-0 hidden lg:flex" />
       <div className="min-w-0">
         <PageAppBar />
-        <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-10 lg:py-12">
+        <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-28 sm:px-6 sm:pt-10 lg:px-10 lg:py-12">
           <Outlet />
         </main>
+        {/* Mobile: bottom tab bar for the main sections. */}
+        <MobileTabBar />
       </div>
     </div>
   );

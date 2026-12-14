@@ -36,6 +36,7 @@ import type {ActivityKind, CodeExercise, TaskDetail} from '@API/Proxy/types';
 import {TaskExamplesPanel} from '@Learner/components/TaskExamplesPanel';
 import {TaskReflectionPrompt} from '@Learner/components/TaskReflectionPrompt';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
+import {StepCommentsSection} from '@Plan/components/StepCommentsSection';
 import {StepFeedbackCard} from '@Plan/components/StepFeedbackCard';
 import {StepPodcastCard} from '@Plan/components/StepPodcastCard';
 import {StepTasksList} from '@Plan/components/StepTasksList';
@@ -628,6 +629,8 @@ function TaskPage() {
         initialFeedback={task.stepFeedback}
         className="mt-2"
       />
+
+      <StepCommentsSection stepId={task.stepId} projectId={task.projectId} />
 
       {showReflectionPrompt && (
         <TaskReflectionPrompt

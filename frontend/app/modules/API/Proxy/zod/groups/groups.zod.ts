@@ -450,3 +450,61 @@ export const ConvertProjectToGroupResponse = zod.object({
   "createdAt": zod.iso.datetime({"offset":true})
 })
 
+/**
+ * @summary Groups whose name, description or projects resemble a goal I am about to create, so I can join or clone instead of starting from scratch
+ */
+export const findSimilarGroupsQueryGoalMin = 3;
+export const findSimilarGroupsQueryGoalMax = 500;
+
+export const findSimilarGroupsQueryLimitMin = 1;
+export const findSimilarGroupsQueryLimitMax = 10;
+
+
+
+export const FindSimilarGroupsQueryParams = zod.object({
+  "goal": zod.string().min(findSimilarGroupsQueryGoalMin).max(findSimilarGroupsQueryGoalMax).optional(),
+  "limit": zod.int().min(findSimilarGroupsQueryLimitMin).max(findSimilarGroupsQueryLimitMax).optional()
+})
+
+export const findSimilarGroupsResponseGroupMyRatingMin = 1;
+export const findSimilarGroupsResponseGroupMyRatingMax = 5;
+
+
+
+export const FindSimilarGroupsResponseItem = zod.object({
+  "group": zod.object({
+  "id": zod.uuid(),
+  "code": zod.string().describe('Short public code to search/share, 8 chars'),
+  "name": zod.string(),
+  "description": zod.string().nullish().describe('Null for private groups when I am not a member'),
+  "category": zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']),
+  "access": zod.enum(['public', 'private']).describe('public: anyone can see details and join; private: listed with limited data, join by request'),
+  "memberCount": zod.int(),
+  "projectCount": zod.int(),
+  "ratingAvg": zod.number().nullish().describe('1–5, null when unrated'),
+  "ratingCount": zod.int(),
+  "myRating": zod.int().min(findSimilarGroupsResponseGroupMyRatingMin).max(findSimilarGroupsResponseGroupMyRatingMax).nullish(),
+  "owner": zod.union([zod.object({
+  "displayName": zod.string(),
+  "handle": zod.string().nullish().describe('Only when the owner shares a public profile'),
+  "avatarKey": zod.string().nullish()
+}),zod.null()]).optional(),
+  "myStatus": zod.enum(['none', 'joined', 'requested']),
+  "myRole": zod.union([zod.enum(['owner', 'manager', 'member']),zod.null()]).optional(),
+  "myRequestId": zod.uuid().nullish(),
+  "projects": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "totalSteps": zod.int()
+})).nullish(),
+  "createdAt": zod.iso.datetime({"offset":true})
+}),
+  "score": zod.number().describe('0–1 relevance'),
+  "matchedProject": zod.union([zod.object({
+  "id": zod.uuid(),
+  "title": zod.string(),
+  "totalSteps": zod.int()
+}),zod.null()]).optional()
+})
+export const FindSimilarGroupsResponse = zod.array(FindSimilarGroupsResponseItem)
+

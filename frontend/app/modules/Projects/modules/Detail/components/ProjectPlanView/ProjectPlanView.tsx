@@ -7,6 +7,8 @@ import {
   ChevronDown,
   Clock,
   Headphones,
+  HelpCircle,
+  MessageSquare,
   Pencil,
   Plus,
   Sparkles,
@@ -16,7 +18,9 @@ import {useMemo, useState} from 'react';
 import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
-import type {Plan, PlanStep, PlanTask} from '@API/Proxy/types';
+import {useListStepCommentCounts} from '@API/Proxy/endpoints/comments/comments';
+import type {Plan, PlanStep, PlanTask, StepCommentCount} from '@API/Proxy/types';
+import {StepCommentsSection} from '@Plan/components/StepCommentsSection';
 import {StepFeedbackCard} from '@Plan/components/StepFeedbackCard';
 import {TaskCheckButton} from '@Plan/components/TaskCheckButton';
 import {TaskKindIcon} from '@Plan/components/TaskKindIcon';
@@ -117,7 +121,8 @@ function StepTimelineRow({
   onCancelInlineEdit,
   onMoveUp,
   onMoveDown,
-  onRequestDelete
+  onRequestDelete,
+  commentCount
 }: {
   step: PlanStep;
   projectId: string;
@@ -135,6 +140,7 @@ function StepTimelineRow({
   onMoveUp: () => void;
   onMoveDown: () => void;
   onRequestDelete: () => void;
+  commentCount?: StepCommentCount;
 }) {
   const statusMeta = STEP_STATUS_META[step.status];
   const orderedTasks = useMemo(() => [...step.tasks].sort((a, b) => a.position - b.position), [step.tasks]);
@@ -210,6 +216,26 @@ function StepTimelineRow({
                         >
                           <Star className="size-3 fill-amber-400 text-amber-500" aria-hidden="true" />
                           {toFaNumber(step.feedback.rating)}
+                        </Badge>
+                      )}
+                      {commentCount && commentCount.count > 0 && (
+                        <Badge
+                          variant={commentCount.openQuestions > 0 ? 'accent' : 'neutral'}
+                          aria-label={
+                            commentCount.openQuestions > 0
+                              ? `${toFaNumber(commentCount.count)} دیدگاه، ${toFaNumber(commentCount.openQuestions)} پرسش باز`
+                              : `${toFaNumber(commentCount.count)} دیدگاه`
+                          }
+                        >
+                          {commentCount.openQuestions > 0 ? (
+                            <HelpCircle className="size-3" aria-hidden="true" />
+                          ) : (
+                            <MessageSquare className="size-3" aria-hidden="true" />
+                          )}
+                          <span>{toFaNumber(commentCount.count)}</span>
+                          {commentCount.openQuestions > 0 && (
+                            <span>· {toFaNumber(commentCount.openQuestions)} پرسش باز</span>
+                          )}
                         </Badge>
                       )}
                     </div>
@@ -293,6 +319,12 @@ function StepTimelineRow({
                     </button>
                   )}
                 </div>
+
+                {isExpanded && (
+                  <div className="mt-3 border-t border-line/60 pt-3">
+                    <StepCommentsSection stepId={step.id} projectId={projectId} compact />
+                  </div>
+                )}
               </DisclosurePanel>
             </div>
           )}
@@ -312,6 +344,16 @@ export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
 
   const isTeamSource = useIsTeamSourceProject(projectId, isEditMode);
   const {move, movingStepId, moveError, clearMoveError} = useMovePlanStep(projectId);
+  const commentCountsQuery = useListStepCommentCounts(projectId);
+  const commentCountByStepId = useMemo(() => {
+    const map = new Map<string, StepCommentCount>();
+    if (commentCountsQuery.data?.status === 200) {
+      for (const item of commentCountsQuery.data.data) {
+        map.set(item.stepId, item);
+      }
+    }
+    return map;
+  }, [commentCountsQuery.data]);
 
   const orderedSteps = useMemo(() => [...plan.steps].sort((a, b) => a.position - b.position), [plan.steps]);
 
@@ -543,6 +585,7 @@ export const ProjectPlanView = ({projectId, plan}: ProjectPlanViewProps) => {
                     move(step.id, nextAdjacentStep.id);
                   }}
                   onRequestDelete={() => setDeletingStep(step)}
+                  commentCount={commentCountByStepId.get(step.id)}
                 />
               );
             })}

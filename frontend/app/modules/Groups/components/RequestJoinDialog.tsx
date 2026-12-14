@@ -31,6 +31,7 @@ export const RequestJoinDialog = ({group, onClose}: RequestJoinDialogProps) => {
         if (group) {
           await Promise.all([
             queryClient.invalidateQueries({queryKey: ['/api/groups/explore']}),
+            queryClient.invalidateQueries({queryKey: ['/api/groups/similar']}),
             queryClient.invalidateQueries({queryKey: getGetGroupQueryKey(group.id)}),
             queryClient.invalidateQueries({queryKey: getListMyJoinRequestsQueryKey()})
           ]);

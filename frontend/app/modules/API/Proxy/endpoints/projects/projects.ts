@@ -34,11 +34,14 @@ import type {
   Document,
   DocumentSummary,
   Error,
+  ListProjectStartersParams,
   NotFoundResponse,
   Project,
   ProjectCreate,
+  ProjectStarters,
   ProjectSummary,
   ProjectUpdate,
+  QuotaExceededResponse,
   Source,
   SourceCreate,
   UnauthorizedResponse,
@@ -1392,6 +1395,138 @@ export function useGetDocument<TData = Awaited<ReturnType<typeof getDocument>>, 
   const queryOptions = getGetDocumentQueryOptions(documentId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getDocument>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type listProjectStartersResponse200 = {
+  data: ProjectStarters
+  status: 200
+}
+
+export type listProjectStartersResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type listProjectStartersResponse429 = {
+  data: QuotaExceededResponse
+  status: 429
+}
+
+export type listProjectStartersResponseSuccess = (listProjectStartersResponse200) & {
+  headers: Headers;
+};
+export type listProjectStartersResponseError = (listProjectStartersResponse401 | listProjectStartersResponse429) & {
+  headers: Headers;
+};
+
+export type listProjectStartersResponse = (listProjectStartersResponseSuccess | listProjectStartersResponseError)
+
+export const getListProjectStartersUrl = (params?: ListProjectStartersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/projects/starters?${stringifiedParams}` : `/api/projects/starters`
+}
+
+/**
+ * @summary Personalised starter ideas for the new-project page (AI ideas from my learner profile + trending public group projects + defaults); cached per user per day
+ */
+export const listProjectStarters = async (params?: ListProjectStartersParams, options?: Parameters<typeof customFetch>[1]): Promise<listProjectStartersResponse> => {
+
+  return customFetch<listProjectStartersResponse>(getListProjectStartersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProjectStartersQueryKey = (params?: ListProjectStartersParams,) => {
+    const queryKey = [
+    `/api/projects/starters`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listProjectStarters>>, ErrorType<UnauthorizedResponse | QuotaExceededResponse>>;
+    }
+
+
+export const getListProjectStartersQueryOptions = <TData = Awaited<ReturnType<typeof listProjectStarters>>, TError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>>(params?: ListProjectStartersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectStarters>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProjectStartersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProjectStarters>>> = ({ signal }) => listProjectStarters(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProjectStarters>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProjectStarters>>, TError> }
+}
+
+export type ListProjectStartersQueryResult = NonNullable<Awaited<ReturnType<typeof listProjectStarters>>>
+export type ListProjectStartersQueryError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>
+
+
+/** @summary Personalised starter ideas for the new-project page (AI ideas from my learner profile + trending public group projects + defaults); cached per user per day */
+export function useListProjectStarters<TData = Awaited<ReturnType<typeof listProjectStarters>>, TError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>>(
+ params: undefined |  ListProjectStartersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectStarters>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProjectStarters>>,
+          TError,
+          Awaited<ReturnType<typeof listProjectStarters>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProjectStarters>>, TError> }
+/** @summary Personalised starter ideas for the new-project page (AI ideas from my learner profile + trending public group projects + defaults); cached per user per day */
+export function useListProjectStarters<TData = Awaited<ReturnType<typeof listProjectStarters>>, TError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>>(
+ params?: ListProjectStartersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectStarters>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listProjectStarters>>,
+          TError,
+          Awaited<ReturnType<typeof listProjectStarters>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProjectStarters>>, TError> }
+/** @summary Personalised starter ideas for the new-project page (AI ideas from my learner profile + trending public group projects + defaults); cached per user per day */
+export function useListProjectStarters<TData = Awaited<ReturnType<typeof listProjectStarters>>, TError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>>(
+ params?: ListProjectStartersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectStarters>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProjectStarters>>, TError> }
+/** @summary Personalised starter ideas for the new-project page (AI ideas from my learner profile + trending public group projects + defaults); cached per user per day */
+export function useListProjectStarters<TData = Awaited<ReturnType<typeof listProjectStarters>>, TError = ErrorType<UnauthorizedResponse | QuotaExceededResponse>>(
+ params?: ListProjectStartersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listProjectStarters>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProjectStarters>>, TError> } {
+
+  const queryOptions = getListProjectStartersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listProjectStarters>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

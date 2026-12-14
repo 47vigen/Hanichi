@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {BarChart3, Brain, Flame, Layers, LogOut, Settings, Users} from 'lucide-react';
+import {BarChart3, Bell, Brain, Flame, Layers, LogOut, MessageCircle, Settings, Users} from 'lucide-react';
 import {useState} from 'react';
 import {
   Button as AriaButton,
@@ -15,6 +15,7 @@ import {cn} from 'tailwind-variants';
 
 import {useLogout} from '@API/Proxy/endpoints/auth/auth';
 import type {ReaderTheme} from '@API/Proxy/types';
+import {formatUnreadBadge, NotificationsPanel, useUnreadCountsLive} from '@Notifications/index';
 import {ReaderSettingsControls} from '@Reader/components/ReaderSettingsPopover';
 import {THEME_META} from '@Reader/constants';
 
@@ -95,6 +96,8 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
   const navigate = useNavigate();
   const {settings, updateSettings} = useAppearance();
   const [displayDialogOpen, setDisplayDialogOpen] = useState(false);
+  const [notificationsDialogOpen, setNotificationsDialogOpen] = useState(false);
+  const {notifications: unreadNotifications, chat: unreadChat} = useUnreadCountsLive();
 
   const logout = useLogout({
     mutation: {
@@ -108,6 +111,7 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
   const totalDueCards = !hideTodayProgress ? (summary?.totalDueCards ?? 0) : 0;
   const streakCurrent = !hideTodayProgress ? (summary?.streakCurrent ?? 0) : 0;
   const showMinutes = !hideTodayProgress && Boolean(summary && summary.plannedMinutes > 0);
+  const hasIndicator = totalDueCards > 0 || unreadNotifications > 0 || unreadChat > 0;
 
   return (
     <>
@@ -115,12 +119,16 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
         <AriaButton
           type="button"
           aria-label={
-            totalDueCards > 0 ? `منو (${toFaNumber(totalDueCards)} کارت آماده مرور)` : 'منوی حساب و تنظیمات'
+            unreadNotifications + unreadChat > 0
+              ? `منو (${toFaNumber(unreadNotifications + unreadChat)} مورد خوانده‌نشده)`
+              : totalDueCards > 0
+                ? `منو (${toFaNumber(totalDueCards)} کارت آماده مرور)`
+                : 'منوی حساب و تنظیمات'
           }
           className="relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-surface text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
         >
           <UserAvatar avatarKey={user.avatarKey} name={user.name} size="sm" />
-          {totalDueCards > 0 && (
+          {hasIndicator && (
             <span
               aria-hidden="true"
               className="absolute -end-0.5 -top-0.5 size-2.5 rounded-full bg-accent ring-2 ring-paper"
@@ -227,6 +235,41 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
                         <span>گروه‌ها</span>
                       </span>
                     </Link>
+
+                    <Link
+                      to="/chat"
+                      onClick={close}
+                      className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <MessageCircle className="size-4 text-ink-soft" aria-hidden="true" />
+                        <span>پیام‌ها</span>
+                      </span>
+                      {unreadChat > 0 && (
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-black text-on-accent">
+                          {formatUnreadBadge(unreadChat)}
+                        </span>
+                      )}
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        setNotificationsDialogOpen(true);
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Bell className="size-4 text-ink-soft" aria-hidden="true" />
+                        <span>اعلان‌ها</span>
+                      </span>
+                      {unreadNotifications > 0 && (
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-black text-on-accent">
+                          {formatUnreadBadge(unreadNotifications)}
+                        </span>
+                      )}
+                    </button>
                   </div>
                 )}
 
@@ -339,6 +382,15 @@ export const MobileHeaderMenu = ({hideTodayProgress = false, summary}: MobileHea
         className="max-h-[85dvh] overflow-y-auto"
       >
         <ReaderSettingsControls settings={settings} onUpdate={updateSettings} />
+      </Dialog>
+
+      <Dialog
+        isOpen={notificationsDialogOpen}
+        onOpenChange={setNotificationsDialogOpen}
+        title="اعلان‌ها"
+        className="max-h-[85dvh] overflow-hidden p-4"
+      >
+        <NotificationsPanel onClose={() => setNotificationsDialogOpen(false)} />
       </Dialog>
     </>
   );

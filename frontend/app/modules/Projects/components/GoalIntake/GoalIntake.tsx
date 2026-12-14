@@ -13,9 +13,10 @@ import {
   Upload,
   X
 } from 'lucide-react';
-import {type DragEvent, type FormEvent, type KeyboardEvent, useRef, useState} from 'react';
+import {type DragEvent, type FormEvent, type KeyboardEvent, useEffect, useRef, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
+import {useFindSimilarGroups} from '@API/Proxy/endpoints/groups/groups';
 import {
   getListProjectsQueryKey,
   useAddSource,
@@ -23,9 +24,9 @@ import {
   useDiscoverSources,
   useUploadPdfSource
 } from '@API/Proxy/endpoints/projects/projects';
-import type {PriorityLevel, SuggestedSource} from '@API/Proxy/types';
+import type {GroupCard, PriorityLevel, ProjectStarter, SuggestedSource} from '@API/Proxy/types';
+import {RequestJoinDialog} from '@Groups/components';
 import {normalizeHttpUrl, SuggestedSourcesList} from '@Projects/components/SuggestedSources';
-import {GOAL_EXAMPLES} from '@Projects/constants';
 import {IMPORTANCE_OPTIONS, PRIORITY_HINT, URGENCY_OPTIONS} from '@Projects/priorityMeta';
 import {formatFileSizeFa, isSingleHttpUrl, stripPdfExtension, validatePdfFile} from '@Projects/utils/helpers';
 import {McpGoalHint} from '@Settings/modules/Mcp/components/McpGoalHint';
@@ -38,6 +39,9 @@ import {Chip} from '@components/ui/Chip';
 import {ProgressBar} from '@components/ui/ProgressBar';
 import {ApiError} from '@libs/Http';
 import {toFaNumber} from '@utils/number';
+
+import {ProjectStartersSection} from './ProjectStartersSection';
+import {SimilarGroupsPanel} from './SimilarGroupsPanel';
 
 export type GoalIntakeProps = {
   /** Optional heading override; defaults to «چی می‌خوای یاد بگیری؟». */
@@ -77,10 +81,50 @@ export const GoalIntake = ({
   const [discoverError, setDiscoverError] = useState<string | null>(null);
   const [isDiscovering, setIsDiscovering] = useState(false);
 
+  const [similarQueryGoal, setSimilarQueryGoal] = useState('');
+  const [dismissedSimilarGoal, setDismissedSimilarGoal] = useState<string | null>(null);
+  const [requestJoinGroup, setRequestJoinGroup] = useState<GroupCard | null>(null);
+
   const createProject = useCreateProject();
   const uploadPdf = useUploadPdfSource();
   const addSource = useAddSource();
   const discoverSources = useDiscoverSources();
+
+  useEffect(() => {
+    const trimmed = goal.trim();
+    if (trimmed.length < 6 || trimmed === similarQueryGoal) return;
+    const timer = window.setTimeout(() => {
+      setSimilarQueryGoal(trimmed);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [goal, similarQueryGoal]);
+
+  const similarGroupsQuery = useFindSimilarGroups(
+    {goal: similarQueryGoal, limit: 3},
+    {
+      query: {
+        enabled: similarQueryGoal.length >= 3,
+        retry: false
+      }
+    }
+  );
+
+  const similarGroups =
+    similarGroupsQuery.data?.status === 200 ? similarGroupsQuery.data.data.slice(0, 3) : [];
+  const showSimilarGroups =
+    similarQueryGoal.length >= 3 && similarGroups.length > 0 && dismissedSimilarGoal !== similarQueryGoal;
+
+  const handleSelectStarter = (starter: ProjectStarter) => {
+    const nextGoal = starter.goal;
+    if (goal.trim() !== nextGoal) {
+      resetDiscovery();
+    }
+    setGoal(nextGoal);
+    setErrorMessage(null);
+    setDismissedSimilarGoal(null);
+    const trimmed = nextGoal.trim();
+    setSimilarQueryGoal(trimmed.length >= 3 ? trimmed : '');
+  };
 
   const isUrl = isSingleHttpUrl(goal);
   const isPending =
@@ -303,6 +347,9 @@ export const GoalIntake = ({
                 const nextValue = event.target.value;
                 setGoal(nextValue);
                 if (errorMessage) setErrorMessage(null);
+                if (nextValue.trim().length < 6 && similarQueryGoal) {
+                  setSimilarQueryGoal('');
+                }
                 if (!nextValue.trim() && (showSuggestions || suggestions.length > 0)) {
                   resetDiscovery();
                 }
@@ -426,6 +473,15 @@ export const GoalIntake = ({
 
             <p className="text-xs text-ink-soft">{PRIORITY_HINT}</p>
           </div>
+
+          {showSimilarGroups && (
+            <SimilarGroupsPanel
+              groups={similarGroups}
+              isDisabled={isPending}
+              onDismiss={() => setDismissedSimilarGoal(similarQueryGoal)}
+              onRequestJoin={setRequestJoinGroup}
+            />
+          )}
 
           {errorMessage && (
             <div
@@ -579,33 +635,13 @@ export const GoalIntake = ({
         )}
       </Card>
 
-      {GOAL_EXAMPLES.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm font-semibold text-ink-soft">یا از یکی از این نمونه‌ها شروع کن:</p>
-          <div className="flex flex-wrap gap-2">
-            {GOAL_EXAMPLES.map((example) => {
-              const isSelected = goal.trim() === example.goal;
-              return (
-                <Chip
-                  key={`${example.category}-${example.label}`}
-                  variant={isSelected ? 'selected' : 'subtle'}
-                  isDisabled={isPending}
-                  onPress={() => {
-                    if (goal.trim() !== example.goal) {
-                      resetDiscovery();
-                    }
-                    setGoal(example.goal);
-                    setErrorMessage(null);
-                  }}
-                >
-                  <span aria-hidden>{example.emoji}</span>
-                  <span>{example.label}</span>
-                </Chip>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <ProjectStartersSection
+        selectedGoal={goal}
+        isDisabled={isPending}
+        onSelectStarter={handleSelectStarter}
+      />
+
+      <RequestJoinDialog group={requestJoinGroup} onClose={() => setRequestJoinGroup(null)} />
     </div>
   );
 };

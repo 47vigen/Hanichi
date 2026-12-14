@@ -32,6 +32,8 @@ export const routes = rootRoute('root.tsx', [
       route('/memory', 'modules/Learner/Page.tsx'),
       route('/groups', 'modules/Groups/Page.tsx'),
       route('/groups/$teamId', 'modules/Groups/modules/Detail/Page.tsx'),
+      route('/chat', 'modules/Chat/Page.tsx'),
+      route('/chat/$conversationId', 'modules/Chat/modules/Thread/Page.tsx'),
       route('/teams', 'modules/Teams/Page.tsx'),
       route('/teams/$teamId', 'modules/Teams/modules/Detail/Page.tsx'),
       route('/teams/$teamId/projects/$teamProjectId', 'modules/Teams/modules/ProjectProgress/Page.tsx'),

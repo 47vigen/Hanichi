@@ -15,6 +15,7 @@ import (
 
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/notifications"
 )
 
 var (
@@ -135,7 +136,10 @@ func (s *Service) AcceptInvite(ctx context.Context, userID uuid.UUID, token stri
 			return err
 		}
 		out, err = loadTeam(ctx, q, teamID, userID)
-		return err
+		if err != nil {
+			return err
+		}
+		return notifyInviteAccepted(ctx, tx, invite.ID, userID, out.Name, teamID)
 	})
 	return out, err
 }
@@ -162,4 +166,17 @@ func (s *Service) addMember(ctx context.Context, tx pgx.Tx, q *sqlc.Queries, tea
 		}
 	}
 	return nil
+}
+
+// notifyInviteAccepted tells the inviter (when the account still exists) that their invite was used.
+func notifyInviteAccepted(ctx context.Context, tx pgx.Tx, inviteID, userID uuid.UUID, teamName string, teamID uuid.UUID) error {
+	var inviter pgtype.UUID
+	var name string
+	if err := tx.QueryRow(ctx, `SELECT i.inviter_id, (SELECT name FROM users WHERE id = $2)
+		FROM team_invites i WHERE i.id = $1`, inviteID, userID).Scan(&inviter, &name); err != nil || !inviter.Valid {
+		return err
+	}
+	return notifications.Notify(ctx, tx, uuid.UUID(inviter.Bytes), api.NotificationKindInviteAccepted,
+		"دعوت‌نامه‌ی شما پذیرفته شد", name+" با دعوت‌نامه‌ی شما به «"+teamName+"» پیوست.",
+		"/teams/"+teamID.String(), userID)
 }

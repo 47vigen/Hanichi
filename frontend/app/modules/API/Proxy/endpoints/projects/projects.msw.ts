@@ -25,6 +25,7 @@ import type {
   DocumentSummary,
   Project,
   ProjectCreate,
+  ProjectStarters,
   ProjectSummary,
   ProjectUpdate,
   Source,
@@ -39,13 +40,14 @@ import {
   getGetDocumentResponseMock,
   getGetProjectResponseMock,
   getListDocumentsResponseMock,
+  getListProjectStartersResponseMock,
   getListProjectsResponseMock,
   getRetrySourceResponseMock,
   getUpdateProjectResponseMock,
   getUploadPdfSourceResponseMock
 } from './projects.faker';
 
-export { getListProjectsResponseMock, getCreateProjectResponseMock, getGetProjectResponseMock, getUpdateProjectResponseMock, getDiscoverSourcesResponseMock, getAddSourceResponseMock, getUploadPdfSourceResponseMock, getRetrySourceResponseMock, getListDocumentsResponseMock, getGetDocumentResponseMock } from './projects.faker';
+export { getListProjectsResponseMock, getCreateProjectResponseMock, getGetProjectResponseMock, getUpdateProjectResponseMock, getDiscoverSourcesResponseMock, getAddSourceResponseMock, getUploadPdfSourceResponseMock, getRetrySourceResponseMock, getListDocumentsResponseMock, getGetDocumentResponseMock, getListProjectStartersResponseMock } from './projects.faker';
 
 
 export const getListProjectsMockHandler = (overrideResponse?: ProjectSummary[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProjectSummary[]> | ProjectSummary[]), options?: RequestHandlerOptions) => {
@@ -187,6 +189,18 @@ export const getGetDocumentMockHandler = (overrideResponse?: Document | ((info: 
       })
   }, options)
 }
+
+export const getListProjectStartersMockHandler = (overrideResponse?: ProjectStarters | ((info: Parameters<HttpResponseResolver>[0]) => Promise<ProjectStarters> | ProjectStarters), options?: RequestHandlerOptions) => {
+  return http.get('*/projects/starters', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getListProjectStartersResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getProjectsMock = () => [
   getListProjectsMockHandler(),
   getCreateProjectMockHandler(),
@@ -199,5 +213,6 @@ export const getProjectsMock = () => [
   getDeleteSourceMockHandler(),
   getRetrySourceMockHandler(),
   getListDocumentsMockHandler(),
-  getGetDocumentMockHandler()
+  getGetDocumentMockHandler(),
+  getListProjectStartersMockHandler()
 ]

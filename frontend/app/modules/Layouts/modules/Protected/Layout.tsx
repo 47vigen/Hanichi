@@ -2,6 +2,7 @@ import {createFileRoute, Outlet, redirect} from '@tanstack/react-router';
 
 import {AppearanceProvider} from '@libs/Appearance';
 import {fetchCurrentUser} from '@libs/Authentication';
+import {RealtimeProvider} from '@libs/Realtime';
 
 import {BadgeUnlockWatcher} from '../../../Progress/components/BadgeUnlockModal';
 
@@ -19,8 +20,10 @@ export const Route = createFileRoute('/_protected')({
   },
   component: () => (
     <AppearanceProvider>
-      <Outlet />
-      <BadgeUnlockWatcher />
+      <RealtimeProvider>
+        <Outlet />
+        <BadgeUnlockWatcher />
+      </RealtimeProvider>
     </AppearanceProvider>
   )
 });

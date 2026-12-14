@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	oapimw "github.com/oapi-codegen/nethttp-middleware"
 
@@ -25,9 +27,12 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/aisettings"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/assessment"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/auth"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/chat"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/comments"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/health"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/learner"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/mcp"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/notifications"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/plan"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/podcast"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/practice"
@@ -37,6 +42,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/reader"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/social"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/teams"
+	"github.com/mahtifarahani/hanichi/backend/internal/realtime"
 )
 
 // handlers composes every module's handler into api.StrictServerInterface.
@@ -57,6 +63,9 @@ type handlers struct {
 	*learner.LearnerHandler
 	*mcp.MCPHandler
 	*social.SocialHandler
+	*chat.ChatHandler
+	*comments.CommentsHandler
+	*notifications.NotificationsHandler
 }
 
 var _ api.StrictServerInterface = handlers{}
@@ -64,6 +73,16 @@ var _ api.StrictServerInterface = handlers{}
 type Server struct {
 	Handler http.Handler
 	Auth    *auth.Service
+	// Hub holds this process's WebSocket connections (GET /api/ws).
+	Hub  *realtime.Hub
+	pool *pgxpool.Pool
+}
+
+// StartRealtime starts the Postgres LISTEN loop that feeds the hub; it stops when ctx ends.
+// The API server calls it once at startup. Without it sockets still connect and answer pings,
+// but events published by REST handlers or the worker are not delivered.
+func (s *Server) StartRealtime(ctx context.Context) {
+	go s.Hub.Listen(ctx, s.pool)
 }
 
 func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, error) {
@@ -96,6 +115,14 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 	planSvc := plan.NewService(pool, inserter, aiSvc)
 	practiceSvc := practice.NewService(pool, inserter, aiSvc)
 	mcpSvc := mcp.NewService(pool, aiSvc, inserter, cfg.PublicBaseURL)
+	hub := realtime.NewHub(log)
+	hub.Unread = func(ctx context.Context, userID uuid.UUID) (api.UnreadCounts, error) {
+		return notifications.Counts(ctx, pool, userID)
+	}
+	hub.LoadMessage = func(ctx context.Context, id uuid.UUID) (api.ChatMessage, error) {
+		return chat.LoadMessage(ctx, pool, id)
+	}
+	hub.OriginPatterns = originPatterns(cfg.PublicBaseURL)
 	impl := handlers{
 		LearnerHandler:    learner.NewHandler(learnerSvc),
 		MCPHandler:        mcp.NewHandler(mcpSvc),
@@ -112,6 +139,10 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		PracticeHandler:   practice.NewHandler(practiceSvc),
 		ProgressHandler:   progress.NewHandler(progressSvc),
 		SocialHandler:     social.NewHandler(social.NewService(pool, progressSvc)),
+		ChatHandler:       chat.NewHandler(chat.NewService(pool)),
+		CommentsHandler:   comments.NewHandler(comments.NewService(pool)),
+
+		NotificationsHandler: notifications.NewHandler(notifications.NewService(pool)),
 	}
 
 	strict := api.NewStrictHandlerWithOptions(impl, []api.StrictMiddlewareFunc{social.PublicProfileHeaders, podcast.AudioRequest}, api.StrictHTTPServerOptions{
@@ -163,9 +194,20 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 		Projects: projectsSvc, Learner: learnerSvc, Assessment: assessmentSvc,
 		Plan: planSvc, Practice: practiceSvc, Progress: progressSvc,
 	}, log))
+	// The WebSocket is a raw route outside the OpenAPI spec; it authenticates with the session cookie.
+	root.With(auth.Middleware(authSvc)).Get("/api/ws", hub.Handler())
 	root.Mount("/api", apiRouter)
 
-	return &Server{Handler: root, Auth: authSvc}, nil
+	return &Server{Handler: root, Auth: authSvc, Hub: hub, pool: pool}, nil
+}
+
+// originPatterns lets the public site's host (with port) open WebSockets even when a proxy rewrites Host.
+func originPatterns(publicBaseURL string) []string {
+	u, err := url.Parse(publicBaseURL)
+	if err != nil || u.Host == "" {
+		return nil
+	}
+	return []string{u.Host}
 }
 
 // limitUploadBody caps the size of a PDF upload request before anything reads it.

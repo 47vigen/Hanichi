@@ -1,6 +1,17 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link} from '@tanstack/react-router';
-import {BarChart3, Brain, CalendarCheck, Layers, Pin, PinOff, Plus, Settings, Users} from 'lucide-react';
+import {
+  BarChart3,
+  Brain,
+  CalendarCheck,
+  Layers,
+  MessageCircle,
+  Pin,
+  PinOff,
+  Plus,
+  Settings,
+  Users
+} from 'lucide-react';
 import {type MouseEvent, useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
@@ -11,6 +22,7 @@ import {
   useUpdateProject
 } from '@API/Proxy/endpoints/projects/projects';
 import type {ProjectSummary} from '@API/Proxy/types';
+import {formatUnreadBadge, useUnreadCountsLive} from '@Notifications/index';
 import {ENTRY_COPY} from '@Practice/constants';
 
 import {BidiText} from '@components/ui/BidiText';
@@ -27,6 +39,7 @@ export const Sidebar = ({className}: SidebarProps) => {
   const queryClient = useQueryClient();
   const projectsQuery = useListProjects();
   const updateProject = useUpdateProject();
+  const {chat: unreadChat} = useUnreadCountsLive();
   const [pendingProjectId, setPendingProjectId] = useState<string | null>(null);
 
   const projects = useMemo(
@@ -150,6 +163,17 @@ export const Sidebar = ({className}: SidebarProps) => {
         <Link to="/groups" activeProps={{className: navItemActive}} className={navItem}>
           <Users className="size-4" />
           گروه‌ها
+        </Link>
+        <Link to="/chat" activeProps={{className: navItemActive}} className={cn(navItem, 'justify-between')}>
+          <span className="flex items-center gap-2.5">
+            <MessageCircle className="size-4" />
+            پیام‌ها
+          </span>
+          {unreadChat > 0 && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-black text-on-accent">
+              {formatUnreadBadge(unreadChat)}
+            </span>
+          )}
         </Link>
         <Link to="/settings" activeProps={{className: navItemActive}} className={navItem}>
           <Settings className="size-4" />

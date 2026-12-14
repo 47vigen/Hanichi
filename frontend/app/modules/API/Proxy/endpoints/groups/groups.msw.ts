@@ -27,6 +27,7 @@ import type {
   JoinRequestCreate,
   ProjectCloneResult,
   ProjectToGroupInput,
+  SimilarGroup,
   Team
 } from '../../types';
 
@@ -35,6 +36,7 @@ import {
   getCloneGroupProjectResponseMock,
   getConvertProjectToGroupResponseMock,
   getExploreGroupsResponseMock,
+  getFindSimilarGroupsResponseMock,
   getGetGroupResponseMock,
   getJoinGroupResponseMock,
   getListGroupCategoriesResponseMock,
@@ -46,7 +48,7 @@ import {
   getRequestToJoinGroupResponseMock
 } from './groups.faker';
 
-export { getExploreGroupsResponseMock, getListGroupCategoriesResponseMock, getGetGroupResponseMock, getJoinGroupResponseMock, getRequestToJoinGroupResponseMock, getRateGroupResponseMock, getListGroupRatingsResponseMock, getCloneGroupProjectResponseMock, getListTeamJoinRequestsResponseMock, getApproveTeamJoinRequestResponseMock, getRejectTeamJoinRequestResponseMock, getListMyJoinRequestsResponseMock, getConvertProjectToGroupResponseMock } from './groups.faker';
+export { getExploreGroupsResponseMock, getListGroupCategoriesResponseMock, getGetGroupResponseMock, getJoinGroupResponseMock, getRequestToJoinGroupResponseMock, getRateGroupResponseMock, getListGroupRatingsResponseMock, getCloneGroupProjectResponseMock, getListTeamJoinRequestsResponseMock, getApproveTeamJoinRequestResponseMock, getRejectTeamJoinRequestResponseMock, getListMyJoinRequestsResponseMock, getConvertProjectToGroupResponseMock, getFindSimilarGroupsResponseMock } from './groups.faker';
 
 
 export const getExploreGroupsMockHandler = (overrideResponse?: GroupPage | ((info: Parameters<HttpResponseResolver>[0]) => Promise<GroupPage> | GroupPage), options?: RequestHandlerOptions) => {
@@ -224,6 +226,18 @@ export const getConvertProjectToGroupMockHandler = (overrideResponse?: Team | ((
       })
   }, options)
 }
+
+export const getFindSimilarGroupsMockHandler = (overrideResponse?: SimilarGroup[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<SimilarGroup[]> | SimilarGroup[]), options?: RequestHandlerOptions) => {
+  return http.get('*/groups/similar', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getFindSimilarGroupsResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getGroupsMock = () => [
   getExploreGroupsMockHandler(),
   getListGroupCategoriesMockHandler(),
@@ -239,5 +253,6 @@ export const getGroupsMock = () => [
   getRejectTeamJoinRequestMockHandler(),
   getListMyJoinRequestsMockHandler(),
   getCancelMyJoinRequestMockHandler(),
-  getConvertProjectToGroupMockHandler()
+  getConvertProjectToGroupMockHandler(),
+  getFindSimilarGroupsMockHandler()
 ]

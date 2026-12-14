@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/riverqueue/river"
@@ -20,6 +22,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/notifications"
 )
 
 type Worker struct {
@@ -266,5 +269,23 @@ func (s *Service) generate(ctx context.Context, args jobs.PodcastArgs) error {
 	if err != nil || updated == 0 {
 		return errors.Join(err, s.store.Remove(path))
 	}
+	s.notifyReady(ctx, row)
 	return nil
+}
+
+// notifyReady tells the learner their podcast finished. The podcast is already saved, so a failed
+// notification only gets logged.
+func (s *Service) notifyReady(ctx context.Context, row sqlc.StepPodcast) {
+	var projectID uuid.UUID
+	var stepTitle string
+	if err := s.pool.QueryRow(ctx, `SELECT pl.project_id, st.title FROM plan_steps st JOIN plans pl ON pl.id = st.plan_id
+		WHERE st.id = $1`, row.StepID).Scan(&projectID, &stepTitle); err != nil {
+		slog.WarnContext(ctx, "podcast notification: load step", "err", err)
+		return
+	}
+	if err := notifications.Notify(ctx, s.pool, row.UserID, api.NotificationKindPodcastReady,
+		"پادکست آماده شد", "پادکست گام «"+stepTitle+"» آماده‌ی شنیدن است.",
+		"/projects/"+projectID.String()+"?step="+row.StepID.String(), uuid.Nil); err != nil {
+		slog.WarnContext(ctx, "podcast notification", "err", err)
+	}
 }

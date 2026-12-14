@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {ChevronDown, Flame, Layers, LogOut, Settings} from 'lucide-react';
+import {ChevronDown, Flame, Layers, LogOut, MessageCircle, Settings} from 'lucide-react';
 import {type ReactNode, useMemo} from 'react';
 import {Button as AriaButton, Dialog, DialogTrigger, Popover} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
@@ -8,6 +8,7 @@ import {cn} from 'tailwind-variants';
 import {useLogout} from '@API/Proxy/endpoints/auth/auth';
 import {useGetProgress} from '@API/Proxy/endpoints/progress/progress';
 import {useGetToday} from '@API/Proxy/endpoints/today/today';
+import {formatUnreadBadge, NotificationsBell, useUnreadCountsLive} from '@Notifications/index';
 import {ENTRY_COPY} from '@Practice/constants';
 import {ReaderSettingsPopover} from '@Reader/components/ReaderSettingsPopover';
 
@@ -213,6 +214,7 @@ export const AppBar = ({
   containerClassName
 }: AppBarProps) => {
   const summary = useTodayHeaderSummary(!hideTodayProgress);
+  const {chat: unreadChat} = useUnreadCountsLive();
 
   return (
     <header className={cn('sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur', className)}>
@@ -263,6 +265,23 @@ export const AppBar = ({
           {/* Desktop controls */}
           <div className="hidden items-center gap-2 md:flex">
             {!hideTodayProgress && summary && <CompactTodayProgress summary={summary} />}
+            <Link
+              to="/chat"
+              title="پیام‌ها"
+              aria-label={unreadChat > 0 ? `پیام‌ها (${toFaNumber(unreadChat)} خوانده‌نشده)` : 'پیام‌ها'}
+              className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
+            >
+              <MessageCircle className="size-4" aria-hidden="true" />
+              {unreadChat > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -end-1 -top-1 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-black text-on-accent ring-2 ring-paper"
+                >
+                  {formatUnreadBadge(unreadChat)}
+                </span>
+              )}
+            </Link>
+            <NotificationsBell />
             <ReaderSettingsPopover placement="bottom end" />
             <UserMenu />
           </div>

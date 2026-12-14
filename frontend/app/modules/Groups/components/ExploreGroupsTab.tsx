@@ -152,7 +152,7 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
           <div
             role="group"
             aria-label="مرتب‌سازی"
-            className="inline-flex w-fit items-center gap-1 rounded-full border border-line bg-paper/70 p-1"
+            className="flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper/70 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap"
           >
             {GROUP_SORT_OPTIONS.map((opt) => {
               const isSelected = filters.sort === opt.value;
@@ -177,7 +177,7 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
           <div
             role="group"
             aria-label="فیلتر دسترسی"
-            className="inline-flex w-fit items-center gap-1 rounded-full border border-line bg-paper/70 p-1"
+            className="flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-line bg-paper/70 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap"
           >
             {GROUP_ACCESS_FILTER_OPTIONS.map((opt) => {
               const currentAccess = filters.access ?? 'all';
@@ -203,7 +203,11 @@ export const ExploreGroupsTab = ({filters, onFiltersChange}: ExploreGroupsTabPro
         </div>
 
         {/* Category chips */}
-        <div role="group" aria-label="فیلتر دسته‌بندی" className="flex flex-wrap items-center gap-1.5">
+        <div
+          role="group"
+          aria-label="فیلتر دسته‌بندی"
+          className="-mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden [&>*]:shrink-0"
+        >
           <Chip
             variant={!filters.category ? 'selected' : 'subtle'}
             onPress={() => onFiltersChange({category: undefined})}

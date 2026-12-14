@@ -57,7 +57,7 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
       <Tabs defaultSelectedKey={defaultTab} className="flex flex-col gap-6">
         <TabList
           aria-label="بخش‌های تنظیمات"
-          className="inline-flex w-fit flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1"
+          className="flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap"
         >
           <Tab
             id="appearance"

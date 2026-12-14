@@ -5,6 +5,7 @@ import {
   Globe,
   Link2,
   Lock,
+  MessageCircle,
   RefreshCw,
   Settings,
   Star,
@@ -15,6 +16,7 @@ import {useMemo} from 'react';
 import {Tab, TabList, TabPanel, Tabs} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
+import {useListConversations} from '@API/Proxy/endpoints/chat/chat';
 import {useGetGroup, useListGroupRatings} from '@API/Proxy/endpoints/groups/groups';
 import {useGetTeam} from '@API/Proxy/endpoints/teams/teams';
 import {GroupCodeCopy, GroupRatingWidget, GroupReviewsList} from '@Groups/components';
@@ -58,6 +60,11 @@ function TeamDetailPage() {
   const groupCard = groupCardQuery.data?.status === 200 ? groupCardQuery.data.data : undefined;
 
   const ratingsQuery = useListGroupRatings(teamId, {query: {enabled: Boolean(team)}});
+  const conversationsQuery = useListConversations({query: {enabled: Boolean(team), staleTime: 60_000}});
+  const groupConversation = useMemo(() => {
+    if (conversationsQuery.data?.status !== 200) return undefined;
+    return conversationsQuery.data.data.find((c) => c.kind === 'group' && c.teamId === teamId);
+  }, [conversationsQuery.data, teamId]);
   const reviews = useMemo(
     () => (ratingsQuery.data?.status === 200 ? ratingsQuery.data.data : []),
     [ratingsQuery.data]
@@ -153,9 +160,30 @@ function TeamDetailPage() {
               )}
             </div>
 
-            <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
-              <BidiText>{team.name}</BidiText>
-            </h1>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">
+                <BidiText>{team.name}</BidiText>
+              </h1>
+
+              {groupConversation ? (
+                <Link
+                  to="/chat/$conversationId"
+                  params={{conversationId: groupConversation.id}}
+                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-accent px-4 text-sm font-bold text-on-accent transition outline-none hover:bg-accent/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  گفتگوی گروه
+                </Link>
+              ) : (
+                <Link
+                  to="/chat"
+                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line bg-paper px-4 text-sm font-bold text-ink transition outline-none hover:border-ink/40 focus-visible:ring-4 focus-visible:ring-accent/30"
+                >
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  گفتگوی گروه
+                </Link>
+              )}
+            </div>
 
             {team.description && (
               <p className="max-w-3xl text-sm leading-relaxed text-ink-soft">
@@ -167,7 +195,7 @@ function TeamDetailPage() {
           <Tabs defaultSelectedKey="projects" className="flex flex-col gap-6">
             <TabList
               aria-label="بخش‌های گروه"
-              className="flex flex-wrap items-center gap-1.5 border-b border-line pb-4"
+              className="flex flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0 [&>*]:whitespace-nowrap"
             >
               <Tab id="projects" className={tabClasses}>
                 <BookOpen className="size-4" aria-hidden="true" />

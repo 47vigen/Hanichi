@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -13,6 +14,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/notifications"
 )
 
 var (
@@ -146,6 +148,9 @@ func (s *Service) editStep(ctx context.Context, userID, projectID uuid.UUID, edi
 		}
 		row, err = s.applyManualStep(ctx, tx, q, row, steps, edit)
 		if err != nil {
+			return err
+		}
+		if err := notifyPlanUpdated(ctx, tx, row.ID, userID); err != nil {
 			return err
 		}
 		out, err = s.planView(ctx, q, row)
@@ -356,4 +361,47 @@ func replaceManualTasks(ctx context.Context, q *sqlc.Queries, row sqlc.Plan, ste
 		created[i] = manualTask{PlanChangeTask: task.PlanChangeTask, parentTaskID: pgtype.UUID{Bytes: id, Valid: true}}
 	}
 	return created, removed, nil
+}
+
+// planUpdatedWindow merges a burst of edits into one unread notification per member.
+const planUpdatedWindow = 10 * time.Minute
+
+// notifyPlanUpdated tells the members whose copies follow this plan that the manager changed it.
+// It runs once per edit (a batch of field changes), not per propagated field.
+func notifyPlanUpdated(ctx context.Context, tx pgx.Tx, sourcePlanID, editorID uuid.UUID) error {
+	rows, err := tx.Query(ctx, `SELECT c.user_id, c.project_id, p.title, u.name
+		FROM team_projects tp
+		JOIN team_project_copies c ON c.team_project_id = tp.id
+		JOIN projects p ON p.id = tp.manager_project_id
+		JOIN users u ON u.id = tp.manager_id
+		WHERE tp.source_plan_id = $1 AND c.user_id <> $2
+		ORDER BY c.user_id`, sourcePlanID, editorID)
+	if err != nil {
+		return err
+	}
+	type recipient struct {
+		user, project uuid.UUID
+		title, editor string
+	}
+	var recipients []recipient
+	for rows.Next() {
+		var r recipient
+		if err := rows.Scan(&r.user, &r.project, &r.title, &r.editor); err != nil {
+			rows.Close()
+			return err
+		}
+		recipients = append(recipients, r)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, r := range recipients {
+		if err := notifications.NotifyOnce(ctx, tx, planUpdatedWindow, r.user, api.NotificationKindPlanUpdated,
+			"برنامه‌ی پروژه به‌روز شد", r.editor+" برنامه‌ی «"+r.title+"» را ویرایش کرد.",
+			"/projects/"+r.project.String(), editorID); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -20,6 +20,7 @@ import { Route as modulesPublicProfilePageRouteImport } from './modules/PublicPr
 import { Route as modulesOnboardingPageRouteImport } from './modules/Onboarding/Page'
 import { Route as modulesPracticeModulesReviewPageRouteImport } from './modules/Practice/modules/Review/Page'
 import { Route as modulesHomePageRouteImport } from './modules/Home/Page'
+import { Route as modulesChatPageRouteImport } from './modules/Chat/Page'
 import { Route as modulesGroupsPageRouteImport } from './modules/Groups/Page'
 import { Route as modulesLearnerPageRouteImport } from './modules/Learner/Page'
 import { Route as modulesProfilePageRouteImport } from './modules/Profile/Page'
@@ -28,6 +29,7 @@ import { Route as modulesSettingsPageRouteImport } from './modules/Settings/Page
 import { Route as modulesTeamsPageRouteImport } from './modules/Teams/Page'
 import { Route as modulesPracticeModulesExercisePageRouteImport } from './modules/Practice/modules/Exercise/Page'
 import { Route as modulesPlanModulesTaskPageRouteImport } from './modules/Plan/modules/Task/Page'
+import { Route as modulesChatModulesThreadPageRouteImport } from './modules/Chat/modules/Thread/Page'
 import { Route as modulesGroupsModulesDetailPageRouteImport } from './modules/Groups/modules/Detail/Page'
 import { Route as modulesProjectsModulesDetailPageRouteImport } from './modules/Projects/modules/Detail/Page'
 import { Route as modulesProjectsModulesNewPageRouteImport } from './modules/Projects/modules/New/Page'
@@ -102,6 +104,11 @@ const modulesHomePageRoute = modulesHomePageRouteImport.update({
   path: '/',
   getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
 } as any)
+const modulesChatPageRoute = modulesChatPageRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
+} as any)
 const modulesGroupsPageRoute = modulesGroupsPageRouteImport.update({
   id: '/groups',
   path: '/groups',
@@ -143,6 +150,12 @@ const modulesPlanModulesTaskPageRoute =
     id: '/tasks/$taskId',
     path: '/tasks/$taskId',
     getParentRoute: () => modulesLayoutsModulesFocusLayoutRoute,
+  } as any)
+const modulesChatModulesThreadPageRoute =
+  modulesChatModulesThreadPageRouteImport.update({
+    id: '/chat/$conversationId',
+    path: '/chat/$conversationId',
+    getParentRoute: () => modulesLayoutsModulesPageLayoutRoute,
   } as any)
 const modulesGroupsModulesDetailPageRoute =
   modulesGroupsModulesDetailPageRouteImport.update({
@@ -241,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/u/$handle': typeof modulesPublicProfilePageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/review': typeof modulesPracticeModulesReviewPageRoute
+  '/chat': typeof modulesChatPageRoute
   '/groups': typeof modulesGroupsPageRoute
   '/memory': typeof modulesLearnerPageRoute
   '/profile': typeof modulesProfilePageRoute
@@ -249,6 +263,7 @@ export interface FileRoutesByFullPath {
   '/teams': typeof modulesTeamsPageRoute
   '/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
+  '/chat/$conversationId': typeof modulesChatModulesThreadPageRoute
   '/groups/$teamId': typeof modulesGroupsModulesDetailPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
@@ -273,6 +288,7 @@ export interface FileRoutesByTo {
   '/u/$handle': typeof modulesPublicProfilePageRoute
   '/onboarding': typeof modulesOnboardingPageRoute
   '/review': typeof modulesPracticeModulesReviewPageRoute
+  '/chat': typeof modulesChatPageRoute
   '/groups': typeof modulesGroupsPageRoute
   '/memory': typeof modulesLearnerPageRoute
   '/profile': typeof modulesProfilePageRoute
@@ -281,6 +297,7 @@ export interface FileRoutesByTo {
   '/teams': typeof modulesTeamsPageRoute
   '/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
+  '/chat/$conversationId': typeof modulesChatModulesThreadPageRoute
   '/groups/$teamId': typeof modulesGroupsModulesDetailPageRoute
   '/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/projects/new': typeof modulesProjectsModulesNewPageRoute
@@ -310,6 +327,7 @@ export interface FileRoutesById {
   '/_protected/_page/': typeof modulesHomePageRoute
   '/_protected/_focus/onboarding': typeof modulesOnboardingPageRoute
   '/_protected/_focus/review': typeof modulesPracticeModulesReviewPageRoute
+  '/_protected/_page/chat': typeof modulesChatPageRoute
   '/_protected/_page/groups': typeof modulesGroupsPageRoute
   '/_protected/_page/memory': typeof modulesLearnerPageRoute
   '/_protected/_page/profile': typeof modulesProfilePageRoute
@@ -318,6 +336,7 @@ export interface FileRoutesById {
   '/_protected/_page/teams': typeof modulesTeamsPageRoute
   '/_protected/_focus/exercises/$exerciseId': typeof modulesPracticeModulesExercisePageRoute
   '/_protected/_focus/tasks/$taskId': typeof modulesPlanModulesTaskPageRoute
+  '/_protected/_page/chat/$conversationId': typeof modulesChatModulesThreadPageRoute
   '/_protected/_page/groups/$teamId': typeof modulesGroupsModulesDetailPageRoute
   '/_protected/_page/projects/$projectId': typeof modulesProjectsModulesDetailPageRoute
   '/_protected/_page/projects/new': typeof modulesProjectsModulesNewPageRoute
@@ -344,6 +363,7 @@ export interface FileRouteTypes {
     | '/u/$handle'
     | '/onboarding'
     | '/review'
+    | '/chat'
     | '/groups'
     | '/memory'
     | '/profile'
@@ -352,6 +372,7 @@ export interface FileRouteTypes {
     | '/teams'
     | '/exercises/$exerciseId'
     | '/tasks/$taskId'
+    | '/chat/$conversationId'
     | '/groups/$teamId'
     | '/projects/$projectId'
     | '/projects/new'
@@ -376,6 +397,7 @@ export interface FileRouteTypes {
     | '/u/$handle'
     | '/onboarding'
     | '/review'
+    | '/chat'
     | '/groups'
     | '/memory'
     | '/profile'
@@ -384,6 +406,7 @@ export interface FileRouteTypes {
     | '/teams'
     | '/exercises/$exerciseId'
     | '/tasks/$taskId'
+    | '/chat/$conversationId'
     | '/groups/$teamId'
     | '/projects/$projectId'
     | '/projects/new'
@@ -412,6 +435,7 @@ export interface FileRouteTypes {
     | '/_protected/_page/'
     | '/_protected/_focus/onboarding'
     | '/_protected/_focus/review'
+    | '/_protected/_page/chat'
     | '/_protected/_page/groups'
     | '/_protected/_page/memory'
     | '/_protected/_page/profile'
@@ -420,6 +444,7 @@ export interface FileRouteTypes {
     | '/_protected/_page/teams'
     | '/_protected/_focus/exercises/$exerciseId'
     | '/_protected/_focus/tasks/$taskId'
+    | '/_protected/_page/chat/$conversationId'
     | '/_protected/_page/groups/$teamId'
     | '/_protected/_page/projects/$projectId'
     | '/_protected/_page/projects/new'
@@ -523,6 +548,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof modulesHomePageRouteImport
       parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
+    '/_protected/_page/chat': {
+      id: '/_protected/_page/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof modulesChatPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
+    }
     '/_protected/_page/groups': {
       id: '/_protected/_page/groups'
       path: '/groups'
@@ -578,6 +610,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/tasks/$taskId'
       preLoaderRoute: typeof modulesPlanModulesTaskPageRouteImport
       parentRoute: typeof modulesLayoutsModulesFocusLayoutRoute
+    }
+    '/_protected/_page/chat/$conversationId': {
+      id: '/_protected/_page/chat/$conversationId'
+      path: '/chat/$conversationId'
+      fullPath: '/chat/$conversationId'
+      preLoaderRoute: typeof modulesChatModulesThreadPageRouteImport
+      parentRoute: typeof modulesLayoutsModulesPageLayoutRoute
     }
     '/_protected/_page/groups/$teamId': {
       id: '/_protected/_page/groups/$teamId'
@@ -730,12 +769,14 @@ const modulesLayoutsModulesFocusLayoutRouteWithChildren =
 
 interface modulesLayoutsModulesPageLayoutRouteChildren {
   modulesHomePageRoute: typeof modulesHomePageRoute
+  modulesChatPageRoute: typeof modulesChatPageRoute
   modulesGroupsPageRoute: typeof modulesGroupsPageRoute
   modulesLearnerPageRoute: typeof modulesLearnerPageRoute
   modulesProfilePageRoute: typeof modulesProfilePageRoute
   modulesProgressPageRoute: typeof modulesProgressPageRoute
   modulesSettingsPageRoute: typeof modulesSettingsPageRoute
   modulesTeamsPageRoute: typeof modulesTeamsPageRoute
+  modulesChatModulesThreadPageRoute: typeof modulesChatModulesThreadPageRoute
   modulesGroupsModulesDetailPageRoute: typeof modulesGroupsModulesDetailPageRoute
   modulesProjectsModulesDetailPageRoute: typeof modulesProjectsModulesDetailPageRoute
   modulesProjectsModulesNewPageRoute: typeof modulesProjectsModulesNewPageRoute
@@ -753,12 +794,14 @@ interface modulesLayoutsModulesPageLayoutRouteChildren {
 const modulesLayoutsModulesPageLayoutRouteChildren: modulesLayoutsModulesPageLayoutRouteChildren =
   {
     modulesHomePageRoute: modulesHomePageRoute,
+    modulesChatPageRoute: modulesChatPageRoute,
     modulesGroupsPageRoute: modulesGroupsPageRoute,
     modulesLearnerPageRoute: modulesLearnerPageRoute,
     modulesProfilePageRoute: modulesProfilePageRoute,
     modulesProgressPageRoute: modulesProgressPageRoute,
     modulesSettingsPageRoute: modulesSettingsPageRoute,
     modulesTeamsPageRoute: modulesTeamsPageRoute,
+    modulesChatModulesThreadPageRoute: modulesChatModulesThreadPageRoute,
     modulesGroupsModulesDetailPageRoute: modulesGroupsModulesDetailPageRoute,
     modulesProjectsModulesDetailPageRoute:
       modulesProjectsModulesDetailPageRoute,

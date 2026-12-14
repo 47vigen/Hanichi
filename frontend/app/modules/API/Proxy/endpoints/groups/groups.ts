@@ -31,6 +31,7 @@ import type {
   BadRequestResponse,
   Error,
   ExploreGroupsParams,
+  FindSimilarGroupsParams,
   ForbiddenResponse,
   GroupCard,
   GroupCategoryCount,
@@ -43,6 +44,7 @@ import type {
   ProjectCloneResult,
   ProjectToGroupInput,
   QuotaExceededResponse,
+  SimilarGroup,
   Team,
   UnauthorizedResponse
 } from '../../types';
@@ -1798,3 +1800,135 @@ export const useConvertProjectToGroup = <TError = ErrorType<BadRequestResponse |
       > => {
       return useMutation(getConvertProjectToGroupMutationOptions(options), queryClient);
     }
+    export type findSimilarGroupsResponse200 = {
+  data: SimilarGroup[]
+  status: 200
+}
+
+export type findSimilarGroupsResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type findSimilarGroupsResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type findSimilarGroupsResponseSuccess = (findSimilarGroupsResponse200) & {
+  headers: Headers;
+};
+export type findSimilarGroupsResponseError = (findSimilarGroupsResponse400 | findSimilarGroupsResponse401) & {
+  headers: Headers;
+};
+
+export type findSimilarGroupsResponse = (findSimilarGroupsResponseSuccess | findSimilarGroupsResponseError)
+
+export const getFindSimilarGroupsUrl = (params?: FindSimilarGroupsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/groups/similar?${stringifiedParams}` : `/api/groups/similar`
+}
+
+/**
+ * @summary Groups whose name, description or projects resemble a goal I am about to create, so I can join or clone instead of starting from scratch
+ */
+export const findSimilarGroups = async (params?: FindSimilarGroupsParams, options?: Parameters<typeof customFetch>[1]): Promise<findSimilarGroupsResponse> => {
+
+  return customFetch<findSimilarGroupsResponse>(getFindSimilarGroupsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getFindSimilarGroupsQueryKey = (params?: FindSimilarGroupsParams,) => {
+    const queryKey = [
+    `/api/groups/similar`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof findSimilarGroups>>, ErrorType<BadRequestResponse | UnauthorizedResponse>>;
+    }
+
+
+export const getFindSimilarGroupsQueryOptions = <TData = Awaited<ReturnType<typeof findSimilarGroups>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(params?: FindSimilarGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findSimilarGroups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFindSimilarGroupsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof findSimilarGroups>>> = ({ signal }) => findSimilarGroups(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof findSimilarGroups>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findSimilarGroups>>, TError> }
+}
+
+export type FindSimilarGroupsQueryResult = NonNullable<Awaited<ReturnType<typeof findSimilarGroups>>>
+export type FindSimilarGroupsQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse>
+
+
+/** @summary Groups whose name, description or projects resemble a goal I am about to create, so I can join or clone instead of starting from scratch */
+export function useFindSimilarGroups<TData = Awaited<ReturnType<typeof findSimilarGroups>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params: undefined |  FindSimilarGroupsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof findSimilarGroups>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findSimilarGroups>>,
+          TError,
+          Awaited<ReturnType<typeof findSimilarGroups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findSimilarGroups>>, TError> }
+/** @summary Groups whose name, description or projects resemble a goal I am about to create, so I can join or clone instead of starting from scratch */
+export function useFindSimilarGroups<TData = Awaited<ReturnType<typeof findSimilarGroups>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params?: FindSimilarGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findSimilarGroups>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof findSimilarGroups>>,
+          TError,
+          Awaited<ReturnType<typeof findSimilarGroups>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findSimilarGroups>>, TError> }
+/** @summary Groups whose name, description or projects resemble a goal I am about to create, so I can join or clone instead of starting from scratch */
+export function useFindSimilarGroups<TData = Awaited<ReturnType<typeof findSimilarGroups>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params?: FindSimilarGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findSimilarGroups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findSimilarGroups>>, TError> }
+/** @summary Groups whose name, description or projects resemble a goal I am about to create, so I can join or clone instead of starting from scratch */
+export function useFindSimilarGroups<TData = Awaited<ReturnType<typeof findSimilarGroups>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse>>(
+ params?: FindSimilarGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof findSimilarGroups>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findSimilarGroups>>, TError> } {
+
+  const queryOptions = getFindSimilarGroupsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof findSimilarGroups>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

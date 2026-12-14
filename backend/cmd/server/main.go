@@ -55,6 +55,7 @@ func run() error {
 	}
 
 	go cleanupSessions(ctx, srv, log)
+	srv.StartRealtime(ctx)
 
 	httpSrv := &http.Server{
 		Addr:              cfg.HTTPAddr,

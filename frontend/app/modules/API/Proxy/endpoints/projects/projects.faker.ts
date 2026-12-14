@@ -13,7 +13,9 @@ import {
 } from '@faker-js/faker';
 
 import {
+  GroupCategory,
   PriorityLevel,
+  ProjectStarterSource,
   ProjectStatus,
   SourceKind,
   SourceStatus,
@@ -24,6 +26,7 @@ import type {
   Document,
   DocumentSummary,
   Project,
+  ProjectStarters,
   ProjectSummary,
   Source
 } from '../../types';
@@ -48,4 +51,6 @@ export const getRetrySourceResponseMock = (overrideResponse: Partial<Extract<Sou
 export const getListDocumentsResponseMock = (overrideResponse?: DocumentSummary[]): DocumentSummary[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.uuid(), sourceId: faker.string.uuid(), title: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), position: faker.number.int(), charCount: faker.number.int(), lang: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])})))
 
 export const getGetDocumentResponseMock = (): Document => ({...{id: faker.string.uuid(), sourceId: faker.string.uuid(), title: faker.string.alpha({length: {min: 10, max: 20}}), url: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), position: faker.number.int(), charCount: faker.number.int(), lang: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])},...{format: faker.helpers.arrayElement(['markdown'] as const), content: faker.string.alpha({length: {min: 10, max: 20}})},})
+
+export const getListProjectStartersResponseMock = (overrideResponse: Partial<Extract<ProjectStarters, object>> = {}): ProjectStarters => ({items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({goal: faker.string.alpha({length: {min: 10, max: 20}}), label: faker.string.alpha({length: {min: 10, max: 20}}), emoji: faker.string.alpha({length: {min: 10, max: 20}}), category: faker.helpers.arrayElement([faker.helpers.arrayElement(Object.values(GroupCategory)),null,]), source: faker.helpers.arrayElement(Object.values(ProjectStarterSource)), reason: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), teamId: faker.helpers.arrayElement([faker.string.uuid(), null]), teamProjectId: faker.helpers.arrayElement([faker.string.uuid(), null]), memberCount: faker.helpers.arrayElement([faker.number.int(), null])})), generatedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]), canRefresh: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), refreshing: faker.helpers.arrayElement([faker.datatype.boolean(), undefined]), ...overrideResponse})
 

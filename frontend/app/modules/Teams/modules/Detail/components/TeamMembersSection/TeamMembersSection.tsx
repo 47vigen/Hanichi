@@ -1,8 +1,9 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {useNavigate} from '@tanstack/react-router';
-import {LogOut, Trash2} from 'lucide-react';
+import {Loader2, LogOut, MessageCircle, Trash2} from 'lucide-react';
 import {useState} from 'react';
 
+import {getListConversationsQueryKey, useOpenDirectConversation} from '@API/Proxy/endpoints/chat/chat';
 import {
   getGetTeamQueryKey,
   getListTeamsQueryKey,
@@ -10,6 +11,7 @@ import {
   useUpdateTeamMember
 } from '@API/Proxy/endpoints/teams/teams';
 import type {Team, TeamMember, TeamRole} from '@API/Proxy/types';
+import {getChatErrorMessage} from '@Chat/utils';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
@@ -36,8 +38,30 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
 
   const isManager = isTeamManagerRole(team.myRole);
   const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
+  const [messagingUserId, setMessagingUserId] = useState<string | null>(null);
   const [roleError, setRoleError] = useState<string | null>(null);
   const [removingMember, setRemovingMember] = useState<TeamMember | null>(null);
+
+  const openDirect = useOpenDirectConversation({
+    mutation: {
+      onSuccess: async (res) => {
+        if (res.status === 200) {
+          setRoleError(null);
+          await queryClient.invalidateQueries({queryKey: getListConversationsQueryKey()});
+          await navigate({
+            to: '/chat/$conversationId',
+            params: {conversationId: res.data.id}
+          });
+        }
+      },
+      onError: (error) => {
+        setRoleError(getChatErrorMessage(error, 'شروع گفتگو انجام نشد.'));
+      },
+      onSettled: () => {
+        setMessagingUserId(null);
+      }
+    }
+  });
 
   const updateMember = useUpdateTeamMember({
     mutation: {
@@ -137,6 +161,28 @@ export const TeamMembersSection = ({team}: TeamMembersSectionProps) => {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2 sm:justify-end">
+                  {!isSelf && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      isDisabled={Boolean(messagingUserId)}
+                      onPress={() => {
+                        setRoleError(null);
+                        setMessagingUserId(member.userId);
+                        openDirect.mutate({data: {userId: member.userId}});
+                      }}
+                      className="h-9 border-line px-3 text-xs"
+                    >
+                      {messagingUserId === member.userId ? (
+                        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <MessageCircle className="size-3.5" aria-hidden="true" />
+                      )}
+                      پیام
+                    </Button>
+                  )}
+
                   {canEditRole && (
                     <div className="w-36">
                       <Select

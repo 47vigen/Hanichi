@@ -247,6 +247,13 @@ func TestTeamsAPI(t *testing.T) {
 		copied.Steps[1].Tasks[1].Id == copiedSecond.Tasks[1].Id {
 		t.Fatalf("propagated plan = %+v", copied)
 	}
+	// Two manager edits in a row leave the member one unread plan_updated notification, none for the editor.
+	if got := lookup("SELECT count(*)::text FROM notifications WHERE user_id = $1 AND kind = 'plan_updated'", memberID); got != "1" {
+		t.Fatalf("member plan_updated notifications = %s", got)
+	}
+	if got := lookup("SELECT count(*)::text FROM notifications WHERE user_id = $1 AND kind = 'plan_updated'", managerID); got != "0" {
+		t.Fatalf("editor plan_updated notifications = %s", got)
+	}
 	check(manager, "POST", "/api/projects/"+projectID+"/plan/steps",
 		map[string]any{"title": "قدم تازه", "afterStepId": second, "summary": "خلاصه", "tasks": replacement}, 201, "", &edited)
 	added := edited.Steps[1]

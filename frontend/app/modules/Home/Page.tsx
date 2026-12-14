@@ -454,7 +454,7 @@ function HomePage() {
                 </span>
                 <Link
                   to="/progress"
-                  className="inline-flex items-center gap-1.5 font-semibold text-ink transition outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/40"
+                  className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 font-semibold whitespace-nowrap text-ink transition outline-none hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/40"
                 >
                   {progress.streak.current > 0 && (
                     <span className="inline-flex items-center gap-1">

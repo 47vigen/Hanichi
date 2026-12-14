@@ -19,7 +19,7 @@ export type PageTitleProps = {
  */
 export const PageTitle = ({title, subtitle, actions, customTitle, className}: PageTitleProps) => (
   <header className={cn('flex flex-wrap items-end justify-between gap-4', className)}>
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <div className="flex min-w-[min(100%,18rem)] flex-1 flex-col gap-1.5">
       {customTitle ?? <h1 className="text-3xl font-black tracking-tight text-ink sm:text-4xl">{title}</h1>}
       {subtitle && (
         <p className="max-w-prose text-sm leading-relaxed text-ink-soft sm:text-base">{subtitle}</p>

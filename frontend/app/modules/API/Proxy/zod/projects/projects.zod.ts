@@ -322,3 +322,27 @@ export const GetDocumentResponse = zod.object({
   "content": zod.string().describe('Cleaned content as Markdown (headings, lists, code blocks, links)')
 }))
 
+/**
+ * @summary Personalised starter ideas for the new-project page (AI ideas from my learner profile + trending public group projects + defaults); cached per user per day
+ */
+export const ListProjectStartersQueryParams = zod.object({
+  "refresh": zod.boolean().optional().describe('Regenerate the AI ideas now (limited per day)')
+})
+
+export const ListProjectStartersResponse = zod.object({
+  "items": zod.array(zod.object({
+  "goal": zod.string().describe('Text placed into the goal box (may be a URL)'),
+  "label": zod.string().describe('Short chip label'),
+  "emoji": zod.string(),
+  "category": zod.union([zod.enum(['language', 'programming', 'science', 'math', 'art', 'business', 'personal_growth', 'exam', 'other']),zod.null()]).optional(),
+  "source": zod.enum(['personal', 'trending', 'default']),
+  "reason": zod.string().nullish().describe('One short Persian line why it fits me (personal ideas)'),
+  "teamId": zod.uuid().nullish(),
+  "teamProjectId": zod.uuid().nullish(),
+  "memberCount": zod.int().nullish()
+})),
+  "generatedAt": zod.iso.datetime({"offset":true}).nullish(),
+  "canRefresh": zod.boolean().optional(),
+  "refreshing": zod.boolean().optional()
+})
+
