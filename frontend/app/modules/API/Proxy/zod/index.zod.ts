@@ -1,2 +1,4 @@
+export * from './ai-settings/ai-settings.zod';
 export * from './auth/auth.zod';
 export * from './health/health.zod';
+export * from './profile/profile.zod';

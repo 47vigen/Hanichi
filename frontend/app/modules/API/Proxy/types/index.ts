@@ -9,12 +9,33 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './aiCatalog';
+export * from './aiCatalogModel';
+export * from './aiCatalogProvider';
+export * from './aiProvider';
+export * from './aiQuota';
+export * from './aiSettings';
+export * from './aiSettingSource';
+export * from './aiTestResult';
+export * from './aiTier';
+export * from './aiTierSetting';
+export * from './aiTierSettingInput';
 export * from './badRequestResponse';
 export * from './error';
 export * from './health';
 export * from './healthDatabase';
 export * from './healthStatus';
+export * from './learnerProfile';
+export * from './learnerProfileInput';
+export * from './learnerProfileInputDailyMinutes';
+export * from './learningMethod';
 export * from './loginRequest';
+export * from './notFoundResponse';
+export * from './planStructure';
+export * from './quotaExceededResponse';
 export * from './registerRequest';
+export * from './seriousness';
+export * from './studyHabit';
+export * from './studyTime';
 export * from './unauthorizedResponse';
 export * from './user';

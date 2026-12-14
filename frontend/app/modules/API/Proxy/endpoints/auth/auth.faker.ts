@@ -17,6 +17,7 @@ export const getRegisterResponseMock = (overrideResponse: Partial<Extract<User, 
   email: faker.internet.email(),
   name: faker.string.alpha({length: {min: 10, max: 20}}),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  onboardedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
   ...overrideResponse
 });
 
@@ -25,6 +26,7 @@ export const getLoginResponseMock = (overrideResponse: Partial<Extract<User, obj
   email: faker.internet.email(),
   name: faker.string.alpha({length: {min: 10, max: 20}}),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  onboardedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
   ...overrideResponse
 });
 
@@ -33,5 +35,6 @@ export const getGetMeResponseMock = (overrideResponse: Partial<Extract<User, obj
   email: faker.internet.email(),
   name: faker.string.alpha({length: {min: 10, max: 20}}),
   createdAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  onboardedAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + 'Z', null]),
   ...overrideResponse
 });

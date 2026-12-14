@@ -12,6 +12,8 @@ servers:
 tags:
   - name: health
   - name: auth
+  - name: profile
+  - name: ai-settings
 
 security:
   - sessionCookie: []
@@ -116,6 +118,127 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /me/profile:
+    get:
+      tags: [profile]
+      operationId: getProfile
+      summary: The signed-in user's learner profile (onboarding answers)
+      responses:
+        '200':
+          description: Learner profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearnerProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [profile]
+      operationId: putProfile
+      summary: Create or replace the learner profile; the first save marks the user as onboarded
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LearnerProfileInput'
+      responses:
+        '200':
+          description: Saved profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearnerProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /ai/catalog:
+    get:
+      tags: [ai-settings]
+      operationId: getAiCatalog
+      summary: Providers and suggested models the user can pick from
+      responses:
+        '200':
+          description: Catalog
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiCatalog'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /settings/ai:
+    get:
+      tags: [ai-settings]
+      operationId: getAiSettings
+      summary: Effective model settings for all three tiers
+      responses:
+        '200':
+          description: Always three entries, one per tier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /settings/ai/{tier}:
+    parameters:
+      - $ref: '#/components/parameters/Tier'
+    put:
+      tags: [ai-settings]
+      operationId: putAiTierSetting
+      summary: Use the user's own provider, model and API key for one tier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AiTierSettingInput'
+      responses:
+        '200':
+          description: Saved setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiTierSetting'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags: [ai-settings]
+      operationId: deleteAiTierSetting
+      summary: Forget the user's own setting and key; the tier falls back to the server default
+      responses:
+        '204':
+          description: Removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /settings/ai/{tier}/test:
+    parameters:
+      - $ref: '#/components/parameters/Tier'
+    post:
+      tags: [ai-settings]
+      operationId: testAiTier
+      summary: Send a tiny prompt through the tier's effective setting and report the result
+      responses:
+        '200':
+          description: Test result (ok=false is still 200; it describes the provider's answer)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiTestResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
 components:
   securitySchemes:
     sessionCookie:
@@ -129,7 +252,27 @@ components:
       schema:
         type: string
 
+  parameters:
+    Tier:
+      name: tier
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/AiTier'
+
   responses:
+    NotFound:
+      description: Resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    QuotaExceeded:
+      description: Daily free quota of the server default key is used up
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     BadRequest:
       description: Invalid input
       content:
@@ -168,7 +311,7 @@ components:
 
     User:
       type: object
-      required: [id, email, name, createdAt]
+      required: [id, email, name, createdAt, onboardedAt]
       properties:
         id:
           type: string
@@ -181,6 +324,11 @@ components:
         createdAt:
           type: string
           format: date-time
+        onboardedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Set when the learner profile is first saved; null means onboarding is pending
 
     RegisterRequest:
       type: object
@@ -211,3 +359,217 @@ components:
           type: string
           minLength: 1
           maxLength: 128
+
+    # ---------------------------------------------------------------- Profile
+
+    StudyHabit:
+      type: string
+      enum: [light, moderate, heavy]
+      description: How much the user usually reads/studies
+
+    StudyTime:
+      type: string
+      enum: [morning, noon, evening, night, varies]
+
+    Seriousness:
+      type: string
+      enum: [curious, career, deadline]
+
+    PlanStructure:
+      type: string
+      enum: [structured, flexible]
+
+    LearningMethod:
+      type: string
+      enum: [reading, examples, practice, qa, video]
+
+    LearnerProfileInput:
+      type: object
+      required: [studyHabit, preferredTimes, dailyMinutes, seriousness, structure, methods, knownTopics]
+      properties:
+        studyHabit:
+          $ref: '#/components/schemas/StudyHabit'
+        preferredTimes:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/StudyTime'
+        dailyMinutes:
+          type: integer
+          enum: [15, 30, 60, 90, 120]
+        seriousness:
+          $ref: '#/components/schemas/Seriousness'
+        deadline:
+          type: string
+          format: date
+          nullable: true
+          description: Required when seriousness is `deadline`; ignored otherwise
+        structure:
+          $ref: '#/components/schemas/PlanStructure'
+        methods:
+          type: array
+          minItems: 1
+          maxItems: 5
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/LearningMethod'
+        knownTopics:
+          type: array
+          maxItems: 50
+          description: Free tags of things the user already knows, e.g. React, Turbo, English B1
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+
+    LearnerProfile:
+      allOf:
+        - $ref: '#/components/schemas/LearnerProfileInput'
+        - type: object
+          required: [updatedAt]
+          properties:
+            updatedAt:
+              type: string
+              format: date-time
+
+    # ------------------------------------------------------------ AI settings
+
+    AiTier:
+      type: string
+      enum: [strong, medium, weak]
+
+    AiProvider:
+      type: string
+      enum: [anthropic, openai, google, openrouter, openai_compatible]
+
+    AiSettingSource:
+      type: string
+      enum: [user, default, none]
+      description: |
+        user = the user's own key; default = the server's shared key (daily quota applies);
+        none = no key configured anywhere, the tier cannot be used
+
+    AiTierSetting:
+      type: object
+      required: [tier, source]
+      properties:
+        tier:
+          $ref: '#/components/schemas/AiTier'
+        source:
+          $ref: '#/components/schemas/AiSettingSource'
+        provider:
+          $ref: '#/components/schemas/AiProvider'
+        model:
+          type: string
+        baseUrl:
+          type: string
+          nullable: true
+        keyHint:
+          type: string
+          nullable: true
+          description: Last 4 characters of the user's key, e.g. `…a1B2`. Never the key itself. Null unless source=user.
+        quota:
+          $ref: '#/components/schemas/AiQuota'
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    AiQuota:
+      type: object
+      description: Present only when source=default
+      required: [dailyLimit, usedToday]
+      properties:
+        dailyLimit:
+          type: integer
+          description: Requests per day through the server default key for this tier
+        usedToday:
+          type: integer
+
+    AiSettings:
+      type: object
+      required: [tiers]
+      properties:
+        tiers:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/AiTierSetting'
+
+    AiTierSettingInput:
+      type: object
+      required: [provider, model]
+      properties:
+        provider:
+          $ref: '#/components/schemas/AiProvider'
+        model:
+          type: string
+          minLength: 1
+          maxLength: 120
+        apiKey:
+          type: string
+          minLength: 8
+          maxLength: 400
+          description: Omit to keep the stored key (allowed only if one is stored and the provider is unchanged)
+        baseUrl:
+          type: string
+          maxLength: 300
+          nullable: true
+          description: Required for openai_compatible; must be https (http allowed only for localhost)
+
+    AiTestResult:
+      type: object
+      required: [ok, latencyMs]
+      properties:
+        ok:
+          type: boolean
+        latencyMs:
+          type: integer
+        message:
+          type: string
+          description: Persian, user-facing summary (e.g. invalid key, model not found)
+
+    AiCatalog:
+      type: object
+      required: [providers]
+      properties:
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiCatalogProvider'
+
+    AiCatalogProvider:
+      type: object
+      required: [id, name, requiresBaseUrl, models]
+      properties:
+        id:
+          $ref: '#/components/schemas/AiProvider'
+        name:
+          type: string
+        requiresBaseUrl:
+          type: boolean
+        keyUrl:
+          type: string
+          nullable: true
+          description: Where the user can create an API key
+        models:
+          type: array
+          description: Suggestions only; any model id is accepted
+          items:
+            $ref: '#/components/schemas/AiCatalogModel'
+
+    AiCatalogModel:
+      type: object
+      required: [id, label, recommendedTiers]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        recommendedTiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiTier'

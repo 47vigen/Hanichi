@@ -21,6 +21,75 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AiProvider.
+const (
+	Anthropic        AiProvider = "anthropic"
+	Google           AiProvider = "google"
+	Openai           AiProvider = "openai"
+	OpenaiCompatible AiProvider = "openai_compatible"
+	Openrouter       AiProvider = "openrouter"
+)
+
+// Valid indicates whether the value is a known member of the AiProvider enum.
+func (e AiProvider) Valid() bool {
+	switch e {
+	case Anthropic:
+		return true
+	case Google:
+		return true
+	case Openai:
+		return true
+	case OpenaiCompatible:
+		return true
+	case Openrouter:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiSettingSource.
+const (
+	AiSettingSourceDefault AiSettingSource = "default"
+	AiSettingSourceNone    AiSettingSource = "none"
+	AiSettingSourceUser    AiSettingSource = "user"
+)
+
+// Valid indicates whether the value is a known member of the AiSettingSource enum.
+func (e AiSettingSource) Valid() bool {
+	switch e {
+	case AiSettingSourceDefault:
+		return true
+	case AiSettingSourceNone:
+		return true
+	case AiSettingSourceUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AiTier.
+const (
+	Medium AiTier = "medium"
+	Strong AiTier = "strong"
+	Weak   AiTier = "weak"
+)
+
+// Valid indicates whether the value is a known member of the AiTier enum.
+func (e AiTier) Valid() bool {
+	switch e {
+	case Medium:
+		return true
+	case Strong:
+		return true
+	case Weak:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthDatabase.
 const (
 	HealthDatabaseDown HealthDatabase = "down"
@@ -54,6 +123,260 @@ func (e HealthStatus) Valid() bool {
 	}
 }
 
+// Defines values for LearnerProfileDailyMinutes.
+const (
+	LearnerProfileDailyMinutesN120 LearnerProfileDailyMinutes = 120
+	LearnerProfileDailyMinutesN15  LearnerProfileDailyMinutes = 15
+	LearnerProfileDailyMinutesN30  LearnerProfileDailyMinutes = 30
+	LearnerProfileDailyMinutesN60  LearnerProfileDailyMinutes = 60
+	LearnerProfileDailyMinutesN90  LearnerProfileDailyMinutes = 90
+)
+
+// Valid indicates whether the value is a known member of the LearnerProfileDailyMinutes enum.
+func (e LearnerProfileDailyMinutes) Valid() bool {
+	switch e {
+	case LearnerProfileDailyMinutesN120:
+		return true
+	case LearnerProfileDailyMinutesN15:
+		return true
+	case LearnerProfileDailyMinutesN30:
+		return true
+	case LearnerProfileDailyMinutesN60:
+		return true
+	case LearnerProfileDailyMinutesN90:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LearnerProfileInputDailyMinutes.
+const (
+	LearnerProfileInputDailyMinutesN120 LearnerProfileInputDailyMinutes = 120
+	LearnerProfileInputDailyMinutesN15  LearnerProfileInputDailyMinutes = 15
+	LearnerProfileInputDailyMinutesN30  LearnerProfileInputDailyMinutes = 30
+	LearnerProfileInputDailyMinutesN60  LearnerProfileInputDailyMinutes = 60
+	LearnerProfileInputDailyMinutesN90  LearnerProfileInputDailyMinutes = 90
+)
+
+// Valid indicates whether the value is a known member of the LearnerProfileInputDailyMinutes enum.
+func (e LearnerProfileInputDailyMinutes) Valid() bool {
+	switch e {
+	case LearnerProfileInputDailyMinutesN120:
+		return true
+	case LearnerProfileInputDailyMinutesN15:
+		return true
+	case LearnerProfileInputDailyMinutesN30:
+		return true
+	case LearnerProfileInputDailyMinutesN60:
+		return true
+	case LearnerProfileInputDailyMinutesN90:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LearningMethod.
+const (
+	Examples LearningMethod = "examples"
+	Practice LearningMethod = "practice"
+	Qa       LearningMethod = "qa"
+	Reading  LearningMethod = "reading"
+	Video    LearningMethod = "video"
+)
+
+// Valid indicates whether the value is a known member of the LearningMethod enum.
+func (e LearningMethod) Valid() bool {
+	switch e {
+	case Examples:
+		return true
+	case Practice:
+		return true
+	case Qa:
+		return true
+	case Reading:
+		return true
+	case Video:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlanStructure.
+const (
+	Flexible   PlanStructure = "flexible"
+	Structured PlanStructure = "structured"
+)
+
+// Valid indicates whether the value is a known member of the PlanStructure enum.
+func (e PlanStructure) Valid() bool {
+	switch e {
+	case Flexible:
+		return true
+	case Structured:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Seriousness.
+const (
+	Career   Seriousness = "career"
+	Curious  Seriousness = "curious"
+	Deadline Seriousness = "deadline"
+)
+
+// Valid indicates whether the value is a known member of the Seriousness enum.
+func (e Seriousness) Valid() bool {
+	switch e {
+	case Career:
+		return true
+	case Curious:
+		return true
+	case Deadline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StudyHabit.
+const (
+	Heavy    StudyHabit = "heavy"
+	Light    StudyHabit = "light"
+	Moderate StudyHabit = "moderate"
+)
+
+// Valid indicates whether the value is a known member of the StudyHabit enum.
+func (e StudyHabit) Valid() bool {
+	switch e {
+	case Heavy:
+		return true
+	case Light:
+		return true
+	case Moderate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StudyTime.
+const (
+	Evening StudyTime = "evening"
+	Morning StudyTime = "morning"
+	Night   StudyTime = "night"
+	Noon    StudyTime = "noon"
+	Varies  StudyTime = "varies"
+)
+
+// Valid indicates whether the value is a known member of the StudyTime enum.
+func (e StudyTime) Valid() bool {
+	switch e {
+	case Evening:
+		return true
+	case Morning:
+		return true
+	case Night:
+		return true
+	case Noon:
+		return true
+	case Varies:
+		return true
+	default:
+		return false
+	}
+}
+
+// AiCatalog defines model for AiCatalog.
+type AiCatalog struct {
+	Providers []AiCatalogProvider `json:"providers"`
+}
+
+// AiCatalogModel defines model for AiCatalogModel.
+type AiCatalogModel struct {
+	Id               string   `json:"id"`
+	Label            string   `json:"label"`
+	RecommendedTiers []AiTier `json:"recommendedTiers"`
+}
+
+// AiCatalogProvider defines model for AiCatalogProvider.
+type AiCatalogProvider struct {
+	Id AiProvider `json:"id"`
+
+	// KeyUrl Where the user can create an API key
+	KeyUrl *string `json:"keyUrl"`
+
+	// Models Suggestions only; any model id is accepted
+	Models          []AiCatalogModel `json:"models"`
+	Name            string           `json:"name"`
+	RequiresBaseUrl bool             `json:"requiresBaseUrl"`
+}
+
+// AiProvider defines model for AiProvider.
+type AiProvider string
+
+// AiQuota Present only when source=default
+type AiQuota struct {
+	// DailyLimit Requests per day through the server default key for this tier
+	DailyLimit int `json:"dailyLimit"`
+	UsedToday  int `json:"usedToday"`
+}
+
+// AiSettingSource user = the user's own key; default = the server's shared key (daily quota applies);
+// none = no key configured anywhere, the tier cannot be used
+type AiSettingSource string
+
+// AiSettings defines model for AiSettings.
+type AiSettings struct {
+	Tiers []AiTierSetting `json:"tiers"`
+}
+
+// AiTestResult defines model for AiTestResult.
+type AiTestResult struct {
+	LatencyMs int `json:"latencyMs"`
+
+	// Message Persian, user-facing summary (e.g. invalid key, model not found)
+	Message *string `json:"message,omitempty"`
+	Ok      bool    `json:"ok"`
+}
+
+// AiTier defines model for AiTier.
+type AiTier string
+
+// AiTierSetting defines model for AiTierSetting.
+type AiTierSetting struct {
+	BaseUrl *string `json:"baseUrl"`
+
+	// KeyHint Last 4 characters of the user's key, e.g. `…a1B2`. Never the key itself. Null unless source=user.
+	KeyHint  *string     `json:"keyHint"`
+	Model    *string     `json:"model,omitempty"`
+	Provider *AiProvider `json:"provider,omitempty"`
+
+	// Quota Present only when source=default
+	Quota *AiQuota `json:"quota,omitempty"`
+
+	// Source user = the user's own key; default = the server's shared key (daily quota applies);
+	// none = no key configured anywhere, the tier cannot be used
+	Source    AiSettingSource `json:"source"`
+	Tier      AiTier          `json:"tier"`
+	UpdatedAt *time.Time      `json:"updatedAt"`
+}
+
+// AiTierSettingInput defines model for AiTierSettingInput.
+type AiTierSettingInput struct {
+	// ApiKey Omit to keep the stored key (allowed only if one is stored and the provider is unchanged)
+	ApiKey *string `json:"apiKey,omitempty"`
+
+	// BaseUrl Required for openai_compatible; must be https (http allowed only for localhost)
+	BaseUrl  *string    `json:"baseUrl"`
+	Model    string     `json:"model"`
+	Provider AiProvider `json:"provider"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	// Code Stable machine-readable code, e.g. `email_taken`
@@ -75,11 +398,60 @@ type HealthDatabase string
 // HealthStatus defines model for Health.Status.
 type HealthStatus string
 
+// LearnerProfile defines model for LearnerProfile.
+type LearnerProfile struct {
+	DailyMinutes LearnerProfileDailyMinutes `json:"dailyMinutes"`
+
+	// Deadline Required when seriousness is `deadline`; ignored otherwise
+	Deadline *openapi_types.Date `json:"deadline"`
+
+	// KnownTopics Free tags of things the user already knows, e.g. React, Turbo, English B1
+	KnownTopics    []string         `json:"knownTopics"`
+	Methods        []LearningMethod `json:"methods"`
+	PreferredTimes []StudyTime      `json:"preferredTimes"`
+	Seriousness    Seriousness      `json:"seriousness"`
+	Structure      PlanStructure    `json:"structure"`
+
+	// StudyHabit How much the user usually reads/studies
+	StudyHabit StudyHabit `json:"studyHabit"`
+	UpdatedAt  time.Time  `json:"updatedAt"`
+}
+
+// LearnerProfileDailyMinutes defines model for LearnerProfile.DailyMinutes.
+type LearnerProfileDailyMinutes int
+
+// LearnerProfileInput defines model for LearnerProfileInput.
+type LearnerProfileInput struct {
+	DailyMinutes LearnerProfileInputDailyMinutes `json:"dailyMinutes"`
+
+	// Deadline Required when seriousness is `deadline`; ignored otherwise
+	Deadline *openapi_types.Date `json:"deadline"`
+
+	// KnownTopics Free tags of things the user already knows, e.g. React, Turbo, English B1
+	KnownTopics    []string         `json:"knownTopics"`
+	Methods        []LearningMethod `json:"methods"`
+	PreferredTimes []StudyTime      `json:"preferredTimes"`
+	Seriousness    Seriousness      `json:"seriousness"`
+	Structure      PlanStructure    `json:"structure"`
+
+	// StudyHabit How much the user usually reads/studies
+	StudyHabit StudyHabit `json:"studyHabit"`
+}
+
+// LearnerProfileInputDailyMinutes defines model for LearnerProfileInput.DailyMinutes.
+type LearnerProfileInputDailyMinutes int
+
+// LearningMethod defines model for LearningMethod.
+type LearningMethod string
+
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
 	Email    openapi_types.Email `json:"email"`
 	Password string              `json:"password"`
 }
+
+// PlanStructure defines model for PlanStructure.
+type PlanStructure string
 
 // RegisterRequest defines model for RegisterRequest.
 type RegisterRequest struct {
@@ -88,16 +460,37 @@ type RegisterRequest struct {
 	Password string              `json:"password"`
 }
 
+// Seriousness defines model for Seriousness.
+type Seriousness string
+
+// StudyHabit How much the user usually reads/studies
+type StudyHabit string
+
+// StudyTime defines model for StudyTime.
+type StudyTime string
+
 // User defines model for User.
 type User struct {
 	CreatedAt time.Time           `json:"createdAt"`
 	Email     openapi_types.Email `json:"email"`
 	Id        openapi_types.UUID  `json:"id"`
 	Name      string              `json:"name"`
+
+	// OnboardedAt Set when the learner profile is first saved; null means onboarding is pending
+	OnboardedAt *time.Time `json:"onboardedAt"`
 }
+
+// Tier defines model for Tier.
+type Tier = AiTier
 
 // BadRequest defines model for BadRequest.
 type BadRequest = Error
+
+// NotFound defines model for NotFound.
+type NotFound = Error
+
+// QuotaExceeded defines model for QuotaExceeded.
+type QuotaExceeded = Error
 
 // Unauthorized defines model for Unauthorized.
 type Unauthorized = Error
@@ -108,8 +501,17 @@ type LoginJSONRequestBody = LoginRequest
 // RegisterJSONRequestBody defines body for Register for application/json ContentType.
 type RegisterJSONRequestBody = RegisterRequest
 
+// PutProfileJSONRequestBody defines body for PutProfile for application/json ContentType.
+type PutProfileJSONRequestBody = LearnerProfileInput
+
+// PutAiTierSettingJSONRequestBody defines body for PutAiTierSetting for application/json ContentType.
+type PutAiTierSettingJSONRequestBody = AiTierSettingInput
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetAiCatalog Providers and suggested models the user can pick from
+	// (GET /ai/catalog)
+	GetAiCatalog(w http.ResponseWriter, r *http.Request)
 	// Login Start a session with email and password
 	// (POST /auth/login)
 	Login(w http.ResponseWriter, r *http.Request)
@@ -125,10 +527,34 @@ type ServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// GetProfile The signed-in user's learner profile (onboarding answers)
+	// (GET /me/profile)
+	GetProfile(w http.ResponseWriter, r *http.Request)
+	// PutProfile Create or replace the learner profile; the first save marks the user as onboarded
+	// (PUT /me/profile)
+	PutProfile(w http.ResponseWriter, r *http.Request)
+	// GetAiSettings Effective model settings for all three tiers
+	// (GET /settings/ai)
+	GetAiSettings(w http.ResponseWriter, r *http.Request)
+	// DeleteAiTierSetting Forget the user's own setting and key; the tier falls back to the server default
+	// (DELETE /settings/ai/{tier})
+	DeleteAiTierSetting(w http.ResponseWriter, r *http.Request, tier Tier)
+	// PutAiTierSetting Use the user's own provider, model and API key for one tier
+	// (PUT /settings/ai/{tier})
+	PutAiTierSetting(w http.ResponseWriter, r *http.Request, tier Tier)
+	// TestAiTier Send a tiny prompt through the tier's effective setting and report the result
+	// (POST /settings/ai/{tier}/test)
+	TestAiTier(w http.ResponseWriter, r *http.Request, tier Tier)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
+
+// GetAiCatalog Providers and suggested models the user can pick from
+// (GET /ai/catalog)
+func (_ Unimplemented) GetAiCatalog(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
 
 // Login Start a session with email and password
 // (POST /auth/login)
@@ -160,6 +586,42 @@ func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetProfile The signed-in user's learner profile (onboarding answers)
+// (GET /me/profile)
+func (_ Unimplemented) GetProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutProfile Create or replace the learner profile; the first save marks the user as onboarded
+// (PUT /me/profile)
+func (_ Unimplemented) PutProfile(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAiSettings Effective model settings for all three tiers
+// (GET /settings/ai)
+func (_ Unimplemented) GetAiSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteAiTierSetting Forget the user's own setting and key; the tier falls back to the server default
+// (DELETE /settings/ai/{tier})
+func (_ Unimplemented) DeleteAiTierSetting(w http.ResponseWriter, r *http.Request, tier Tier) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PutAiTierSetting Use the user's own provider, model and API key for one tier
+// (PUT /settings/ai/{tier})
+func (_ Unimplemented) PutAiTierSetting(w http.ResponseWriter, r *http.Request, tier Tier) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestAiTier Send a tiny prompt through the tier's effective setting and report the result
+// (POST /settings/ai/{tier}/test)
+func (_ Unimplemented) TestAiTier(w http.ResponseWriter, r *http.Request, tier Tier) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ServerInterfaceWrapper converts contexts to parameters.
 type ServerInterfaceWrapper struct {
 	Handler            ServerInterface
@@ -168,6 +630,20 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetAiCatalog operation middleware
+func (siw *ServerInterfaceWrapper) GetAiCatalog(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAiCatalog(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // Login operation middleware
 func (siw *ServerInterfaceWrapper) Login(w http.ResponseWriter, r *http.Request) {
@@ -230,6 +706,126 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProfile operation middleware
+func (siw *ServerInterfaceWrapper) GetProfile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutProfile operation middleware
+func (siw *ServerInterfaceWrapper) PutProfile(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAiSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetAiSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAiSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAiTierSetting operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAiTierSetting(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tier" -------------
+	var tier Tier
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tier", chi.URLParam(r, "tier"), &tier, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tier", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAiTierSetting(w, r, tier)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutAiTierSetting operation middleware
+func (siw *ServerInterfaceWrapper) PutAiTierSetting(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tier" -------------
+	var tier Tier
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tier", chi.URLParam(r, "tier"), &tier, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tier", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutAiTierSetting(w, r, tier)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestAiTier operation middleware
+func (siw *ServerInterfaceWrapper) TestAiTier(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tier" -------------
+	var tier Tier
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tier", chi.URLParam(r, "tier"), &tier, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tier", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestAiTier(w, r, tier)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -368,13 +964,73 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/me", wrapper.GetMe)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/profile", wrapper.GetProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/me/profile", wrapper.PutProfile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/ai/catalog", wrapper.GetAiCatalog)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/settings/ai", wrapper.GetAiSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/settings/ai/{tier}", wrapper.DeleteAiTierSetting)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/settings/ai/{tier}", wrapper.PutAiTierSetting)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/settings/ai/{tier}/test", wrapper.TestAiTier)
+	})
 
 	return r
 }
 
 type BadRequestJSONResponse Error
 
+type NotFoundJSONResponse Error
+
+type QuotaExceededJSONResponse Error
+
 type UnauthorizedJSONResponse Error
+
+type GetAiCatalogRequestObject struct {
+}
+
+type GetAiCatalogResponseObject interface {
+	VisitGetAiCatalogResponse(w http.ResponseWriter) error
+}
+
+type GetAiCatalog200JSONResponse AiCatalog
+
+func (response GetAiCatalog200JSONResponse) VisitGetAiCatalogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiCatalog401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAiCatalog401JSONResponse) VisitGetAiCatalogResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type LoginRequestObject struct {
 	Body *LoginJSONRequestBody
@@ -593,8 +1249,276 @@ func (response GetMe401JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 	return err
 }
 
+type GetProfileRequestObject struct {
+}
+
+type GetProfileResponseObject interface {
+	VisitGetProfileResponse(w http.ResponseWriter) error
+}
+
+type GetProfile200JSONResponse LearnerProfile
+
+func (response GetProfile200JSONResponse) VisitGetProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProfile401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetProfile401JSONResponse) VisitGetProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProfile404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetProfile404JSONResponse) VisitGetProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProfileRequestObject struct {
+	Body *PutProfileJSONRequestBody
+}
+
+type PutProfileResponseObject interface {
+	VisitPutProfileResponse(w http.ResponseWriter) error
+}
+
+type PutProfile200JSONResponse LearnerProfile
+
+func (response PutProfile200JSONResponse) VisitPutProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProfile400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutProfile400JSONResponse) VisitPutProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProfile401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutProfile401JSONResponse) VisitPutProfileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiSettingsRequestObject struct {
+}
+
+type GetAiSettingsResponseObject interface {
+	VisitGetAiSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetAiSettings200JSONResponse AiSettings
+
+func (response GetAiSettings200JSONResponse) VisitGetAiSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiSettings401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response GetAiSettings401JSONResponse) VisitGetAiSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAiTierSettingRequestObject struct {
+	Tier Tier `json:"tier"`
+}
+
+type DeleteAiTierSettingResponseObject interface {
+	VisitDeleteAiTierSettingResponse(w http.ResponseWriter) error
+}
+
+type DeleteAiTierSetting204Response struct {
+}
+
+func (response DeleteAiTierSetting204Response) VisitDeleteAiTierSettingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteAiTierSetting401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response DeleteAiTierSetting401JSONResponse) VisitDeleteAiTierSettingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAiTierSettingRequestObject struct {
+	Tier Tier `json:"tier"`
+	Body *PutAiTierSettingJSONRequestBody
+}
+
+type PutAiTierSettingResponseObject interface {
+	VisitPutAiTierSettingResponse(w http.ResponseWriter) error
+}
+
+type PutAiTierSetting200JSONResponse AiTierSetting
+
+func (response PutAiTierSetting200JSONResponse) VisitPutAiTierSettingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAiTierSetting400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutAiTierSetting400JSONResponse) VisitPutAiTierSettingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAiTierSetting401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response PutAiTierSetting401JSONResponse) VisitPutAiTierSettingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestAiTierRequestObject struct {
+	Tier Tier `json:"tier"`
+}
+
+type TestAiTierResponseObject interface {
+	VisitTestAiTierResponse(w http.ResponseWriter) error
+}
+
+type TestAiTier200JSONResponse AiTestResult
+
+func (response TestAiTier200JSONResponse) VisitTestAiTierResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestAiTier401JSONResponse struct{ UnauthorizedJSONResponse }
+
+func (response TestAiTier401JSONResponse) VisitTestAiTierResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestAiTier429JSONResponse struct{ QuotaExceededJSONResponse }
+
+func (response TestAiTier429JSONResponse) VisitTestAiTierResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.QuotaExceededJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetAiCatalog Providers and suggested models the user can pick from
+	// (GET /ai/catalog)
+	GetAiCatalog(ctx context.Context, request GetAiCatalogRequestObject) (GetAiCatalogResponseObject, error)
 	// Login Start a session with email and password
 	// (POST /auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
@@ -610,6 +1534,24 @@ type StrictServerInterface interface {
 	// GetMe The signed-in user
 	// (GET /me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// GetProfile The signed-in user's learner profile (onboarding answers)
+	// (GET /me/profile)
+	GetProfile(ctx context.Context, request GetProfileRequestObject) (GetProfileResponseObject, error)
+	// PutProfile Create or replace the learner profile; the first save marks the user as onboarded
+	// (PUT /me/profile)
+	PutProfile(ctx context.Context, request PutProfileRequestObject) (PutProfileResponseObject, error)
+	// GetAiSettings Effective model settings for all three tiers
+	// (GET /settings/ai)
+	GetAiSettings(ctx context.Context, request GetAiSettingsRequestObject) (GetAiSettingsResponseObject, error)
+	// DeleteAiTierSetting Forget the user's own setting and key; the tier falls back to the server default
+	// (DELETE /settings/ai/{tier})
+	DeleteAiTierSetting(ctx context.Context, request DeleteAiTierSettingRequestObject) (DeleteAiTierSettingResponseObject, error)
+	// PutAiTierSetting Use the user's own provider, model and API key for one tier
+	// (PUT /settings/ai/{tier})
+	PutAiTierSetting(ctx context.Context, request PutAiTierSettingRequestObject) (PutAiTierSettingResponseObject, error)
+	// TestAiTier Send a tiny prompt through the tier's effective setting and report the result
+	// (POST /settings/ai/{tier}/test)
+	TestAiTier(ctx context.Context, request TestAiTierRequestObject) (TestAiTierResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -652,6 +1594,30 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetAiCatalog operation middleware
+func (sh *strictHandler) GetAiCatalog(w http.ResponseWriter, r *http.Request) {
+	var request GetAiCatalogRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAiCatalog(ctx, request.(GetAiCatalogRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAiCatalog")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAiCatalogResponseObject); ok {
+		if err := validResponse.VisitGetAiCatalogResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // Login operation middleware
@@ -788,30 +1754,224 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// GetProfile operation middleware
+func (sh *strictHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
+	var request GetProfileRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetProfile(ctx, request.(GetProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProfileResponseObject); ok {
+		if err := validResponse.VisitGetProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutProfile operation middleware
+func (sh *strictHandler) PutProfile(w http.ResponseWriter, r *http.Request) {
+	var request PutProfileRequestObject
+
+	var body PutProfileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutProfile(ctx, request.(PutProfileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutProfile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutProfileResponseObject); ok {
+		if err := validResponse.VisitPutProfileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAiSettings operation middleware
+func (sh *strictHandler) GetAiSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetAiSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAiSettings(ctx, request.(GetAiSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAiSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAiSettingsResponseObject); ok {
+		if err := validResponse.VisitGetAiSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAiTierSetting operation middleware
+func (sh *strictHandler) DeleteAiTierSetting(w http.ResponseWriter, r *http.Request, tier Tier) {
+	var request DeleteAiTierSettingRequestObject
+
+	request.Tier = tier
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAiTierSetting(ctx, request.(DeleteAiTierSettingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAiTierSetting")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAiTierSettingResponseObject); ok {
+		if err := validResponse.VisitDeleteAiTierSettingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutAiTierSetting operation middleware
+func (sh *strictHandler) PutAiTierSetting(w http.ResponseWriter, r *http.Request, tier Tier) {
+	var request PutAiTierSettingRequestObject
+
+	request.Tier = tier
+
+	var body PutAiTierSettingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutAiTierSetting(ctx, request.(PutAiTierSettingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutAiTierSetting")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutAiTierSettingResponseObject); ok {
+		if err := validResponse.VisitPutAiTierSettingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestAiTier operation middleware
+func (sh *strictHandler) TestAiTier(w http.ResponseWriter, r *http.Request, tier Tier) {
+	var request TestAiTierRequestObject
+
+	request.Tier = tier
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestAiTier(ctx, request.(TestAiTierRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestAiTier")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestAiTierResponseObject); ok {
+		if err := validResponse.VisitTestAiTierResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"zFffb9vGD/9XDvf9PiSAYjtpBmTaUxoEbbCsK5L2KTUa+kRLV0s89Y5y5gX+34c7yT9kKUk3xNjepBOP",
-	"5Ifkh6QepTJFaQiJnYwfZYaQoA2Pt+icNnRhzEyjP0jQKatL1oZkLN8zl79TvhCulhMqCIr7jL42R/cy",
-	"kk5lWIC/zosSZSwdW02pXC6XkbToSkMOg723kNzg9wod+zdliJHCI5RlrhV4u8Nvzht/3FL7f4tTGcv/",
-	"DTdAhvVXN7y01tjaVNv5K5pDrhOhqaxYLiP5maDizFj9Jyb7N//BsHA6JfQeCGPFgzWUCmUxQWINuZP+",
-	"UqPHm6lVxY+ytKZEy7qOmTJJT2puGSY5igJUpgmPLEISDrx0JHCQDsQ9FqDzrwwzDGnaSU4kC3QO0r68",
-	"VwXQRmcjJw4+onUa6LCrLCT6e6WtD+1d7fPGwHgtbybfUIVsvEfIOevCTYBhAi54hVQVXp2ZyUgm5oHk",
-	"uGM5ko6BK7cjP37JxeZWtDHY5+W1STVtlWzb1xBg/zA1tgCWcXMSyQL+uEZKPcCTn057nC7BuQdjQyFu",
-	"CR+fnEWy0LR+fwnGyuBaXx+KG0y1Y7T7AEJQ4A6Is9ELGH4Y/tnfht841BeFzw776GURGJNzbsFPgPGI",
-	"dYF9vHk6Wh1RnbTkqkon8pkgPg823F2ZCleiLfe7kD03UFVW8+LWt5kasNvt+ZpkLOvOvtIby02H3/gL",
-	"pf4VF3Wz0zQ13cZxYYgtKBYT5AdEEpyheGfEBNQMKRFASTi6QS80taEDJ4Mv9CnTTkx1jkK7IOFMZRUK",
-	"MxVsK85icV/ADEWKdC8spkhogdGtDDi0c7TiwECpj3z3SZEOv9DK3sqSULlGYnFg7Bzyw4H4gP4aJprF",
-	"SmcSeqiYLEQGwTcfAM05+sYIpFWmXabF+ccrGcm574gB+mhwPBj5XJoSCUotY/lmMBq8CcXJWQj90A+g",
-	"Ye57in8tTc1FX45h9lwlMq5bjqwzj47fmmTxatOq1c6W7fpiW+HuvD4ZjV7NdqBfz6C8NmkahuQvu2uG",
-	"Q5ZRe13ho03d9hlrhIftxSZYPR2Nnrq1xjzcWlDCleOXr7TWim3OyfhuHElXFQXYRT2yLQtYo3zQnIlA",
-	"58CLrRbGkDpPeK9Yjr3OdeWYip8tHf+9k8TTLlObqJuKO2FXOYKviNcK/XI7CJcNI1VlrWfiVpN5ArRt",
-	"htfTsFfjbU+k2Z2eP8Sb473z5lwpUxGLZgL8F9nz8/7X7MuaP7lfVhdiVSsvMPEihEwACWiC6Ano2vzs",
-	"L8lsvbam2FOK75CbxXaPnbSx0BONW7RzrcIQrR1dPBuHaz1HQucC/NUeLFSGaraFvoFc4y/wOey/ofwX",
-	"JshF00uq8P0ft+11WD5l2Py6HWmqtXZroR3Wzlp1N176UIe1xAWByuYylkO/GizHa32P64WrSWq0PgmW",
-	"luPlXwMA",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

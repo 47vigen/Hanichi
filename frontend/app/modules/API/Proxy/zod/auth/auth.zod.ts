@@ -31,7 +31,11 @@ export const RegisterResponse = zod.object({
   id: zod.uuid(),
   email: zod.email(),
   name: zod.string(),
-  createdAt: zod.iso.datetime({offset: true})
+  createdAt: zod.iso.datetime({offset: true}),
+  onboardedAt: zod.iso
+    .datetime({offset: true})
+    .nullable()
+    .describe('Set when the learner profile is first saved; null means onboarding is pending')
 });
 
 /**
@@ -51,7 +55,11 @@ export const LoginResponse = zod.object({
   id: zod.uuid(),
   email: zod.email(),
   name: zod.string(),
-  createdAt: zod.iso.datetime({offset: true})
+  createdAt: zod.iso.datetime({offset: true}),
+  onboardedAt: zod.iso
+    .datetime({offset: true})
+    .nullable()
+    .describe('Set when the learner profile is first saved; null means onboarding is pending')
 });
 
 /**
@@ -66,5 +74,9 @@ export const GetMeResponse = zod.object({
   id: zod.uuid(),
   email: zod.email(),
   name: zod.string(),
-  createdAt: zod.iso.datetime({offset: true})
+  createdAt: zod.iso.datetime({offset: true}),
+  onboardedAt: zod.iso
+    .datetime({offset: true})
+    .nullable()
+    .describe('Set when the learner profile is first saved; null means onboarding is pending')
 });
