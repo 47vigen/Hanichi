@@ -41,6 +41,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/projects"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/reader"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/social"
+	"github.com/mahtifarahani/hanichi/backend/internal/modules/starters"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/teams"
 	"github.com/mahtifarahani/hanichi/backend/internal/realtime"
 )
@@ -61,6 +62,7 @@ type handlers struct {
 	*practice.PracticeHandler
 	*progress.ProgressHandler
 	*learner.LearnerHandler
+	*starters.StartersHandler
 	*mcp.MCPHandler
 	*social.SocialHandler
 	*chat.ChatHandler
@@ -125,6 +127,7 @@ func New(cfg config.Config, pool *pgxpool.Pool, log *slog.Logger) (*Server, erro
 	hub.OriginPatterns = originPatterns(cfg.PublicBaseURL)
 	impl := handlers{
 		LearnerHandler:    learner.NewHandler(learnerSvc),
+		StartersHandler:   starters.NewHandler(starters.NewService(pool, inserter, aiSvc)),
 		MCPHandler:        mcp.NewHandler(mcpSvc),
 		HealthHandler:     health.NewHandler(pool),
 		AuthHandler:       auth.NewHandler(authSvc, auth.Cookies{Secure: cfg.CookieSecure, TTL: cfg.SessionTTL}),
