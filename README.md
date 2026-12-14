@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="frontend/public/favicon.svg" width="96" height="96" alt="هنی‌چی" />
+<img src="frontend/public/favicon.svg" width="96" height="96" alt="Hanichi" />
 
-# هنی‌چی · Hanichi
+# Hanichi · هنی‌چی
 
-**«هنی چی؟» — به گویش اراکی یعنی «دیگه چی؟»**
-دیگه چی می‌خوای یاد بگیری؟ هر چی باشه، هنی‌چی برات یه مسیر شخصی می‌سازه و هر روز همراهت میاد.
+**"Hanichi?" means "what else?" in the Araki dialect of Persian.**
+What else do you want to learn? Whatever it is, Hanichi builds you a personal path and walks it with you every day.
 
-همراه یادگیری شخصی با هوش مصنوعی · فارسی و راست‌به‌چپ از پایه · متن‌باز و قابل میزبانی روی سرور خودت
+An AI personal learning companion · Persian and right-to-left from the ground up · Open source and self-hostable
 
 <br/>
 
@@ -21,52 +21,50 @@
 
 ---
 
-<div dir="rtl">
+## Why Hanichi?
 
-## چرا هنی‌چی؟
+Learning isn't the hard part — **keeping at it** is. A docs link, a PDF book, or just a sentence like "I want to learn React" is enough. Hanichi assesses your level, maps the concepts, plans your days, writes lessons, builds exercises and flashcards, records a podcast for you, and gets to know you better after every session. All you do is open the **Today** page each day.
 
-یاد گرفتن سخت نیست؛ **ادامه دادن** سخت است. یک لینک مستندات، یک کتاب PDF یا فقط یک جمله مثل «می‌خوام React یاد بگیرم» کافی است. هنی‌چی سطحت را می‌سنجد، نقشه‌ی مفاهیم را می‌کشد، برنامه‌ی روزانه می‌چیند، درس می‌نویسد، تمرین و فلش‌کارت می‌سازد، برایت پادکست ضبط می‌کند و بعد از هر جلسه تو را بهتر می‌شناسد. تو فقط هر روز صفحه‌ی **«امروز»** را باز می‌کنی.
-
-> نه یک چت‌بات دیگر؛ یک **معلم خصوصی که حافظه دارد**، با برنامه، با پیگیری، و با هم‌کلاسی.
+> Not another chatbot — a **private tutor with a memory**, with a plan, follow-up, and classmates.
 
 ---
 
-## ✨ همه‌ی امکانات در یک نگاه
+## ✨ Everything at a glance
 
-### 🎯 از هر جا شروع کن
-- **لینک، موضوع، PDF یا متن**: مستندات را می‌خواند و تمیز می‌کند، یا خودش منبع پیشنهاد می‌دهد.
-- **پیشنهادهای مخصوص تو**: هر روز ایده‌های تازه بر اساس چیزهایی که می‌دانی، ضعف‌هایت و پروژه‌های فعلی‌ات — هر کدام با دلیلش.
-- **«این را قبلاً کسی ساخته؟»**: پیش از ساختن پروژه‌ی جدید، گروه‌های مشابه را پیدا می‌کند تا به‌جای شروع از صفر به آن‌ها بپیوندی یا یک کپی برای خودت برداری.
+### 🎯 Start from anywhere
+- **A link, a topic, a PDF or plain text**: it reads and cleans up documentation, or suggests sources on its own.
+- **Ideas made for you**: fresh daily suggestions based on what you know, where you're weak and what you're studying now — each with the reason it fits you.
+- **"Has someone already built this?"**: before you create a new project, it finds similar groups so you can join them or take your own copy instead of starting from scratch.
 
-### 🧭 تو را می‌شناسد
-- **شخصیت یادگیری**: چند سؤال کوتاه درباره‌ی زمان، سبک و جدیت یادگیری‌ات.
-- **سنجش سطح تطبیقی**: سؤال‌ها با جواب‌هایت سخت‌تر یا ساده‌تر می‌شوند.
-- **نقشه‌ی مفاهیم**: «بلدی / نیمه / بلد نیستی» + پیش‌نیازها + پل زدن از چیزهایی که از قبل بلدی.
-- **حافظه‌ی یادگیرنده**: بعد از هر جلسه نقاط قوت، ضعف و عادت‌های واقعی‌ات را به‌روز می‌کند و در همه‌ی درس‌ها و تمرین‌ها به کار می‌برد. همه‌اش قابل دیدن و ویرایش است.
+### 🧭 It gets to know you
+- **Learning personality**: a few short questions about your time, style and how serious you are.
+- **Adaptive level assessment**: questions get harder or easier based on your answers.
+- **Concept map**: "you know it / partly / not yet", prerequisites, and bridges from things you already know.
+- **Learner memory**: after every session it updates your strengths, weak spots and real habits, and uses them in every lesson and exercise. You can see and edit all of it.
 
-### 📅 هر روز فقط «امروز»
-- برنامه‌ی روزانه به اندازه‌ی وقتی که داری؛ پیشرفت قدم‌به‌قدم؛ حلقه‌ی پیشرفت روز.
-- درس‌ها و تمرین‌های چند روز آینده از قبل آماده می‌شوند تا هیچ‌وقت منتظر نمانی.
+### 📅 Just "Today", every day
+- A daily plan sized to the time you actually have; step-by-step progress; a daily progress ring.
+- Lessons and exercises for the next few days are prepared ahead of time, so you never wait.
 
-### 📖 خواننده‌ای که برای مطالعه ساخته شده
-- تم‌های روشن، کاغذی، شب و کنتراست بالا؛ تنظیم فونت، اندازه، فاصله و عرض ستون.
-- هایلایت چندرنگ، یادداشت، «خوب یاد نگرفتم»، «بعداً دوباره بخوان»، **«بپرس»** از همین متن، ساخت فلش‌کارت، ترجمه و ساده‌سازی.
+### 📖 A reader built for studying
+- Light, paper (sepia), night and high-contrast themes; adjustable font, size, spacing and column width.
+- Multi-colour highlights, notes, "didn't get this", "read again later", **"Ask"** about the passage, make a flashcard, translate and simplify.
 
-### 🧠 روش‌های یادگیری متنوع
+### 🧠 Many ways to learn
 | | |
 |---|---|
-| 🃏 **فلش‌کارت با FSRS** | زمان‌بندی مرور علمی؛ کارت‌ها از هایلایت‌ها و یادداشت‌هایت ساخته می‌شوند |
-| ✍️ **آزمون روزانه** | چندگزینه‌ای، جای خالی و پاسخ کوتاه با تصحیح و بازخورد AI |
-| 💻 **تمرین کدنویسی** | ویرایشگر کد، اجرای تست‌ها و بازبینی کد توسط AI (JavaScript، TypeScript، Python) |
-| 🌍 **مثال واقعی** | برای هر مفهوم یک نمونه‌ی واقعی از اینترنت پیدا می‌کند |
-| 🗣️ **روش فاینمن** | «به زبان ساده توضیح بده» و AI جاهای خالی فهمت را پیدا می‌کند |
+| 🃏 **FSRS flashcards** | Science-based review scheduling; cards are created from your highlights and notes |
+| ✍️ **Daily quiz** | Multiple choice, fill-in-the-blank and short answers, graded with AI feedback |
+| 💻 **Coding exercises** | Code editor, test runs and AI code review (JavaScript, TypeScript, Python) |
+| 🌍 **Real-world examples** | Finds a real example from the web for each concept |
+| 🗣️ **Feynman technique** | "Explain it simply" — the AI finds the gaps in your understanding |
 
-### 🎧 پادکست برای هر قدم
-هر قدم را به یک گفتگوی دونفره‌ی فارسی تبدیل کن — میزبان و مهمان، با صدای طبیعی، متن هماهنگ شبیه چت و پرش به هر جمله. موتور صدا (Piper) روی سرور خودت اجرا می‌شود.
+### 🎧 A podcast for every step
+Turn any step into a two-voice Persian conversation — a host and a guest with natural voices, a chat-style synced transcript, and jump-to-any-line. The speech engine (Piper) runs on your own server.
 
-### 🔥 انگیزه و پیشرفت
-- **هیت‌مپ شبیه گیت‌هاب**، روزهای پشت سر هم، نمودار دقیقه‌های مطالعه.
-- **۲۰ نشان** برای عادت‌های خوب — از «سحرخیز» تا «دست‌به‌کد».
+### 🔥 Motivation and progress
+- **GitHub-style heatmap**, streaks, and a chart of minutes studied.
+- **20 badges** for good habits — from "Early Bird" to "Code Craftsman".
 
 <p align="center">
 <img src="frontend/public/badges/streak_7.svg" width="56" alt="" />
@@ -75,63 +73,53 @@
 <img src="frontend/public/badges/comeback_kid.svg" width="56" alt="" />
 </p>
 
-### 👥 گروه‌ها — با هم یاد بگیرید
-- **کاوش گروه‌ها** با دسته‌بندی (زبان، برنامه‌نویسی، علوم، ریاضی، هنر، کسب‌وکار، رشد فردی، کنکور…) و مرتب‌سازی بر اساس محبوبیت، امتیاز یا تازگی.
-- **عمومی یا خصوصی**: گروه خصوصی با اطلاعات محدود دیده می‌شود و با **درخواست عضویت** و تأیید مدیر وارد می‌شوی.
-- **جستجو** با نام، **کد ۸ حرفی گروه** یا `@شناسه`ی سازنده؛ **امتیاز و نظر** ۱ تا ۵ ستاره.
-- **هر پروژه را به گروه تبدیل کن**؛ مدیر قدم‌ها را تعیین و ویرایش می‌کند و تغییرات برای همه اعمال می‌شود.
-- **محتوای مشترک و کامل**: درس‌ها و تمرین‌های گروه یک‌بار و کامل ساخته می‌شوند و همه همان را می‌بینند؛ فلش‌کارت‌ها و آزمون‌ها برای هر نفر شخصی می‌مانند.
-- **مدیر پیشرفت هر عضو را می‌بیند** (و اگر بخواهد، اعضا هم پیشرفت هم را).
-- **«ساخت کپی برای خودم»**: از هر پروژه‌ی گروه یک نسخه‌ی مستقل شخصی بردار.
+### 👥 Groups — learn together
+- **Explore groups** by category (languages, programming, science, math, art, business, personal growth, exam prep…) and sort by popularity, rating or newest.
+- **Public or private**: private groups show limited information and you get in with a **join request** approved by a manager.
+- **Search** by name, **8-character group code** or the creator's `@handle`; **ratings and reviews** from 1 to 5 stars.
+- **Turn any project into a group**; managers set and edit the steps and changes reach everyone.
+- **Shared, complete content**: a group's lessons and exercises are generated once, in full, and everyone sees the same material; flashcards and quizzes stay personal.
+- **Managers see each member's progress** (and, if they allow it, members see each other's).
+- **"Make a copy for me"**: take an independent personal copy of any group project.
 
-### 💬 پیام‌رسان، نظر و اعلان
-- **گفتگوی گروهی و خصوصی بی‌درنگ** (WebSocket) — فقط با هم‌گروهی‌ها، بدون اسپم.
-- **نظر و پرسش روی هر قدم**، با گزینه‌ی «فقط مدیران»، پاسخ و علامت «حل شد».
-- **اعلان‌های داخل برنامه** برای درخواست عضویت، پاسخ به سؤالت، تغییر برنامه، آماده شدن پادکست و…
+### 💬 Messaging, comments and notifications
+- **Realtime group and direct chat** (WebSocket) — only with people you share a group with, so no spam.
+- **Comments and questions on every step**, with a "managers only" option, replies and "resolved".
+- **In-app notifications** for join requests, answers to your questions, plan changes, a finished podcast and more.
 
-### 🔌 مدل خودت را بیاور (MCP)
-- هنی‌چی یک **سرور MCP** دارد: Claude Code یا هر عامل MCP دیگری می‌تواند پروژه تعریف کند، درس‌ها و تمرین‌های روزهای آینده را بسازد و صف کارهای AI را با مدل خودت جلو ببرد.
-- داشبورد می‌گوید «تا چند روز آینده آماده‌ای» و اگر لازم شد یادآوری می‌کند دوباره وصل شوی.
-- **سه لایه مدل** (قوی، متوسط، سبک) با هر ارائه‌دهنده‌ی سازگار با OpenAI؛ کلیدها رمزنگاری‌شده ذخیره می‌شوند.
+### 🔌 Bring your own model (MCP)
+- Hanichi ships an **MCP server**: Claude Code, Codex, Antigravity, Grok or any other MCP agent can create projects, generate the next days' lessons and exercises, and work through the AI job queue with your own model — with copy-paste setup commands for each.
+- The dashboard tells you how many days ahead you're prepared and reminds you to reconnect when needed.
+- **Three model tiers** (strong, medium, light) with any OpenAI-compatible provider; API keys are stored encrypted.
 
-### 🪪 پروفایل عمومی
-آواتارهای اختصاصی، بیو، شناسه‌ی عمومی (`/u/شناسه`)، و انتخاب این‌که نشان‌ها، استریک، هیت‌مپ و پروژه‌هایت دیده شوند یا نه.
+### 🪪 Public profile
+Original avatars, a bio, a public handle (`/u/handle`), and control over whether your badges, streak, heatmap and projects are visible.
 
-### 🎨 طراحی‌شده برای فارسی
-راست‌به‌چپ واقعی با پشتیبانی درست از متن‌های ترکیبی فارسی و انگلیسی، تم روشن و تاریک، انیمیشن‌های سبک و قابل قطع (با احترام به «کاهش حرکت»)، نسخه‌ی موبایل با نوار پایین.
+### 🎨 Designed for Persian
+True right-to-left with correct handling of mixed Persian/English text, a choice of Persian fonts, light and dark themes, quick interruptible animations (respecting "reduce motion"), and a mobile layout with a bottom tab bar.
 
 ---
 
-## 🚀 راه‌اندازی روی سرور خودت
-
-</div>
+## 🚀 Self-host
 
 ```sh
-cp .env.example .env    # POSTGRES_PASSWORD و AI_MASTER_KEY را تنظیم کن
+cp .env.example .env    # set POSTGRES_PASSWORD and AI_MASTER_KEY
 make up                 # http://<server>:8088
 ```
 
-<div dir="rtl">
+Everything comes up with Docker Compose: the database (Postgres + pgvector), the back-end, the background job worker, the web app and the speech engine. Add model keys in the in-app settings, or connect your own model over MCP.
 
-همه‌چیز با Docker Compose بالا می‌آید: پایگاه داده (Postgres + pgvector)، بک‌اند، صف کارهای پس‌زمینه، وب و موتور صدا. کلید مدل‌ها را از تنظیمات داخل برنامه وارد کن یا با MCP مدل خودت را وصل کن.
-
-### توسعه
-
-</div>
+### Development
 
 ```sh
-make setup   # وابستگی‌ها + هوک gitleaks + ساخت .env
-make dev     # Postgres در Docker + بک‌اند :8080 + فرانت http://localhost:5173
-make gen     # بازتولید کد سرور، لایه‌ی پایگاه داده و کلاینت فرانت از api/openapi.yaml
+make setup   # dependencies + gitleaks hook + create .env
+make dev     # Postgres in Docker + back-end :8080 + front-end http://localhost:5173
+make gen     # regenerate server code, database layer and front-end client from api/openapi.yaml
 ```
 
-<div dir="rtl">
+The API contract is written first (`api/openapi.yaml`) and both server and client code are generated from it. Full product and architecture plan: [docs/PLAN.md](docs/PLAN.md)
 
-قرارداد API اول نوشته می‌شود (`api/openapi.yaml`) و کد سمت سرور و کلاینت از آن تولید می‌شود. برنامه‌ی کامل محصول و معماری: [docs/PLAN.md](docs/PLAN.md)
-
-## 🧱 فناوری‌ها
-
-</div>
+## 🧱 Tech stack
 
 | | |
 |---|---|
@@ -143,26 +131,9 @@ make gen     # بازتولید کد سرور، لایه‌ی پایگاه دا�
 | Runtime | Docker Compose · nginx |
 | Quality | oxlint · oxfmt · gitleaks |
 
-<div dir="rtl">
+## 🔒 Security and privacy
 
-## 🔒 امنیت و حریم خصوصی
-
-- میزبانی روی سرور خودت؛ صدا هم روی سرور خودت ساخته می‌شود.
-- کلیدهای API رمزنگاری‌شده ذخیره می‌شوند و هیچ‌وقت به مرورگر برنمی‌گردند.
-- ایمیل کاربران در هیچ صفحه‌ی عمومی، گروه یا پیام‌رسانی نمایش داده نمی‌شود.
-- `.env`، کلیدها، فایل‌های آپلودی و فونت‌های دارای مجوز هرگز کامیت نمی‌شوند؛ gitleaks هنگام کامیت و در CI اجرا می‌شود.
-
-</div>
-
----
-
-<details>
-<summary><b>English</b></summary>
-
-**Hanichi** ("what else?" in the Araki dialect of Persian) is a self-hostable, Persian-first AI learning companion. Give it a docs link, a PDF, or a sentence like "I want to learn React" and it assesses your level, maps the concepts, plans your days, writes lessons and exercises, builds FSRS flashcards and daily quizzes, records a two-voice podcast per step, and remembers how you learn.
-
-Highlights: adaptive assessment & concept map · daily "Today" plan · study-focused reader with highlights/notes/ask · FSRS flashcards, quizzes, code exercises with AI review · per-step podcasts (self-hosted Piper TTS) · learner memory · heatmap, streaks and 20 badges · public profiles with avatars · groups with explore, categories, ratings, public/private + join requests, shared fully-generated content and member progress · realtime group & direct chat · step comments & questions · in-app notifications · MCP server so Claude Code or any MCP agent can generate content with your own model · three OpenAI-compatible model tiers with encrypted keys.
-
-Run it: `cp .env.example .env && make up` → http://localhost:8088
-
-</details>
+- Hosted on your own server; speech is synthesised on your own server too.
+- API keys are stored encrypted and are never sent back to the browser.
+- User emails are never shown on any public page, group or chat.
+- `.env`, keys, uploaded files and licensed fonts are never committed; gitleaks runs on every commit and in CI.
