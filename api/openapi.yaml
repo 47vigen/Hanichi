@@ -27,6 +27,9 @@ tags:
   - name: teams
   - name: podcast
   - name: groups
+  - name: chat
+  - name: comments
+  - name: notifications
 
 security:
   - sessionCookie: []
@@ -3541,6 +3544,390 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /chat/conversations:
+    get:
+      tags:
+      - chat
+      operationId: listConversations
+      summary: 'My conversations: one per group I belong to, plus direct chats; latest activity first'
+      responses:
+        '200':
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /chat/contacts:
+    get:
+      tags:
+      - chat
+      operationId: listChatContacts
+      summary: People I can message directly (I share at least one group with them)
+      responses:
+        '200':
+          description: Contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamMemberRef'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /chat/direct:
+    post:
+      tags:
+      - chat
+      operationId: openDirectConversation
+      summary: Open (or get) a direct chat with a user. Only allowed when we share a group.
+      description: 403 `no_shared_group` when the two users are not members of a common group.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DirectConversationInput'
+      responses:
+        '200':
+          description: Conversation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /chat/conversations/{conversationId}:
+    parameters:
+    - name: conversationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - chat
+      operationId: getConversation
+      summary: One conversation
+      responses:
+        '200':
+          description: Conversation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /chat/conversations/{conversationId}/messages:
+    parameters:
+    - name: conversationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - chat
+      operationId: listChatMessages
+      summary: Messages, newest first, paged backwards
+      parameters:
+      - name: before
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Message id; return older messages
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessagePage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - chat
+      operationId: sendChatMessage
+      summary: Send a text message (also pushed to participants over the WebSocket)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageInput'
+      responses:
+        '201':
+          description: Sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /chat/conversations/{conversationId}/read:
+    parameters:
+    - name: conversationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      tags:
+      - chat
+      operationId: markConversationRead
+      summary: Mark everything in the conversation as read
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /chat/messages/{messageId}:
+    parameters:
+    - name: messageId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    delete:
+      tags:
+      - chat
+      operationId: deleteChatMessage
+      summary: Delete my own message (managers may delete in their group)
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /steps/{stepId}/comments:
+    parameters:
+    - name: stepId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - comments
+      operationId: listStepComments
+      summary: Comments and questions on a plan step. In a group, members share one thread per step of the group project; `managers` items are visible only to their author and the group's owner/managers.
+      responses:
+        '200':
+          description: Comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StepComment'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+      - comments
+      operationId: createStepComment
+      summary: Comment or ask a question on a step
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepCommentInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepComment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /comments/{commentId}:
+    parameters:
+    - name: commentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    patch:
+      tags:
+      - comments
+      operationId: updateStepComment
+      summary: Edit my comment text, or mark a question resolved (author or managers)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StepCommentUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StepComment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    delete:
+      tags:
+      - comments
+      operationId: deleteStepComment
+      summary: Delete (author or group managers)
+      responses:
+        '204':
+          description: Done
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /projects/{projectId}/comment-counts:
+    parameters:
+    - name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      tags:
+      - comments
+      operationId: listStepCommentCounts
+      summary: Visible comment counts per step of this project (for badges)
+      responses:
+        '200':
+          description: Counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StepCommentCount'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications:
+    get:
+      tags:
+      - notifications
+      operationId: listNotifications
+      summary: In-app notifications, newest first
+      parameters:
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+      - name: unreadOnly
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications/unread-count:
+    get:
+      tags:
+      - notifications
+      operationId: getUnreadCounts
+      summary: Unread badges for the header
+      responses:
+        '200':
+          description: Counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCounts'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /notifications/read:
+    post:
+      tags:
+      - notifications
+      operationId: markNotificationsRead
+      summary: Mark some (ids) or all notifications read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationsReadInput'
+      responses:
+        '204':
+          description: Done
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
 
@@ -7525,3 +7912,325 @@ components:
         projectId: *id001
       required:
       - projectId
+
+    # ----------------------------------------------------------------- M12 chat, comments, notifications
+
+    ConversationKind:
+      type: string
+      enum:
+      - group
+      - direct
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversationId:
+          type: string
+          format: uuid
+        sender:
+          $ref: '#/components/schemas/TeamMemberRef'
+        text:
+          type: string
+        mine:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - conversationId
+      - sender
+      - text
+      - mine
+      - createdAt
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/ConversationKind'
+        title:
+          type: string
+          description: Group name, or the other person's name
+        teamId:
+          type: string
+          format: uuid
+          nullable: true
+        peer:
+          allOf:
+          - $ref: '#/components/schemas/TeamMemberRef'
+          nullable: true
+        lastMessage:
+          allOf:
+          - $ref: '#/components/schemas/ChatMessage'
+          nullable: true
+        unreadCount:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - kind
+      - title
+      - unreadCount
+      - updatedAt
+    DirectConversationInput:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+      required:
+      - userId
+    ChatMessageInput:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        clientId:
+          type: string
+          maxLength: 64
+          description: Echoed back over the socket to dedupe optimistic messages
+          nullable: true
+      required:
+      - text
+    ChatMessagePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        nextBefore:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - items
+    CommentKind:
+      type: string
+      enum:
+      - comment
+      - question
+    CommentVisibility:
+      type: string
+      enum:
+      - everyone
+      - managers
+      description: 'everyone: all group members who see the step; managers: only the author and owner/managers. On personal projects every comment is private.'
+    StepComment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        stepId:
+          type: string
+          format: uuid
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/CommentKind'
+        visibility:
+          $ref: '#/components/schemas/CommentVisibility'
+        text:
+          type: string
+        author:
+          $ref: '#/components/schemas/TeamMemberRef'
+        mine:
+          type: boolean
+        canModerate:
+          type: boolean
+        resolved:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        editedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - stepId
+      - kind
+      - visibility
+      - text
+      - author
+      - mine
+      - canModerate
+      - resolved
+      - createdAt
+    StepCommentInput:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        kind:
+          $ref: '#/components/schemas/CommentKind'
+        visibility:
+          $ref: '#/components/schemas/CommentVisibility'
+        parentId:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - text
+    StepCommentUpdate:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        resolved:
+          type: boolean
+    StepCommentCount:
+      type: object
+      properties:
+        stepId:
+          type: string
+          format: uuid
+        count:
+          type: integer
+        openQuestions:
+          type: integer
+      required:
+      - stepId
+      - count
+      - openQuestions
+    NotificationKind:
+      type: string
+      enum:
+      - join_request
+      - join_approved
+      - join_rejected
+      - group_joined
+      - invite_accepted
+      - step_comment
+      - comment_reply
+      - question_resolved
+      - plan_updated
+      - podcast_ready
+      - direct_message
+      - announcement
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/NotificationKind'
+        title:
+          type: string
+        body:
+          type: string
+          nullable: true
+        link:
+          type: string
+          description: In-app path to open, e.g. /teams/{id}
+          nullable: true
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/TeamMemberRef'
+          nullable: true
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - kind
+      - title
+      - read
+      - createdAt
+    NotificationPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        nextCursor:
+          type: string
+          nullable: true
+        unreadCount:
+          type: integer
+      required:
+      - items
+      - unreadCount
+    UnreadCounts:
+      type: object
+      properties:
+        notifications:
+          type: integer
+        chat:
+          type: integer
+          description: Unread chat messages across conversations
+      required:
+      - notifications
+      - chat
+    NotificationsReadInput:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        all:
+          type: boolean
+    RealtimeEventType:
+      type: string
+      enum:
+      - hello
+      - message
+      - message_deleted
+      - conversation_read
+      - notification
+      - unread
+      - pong
+    RealtimeEvent:
+      type: object
+      properties:
+        type:
+          $ref: '#/components/schemas/RealtimeEventType'
+        message:
+          allOf:
+          - $ref: '#/components/schemas/ChatMessage'
+          nullable: true
+        clientId:
+          type: string
+          nullable: true
+        conversationId:
+          type: string
+          format: uuid
+          nullable: true
+        messageId:
+          type: string
+          format: uuid
+          nullable: true
+        notification:
+          allOf:
+          - $ref: '#/components/schemas/Notification'
+          nullable: true
+        unread:
+          allOf:
+          - $ref: '#/components/schemas/UnreadCounts'
+          nullable: true
+      required:
+      - type
+      description: JSON frame the server sends over the WebSocket at /api/ws (cookie session auth, chi route outside the OpenAPI strict server). The client only sends {"type":"ping"}; everything else goes through REST.
