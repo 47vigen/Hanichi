@@ -127,8 +127,18 @@ export default defineConfig({
         rollupFormat: 'es',
         maximumFileSizeToCacheInBytes: 4_000_000,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webmanifest}'],
-        // Pyodide is cached on first use; iOS splash screens are only read at launch by iOS itself.
-        globIgnores: ['pyodide/**', 'splash_screens/**', 'webfont/licensed/**']
+        // Pyodide is cached on first use; iOS splash screens are only read at launch by iOS itself;
+        // the static SEO landing page and crawler files stay outside the logged-in app shell cache.
+        globIgnores: [
+          'pyodide/**',
+          'splash_screens/**',
+          'webfont/licensed/**',
+          'landing.html',
+          'landing.css',
+          'og-image.png',
+          'robots.txt',
+          'sitemap.xml'
+        ]
       },
       devOptions: {enabled: false}
     })

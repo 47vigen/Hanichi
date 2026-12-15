@@ -19,7 +19,17 @@ precacheAndRoute(self.__WB_MANIFEST);
 // SPA navigations get the cached shell, so the installed app opens offline.
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('/index.html'), {
-    denylist: [/^\/api\//, /^\/mcp/, /^\/pyodide\//, /^\/webfont\//, /^\/version\.json/]
+    denylist: [
+      /^\/api\//,
+      /^\/mcp/,
+      /^\/pyodide\//,
+      /^\/webfont\//,
+      /^\/version\.json/,
+      /^\/welcome\/?$/,
+      /^\/landing\.html$/,
+      /^\/robots\.txt$/,
+      /^\/sitemap\.xml$/
+    ]
   })
 );
 

@@ -49,9 +49,6 @@ export const UpdateManager = () => {
           }
           await updateSW(true);
         });
-      },
-      onOfflineReady: () => {
-        toast('هنی‌چی حالا بدون اینترنت هم باز می‌شود', {duration: 4000});
       }
     });
 
