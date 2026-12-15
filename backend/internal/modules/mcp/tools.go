@@ -158,7 +158,7 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in askMemoryArgs) (askMemoryResult, error) {
 				return askMyMemory(ctx, svc.Learner, u, in.Question)
 			}),
-		bind("list_agent_jobs", "List pending and claimed jobs without their prompts.", read, none,
+		bind("list_agent_jobs", "List pending and claimed AI generation jobs waiting for YOU (the connected MCP agent) to complete (concept mapping, assessment questions/grading, plans, lessons, quizzes, flashcards, exercises). Call this whenever an assessment/plan is loading or after start_assessment, submit_assessment, start_plan, or prepare_ahead.", read, none,
 			func(ctx context.Context, u uuid.UUID, _ noArgs) ([]api.AgentJob, error) {
 				return s.ListJobs(ctx, u)
 			}),
@@ -166,8 +166,12 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in zoneArgs) (api.McpStatus, error) {
 				return s.Status(ctx, u, zoneOrDefault(in.TZ))
 			}),
-		bind("create_project", "Create a learning project from a goal or URL. A URL is queued for ingestion.", write,
-			object(schema{"goal": schema{"type": "string", "minLength": 1, "maxLength": 1000}, "urgency": priorityField(), "importance": priorityField()}, "goal"),
+		bind("create_project", "Create a learning project from a concise goal (1-2 short sentences, ideally <=220 chars — never dump a multi-phase syllabus into goal) or URL. BEFORE calling this tool, ask the learner for both urgency (time pressure: low/normal/high) and importance (low/normal/high) unless they already stated them. A URL is queued for ingestion.", write,
+			object(schema{
+				"goal":       schema{"type": "string", "minLength": 1, "maxLength": 1000, "description": "Short, concise 1-2 sentence learning goal (ideally <=220 chars) or a single URL. Do not paste a long multi-phase syllabus here."},
+				"urgency":    priorityField("Time pressure / deadline urgency for daily scheduling: low (no rush), normal, high (urgent). Ask the learner before creating if not stated."),
+				"importance": priorityField("How important this project is to the learner: low (curiosity), normal, high (very important). Ask the learner before creating if not stated."),
+			}, "goal"),
 			func(ctx context.Context, u uuid.UUID, in api.ProjectCreate) (api.Project, error) {
 				if utf8.RuneCountInString(in.Goal) > 1000 {
 					return api.Project{}, errToolArguments
@@ -214,15 +218,15 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in prepareArgs) (prepareResult, error) {
 				return s.prepareAhead(ctx, svc.Practice, u, in.Days, in.ProjectID)
 			}),
-		bind("get_assessment", "Read a project’s current level assessment.", read, project,
+		bind("get_assessment", "Read a project’s current level assessment. If status is 'mapping', 'questioning', or 'grading', DO NOT just poll this tool — call list_agent_jobs immediately and claim/complete any pending agent job so the assessment advances.", read, project,
 			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Assessment, error) {
 				return svc.Assessment.Get(ctx, u, in.ProjectID)
 			}),
-		bind("start_assessment", "Start a level assessment after the project’s sources are ready.", write, project,
+		bind("start_assessment", "Start a level assessment after the project’s sources are ready. In MCP/agent mode (when no server AI model is active), this queues a concept-mapping agent job and stays in status='mapping' until YOU complete it: immediately call list_agent_jobs, then get_agent_job + submit_agent_job, then call get_assessment to present the self-check concepts to the learner.", write, project,
 			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Assessment, error) {
 				return svc.Assessment.Start(ctx, u, in.ProjectID)
 			}),
-		bind("submit_assessment", "Submit learner-provided self-check ratings or assessment answers.", write, assessmentInput(),
+		bind("submit_assessment", "Submit learner-provided self-check ratings or assessment answers. Right after submitting, the next AI stage ('questioning' or 'grading') is queued; if status is 'questioning' or 'grading', call list_agent_jobs and complete the pending job with get_agent_job + submit_agent_job, then call get_assessment.", write, assessmentInput(),
 			func(ctx context.Context, u uuid.UUID, in submitAssessmentArgs) (api.Assessment, error) {
 				if in.SelfCheck != nil && in.Answers == nil {
 					return svc.Assessment.SubmitSelfCheck(ctx, u, in.ProjectID, *in.SelfCheck)
@@ -232,15 +236,15 @@ func toolsFor(s *Service, svc Services) []tool {
 				}
 				return api.Assessment{}, errToolArguments
 			}),
-		bind("start_plan", "Start generating a learning plan after the assessment is complete.", write, project,
+		bind("start_plan", "Start generating a learning plan after the assessment is complete. If plan status is 'generating', call list_agent_jobs and complete the pending plan job with get_agent_job + submit_agent_job, then call get_plan.", write, project,
 			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Plan, error) {
 				return svc.Plan.Start(ctx, u, in.ProjectID, false)
 			}),
 	}
 }
 
-func priorityField() schema {
-	return schema{"type": "string", "enum": []string{"low", "normal", "high"}}
+func priorityField(description string) schema {
+	return schema{"type": "string", "enum": []string{"low", "normal", "high"}, "description": description}
 }
 
 func assessmentInput() schema {
