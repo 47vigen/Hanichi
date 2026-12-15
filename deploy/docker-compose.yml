@@ -80,7 +80,7 @@ services:
     restart: unless-stopped
     depends_on: [backend]
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "${WEB_BIND_IP:-0.0.0.0}:${WEB_PORT:-8080}:80"
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       # Licensed Pelak fonts live outside the repo; see docs/PLAN.md §6.

@@ -1,0 +1,97 @@
+name: Deploy release
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hanichi-production
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease) ||
+      (github.event_name != 'release' && github.ref == 'refs/heads/main')
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check deployment configuration
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+        run: ': "${DOKPLOY_WEBHOOK_URL:?Set the DOKPLOY_WEBHOOK_URL repository secret}"'
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Publish the checked revision to the production branch
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          release="${RELEASE_TAG:-v0.1.$GITHUB_RUN_NUMBER}"
+          jq -n --arg revision "$GITHUB_SHA" --arg release "$release" \
+            --arg deployment "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+            '{revision: $revision, release: $release, deployment: $deployment}' \
+            > frontend/public/release.json
+          git add -f frontend/public/release.json
+          tree=$(git write-tree)
+          previous=$(git ls-remote --heads origin refs/heads/production | cut -f1)
+          if [[ -n "$previous" ]]; then
+            git fetch --no-tags origin "$previous"
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          commit=$(git commit-tree "$tree" -p "${previous:-$GITHUB_SHA}" \
+            -m "Deploy Hanichi $release")
+          git push origin "$commit:refs/heads/production"
+      - name: Queue the Hanichi Compose deployment
+        env:
+          DOKPLOY_WEBHOOK_URL: ${{ secrets.DOKPLOY_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          payload=$(jq -n --arg revision "$GITHUB_SHA" \
+            '{ref: "refs/heads/production", head_commit: {id: $revision, message: "Hanichi release"}, commits: []}')
+          status=$(curl --silent --max-time 25 --output /dev/null --write-out '%{http_code}' \
+            -H 'X-GitHub-Event: push' -H 'Content-Type: application/json' \
+            --data-binary "$payload" "$DOKPLOY_WEBHOOK_URL") || status=000
+          if [[ "$status" != 200 ]]; then
+            echo "Dokploy did not accept the deployment request (HTTP $status)"
+            exit 1
+          fi
+      - name: Verify the released revision and database
+        run: |
+          set -euo pipefail
+          for attempt in {1..90}; do
+            if curl -fsS --max-time 8 "https://hanichi.ir/release.json?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" |
+              jq -e --arg revision "$GITHUB_SHA" --arg deployment "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
+                '.revision == $revision and .deployment == $deployment' >/dev/null &&
+              curl -fsS --max-time 8 https://hanichi.ir/api/health |
+                jq -e '.status == "ok" and .database == "ok"' >/dev/null; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'The released revision or database did not become healthy in time'
+          exit 1
+      - name: Publish the GitHub release
+        if: github.event_name != 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v0.1.$GITHUB_RUN_NUMBER"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          fi
