@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>هنی‌چی (Hanichi) | دستیار هوشمند یادگیری شخصی فارسی با هوش مصنوعی</title>
+    <meta
+      name="description"
+      content="هنی‌چی یک مربی هوشمند یادگیری شخصی و فارسی است: از لینک مستندات، فایل PDF یا یک موضوع، تعیین سطح می‌کند، برنامهٔ روزانه می‌سازد، درس، فلش‌کارت FSRS، تمرین کد، آزمون و پادکست فارسی آماده می‌کند و با حافظهٔ شخصی و گروه‌های یادگیری کنارت می‌ماند."
+    />
+    <meta
+      name="keywords"
+      content="هنی‌چی, Hanichi, یادگیری با هوش مصنوعی, دستیار یادگیری فارسی, برنامه‌ریزی یادگیری, فلش‌کارت FSRS, تمرین کد آنلاین, یادگیری برنامه‌نویسی, آموزش زبان با هوش مصنوعی, پادکست آموزشی فارسی, MCP"
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#f6f2ea" />
+    <meta name="application-name" content="هنی‌چی" />
+    <link rel="canonical" href="https://hanichi.ir/" />
+
+    <!-- Icons & PWA manifest -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180x180.png" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:site_name" content="هنی‌چی" />
+    <meta property="og:url" content="https://hanichi.ir/" />
+    <meta property="og:title" content="هنی‌چی — دستیار هوشمند یادگیری شخصی فارسی" />
+    <meta
+      property="og:description"
+      content="یادگیری سخت نیست؛ ادامه دادنش سخته. از هر لینک، PDF یا موضوعی برنامهٔ روزانه، درس، فلش‌کارت FSRS، تمرین کد و پادکست فارسی بساز و با هم‌تیمی‌ها پیش برو."
+    />
+    <meta property="og:image" content="https://hanichi.ir/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="هنی‌چی؛ دستیار هوشمند یادگیری شخصی فارسی" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="هنی‌چی — دستیار هوشمند یادگیری شخصی فارسی" />
+    <meta
+      name="twitter:description"
+      content="مربی خصوصیِ باحافظه برای یادگیری برنامه‌نویسی، زبان و مطالعهٔ کتاب؛ با برنامهٔ روزانه، فلش‌کارت FSRS، تمرین کد، پادکست فارسی و اتصال MCP."
+    />
+    <meta name="twitter:image" content="https://hanichi.ir/og-image.png" />
+
+    <link rel="stylesheet" href="/landing.css" />
+
+    <!-- Structured Data: SoftwareApplication + FAQPage -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "هنی‌چی (Hanichi)",
+            "alternateName": "Hanichi",
+            "url": "https://hanichi.ir/",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web, iOS, Android, macOS, Windows, Linux",
+            "inLanguage": "fa",
+            "isAccessibleForFree": true,
+            "description": "دستیار هوشمند یادگیری شخصی و فارسی با تعیین سطح تطبیقی، نقشهٔ مفاهیم، برنامهٔ روزانه، فلش‌کارت FSRS، تمرین کد، پادکست دوصدای فارسی، حافظهٔ یادگیرنده، گروه‌های یادگیری و سرور MCP.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "IRR"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "هنی‌چی چه فرقی با چت‌بات‌هایی مثل ChatGPT دارد؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "در چت‌بات هر بار باید از صفر توضیح بدهی و پرامپت بنویسی. هنی‌چی یک مربی خصوصیِ باحافظه است: اول سطحت را می‌سنجد، بر اساس وقت روزانه‌ات برنامه می‌چیند، درس و تمرین و فلش‌کارت FSRS و پادکست آماده می‌کند و بعد از هر جلسه حافظهٔ یادگیری‌ات را به‌روز نگه می‌دارد."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "چطور می‌توانم در هنی‌چی ثبت‌نام کنم و کد دعوت بگیرم؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "هنی‌چی فعلاً در نسخهٔ دسترسی زودهنگام است و ثبت‌نام با کد دعوت انجام می‌شود. اگر کد دعوت نداری، از طریق پشتیبانی تلگرام (@mahtifarahani) پیام بده تا کد دعوت بگیری."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "آیا می‌توانم مدل هوش مصنوعی یا کلید API خودم را وصل کنم؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "بله. می‌توانی برای سه لایهٔ قوی، متوسط و سبک کلید API خودت را از هر ارائه‌دهندهٔ سازگار با OpenAI، Anthropic یا Google وارد کنی، یا با سرور MCP داخلی، مدل خودت در Claude Code، Codex، Antigravity یا Grok را مستقیم وصل کنی."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "آیا هنی‌چی روی موبایل هم کار می‌کند؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "بله. هنی‌چی یک وب‌اپلیکیشن پیش‌رونده (PWA) با طراحی کامل موبایل است و روی آیفون، اندروید و دسکتاپ مثل یک اپ بومی نصب می‌شود."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "داده‌ها و کلیدهای API من چطور نگهداری می‌شوند؟",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "داده‌های هر کاربر کاملاً جدا نگهداری می‌شوند، کلیدهای API با رمزنگاری قوی ذخیره می‌شوند و هرگز به مرورگر برنمی‌گردند، و کل پروژه متن‌باز و قابل اجرا روی سرور شخصی خودت (Self-hosted) است."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">رفتن به محتوای اصلی</a>
+
+    <!-- ============================= Header ============================= -->
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a class="brand" href="/" aria-label="هنی‌چی — صفحهٔ اصلی">
+          <img src="/logo.svg" alt="" width="34" height="34" />
+          <span>هنی‌چی</span>
+          <span class="brand-pill">دسترسی زودهنگام</span>
+        </a>
+
+        <nav class="nav-links" aria-label="بخش‌های صفحه">
+          <a href="#how-it-works">چطور کار می‌کند</a>
+          <a href="#features">امکانات</a>
+          <a href="#groups">گروه‌ها</a>
+          <a href="#faq">سؤالات متداول</a>
+        </nav>
+
+        <div class="nav-actions">
+          <a class="btn btn-sm btn-ghost" href="/login">ورود</a>
+          <a class="btn btn-sm btn-primary" href="/register">شروع یادگیری</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============================= Hero ============================= -->
+      <section class="hero">
+        <div class="container">
+          <div class="hero-copy">
+            <div class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              <span>دستیار هوشمند یادگیری شخصی · فارسی و راست‌به‌چپ</span>
+            </div>
+
+            <h1>
+              یادگیری سخت نیست —
+              <span class="accent">ادامه دادنش</span>
+              سخته.
+            </h1>
+
+            <p class="hero-sub">
+              لینک مستندات، کتاب PDF یا یک جمله مثل «می‌خوام React یاد بگیرم» کافی است. هنی‌چی سطحت را می‌سنجد،
+              برنامهٔ روزانه می‌چیند، درس، فلش‌کارت، تمرین کد و پادکست فارسی آماده می‌کند و هر روز کنارت می‌ماند.
+            </p>
+
+            <div class="hero-cta">
+              <a class="btn btn-lg btn-primary" href="/register">شروع با کد دعوت</a>
+              <a class="btn btn-lg btn-outline" href="/login">ورود به حساب</a>
+            </div>
+
+            <p class="hero-note">
+              کد دعوت نداری؟
+              <a href="https://t.me/mahtifarahani" target="_blank" rel="noopener noreferrer">
+                از پشتیبانی در تلگرام بگیر
+              </a>
+              · متن‌باز و قابل نصب روی سرور شخصی
+            </p>
+          </div>
+
+          <!-- Editorial Workspace Preview Spread (pure HTML/CSS) -->
+          <div class="spread-wrap" aria-label="پیش‌نمایش محیط کار روزانهٔ هنی‌چی">
+            <div class="spread">
+              <div class="spread-bar">
+                <div class="spread-bar-start">
+                  <img src="/logo.svg" alt="" width="22" height="22" />
+                  <span>امروز · مسیر یادگیری تو</span>
+                </div>
+                <div class="spread-bar-meta">
+                  <span class="mini-pill warm">🔥 ۷ روز پیوسته</span>
+                  <span class="mini-pill">۲۰ از ۳۰ دقیقه</span>
+                  <span class="mini-pill">۱۰ فلش‌کارت آماده</span>
+                </div>
+              </div>
+
+              <div class="spread-body">
+                <div class="mock-card">
+                  <div class="mock-head">
+                    <div>
+                      <div class="mock-kicker">پروژهٔ اولویت بالا · فوری</div>
+                      <p class="mock-title">یادگیری TanStack Query از مستندات رسمی</p>
+                    </div>
+                    <span class="mock-step-badge">قدم ۷ از ۱۸</span>
+                  </div>
+
+                  <ul class="mock-tasks">
+                    <li class="mock-task is-done">
+                      <span class="mock-task-main">
+                        <span class="mock-check done" aria-hidden="true">✓</span>
+                        <span class="mock-task-label">بخوان: useQuery، queryKey و چرخهٔ کش</span>
+                      </span>
+                      <span class="mock-time">۱۵ دقیقه</span>
+                    </li>
+                    <li class="mock-task">
+                      <span class="mock-task-main">
+                        <span class="mock-check active" aria-hidden="true">●</span>
+                        <span class="mock-task-label">تمرین کد: ساخت queryKey استاندارد با TypeScript</span>
+                      </span>
+                      <span class="mock-time">۱۰ دقیقه</span>
+                    </li>
+                    <li class="mock-task">
+                      <span class="mock-task-main">
+                        <span class="mock-check todo" aria-hidden="true">♪</span>
+                        <span class="mock-task-label">پادکست دوصدای فارسی: تفاوت staleTime و gcTime</span>
+                      </span>
+                      <span class="mock-time">۶ دقیقه</span>
+                    </li>
+                    <li class="mock-task">
+                      <span class="mock-task-main">
+                        <span class="mock-check todo" aria-hidden="true">↺</span>
+                        <span class="mock-task-label">مرور ۱۰ فلش‌کارت با زمان‌بندی علمی FSRS</span>
+                      </span>
+                      <span class="mock-time">۵ دقیقه</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="spread-side">
+                  <div class="mock-card ivory">
+                    <div class="heatmap-head">
+                      <span>تقویم فعالیت مطالعه</span>
+                      <span style="color: var(--accent)">آذر ۱۴۰۵</span>
+                    </div>
+                    <div class="heatmap-grid" aria-hidden="true">
+                      <span class="hm l1"></span><span class="hm l3"></span><span class="hm l2"></span
+                      ><span class="hm"></span><span class="hm l4"></span><span class="hm l3"></span
+                      ><span class="hm l2"></span><span class="hm l4"></span><span class="hm l1"></span
+                      ><span class="hm l3"></span><span class="hm l4"></span><span class="hm l3"></span>
+                      <span class="hm"></span><span class="hm l2"></span><span class="hm l4"></span
+                      ><span class="hm l3"></span><span class="hm l1"></span><span class="hm"></span
+                      ><span class="hm l3"></span><span class="hm l4"></span><span class="hm l2"></span
+                      ><span class="hm l2"></span><span class="hm l3"></span><span class="hm l4"></span>
+                      <span class="hm l2"></span><span class="hm l1"></span><span class="hm l3"></span
+                      ><span class="hm l4"></span><span class="hm l3"></span><span class="hm l2"></span
+                      ><span class="hm"></span><span class="hm l2"></span><span class="hm l3"></span
+                      ><span class="hm l4"></span><span class="hm l4"></span><span class="hm l4"></span>
+                    </div>
+                  </div>
+
+                  <div class="mock-card ivory">
+                    <div class="heatmap-head" style="margin-bottom: 4px">
+                      <span>کارت یادگیرنده · حافظهٔ من</span>
+                      <span style="color: var(--ink-muted); font-size: 0.75rem">به‌روزرسانی خودکار</span>
+                    </div>
+                    <ul class="memory-list">
+                      <li>
+                        <span class="memory-dot ok" aria-hidden="true"></span>
+                        <span>با مثال‌های کد کوتاه و تمرین عملی سریع‌تر از متن تئوری یاد می‌گیری.</span>
+                      </li>
+                      <li>
+                        <span class="memory-dot" aria-hidden="true"></span>
+                        <span>نقطهٔ تمرکز: invalidateQueries و مدیریت خطا در آزمون امروز پررنگ‌تر شد.</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================== Manifesto =========================== -->
+      <section class="manifesto" aria-label="فلسفهٔ هنی‌چی">
+        <div class="container">
+          <div class="manifesto-box">
+            <p class="manifesto-quote">
+              یک چت‌بات دیگر نیست — یک
+              <strong>مربی خصوصیِ باحافظه</strong>
+              است؛ با برنامهٔ روزانه، پیگیری واقعی و هم‌کلاسی.
+            </p>
+            <p class="manifesto-origin">
+              «هنی‌چی؟» در گویش اراکی یعنی «دیگه چی؟» — هر چیز تازه‌ای که بخواهی یاد بگیری، مسیرش را می‌سازد و هر
+              روز پا‌به‌پایت می‌آید.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================= How It Works ========================= -->
+      <section class="section" id="how-it-works">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">مسیر یادگیری در ۴ قدم</span>
+            <h2>فقط بگو چی می‌خوای یاد بگیری؛ بقیه‌اش با هنی‌چی</h2>
+            <p>بدون نیاز به پرامپت‌نویسی تکراری یا سردرگمی بین ده‌ها تب و جزوهٔ پراکنده.</p>
+          </div>
+
+          <div class="steps-grid">
+            <article class="step-card">
+              <span class="step-num">۰۱</span>
+              <h3>از هر منبعی شروع کن</h3>
+              <p>
+                لینک مستندات، کتاب PDF، متن دلخواه یا یک جملهٔ ساده بده؛ هنی‌چی خودش هم منابع معتبر وب را پیدا و
+                پیشنهاد می‌کند.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <span class="step-num">۰۲</span>
+              <h3>تعیین سطح و نقشهٔ مفاهیم</h3>
+              <p>
+                چند سؤال تطبیقی می‌پرسد تا بداند چه چیزهایی را از قبل بلدی، چه پیش‌نیازهایی لازم است و از
+                دقیق‌ترین نقطه شروع کنی.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <span class="step-num">۰۳</span>
+              <h3>هر روز فقط صفحهٔ «امروز»</h3>
+              <p>
+                برنامه متناسب با وقت واقعی و اولویت پروژه‌هایت چیده می‌شود؛ درس‌ها و تمرین‌های روزهای بعد هم از
+                قبل آماده می‌شوند.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <span class="step-num">۰۴</span>
+              <h3>حافظه‌ای که تو را می‌شناسد</h3>
+              <p>
+                نقاط قوت، ضعف‌ها، بازخورد قدم‌ها و عادت‌هایت ثبت می‌شوند و در هر درس، آزمون و پروژهٔ بعدی اعمال
+                می‌شوند — و از حافظه‌ات می‌توانی سؤال بپرسی.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================= Feature Bento ========================= -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">همه‌چیز در یک فضای آرام</span>
+            <h2>ابزارهایی که واقعاً برای یادگیری عمیق ساخته شده‌اند</h2>
+            <p>از مطالعهٔ کتاب و مستندات انگلیسی تا اجرای کد، مرور علمی و شنیدن پادکست فارسی.</p>
+          </div>
+
+          <div class="bento-grid">
+            <!-- Reader -->
+            <article class="bento-card span-3">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                </div>
+                <h3>خوانندهٔ حرفه‌ای برای مطالعه</h3>
+                <p>
+                  تم‌های روشن، کاغذی، شب و کنتراست بالا با ۶ فونت فارسی. هر جمله‌ای را انتخاب کن تا هایلایت رنگی
+                  بگذاری، یادداشت بنویسی، ترجمه یا ساده کنی، «خوب یاد نگرفتم» بزنی یا همان‌جا با متن کامل سند
+                  سؤال بپرسی.
+                </p>
+              </div>
+              <div class="tag-row">
+                <span class="tag">هایلایت و یادداشت</span>
+                <span class="tag">ترجمهٔ آنی</span>
+                <span class="tag">بپرس از متن</span>
+                <span class="tag">فونت و تم دلخواه</span>
+              </div>
+            </article>
+
+            <!-- Practice -->
+            <article class="bento-card span-3">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <polyline points="16 18 22 12 16 6" />
+                    <polyline points="8 6 2 12 8 18" />
+                  </svg>
+                </div>
+                <h3>فلش‌کارت FSRS، آزمون و تمرین کد</h3>
+                <p>
+                  فقط خواندن کافی نیست. فلش‌کارت‌ها با الگوریتم علمی FSRS زمان‌بندی می‌شوند، آزمون روزانه روی
+                  ضعف‌هایت تمرکز می‌کند و تمرین‌های JavaScript، TypeScript و Python امن در مرورگر اجرا و با AI
+                  نقد می‌شوند.
+                </p>
+              </div>
+              <div class="tag-row">
+                <span class="tag">الگوریتم FSRS</span>
+                <span class="tag">آزمون هوشمند</span>
+                <span class="tag ltr">JS · TS · Python</span>
+                <span class="tag">تکنیک فاینمن</span>
+              </div>
+            </article>
+
+            <!-- Podcast -->
+            <article class="bento-card span-2">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+                    <path
+                      d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"
+                    />
+                  </svg>
+                </div>
+                <h3>پادکست فارسی برای هر قدم</h3>
+                <p>
+                  هر درس را به گفت‌وگوی دوصدای طبیعی فارسی (میزبان و مهمان) تبدیل کن؛ با متن همگام شبیه چت و
+                  پرش سریع به هر جمله.
+                </p>
+              </div>
+              <div class="tag-row">
+                <span class="tag">دوصدای طبیعی</span>
+                <span class="tag">متن همگام</span>
+              </div>
+            </article>
+
+            <!-- MCP & Personas -->
+            <article class="bento-card span-2">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M12 22v-5" />
+                    <path d="M9 8V2" />
+                    <path d="M15 8V2" />
+                    <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+                  </svg>
+                </div>
+                <h3>مدل خودت را بیاور (MCP)</h3>
+                <p>
+                  سرور MCP داخلی هنی‌چی مستقیم به Claude Code، Codex، Antigravity و Grok وصل می‌شود. همچنین
+                  می‌توانی شخصیت مربی AI دلخواهت را انتخاب کنی یا بسازی.
+                </p>
+              </div>
+              <div class="tag-row">
+                <span class="tag ltr">Claude · Codex</span>
+                <span class="tag ltr">Antigravity · Grok</span>
+              </div>
+            </article>
+
+            <!-- Motivation & Badges -->
+            <article class="bento-card span-2">
+              <div>
+                <div class="bento-icon" aria-hidden="true">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="12" cy="8" r="6" />
+                    <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+                  </svg>
+                </div>
+                <h3>پیشرفت شفاف و ۲۰ نشان اختصاصی</h3>
+                <p>
+                  نقشهٔ فعالیت شبیه گیت‌هاب، استریک واقعی بر اساس مطالعهٔ فعال و ۲۰ نشان اختصاصی (شامل ۶ نشان
+                  غافلگیرکننده) بدون بازی‌سازی آزاردهنده.
+                </p>
+              </div>
+              <div class="badges-showcase" aria-label="نمونهٔ نشان‌های هنی‌چی">
+                <img src="/badges/streak_7.svg" alt="نشان هفته‌ی طلایی" width="58" height="58" loading="lazy" />
+                <img
+                  src="/badges/code_craftsman.svg"
+                  alt="نشان دست‌به‌کد"
+                  width="58"
+                  height="58"
+                  loading="lazy"
+                />
+                <img
+                  src="/badges/ahead_of_schedule.svg"
+                  alt="نشان جلوتر از برنامه"
+                  width="58"
+                  height="58"
+                  loading="lazy"
+                />
+                <img src="/badges/night_owl.svg" alt="نشان جغد شب" width="58" height="58" loading="lazy" />
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================= Groups & Community ======================= -->
+      <section class="section" id="groups">
+        <div class="container">
+          <div class="community-card">
+            <div>
+              <div class="avatar-row" aria-hidden="true">
+                <img src="/avatars/avatar-01.svg" alt="" width="48" height="48" loading="lazy" />
+                <img src="/avatars/avatar-03.svg" alt="" width="48" height="48" loading="lazy" />
+                <img src="/avatars/avatar-05.svg" alt="" width="48" height="48" loading="lazy" />
+                <img src="/avatars/avatar-07.svg" alt="" width="48" height="48" loading="lazy" />
+                <img src="/avatars/avatar-09.svg" alt="" width="48" height="48" loading="lazy" />
+              </div>
+              <span class="section-kicker">یادگیری گروهی و پروفایل عمومی</span>
+              <h2
+                style="
+                  margin: 0 0 12px;
+                  font-size: clamp(1.45rem, 2.8vw, 2rem);
+                  font-weight: 900;
+                  line-height: 1.35;
+                "
+              >
+                تنها یاد بگیر، یا با هم‌تیمی‌ها مسیر را تمام کن
+              </h2>
+              <p style="margin: 0; color: var(--ink-soft); font-size: 0.94rem">
+                هر پروژه‌ای را می‌توانی به یک گروه عمومی یا خصوصی تبدیل کنی، در گروه‌های آماده عضو شوی، روی هر
+                قدم سؤال بپرسی، در چت زنده هم‌صحبت شوی یا از هر مسیر یک کپی شخصی برای خودت برداری.
+              </p>
+            </div>
+
+            <ul class="feature-checks">
+              <li>
+                <span class="check-dot" aria-hidden="true">✓</span>
+                <span>محتوای یکپارچه و آماده برای همهٔ اعضا؛ فلش‌کارت و آزمون شخصی</span>
+              </li>
+              <li>
+                <span class="check-dot" aria-hidden="true">✓</span>
+                <span>چت زندهٔ گروهی و خصوصی (WebSocket) بدون مزاحمت و اسپم</span>
+              </li>
+              <li>
+                <span class="check-dot" aria-hidden="true">✓</span>
+                <span>بینش هوشمند برای مدیر گروه دربارهٔ قدم‌های سخت و مفاهیم پرتکرار</span>
+              </li>
+              <li>
+                <span class="check-dot" aria-hidden="true">✓</span>
+                <span>قابل نصب به‌عنوان اپ روی موبایل و دسکتاپ (PWA) با طراحی کامل فارسی</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== FAQ ============================== -->
+      <section class="section" id="faq">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">سؤالات متداول</span>
+            <h2>اگر هنوز سؤالی در ذهنت است</h2>
+          </div>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>
+                <span>هنی‌چی چه فرقی با چت‌بات‌هایی مثل ChatGPT دارد؟</span>
+                <span class="faq-plus" aria-hidden="true">+</span>
+              </summary>
+              <p class="faq-answer">
+                در چت‌بات هر بار باید زمینه را دوباره توضیح بدهی و پرامپت بنویسی. هنی‌چی یک مربی خصوصی با حافظه
+                و برنامه است: سطحت را می‌سنجد، بر اساس وقت روزانه‌ات مسیر می‌سازد، درس، فلش‌کارت FSRS، تمرین کد و
+                پادکست آماده می‌کند و بعد از هر جلسه نقاط قوت و ضعفت را به‌روز نگه می‌دارد.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span>چطور می‌توانم ثبت‌نام کنم و کد دعوت بگیرم؟</span>
+                <span class="faq-plus" aria-hidden="true">+</span>
+              </summary>
+              <p class="faq-answer">
+                هنی‌چی فعلاً در مرحلهٔ دسترسی زودهنگام است و ثبت‌نام با کد دعوت انجام می‌شود. اگر کد دعوت نداری، از
+                طریق پشتیبانی تلگرام (<a
+                  href="https://t.me/mahtifarahani"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style="color: var(--accent); font-weight: 700"
+                  >@mahtifarahani</a
+                >) پیام بده تا کد دعوت برایت ارسال شود.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span>آیا می‌توانم مدل هوش مصنوعی یا کلید API خودم را وصل کنم؟</span>
+                <span class="faq-plus" aria-hidden="true">+</span>
+              </summary>
+              <p class="faq-answer">
+                بله. هم می‌توانی برای سه لایهٔ قوی، متوسط و سبک کلید API خودت را از OpenAI، Anthropic، Google یا
+                هر سرویس سازگار با OpenAI تنظیم کنی، و هم با سرور MCP داخلی، ابزارهایی مثل Claude Code، Codex،
+                Antigravity و Grok را مستقیم به حساب هنی‌چی وصل کنی.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span>آیا هنی‌چی روی گوشی هم قابل نصب و استفاده است؟</span>
+                <span class="faq-plus" aria-hidden="true">+</span>
+              </summary>
+              <p class="faq-answer">
+                بله. هنی‌چی یک PWA کامل با طراحی اختصاصی موبایل و نوار پایین صفحه است که روی آیفون، اندروید و
+                دسکتاپ نصب می‌شود و به‌روزرسانی‌هایش را خودکار خبر می‌دهد.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>
+                <span>داده‌ها و کلیدهای API من امن می‌مانند؟</span>
+                <span class="faq-plus" aria-hidden="true">+</span>
+              </summary>
+              <p class="faq-answer">
+                دادهٔ هر کاربر کاملاً جداگانه نگهداری می‌شود، کلیدهای API به‌صورت رمزگذاری‌شده ذخیره می‌شوند و هیچ‌وقت
+                به مرورگر برنمی‌گردند، ایمیلت هیچ‌جا عمومی نمی‌شود و کل پروژه متن‌باز است و می‌توانی آن را روی سرور
+                شخصی خودت اجرا کنی.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================== Colophon =========================== -->
+      <section class="cta-band">
+        <div class="container">
+          <div class="cta-box">
+            <h2>هنی‌چی؟ دیگه چی می‌خوای یاد بگیری؟</h2>
+            <p>اولین پروژه‌ات را بساز و بگذار هر روز فقط با باز کردن صفحهٔ «امروز» یک قدم واقعی جلو بروی.</p>
+            <div class="cta-actions">
+              <a class="btn btn-lg btn-accent" href="/register">شروع یادگیری</a>
+              <a class="btn btn-lg btn-light" href="/login">ورود به حساب</a>
+              <a
+                class="btn btn-lg btn-dark-outline"
+                href="https://t.me/mahtifarahani"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                دریافت کد دعوت در تلگرام
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============================= Footer ============================= -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <img src="/logo.svg" alt="" width="24" height="24" />
+          <span><strong>هنی‌چی</strong> — دستیار هوشمند یادگیری شخصی · متن‌باز</span>
+        </div>
+
+        <nav class="footer-links" aria-label="لینک‌های پایین صفحه">
+          <a href="/login">ورود</a>
+          <a href="/register">ثبت‌نام</a>
+          <a href="https://t.me/mahtifarahani" target="_blank" rel="noopener noreferrer">پشتیبانی تلگرام</a>
+          <a href="https://github.com/mahtifarahani/Hanichi" target="_blank" rel="noopener noreferrer"
+            >گیت‌هاب</a
+          >
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

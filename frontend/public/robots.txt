@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /welcome
+Disallow: /api/
+Disallow: /mcp
+Disallow: /settings
+Disallow: /chat
+Disallow: /tasks
+Disallow: /projects
+Disallow: /exercises
+Disallow: /teams
+Disallow: /onboarding
+Disallow: /memory
+Disallow: /progress
+
+Sitemap: https://hanichi.ir/sitemap.xml
