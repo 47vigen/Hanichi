@@ -28,7 +28,7 @@ import {
 import {cn} from 'tailwind-variants';
 
 import {useFindSimilarGroups} from '@API/Proxy/endpoints/groups/groups';
-import {useGetMcpStatus} from '@API/Proxy/endpoints/mcp/mcp';
+import {useGetMcpStatus, useListMcpTokens} from '@API/Proxy/endpoints/mcp/mcp';
 import {
   getListProjectsQueryKey,
   useAddSource,
@@ -79,8 +79,21 @@ export const GoalIntake = ({
   const mcpStatusQuery = useGetMcpStatus({tz}, {query: {staleTime: 60_000}});
   const mcpStatus = mcpStatusQuery.data?.status === 200 ? mcpStatusQuery.data.data : undefined;
   const hasServerGeneration = mcpStatus ? mcpStatus.serverModel && mcpStatus.mode !== 'agent' : true;
-  const isSetupRequired = Boolean(mcpStatus && !hasServerGeneration && !mcpStatus.connected);
-  const isMcpOnlyMode = Boolean(mcpStatus && !hasServerGeneration && mcpStatus.connected);
+  const mcpTokensQuery = useListMcpTokens({
+    query: {
+      staleTime: 60_000,
+      enabled: Boolean(mcpStatus && !hasServerGeneration)
+    }
+  });
+  const hasMcpToken = (mcpTokensQuery.data?.status === 200 ? mcpTokensQuery.data.data.length : 0) > 0;
+  const hasMcpConfigured = Boolean(mcpStatus?.connected) || hasMcpToken;
+  const isCheckingMcp =
+    (mcpStatusQuery.isPending && !mcpStatus) ||
+    (Boolean(mcpStatus && !hasServerGeneration && !mcpStatus.connected) &&
+      mcpTokensQuery.isPending &&
+      !mcpTokensQuery.data);
+  const isSetupRequired = Boolean(mcpStatus && !hasServerGeneration && !hasMcpConfigured);
+  const isMcpOnlyMode = Boolean(mcpStatus && !hasServerGeneration && hasMcpConfigured);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const discoverRequestIdRef = useRef(0);
@@ -342,7 +355,7 @@ export const GoalIntake = ({
         ? 'در حال افزودن منابع انتخاب‌شده…'
         : 'در حال ساخت پروژه…';
 
-  if (mcpStatusQuery.isPending && !mcpStatus) {
+  if (isCheckingMcp) {
     return (
       <div className={cn('flex flex-col gap-6', className)}>
         <Card className="h-64 animate-pulse bg-surface/70" />
@@ -423,6 +436,7 @@ export const GoalIntake = ({
 
   if (isMcpOnlyMode) {
     const mcpPrompt = buildCreateProjectPrompt(goal);
+    const isConnected = Boolean(mcpStatus?.connected);
 
     return (
       <div className={cn('flex flex-col gap-6', className)}>
@@ -432,20 +446,43 @@ export const GoalIntake = ({
               <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
                 <Cable className="size-6" />
               </span>
-              <Badge variant="success">
-                <CheckCircle2 className="size-3.5" />
-                <BidiText>متصل به MCP</BidiText>
-              </Badge>
+              {isConnected ? (
+                <Badge variant="success">
+                  <CheckCircle2 className="size-3.5" />
+                  <BidiText>متصل به MCP</BidiText>
+                </Badge>
+              ) : (
+                <Badge variant="accent">
+                  <Cable className="size-3.5" />
+                  <BidiText>توکن MCP ساخته شد · منتظر اولین پیام از مدل AI تو</BidiText>
+                </Badge>
+              )}
             </div>
             <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-              <BidiText>پروژه را از مدل AI متصلت بخواه با MCP اضافه کند</BidiText>
+              <BidiText>حالا برو داخل مدل AI انتخابی‌ات و این را بگو</BidiText>
             </h2>
             <p className="max-w-prose text-sm leading-relaxed text-ink-soft sm:text-base">
-              چون کلید API مدل روی سرور فعال نیست و فقط از طریق MCP وصلی، ساخت پروژه از طریق مدل هوش مصنوعی
-              شخصی‌ات (Claude Code، Codex، Antigravity یا Grok) انجام می‌شود. هدف یادگیری‌ات را پایین بنویس و
-              پرامپت آماده را برای مدلت بفرست:
+              چون کلید API مدل روی سرور تنظیم نشده، پروژه‌ها و درس‌ها را از طریق مدل هوش مصنوعی خودت (مثل{' '}
+              <BidiText>Claude Code</BidiText>، <BidiText>Codex</BidiText>، <BidiText>Antigravity</BidiText>{' '}
+              یا <BidiText>Grok</BidiText>) می‌سازی. موضوع یادگیری‌ات را بنویس، پرامپت آماده را کپی کن و برای
+              مدلت بفرست:
             </p>
           </div>
+
+          {!isConnected && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-paper/70 px-4 py-3 text-xs text-ink-soft">
+              <span>
+                هنوز اولین اتصال از سمت مدل ثبت نشده؛ مطمئن شو دستور اتصال MCP را در ابزار هوش مصنوعی خودت
+                اجرا کرده‌ای، بعد پرامپت زیر را بفرست.
+              </span>
+              <Link
+                to="/settings/mcp"
+                className="shrink-0 font-bold text-ink underline underline-offset-4 transition hover:text-accent"
+              >
+                دیدن دستور اتصال MCP
+              </Link>
+            </div>
+          )}
 
           <div className="flex flex-col gap-3">
             <input
@@ -460,7 +497,9 @@ export const GoalIntake = ({
 
             <div className="flex flex-col gap-3 rounded-2xl border border-accent/35 bg-accent-soft/20 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-black text-ink">پرامپت آماده برای مدل AI متصلت</span>
+                <span className="text-xs font-black text-ink">
+                  این پرامپت را در چت مدل AI خودت (Claude / Codex / Antigravity / Grok) بفرست:
+                </span>
                 <CopyButton value={mcpPrompt} label="کپی پرامپت" variant="primary" size="sm" />
               </div>
 
@@ -476,7 +515,7 @@ export const GoalIntake = ({
               className="inline-flex items-center gap-1.5 font-bold text-ink transition hover:text-accent"
             >
               <Cable className="size-3.5" />
-              مدیریت اتصال MCP
+              تنظیمات و دستور اتصال MCP
             </Link>
 
             <Link
