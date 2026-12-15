@@ -10,6 +10,7 @@ import {
   useGetTaskExamples
 } from '@API/Proxy/endpoints/learner/learner';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
+import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
@@ -129,9 +130,12 @@ export const TaskExamplesPanel = ({taskId, className}: TaskExamplesPanelProps) =
         {deleteMutation.error && <LearnerErrorAlert error={deleteMutation.error} />}
 
         {isGenerating && (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-accent/25 bg-accent-soft/25 px-4 py-3 text-xs font-semibold text-ink">
-            <Loader2 className="size-4 shrink-0 animate-spin text-accent" />
-            <span>هنی در حال جست‌وجو و آماده‌سازی مثال‌های واقعی مرتبط با این کار است…</span>
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center gap-2.5 rounded-2xl border border-accent/25 bg-accent-soft/25 px-4 py-3 text-xs font-semibold text-ink">
+              <Loader2 className="size-4 shrink-0 animate-spin text-accent" />
+              <span>هنی در حال جست‌وجو و آماده‌سازی مثال‌های واقعی مرتبط با این کار است…</span>
+            </div>
+            <McpAwaitingNotice compact taskLabel="ساخت مثال‌های واقعی" />
           </div>
         )}
 
