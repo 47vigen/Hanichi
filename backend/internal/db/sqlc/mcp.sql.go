@@ -16,7 +16,10 @@ import (
 const claimAgentJob = `-- name: ClaimAgentJob :one
 UPDATE agent_jobs SET status = 'claimed', claimed_at = COALESCE(claimed_at, now())
 WHERE id = $1 AND user_id = $2 AND status IN ('pending', 'claimed')
-RETURNING id, kind, title, system_prompt, user_content, json_schema, max_tokens
+RETURNING id, kind, title,
+          COALESCE(project_id::text, '')::text AS project_id,
+          COALESCE(subject_id::text, '')::text AS subject_id,
+          system_prompt, user_content, json_schema, max_tokens
 `
 
 type ClaimAgentJobParams struct {
@@ -28,6 +31,8 @@ type ClaimAgentJobRow struct {
 	ID           uuid.UUID
 	Kind         string
 	Title        string
+	ProjectID    string
+	SubjectID    string
 	SystemPrompt string
 	UserContent  string
 	JsonSchema   []byte
@@ -41,6 +46,8 @@ func (q *Queries) ClaimAgentJob(ctx context.Context, arg ClaimAgentJobParams) (C
 		&i.ID,
 		&i.Kind,
 		&i.Title,
+		&i.ProjectID,
+		&i.SubjectID,
 		&i.SystemPrompt,
 		&i.UserContent,
 		&i.JsonSchema,
@@ -543,7 +550,10 @@ func (q *Queries) ListOpenAgentJobs(ctx context.Context, userID uuid.UUID) ([]Li
 }
 
 const lockAgentJob = `-- name: LockAgentJob :one
-SELECT status, json_schema, river_job_id FROM agent_jobs
+SELECT status, kind,
+       COALESCE(project_id::text, '')::text AS project_id,
+       COALESCE(subject_id::text, '')::text AS subject_id,
+       json_schema, river_job_id FROM agent_jobs
 WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
@@ -554,6 +564,9 @@ type LockAgentJobParams struct {
 
 type LockAgentJobRow struct {
 	Status     string
+	Kind       string
+	ProjectID  string
+	SubjectID  string
 	JsonSchema []byte
 	RiverJobID int64
 }
@@ -561,7 +574,14 @@ type LockAgentJobRow struct {
 func (q *Queries) LockAgentJob(ctx context.Context, arg LockAgentJobParams) (LockAgentJobRow, error) {
 	row := q.db.QueryRow(ctx, lockAgentJob, arg.ID, arg.UserID)
 	var i LockAgentJobRow
-	err := row.Scan(&i.Status, &i.JsonSchema, &i.RiverJobID)
+	err := row.Scan(
+		&i.Status,
+		&i.Kind,
+		&i.ProjectID,
+		&i.SubjectID,
+		&i.JsonSchema,
+		&i.RiverJobID,
+	)
 	return i, err
 }
 

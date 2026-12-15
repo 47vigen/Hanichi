@@ -78,10 +78,16 @@ SELECT count(*) FROM agent_jobs WHERE user_id = $1 AND status IN ('pending', 'cl
 -- name: ClaimAgentJob :one
 UPDATE agent_jobs SET status = 'claimed', claimed_at = COALESCE(claimed_at, now())
 WHERE id = $1 AND user_id = $2 AND status IN ('pending', 'claimed')
-RETURNING id, kind, title, system_prompt, user_content, json_schema, max_tokens;
+RETURNING id, kind, title,
+          COALESCE(project_id::text, '')::text AS project_id,
+          COALESCE(subject_id::text, '')::text AS subject_id,
+          system_prompt, user_content, json_schema, max_tokens;
 
 -- name: LockAgentJob :one
-SELECT status, json_schema, river_job_id FROM agent_jobs
+SELECT status, kind,
+       COALESCE(project_id::text, '')::text AS project_id,
+       COALESCE(subject_id::text, '')::text AS subject_id,
+       json_schema, river_job_id FROM agent_jobs
 WHERE id = $1 AND user_id = $2 FOR UPDATE;
 
 -- name: FinishAgentJob :exec

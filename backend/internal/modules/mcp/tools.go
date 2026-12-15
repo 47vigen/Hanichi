@@ -223,11 +223,15 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in agentJobArgs) (AgentInstructions, error) {
 				return s.ClaimJob(ctx, u, in.JobID)
 			}),
-		bind("submit_agent_job", "Submit an output matching the job’s JSON schema. For text jobs, pass a JSON string.", generate,
+		bind("submit_agent_job", "Submit an output matching the job’s JSON schema. For text jobs, pass a JSON string. Returns `pageUrl` so you can share the direct Hanichi page link with the learner.", generate,
 			object(schema{"jobId": idField, "output": schema{"description": "A JSON value matching the schema returned by get_agent_job."}}, "jobId", "output"),
-			func(ctx context.Context, u uuid.UUID, in submitJobArgs) (map[string]bool, error) {
-				err := s.SubmitJob(ctx, u, in.JobID, in.Output)
-				return map[string]bool{"accepted": err == nil}, err
+			func(ctx context.Context, u uuid.UUID, in submitJobArgs) (map[string]any, error) {
+				pageURL, err := s.SubmitJob(ctx, u, in.JobID, in.Output)
+				out := map[string]any{"accepted": err == nil}
+				if pageURL != "" {
+					out["pageUrl"] = pageURL
+				}
+				return out, err
 			}),
 		bind("prepare_ahead", "Queue lesson and practice generation for 1 to 14 study days.", generate,
 			object(schema{"days": schema{"type": "integer", "minimum": 1, "maximum": 14}, "projectId": idField}, "days"),
