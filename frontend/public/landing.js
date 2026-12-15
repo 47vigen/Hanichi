@@ -1,4 +1,73 @@
 (() => {
+  // 0. Draggable colorful sticky notes (works even with reduced motion)
+  const draggables = Array.from(document.querySelectorAll('[data-draggable]'));
+  let topZ = 20;
+
+  for (const note of draggables) {
+    let dx = 0;
+    let dy = 0;
+    let startX = 0;
+    let startY = 0;
+    let startDx = 0;
+    let startDy = 0;
+    let dragging = false;
+
+    const applyPos = () => {
+      note.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+      note.style.setProperty('--dy', `${dy.toFixed(1)}px`);
+    };
+
+    note.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      dragging = true;
+      startX = e.pageX;
+      startY = e.pageY;
+      startDx = dx;
+      startDy = dy;
+      topZ += 1;
+      note.style.zIndex = String(topZ);
+      note.classList.add('is-dragging');
+      if (note.setPointerCapture) {
+        try {
+          note.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore if capture is unsupported
+        }
+      }
+      e.preventDefault();
+    });
+
+    note.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      dx = startDx + (e.pageX - startX);
+      dy = startDy + (e.pageY - startY);
+      applyPos();
+    });
+
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      note.classList.remove('is-dragging');
+      if (note.releasePointerCapture && e && typeof e.pointerId === 'number') {
+        try {
+          note.releasePointerCapture(e.pointerId);
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    note.addEventListener('pointerup', endDrag);
+    note.addEventListener('pointercancel', endDrag);
+
+    // Double-click resets the sticky note to its original spot
+    note.addEventListener('dblclick', () => {
+      dx = 0;
+      dy = 0;
+      applyPos();
+    });
+  }
+
   const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (prefersReduced) return;
 
@@ -25,10 +94,11 @@
     }
 
     for (const el of parallaxNodes) {
+      if (el.classList.contains('is-dragging')) continue;
       const speed = Number.parseFloat(el.getAttribute('data-parallax') || '0');
       const rect = el.getBoundingClientRect();
       const centerOffset = rect.top + rect.height * 0.5 - window.innerHeight * 0.5;
-      const shift = Math.max(-70, Math.min(70, centerOffset * speed));
+      const shift = Math.max(-24, Math.min(24, centerOffset * speed));
       el.style.setProperty('--py', `${shift.toFixed(1)}px`);
     }
 
