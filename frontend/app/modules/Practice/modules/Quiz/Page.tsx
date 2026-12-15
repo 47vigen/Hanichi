@@ -23,6 +23,7 @@ import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBa
 import {useStudyActivity} from '@libs/Activity';
 import {getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
+import {usePollingGuard} from '@utils/usePollingTimeout';
 
 import {QuizItemView} from './components/QuizItemView';
 import {QuizWaitingView} from './components/QuizWaitingView';
@@ -53,6 +54,8 @@ function QuizPage() {
   const projectQuery = useGetProject(projectId);
   const projectTitle = projectQuery.data?.status === 200 ? projectQuery.data.data.title : undefined;
 
+  const quizPoll = usePollingGuard();
+
   const quizQuery = useGetTodayQuiz(
     projectId,
     {tz},
@@ -62,11 +65,11 @@ function QuizPage() {
           const res = query.state.data;
           if (res?.status !== 200) return false;
           const data = res.data;
-          if (data.status === 'pending') return 3000;
+          if (data.status === 'pending') return quizPoll.poll('pending', 3000);
           if (data.status === 'ready' && data.items.some((item) => item.gradingStatus === 'pending')) {
-            return 2500;
+            return quizPoll.poll('grading', 2500);
           }
-          return false;
+          return quizPoll.poll(false, 2500);
         }
       }
     }
@@ -227,7 +230,13 @@ function QuizPage() {
           </Card>
         )}
 
-        {!quizQuery.isPending && quiz?.status === 'pending' && <QuizWaitingView />}
+        {!quizQuery.isPending && quiz?.status === 'pending' && (
+          <QuizWaitingView
+            isPollingPaused={quizPoll.isTimedOut}
+            isChecking={quizQuery.isFetching}
+            onManualCheck={() => quizPoll.checkNow(() => quizQuery.refetch())}
+          />
+        )}
 
         {!quizQuery.isPending && quiz?.status === 'failed' && (
           <Card className="mx-auto flex w-full max-w-xl flex-col items-start gap-5 p-7 sm:p-9">

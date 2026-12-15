@@ -45,6 +45,7 @@ import {ProgressBar} from '@components/ui/ProgressBar';
 import {claimAudioPlayback, releaseAudioPlayback} from '@libs/Audio';
 import {ApiError} from '@libs/Http';
 import {toFaDigits, toFaNumber} from '@utils/number';
+import {usePollingGuard} from '@utils/usePollingTimeout';
 
 const LENGTH_OPTIONS = [3, 6, 10] as const;
 const DEFAULT_MINUTES = 6;
@@ -602,6 +603,8 @@ export const StepPodcastCard = ({
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [minutes, setMinutes] = useState<number>(DEFAULT_MINUTES);
 
+  const podcastPoll = usePollingGuard();
+
   const podcastQuery = useGetStepPodcast(stepId, {
     query: {
       enabled: Boolean(stepId),
@@ -609,7 +612,7 @@ export const StepPodcastCard = ({
       refetchInterval: (query) => {
         const res = query.state.data;
         if (res?.status !== 200) return false;
-        return res.data.status === 'generating' ? 2500 : false;
+        return podcastPoll.poll(res.data.status === 'generating' ? 'generating' : false, 2500);
       }
     }
   });
@@ -724,6 +727,24 @@ export const StepPodcastCard = ({
             />
 
             <McpAwaitingNotice compact taskLabel="ساخت پادکست" />
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {podcastPoll.isTimedOut ? (
+                <span className="text-xs text-ink-soft">بررسی خودکار بعد از ۲ دقیقه متوقف شد.</span>
+              ) : (
+                <span />
+              )}
+              <Button
+                type="button"
+                variant={podcastPoll.isTimedOut ? 'primary' : 'outline'}
+                size="sm"
+                isDisabled={podcastQuery.isFetching}
+                onPress={() => podcastPoll.checkNow(() => podcastQuery.refetch())}
+              >
+                <RefreshCw className={cn('size-3.5', podcastQuery.isFetching && 'animate-spin')} />
+                بررسی وضعیت
+              </Button>
+            </div>
           </div>
         )}
 

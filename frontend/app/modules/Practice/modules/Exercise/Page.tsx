@@ -10,6 +10,7 @@ import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
 import {useStudyActivity} from '@libs/Activity';
+import {usePollingGuard} from '@utils/usePollingTimeout';
 
 export const Route = createFileRoute('/_protected/_focus/exercises/$exerciseId')({
   component: ExercisePage
@@ -18,12 +19,14 @@ export const Route = createFileRoute('/_protected/_focus/exercises/$exerciseId')
 function ExercisePage() {
   const {exerciseId} = Route.useParams();
 
+  const exercisePoll = usePollingGuard();
+
   const exerciseQuery = useGetExercise(exerciseId, {
     query: {
       refetchInterval: (query) => {
         const res = query.state.data;
         if (res?.status !== 200) return false;
-        return res.data.status === 'pending' ? 3000 : false;
+        return exercisePoll.poll(res.data.status === 'pending' ? 'pending' : false, 3000);
       }
     }
   });

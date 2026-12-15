@@ -1,9 +1,10 @@
-import {Sparkles} from 'lucide-react';
+import {RefreshCw, Sparkles} from 'lucide-react';
 import {useEffect, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
+import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
 
@@ -15,11 +16,23 @@ export type WaitingPanelProps = {
   messages: string[];
   fallbackMessage: string;
   hint?: string;
+  isPollingPaused?: boolean;
+  isChecking?: boolean;
+  onManualCheck?: () => void;
   className?: string;
 };
 
 /** Calm waiting panel with rotating Persian status lines while AI generates a plan or lesson. */
-export const WaitingPanel = ({title, messages, fallbackMessage, hint, className}: WaitingPanelProps) => {
+export const WaitingPanel = ({
+  title,
+  messages,
+  fallbackMessage,
+  hint,
+  isPollingPaused = false,
+  isChecking = false,
+  onManualCheck,
+  className
+}: WaitingPanelProps) => {
   const [index, setIndex] = useState(0);
   const [isFading, setIsFading] = useState(false);
 
@@ -75,7 +88,27 @@ export const WaitingPanel = ({title, messages, fallbackMessage, hint, className}
 
       <McpAwaitingNotice taskLabel={title} />
 
-      {hint && <p className="text-xs text-ink-soft">{hint}</p>}
+      {onManualCheck && (
+        <div className="flex flex-col items-center gap-2">
+          {isPollingPaused && (
+            <p className="text-xs font-semibold text-ink-soft">
+              بررسی خودکار بعد از ۲ دقیقه متوقف شد. برای بررسی دوباره کلیک کن:
+            </p>
+          )}
+          <Button
+            type="button"
+            variant={isPollingPaused ? 'primary' : 'outline'}
+            size="sm"
+            isDisabled={isChecking}
+            onPress={onManualCheck}
+          >
+            <RefreshCw className={cn('size-3.5', isChecking && 'animate-spin')} />
+            بررسی وضعیت
+          </Button>
+        </div>
+      )}
+
+      {!isPollingPaused && hint && <p className="text-xs text-ink-soft">{hint}</p>}
     </Card>
   );
 };

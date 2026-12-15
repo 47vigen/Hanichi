@@ -14,6 +14,7 @@ import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {usePageHeader} from '@components/widget/AppBar';
+import {usePollingGuard} from '@utils/usePollingTimeout';
 
 import {ProjectHeader} from './components/ProjectHeader';
 import {ProjectJourney} from './components/ProjectJourney';
@@ -35,6 +36,10 @@ function ProjectDetailPage() {
   const {step: focusStepId} = Route.useSearch();
   const queryClient = useQueryClient();
 
+  const sourcesPoll = usePollingGuard();
+  const assessmentPoll = usePollingGuard();
+  const planPoll = usePollingGuard();
+
   const projectQuery = useGetProject(projectId, {
     query: {
       refetchInterval: (query) => {
@@ -43,7 +48,7 @@ function ProjectDetailPage() {
         const hasPending = res.data.sources.some(
           (source) => source.status === 'queued' || source.status === 'processing'
         );
-        return hasPending ? 2000 : false;
+        return sourcesPoll.poll(hasPending ? 'sources' : false, 2000);
       }
     }
   });
@@ -55,7 +60,9 @@ function ProjectDetailPage() {
         const res = query.state.data;
         if (res?.status !== 200) return false;
         const {status} = res.data;
-        return status === 'mapping' || status === 'questioning' || status === 'grading' ? 3000 : false;
+        const active =
+          status === 'mapping' || status === 'questioning' || status === 'grading' ? status : false;
+        return assessmentPoll.poll(active, 3000);
       }
     }
   });
@@ -66,7 +73,7 @@ function ProjectDetailPage() {
       refetchInterval: (query) => {
         const res = query.state.data;
         if (res?.status !== 200) return false;
-        return res.data.status === 'generating' ? 2500 : false;
+        return planPoll.poll(res.data.status === 'generating' ? 'generating' : false, 2500);
       }
     }
   });
@@ -181,6 +188,9 @@ function ProjectDetailPage() {
               assessment={assessment}
               plan={plan}
               onPlanUpdated={setPlanData}
+              isPlanPollingPaused={planPoll.isTimedOut}
+              isCheckingPlan={planQuery.isFetching}
+              onManualCheckPlan={() => planPoll.checkNow(() => planQuery.refetch())}
             />
           )}
         </div>

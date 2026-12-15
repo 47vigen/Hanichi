@@ -1,4 +1,4 @@
-import {Check, Sparkles} from 'lucide-react';
+import {Check, RefreshCw, Sparkles} from 'lucide-react';
 import {useEffect, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
@@ -6,6 +6,7 @@ import type {AssessmentStage} from '@API/Proxy/types';
 import {WAITING_MESSAGES} from '@Assessment/constants';
 import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
+import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
 import {toFaNumber} from '@utils/number';
@@ -35,9 +36,17 @@ const FADE_DURATION_MS = 240;
 
 export type WaitingViewProps = {
   stage: AssessmentStage;
+  isPollingPaused?: boolean;
+  isChecking?: boolean;
+  onManualCheck?: () => void;
 };
 
-export const WaitingView = ({stage}: WaitingViewProps) => {
+export const WaitingView = ({
+  stage,
+  isPollingPaused = false,
+  isChecking = false,
+  onManualCheck
+}: WaitingViewProps) => {
   const messages = WAITING_MESSAGES[stage];
   const [rotation, setRotation] = useState<{stage: AssessmentStage; index: number; isFading: boolean}>({
     stage,
@@ -152,9 +161,31 @@ export const WaitingView = ({stage}: WaitingViewProps) => {
 
         <McpAwaitingNotice taskLabel={STAGE_TITLE[stage]} />
 
-        <p className="text-xs text-ink-soft">
-          به‌محض آماده شدن، مرحله‌ی بعد خودکار باز می‌شود. لازم نیست صفحه را رفرش کنی.
-        </p>
+        {onManualCheck && (
+          <div className="flex flex-col items-center gap-2">
+            {isPollingPaused && (
+              <p className="text-xs font-semibold text-ink-soft">
+                بررسی خودکار بعد از ۲ دقیقه متوقف شد. هر وقت آماده بود، دستی بررسی کن:
+              </p>
+            )}
+            <Button
+              type="button"
+              variant={isPollingPaused ? 'primary' : 'outline'}
+              size="sm"
+              isDisabled={isChecking}
+              onPress={onManualCheck}
+            >
+              <RefreshCw className={cn('size-3.5', isChecking && 'animate-spin')} />
+              بررسی وضعیت
+            </Button>
+          </div>
+        )}
+
+        {!isPollingPaused && (
+          <p className="text-xs text-ink-soft">
+            به‌محض آماده شدن، مرحله‌ی بعد خودکار باز می‌شود. لازم نیست صفحه را رفرش کنی.
+          </p>
+        )}
       </Card>
     </div>
   );

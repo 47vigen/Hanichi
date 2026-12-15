@@ -59,6 +59,7 @@ import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBa
 import {useStudyActivity} from '@libs/Activity';
 import {ApiError} from '@libs/Http';
 import {toFaNumber} from '@utils/number';
+import {usePollingGuard} from '@utils/usePollingTimeout';
 
 const GROUP_CONTENT_PENDING_MESSAGE =
   'سازندهٔ گروه هنوز این بخش را نساخته است؛ به‌محض ساخته شدن، برای تو هم نمایش داده می‌شود.';
@@ -199,7 +200,17 @@ function ReadTaskMissingDocBody({task}: {task: TaskDetail}) {
   );
 }
 
-function LessonTaskBody({task}: {task: TaskDetail}) {
+function LessonTaskBody({
+  task,
+  isPollingPaused,
+  isChecking,
+  onManualCheck
+}: {
+  task: TaskDetail;
+  isPollingPaused: boolean;
+  isChecking: boolean;
+  onManualCheck: () => void;
+}) {
   const queryClient = useQueryClient();
   const triggeredTaskRef = useRef<string | null>(null);
 
@@ -263,6 +274,9 @@ function LessonTaskBody({task}: {task: TaskDetail}) {
             messages={LESSON_WAITING_MESSAGES}
             fallbackMessage="بر اساس سطحت، یه درس کوتاه و شخصی برات می‌نویسیم…"
             hint="به‌محض آماده شدن، متن درس خودکار نمایش داده می‌شود."
+            isPollingPaused={isPollingPaused}
+            isChecking={isChecking}
+            onManualCheck={onManualCheck}
           />
         )}
 
@@ -472,12 +486,17 @@ function TaskPage() {
 
   const lessonTarget = useMemo<ReadingTarget>(() => ({kind: 'lesson', taskId}), [taskId]);
 
+  const lessonPoll = usePollingGuard();
+  const exercisePoll = usePollingGuard();
+
   const taskQuery = useGetTask(taskId, {
     query: {
       refetchInterval: (query) => {
         const res = query.state.data;
         if (res?.status !== 200) return false;
-        return res.data.kind === 'lesson' && res.data.lessonStatus === 'generating' ? 2500 : false;
+        const active =
+          res.data.kind === 'lesson' && res.data.lessonStatus === 'generating' ? 'generating' : false;
+        return lessonPoll.poll(active, 2500);
       }
     }
   });
@@ -505,7 +524,7 @@ function TaskPage() {
       refetchInterval: (query) => {
         const res = query.state.data;
         if (res?.status !== 200) return false;
-        return res.data.status === 'pending' ? 3000 : false;
+        return exercisePoll.poll(res.data.status === 'pending' ? 'pending' : false, 3000);
       }
     }
   });
@@ -926,7 +945,15 @@ function TaskPage() {
               {taskHeaderBlock}
 
               {task.kind === 'read' && <ReadTaskMissingDocBody task={task} />}
-              {task.kind === 'lesson' && <LessonTaskBody key={task.id} task={task} />}
+              {task.kind === 'lesson' && (
+                <LessonTaskBody
+                  key={task.id}
+                  task={task}
+                  isPollingPaused={lessonPoll.isTimedOut}
+                  isChecking={taskQuery.isFetching}
+                  onManualCheck={() => lessonPoll.checkNow(() => taskQuery.refetch())}
+                />
+              )}
               {task.kind === 'exercise' &&
                 (showCodeExerciseState && taskExercise ? (
                   <CodeExerciseTaskBody
