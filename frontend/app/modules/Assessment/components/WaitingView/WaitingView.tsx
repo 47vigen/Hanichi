@@ -77,15 +77,25 @@ export const WaitingView = ({stage}: WaitingViewProps) => {
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col lg:max-w-2xl gap-8">
       <nav aria-label="مراحل تعیین سطح" className="w-full">
-        <ol className="grid grid-cols-4 gap-2">
+        <ol className="grid grid-cols-4">
           {STEPPER_ITEMS.map((label, index) => {
             const isDone = index < activeStep;
             const isActive = index === activeStep;
+            const hasConnector = index < STEPPER_ITEMS.length - 1;
             return (
-              <li key={label} className="flex flex-col items-center gap-2 text-center">
+              <li key={label} className="relative flex flex-col items-center gap-2 px-1 text-center">
+                {hasConnector && (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'pointer-events-none absolute start-[calc(50%+1.25rem)] top-4 h-0.5 w-[calc(100%-2.5rem)] -translate-y-1/2 rounded-full transition-colors',
+                      isDone ? 'bg-ink' : 'bg-line'
+                    )}
+                  />
+                )}
                 <span
                   className={cn(
-                    'grid size-8 place-items-center rounded-full border-2 text-xs font-bold transition',
+                    'relative z-10 grid size-8 place-items-center rounded-full border-2 text-xs font-bold transition',
                     isDone && 'border-ink bg-ink text-paper',
                     isActive && 'border-accent bg-accent-soft text-accent',
                     !isDone && !isActive && 'border-line bg-surface text-ink-soft'
