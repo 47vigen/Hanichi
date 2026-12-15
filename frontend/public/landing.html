@@ -48,6 +48,7 @@
     <meta name="twitter:image" content="https://hanichi.ir/og-image.png" />
 
     <link rel="stylesheet" href="/landing.css" />
+    <script src="/landing.js" defer></script>
 
     <!-- Structured Data: SoftwareApplication + FAQPage -->
     <script type="application/ld+json">
@@ -120,6 +121,7 @@
     </script>
   </head>
   <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
     <a class="skip-link" href="#main">رفتن به محتوای اصلی</a>
 
     <!-- ======================== Top Ticker Ribbon ======================== -->
@@ -160,6 +162,23 @@
     <main id="main">
       <!-- ==================== Drafting-Grid Hero (Hex) ==================== -->
       <section class="hero">
+        <div class="hero-decor" aria-hidden="true">
+          <div class="aurora-blob aurora-1"></div>
+          <div class="aurora-blob aurora-2"></div>
+          <div class="float-sticker sticker-1" data-parallax="-0.14">
+            <span class="sticker-inner warm">✨ هنی‌چی؟ دیگه چی؟</span>
+          </div>
+          <div class="float-sticker sticker-2" data-parallax="0.16">
+            <img class="sticker-badge" src="/badges/streak_7.svg" alt="" width="68" height="68" />
+          </div>
+          <div class="float-sticker sticker-3" data-parallax="-0.12">
+            <span class="sticker-inner dark">🎧 انگلیسی B2 · پادکست دوصدا</span>
+          </div>
+          <div class="float-sticker sticker-4" data-parallax="0.18">
+            <img class="sticker-badge" src="/badges/night_owl.svg" alt="" width="68" height="68" />
+          </div>
+        </div>
+
         <div class="container">
           <div class="hero-copy">
             <div class="eyebrow">
@@ -174,9 +193,9 @@
             </h1>
 
             <p class="hero-sub">
-              فقط یک لینک مستندات، کتاب PDF یا یک جمله بنویس. هنی‌چی سطحت را می‌سنجد، نقشهٔ مفاهیم می‌چیند، هر روز
-              درس، فلش‌کارت علمی، تمرین کد و پادکست دوصدای فارسی آماده می‌کند و بعد از هر جلسه تو را بهتر
-              می‌شناسد.
+              فقط یک کتاب یا مقالهٔ انگلیسی، فایل PDF، لینک یا یک جمله مثل «می‌خوام انگلیسی یاد بگیرم» بنویس.
+              هنی‌چی سطحت را می‌سنجد، نقشهٔ مفاهیم می‌چیند، هر روز درس، فلش‌کارت علمی، تمرین و پادکست دوصدای فارسی
+              آماده می‌کند و بعد از هر جلسه تو را بهتر می‌شناسد.
             </p>
 
             <div class="hero-cta-frame">
@@ -200,21 +219,21 @@
               <span class="stage-tab">نقشهٔ مفاهیم</span>
               <div class="graph-nodes">
                 <div class="g-node">
-                  <span class="ltr">useQuery &amp; Cache</span>
+                  <span class="ltr">Present Perfect</span>
                   <span class="g-state ok">بلدی ✓</span>
                 </div>
                 <div class="g-node now">
-                  <span class="ltr">staleTime vs gcTime</span>
+                  <span>Phrasal Verbs در مکالمه</span>
                   <span class="g-state now">الان</span>
                 </div>
                 <div class="g-node">
-                  <span class="ltr">Optimistic Updates</span>
+                  <span class="ltr">Conditionals (If)</span>
                   <span class="g-state next">قدم بعد</span>
                 </div>
               </div>
               <div class="graph-bridge">
-                <strong>پل از چیزهایی که بلدی:</strong> مثل کش SWR است، اما با تفکیک دقیق زمان کهنگی و پاک‌سازی
-                حافظه.
+                <strong>پل از چیزهایی که بلدی:</strong> مثل ماضی نقلی در فارسی است، اما روی اثرش در زمان حال
+                تأکید دارد.
               </div>
             </div>
 
@@ -223,7 +242,7 @@
               <span class="stage-tab accent">امروز · مسیر یادگیری تو</span>
               <div class="today-head">
                 <div>
-                  <p class="today-title">یادگیری TanStack Query</p>
+                  <p class="today-title">انگلیسی کاربردی و مکالمه (سطح B2)</p>
                   <span class="today-sub">قدم ۷ از ۱۸ · پروژهٔ فوری و اولویت بالا</span>
                 </div>
                 <div class="today-pills">
@@ -236,21 +255,21 @@
                 <li class="task-row done">
                   <span class="task-row-main">
                     <span class="t-badge done" aria-hidden="true">✓</span>
-                    <span class="task-label">بخوان: ساختار queryKey و کش خودکار</span>
+                    <span class="task-label">بخوان: ۱۰ عبارت روزمره در مکالمهٔ واقعی با ترجمهٔ آنی</span>
                   </span>
                   <span class="task-min">۱۵ دقیقه</span>
                 </li>
                 <li class="task-row active">
                   <span class="task-row-main">
                     <span class="t-badge now" aria-hidden="true">●</span>
-                    <span class="task-label">تمرین کد: پیاده‌سازی pagination با TypeScript</span>
+                    <span class="task-label">تمرین جای‌خالی و جمله‌سازی: Phrasal Verbs پرکاربرد</span>
                   </span>
                   <span class="task-min">۱۰ دقیقه</span>
                 </li>
                 <li class="task-row">
                   <span class="task-row-main">
                     <span class="t-badge todo" aria-hidden="true">↺</span>
-                    <span class="task-label">مرور ۱۰ فلش‌کارت FSRS + آزمون ۳ سؤالی</span>
+                    <span class="task-label">مرور ۱۲ فلش‌کارت لغت با FSRS + آزمون کوتاه روزانه</span>
                   </span>
                   <span class="task-min">۵ دقیقه</span>
                 </li>
@@ -259,8 +278,8 @@
               <div class="coach-ribbon">
                 <img src="/logo.svg" alt="" width="24" height="24" />
                 <span>
-                  <strong>حافظهٔ من:</strong> با مثال‌های کد کوتاه سریع‌تر پیش می‌روی؛ تمرین‌های بعدی عملی‌تر چیده
-                  شدند.
+                  <strong>حافظهٔ من:</strong> لغت‌ها را با مثال‌های مکالمه‌ای سریع‌تر به خاطر می‌سپاری؛ درس‌های بعدی
+                  محاوره‌ای‌تر چیده شدند.
                 </span>
               </div>
             </div>
@@ -269,7 +288,7 @@
             <div class="stage-win side-left">
               <span class="stage-tab">پادکست دوصدا</span>
               <div class="pod-head">
-                <p class="pod-title">قسمت ۷ · چرا کش کهنه می‌شود؟</p>
+                <p class="pod-title">قسمت ۷ · فرق Make و Do در مکالمه</p>
                 <div class="pod-waves" aria-hidden="true">
                   <span></span><span></span><span></span><span></span><span></span>
                 </div>
@@ -277,11 +296,13 @@
               <div class="pod-chat">
                 <div class="pod-line">
                   <span class="pod-speaker">میزبان</span>
-                  خیلی‌ها فکر می‌کنن staleTime یعنی داده پاک می‌شه؛ فرقش با gcTime چیه؟
+                  خیلی‌ها موقع صحبت قاطی می‌کنن بگن <span class="ltr">make a mistake</span> یا
+                  <span class="ltr">do a mistake</span>؛ قانون ساده‌ش چیه؟
                 </div>
                 <div class="pod-line guest">
                   <span class="pod-speaker">مهمان</span>
-                  دقیقاً! staleTime فقط می‌گه «کی دوباره چک کن»، ولی داده تا gcTime تو حافظه می‌مونه.
+                  یه میان‌بُر: هر وقت چیزی «خلق یا ایجاد» می‌شه از <span class="ltr">make</span> بگو، برای کار و
+                  وظیفه از <span class="ltr">do</span>!
                 </div>
               </div>
             </div>
@@ -292,15 +313,15 @@
       <!-- ======== Pure-CSS Interactive 4-Tab Showcase (Notion) ======== -->
       <section class="section" id="showcase">
         <div class="container">
-          <div class="section-header-center">
+          <div class="section-header-center" data-reveal>
             <span class="section-kicker">یک نگاه از نزدیک — بدون نیاز به ورود</span>
             <h2 class="section-title">هر ابزار یادگیری، درست جایی که لازم داری</h2>
             <p class="section-desc">
-              روی هر بخش کلیک کن و ببین هنی‌چی چطور خواندن، تمرین، شنیدن و کد زدن را به هم وصل می‌کند.
+              روی هر بخش کلیک کن و ببین هنی‌چی چطور خواندن، تمرین، شنیدن و مرور را به هم وصل می‌کند.
             </p>
           </div>
 
-          <div class="tabs-shell">
+          <div class="tabs-shell" data-reveal data-delay="1">
             <input class="tab-radio" type="radio" name="showcase-tab" id="tab-reader" checked />
             <input class="tab-radio" type="radio" name="showcase-tab" id="tab-practice" />
             <input class="tab-radio" type="radio" name="showcase-tab" id="tab-podcast" />
@@ -326,7 +347,7 @@
                   </span>
                   <span>خواننده و «بپرس»</span>
                 </span>
-                <span class="tab-btn-sub">هایلایت، ترجمه و پرسش مستقیم از متن سند</span>
+                <span class="tab-btn-sub">هایلایت، ترجمه و پرسش مستقیم از متن انگلیسی</span>
               </label>
 
               <label class="tab-btn" for="tab-practice" role="tab">
@@ -342,13 +363,13 @@
                       stroke-linecap="round"
                       stroke-linejoin="round"
                     >
-                      <polyline points="16 18 22 12 16 6" />
-                      <polyline points="8 6 2 12 8 18" />
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                     </svg>
                   </span>
-                  <span>کد و فلش‌کارت FSRS</span>
+                  <span>فلش‌کارت FSRS و تمرین</span>
                 </span>
-                <span class="tab-btn-sub">اجرای کد در مرورگر، نقد AI و مرور علمی</span>
+                <span class="tab-btn-sub">مرور علمی لغت، جای‌خالی، آزمون و تمرین کد</span>
               </label>
 
               <label class="tab-btn" for="tab-podcast" role="tab">
@@ -404,14 +425,11 @@
               <!-- Panel 1: Reader & Ask (Notion floating bubble aesthetic) -->
               <div class="tab-panel panel-reader panel-split">
                 <div class="canvas-doc">
-                  <h3>مستندات · چرخهٔ حیات Query و Cache</h3>
-                  <p>
-                    وقتی کامپوننتی با <code class="ltr">useQuery</code> روی صفحه می‌آید، داده ابتدا از کش
-                    خوانده می‌شود.
-                    <span class="hl-mark"
-                      >اگر زمان staleTime گذشته باشد، در پس‌زمینه درخواست تازه فرستاده می‌شود</span
-                    >
-                    بدون اینکه صفحه دوباره لودینگ کامل نشان دهد.
+                  <h3>متن و داستان انگلیسی · خواندن بدون دیکشنری پراکنده</h3>
+                  <p class="ltr" style="text-align: left; font-size: 0.96rem; color: var(--ink)">
+                    After hours of polishing the draft, Maya looked at the clock and
+                    <span class="hl-mark">decided to call it a day</span>. Tomorrow morning she would come
+                    back with fresh eyes.
                   </p>
                   <div class="toolbar-float" aria-hidden="true">
                     <span class="hot">بپرس</span>
@@ -425,42 +443,59 @@
                   <div class="pop-msg">
                     <img src="/avatars/avatar-03.svg" alt="" width="32" height="32" />
                     <div>
-                      <span class="pop-author">تو (دربارهٔ بخش انتخاب‌شده)</span>
-                      <p>اگه staleTime رو صفر بذارم یعنی هر بار کل صفحه لودینگ می‌شه؟</p>
+                      <span class="pop-author">تو (دربارهٔ عبارت انتخاب‌شده)</span>
+                      <p>معنی <span class="ltr">call it a day</span> اینجا چیه؟ می‌شه تو محیط کار هم گفت؟</p>
                     </div>
                   </div>
                   <div class="pop-msg">
                     <img src="/logo.svg" alt="" width="32" height="32" />
                     <div>
-                      <span class="pop-author">مربی هنی‌چی · با متن همین سند</span>
+                      <span class="pop-author">مربی هنی‌چی · با متن همین صفحه</span>
                       <p>
-                        نه! دادهٔ قبلی فوری از کش نمایش داده می‌شه و فقط در پس‌زمینه به‌روز می‌شه. این نکته رو به
-                        فلش‌کارت‌های فردات هم اضافه کنم؟
+                        یعنی «برای امروز کافیه و کار رو همین‌جا تموم می‌کنیم». تو محیط کار هم کاملاً رایج و
+                        صمیمیه! مستقیم تبدیلش کنم به فلش‌کارت فردات؟
                       </p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Panel 2: Practice (Code Runner + FSRS) -->
+              <!-- Panel 2: Practice (English Cloze + FSRS) -->
               <div class="tab-panel panel-practice panel-split">
-                <div class="code-window">
+                <div class="code-window" style="font-family: var(--font-sans)">
                   <div class="code-head">
-                    <span class="ltr">queryKey.ts · Web Worker Sandbox</span>
-                    <span class="code-pass">✓ ۵ از ۵ تست قبول شد</span>
+                    <span>آزمون روزانه · گرامر و جای‌خالی</span>
+                    <span class="code-pass">✓ پاسخ درست · ۹۰٪</span>
                   </div>
-                  <pre
-                    class="code-pre"
-                  ><span class="code-kw">export function</span> <span class="code-fn">productsKey</span>(page: number, tag?: string) {
-  <span class="code-kw">return</span> [<span class="code-str">'products'</span>, { page: Math.max(1, page), tag: tag ?? <span class="code-str">'all'</span> }] <span class="code-kw">as const</span>;
-}</pre>
+                  <p
+                    class="ltr"
+                    style="margin: 0 0 14px; text-align: left; font-size: 0.98rem; color: #fffdf9"
+                  >
+                    “I’ve been studying English
+                    <span
+                      class="code-str"
+                      style="font-weight: 800; border-bottom: 2px solid #7ee787; padding-inline: 4px"
+                      >for</span
+                    >
+                    almost two years now.”
+                  </p>
+                  <p
+                    style="margin: 0; font-size: 0.84rem; color: rgba(246, 242, 234, 0.84); line-height: 1.8"
+                  >
+                    <strong style="color: #ffb085">بازخورد مربی:</strong> دقیق زدی! برای «مدت‌زمان» (<span
+                      class="ltr"
+                      >two years</span
+                    >) همیشه <span class="ltr">for</span> می‌آید و برای «نقطهٔ شروع» از
+                    <span class="ltr">since</span> استفاده می‌کنیم.
+                  </p>
                 </div>
 
                 <div class="canvas-doc">
-                  <h3>فلش‌کارت FSRS + نقد کد با مدل قوی</h3>
+                  <h3>فلش‌کارت FSRS، جای‌خالی و آزمون هوشمند</h3>
                   <p>
-                    کدهای JavaScript، TypeScript و Python امن در مرورگر خودت اجرا می‌شوند و مدل قوی نقد دقیق
-                    فارسی می‌نویسد. اشتباه‌هایت خودکار تبدیل به فلش‌کارت FSRS می‌شوند.
+                    لغت‌ها، اصطلاحات و نکات مهم با الگوریتم علمی FSRS درست قبل از فراموشی برمی‌گردند؛ آزمون
+                    روزانه روی بخش‌هایی که «خوب یاد نگرفتم» زدی تمرکز می‌کند (و برای برنامه‌نویسان، تمرین کد هم
+                    دارد).
                   </p>
                   <div class="fsrs-row" aria-hidden="true">
                     <div class="fsrs-btn">دوباره<small>۱ دقیقه</small></div>
@@ -476,14 +511,14 @@
                 <div class="canvas-doc">
                   <h3>پادکست دوصدای فارسی برای هر قدم</h3>
                   <p>
-                    وقتی حوصلهٔ خواندن نداری یا در مسیر هستی، هر قدم را با یک کلیک تبدیل به گفت‌وگوی دوصدای
+                    وقتی در مسیر هستی یا می‌خواهی گوش‌ات عادت کند، هر درس را با یک کلیک تبدیل به گفت‌وگوی دوصدای
                     طبیعی (میزبان و مهمان) کن. متن شبیه چت با صدا جلو می‌رود و با کلیک روی هر جمله همان لحظه
                     پخش می‌شود.
                   </p>
                   <div class="source-pills">
                     <span class="s-pill hot">موتور صوتی Piper روی سرور خودت</span>
                     <span class="s-pill">پرش به هر جمله</span>
-                    <span class="s-pill">صفر ارسال داده به بیرون</span>
+                    <span class="s-pill">مناسب تمرین شنیداری</span>
                   </div>
                 </div>
 
@@ -497,12 +532,14 @@
                   <div class="pod-chat">
                     <div class="pod-line">
                       <span class="pod-speaker">میزبان</span>
-                      پس اگر بخوایم خلاصه بگیم، کی باید از invalidateQueries استفاده کنیم؟
+                      فرق <span class="ltr">actually</span> و <span class="ltr">currently</span> چیه؟ خیلی‌ها
+                      این دو تا رو به‌جای هم می‌گن!
                     </div>
                     <div class="pod-line guest">
                       <span class="pod-speaker">مهمان</span>
-                      هر وقت با useMutation داده‌ای رو عوض کردی، کلید مربوطش رو باطل می‌کنی تا صفحه خودکار تازه
-                      بشه.
+                      <span class="ltr">currently</span> یعنی «در حال حاضر»، اما
+                      <span class="ltr">actually</span> یعنی «در واقع / حقیقتش اینه که…». مثلاً:
+                      <span class="ltr">I’m currently studying English.</span>
                     </div>
                   </div>
                 </div>
@@ -547,7 +584,7 @@
       <!-- ============== Visual 2x2 Bento Grid (Notion media_3) ============== -->
       <section class="section" id="features">
         <div class="container">
-          <div class="section-header-center">
+          <div class="section-header-center" data-reveal>
             <span class="section-kicker">همهٔ ابزارها در یک جا</span>
             <h2 class="section-title">ساخته‌شده برای عمیق فهمیدن، نه فقط تیک زدن</h2>
             <p class="section-desc">
@@ -557,24 +594,24 @@
 
           <div class="bento-2x2">
             <!-- Card 1: Start from anywhere -->
-            <article class="b-card">
+            <article class="b-card" data-reveal="pop" data-tilt>
               <div>
                 <h3>از هر جایی شروع کن — خودش منابع هم پیدا می‌کند</h3>
                 <p>
-                  لینک مستندات، کتاب PDF، متن یا یک جملهٔ ساده بده. اگر منبع نداشتی، هنی‌چی وب و مستندات رسمی را
-                  می‌گردد و منابع معتبر و زنده پیشنهاد می‌دهد.
+                  کتاب PDF، مقالهٔ انگلیسی، لینک سایت یا یک جملهٔ ساده بده. اگر منبع نداشتی، هنی‌چی وب را می‌گردد
+                  و منابع معتبر و زنده پیشنهاد می‌دهد.
                 </p>
               </div>
               <div class="b-stage">
                 <div class="prompt-mock">
                   <div class="prompt-line">
-                    <span>می‌خوام سیستم‌های توزیع‌شده و Go یاد بگیرم</span>
+                    <span id="typed-goal">می‌خوام انگلیسی رو تا سطح B2 برسونم و روان صحبت کنم</span>
                     <span class="prompt-cursor" aria-hidden="true"></span>
                   </div>
                   <div class="source-pills">
                     <span class="s-pill hot">پیشنهاد خودکار منابع</span>
-                    <span class="s-pill">لینک مستندات</span>
-                    <span class="s-pill">آپلود PDF</span>
+                    <span class="s-pill">مقاله و کتاب PDF</span>
+                    <span class="s-pill">لینک سایت</span>
                     <span class="s-pill">جست‌وجوی گروه‌های مشابه</span>
                   </div>
                 </div>
@@ -582,7 +619,7 @@
             </article>
 
             <!-- Card 2: One AI Coach, every method -->
-            <article class="b-card">
+            <article class="b-card" data-reveal="pop" data-delay="1" data-tilt>
               <div>
                 <h3>یک مربی خصوصی با شخصیت دلخواه تو</h3>
                 <p>
@@ -615,7 +652,7 @@
             </article>
 
             <!-- Card 3: Heatmap + 20 Bespoke Badges -->
-            <article class="b-card">
+            <article class="b-card" data-reveal="pop" data-delay="2" data-tilt>
               <div>
                 <h3>پیشرفت واقعی و ۲۰ نشان اختصاصی</h3>
                 <p>
@@ -673,7 +710,7 @@
             </article>
 
             <!-- Card 4: Groups & Realtime Chat -->
-            <article class="b-card">
+            <article class="b-card" data-reveal="pop" data-delay="3" data-tilt>
               <div>
                 <h3>گروه‌های یادگیری، چت زنده و کپی شخصی</h3>
                 <p>
@@ -684,7 +721,7 @@
               <div class="b-stage">
                 <div class="group-mock">
                   <div class="group-top">
-                    <span class="group-name">مسیر عملی React و TypeScript</span>
+                    <span class="group-name">مسیر مکالمه و لغت انگلیسی (سطح B2)</span>
                     <span class="group-rating">★ ۴.۹</span>
                   </div>
                   <div class="group-stats">
@@ -719,22 +756,22 @@
           </div>
 
           <div class="journey-strip">
-            <article class="j-card">
+            <article class="j-card" data-reveal data-delay="1">
               <span class="j-num">۰۱ · شروع</span>
               <h3>شخصیت یادگیری و هدف</h3>
               <p>چند سؤال کوتاه دربارهٔ زمان روزانه و سبک مطالعه، به‌اضافهٔ موضوع، لینک یا کتاب PDF.</p>
             </article>
-            <article class="j-card">
+            <article class="j-card" data-reveal data-delay="2">
               <span class="j-num">۰۲ · شناخت</span>
               <h3>تعیین سطح تطبیقی</h3>
               <p>سؤال‌ها با جواب‌هایت سخت‌تر یا ساده‌تر می‌شوند تا دقیقاً از جای درست شروع کنی.</p>
             </article>
-            <article class="j-card">
+            <article class="j-card" data-reveal data-delay="3">
               <span class="j-num">۰۳ · اقدام روزانه</span>
               <h3>فقط صفحهٔ «امروز»</h3>
               <p>برنامه متناسب با وقت و اولویت پروژه‌ها، با درس‌ها و تمرین‌های از پیش آماده‌شده.</p>
             </article>
-            <article class="j-card">
+            <article class="j-card" data-reveal data-delay="4">
               <span class="j-num">۰۴ · رشد مداوم</span>
               <h3>حافظه و بازبینی هوشمند</h3>
               <p>حافظهٔ یادگیرنده هر شب مرتب می‌شود و از بازخوردها و نقاط ضعفت برای قدم بعد یاد می‌گیرد.</p>
@@ -904,7 +941,7 @@
       </section>
 
       <!-- =========================== Colophon =========================== -->
-      <section class="cta-band">
+      <section class="cta-band" data-reveal="pop">
         <div class="container">
           <div class="cta-box">
             <span class="cta-origin">«هنی‌چی» یعنی «دیگه چی؟»</span>

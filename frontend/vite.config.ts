@@ -135,6 +135,7 @@ export default defineConfig({
           'webfont/licensed/**',
           'landing.html',
           'landing.css',
+          'landing.js',
           'og-image.png',
           'robots.txt',
           'sitemap.xml'
