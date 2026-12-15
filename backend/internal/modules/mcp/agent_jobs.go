@@ -49,10 +49,74 @@ type AgentInstructions struct {
 	ID           uuid.UUID       `json:"id"`
 	Kind         string          `json:"kind"`
 	Title        string          `json:"title"`
+	PageURL      string          `json:"pageUrl,omitempty"`
 	Instructions string          `json:"instructions"`
 	Input        string          `json:"input"`
 	JSONSchema   json.RawMessage `json:"jsonSchema"`
 	MaxTokens    int32           `json:"maxTokens"`
+}
+
+func (s *Service) appBaseURL() string {
+	return strings.TrimRight(strings.TrimSuffix(s.url, "/mcp"), "/")
+}
+
+func (s *Service) jobPageURL(kind, projectID, subjectID string) string {
+	base := s.appBaseURL()
+	if base == "" {
+		return ""
+	}
+	hasProject := projectID != ""
+	hasSubject := subjectID != ""
+	switch kind {
+	case "assessment":
+		if hasProject {
+			return base + "/projects/" + projectID + "/assessment"
+		}
+	case "plan":
+		if hasProject {
+			return base + "/projects/" + projectID
+		}
+	case "lesson", "examples":
+		if hasSubject {
+			return base + "/tasks/" + subjectID
+		}
+		if hasProject {
+			return base + "/projects/" + projectID
+		}
+	case "quiz":
+		if hasProject {
+			return base + "/projects/" + projectID + "/quiz"
+		}
+	case "cards":
+		if hasProject {
+			return base + "/projects/" + projectID + "/cards"
+		}
+	case "exercise":
+		if hasSubject {
+			return base + "/exercises/" + subjectID
+		}
+		if hasProject {
+			return base + "/projects/" + projectID + "/exercises"
+		}
+	case "review":
+		if hasProject {
+			return base + "/projects/" + projectID + "/exercises"
+		}
+	case "plan_review":
+		if hasProject && hasSubject {
+			return base + "/projects/" + projectID + "/reviews/" + subjectID
+		}
+	case "translation":
+		if hasProject && hasSubject {
+			return base + "/projects/" + projectID + "/documents/" + subjectID
+		}
+	case "memory":
+		return base + "/memory"
+	}
+	if hasProject {
+		return base + "/projects/" + projectID
+	}
+	return base + "/"
 }
 
 func (s *Service) ClaimJob(ctx context.Context, userID, jobID uuid.UUID) (AgentInstructions, error) {
@@ -67,8 +131,9 @@ func (s *Service) ClaimJob(ctx context.Context, userID, jobID uuid.UUID) (AgentI
 	if len(schema) == 0 {
 		schema = json.RawMessage(`{"type":"string"}`)
 	}
-	return AgentInstructions{ID: row.ID, Kind: row.Kind, Title: row.Title, Instructions: row.SystemPrompt,
-		Input: row.UserContent, JSONSchema: schema, MaxTokens: row.MaxTokens}, nil
+	return AgentInstructions{ID: row.ID, Kind: row.Kind, Title: row.Title,
+		PageURL: s.jobPageURL(row.Kind, row.ProjectID, row.SubjectID),
+		Instructions: row.SystemPrompt, Input: row.UserContent, JSONSchema: schema, MaxTokens: row.MaxTokens}, nil
 }
 
 func validateAgentOutput(schema, raw json.RawMessage) (string, error) {
@@ -106,16 +171,18 @@ func validateAgentOutput(schema, raw json.RawMessage) (string, error) {
 	return compact.String(), nil
 }
 
-func (s *Service) SubmitJob(ctx context.Context, userID, jobID uuid.UUID, raw json.RawMessage) error {
+func (s *Service) SubmitJob(ctx context.Context, userID, jobID uuid.UUID, raw json.RawMessage) (string, error) {
 	if err := s.q.ExpireInactiveAgentJobs(ctx, userID); err != nil {
-		return err
+		return "", err
 	}
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	var pageURL string
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		job, err := q.LockAgentJob(ctx, sqlc.LockAgentJobParams{ID: jobID, UserID: userID})
 		if err != nil {
 			return err
 		}
+		pageURL = s.jobPageURL(job.Kind, job.ProjectID, job.SubjectID)
 		if job.Status != "pending" && job.Status != "claimed" && job.Status != "done" {
 			return errAgentClosed
 		}
@@ -141,4 +208,5 @@ func (s *Service) SubmitJob(ctx context.Context, userID, jobID uuid.UUID, raw js
 		}
 		return nil
 	})
+	return pageURL, err
 }

@@ -190,9 +190,13 @@ func (h *streamHandler) dispatch(ctx context.Context, token sqlc.FindMCPTokenRow
 
 	switch req.Method {
 	case "initialize":
+		base := h.svc.appBaseURL()
+		instructions := serverInstructions +
+			" Reference links: ALWAYS include the direct Hanichi page link in your reply whenever you create a project, start/update/complete an assessment, generate a plan/step/lesson/quiz/exercise/cards, or call submit_agent_job (use `pageUrl` returned by submit_agent_job/get_agent_job or construct it from " + base + "): " +
+			"Today=" + base + "/, Project/Plan=" + base + "/projects/{projectId}, Step=" + base + "/projects/{projectId}?step={stepId}, Assessment=" + base + "/projects/{projectId}/assessment, Task/Lesson=" + base + "/tasks/{taskId}, Quiz=" + base + "/projects/{projectId}/quiz, Flashcards=" + base + "/projects/{projectId}/cards, Exercise=" + base + "/exercises/{exerciseId}, Memory=" + base + "/memory."
 		return schema{"protocolVersion": protocolVersion, "serverInfo": schema{"name": "hanichi", "version": "1.0.0"},
 			"capabilities": schema{"tools": schema{}, "prompts": schema{}, "resources": schema{}},
-			"instructions": serverInstructions}, nil
+			"instructions": instructions}, nil
 	case "ping":
 		return schema{}, nil
 	case "tools/list":

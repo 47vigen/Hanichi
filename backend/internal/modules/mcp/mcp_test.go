@@ -260,11 +260,15 @@ SELECT user_id, plan_id, step_id, 0, 'recap', 'مرور', 30 FROM plan_tasks WHE
 		t.Fatal("invalid completion was accepted")
 	}
 	other := dbtest.User(t, s.q, "foreign@example.com")
-	if err := s.SubmitJob(ctx, other, jobID, json.RawMessage(`"wrong user"`)); !errors.Is(err, pgx.ErrNoRows) {
+	if _, err := s.SubmitJob(ctx, other, jobID, json.RawMessage(`"wrong user"`)); !errors.Is(err, pgx.ErrNoRows) {
 		t.Fatalf("foreign submission: %v", err)
 	}
-	if err := s.SubmitJob(ctx, user, jobID, json.RawMessage(`"## درس آماده"`)); err != nil {
+	pageURL, err := s.SubmitJob(ctx, user, jobID, json.RawMessage(`"## درس آماده"`))
+	if err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(pageURL, "/tasks/") {
+		t.Fatalf("expected task pageUrl, got %q", pageURL)
 	}
 	completed := waitForRiver(t, events, river.EventKindJobCompleted, "lesson_generate")
 	if completed.Job.ID != parked.Job.ID {
@@ -323,11 +327,11 @@ func TestRunwayAndStructuredAgentOutput(t *testing.T) {
 		t.Fatalf("auto without a server model: %v", err)
 	}
 	for _, invalid := range []string{`[]`, `{}`, `{"ready":"yes"}`, `{"ready":true,"extra":1}`, `{"ready":true} trailing`} {
-		if err := s.SubmitJob(ctx, user, awaiting.JobID, json.RawMessage(invalid)); !errors.Is(err, errAgentOutput) {
+		if _, err := s.SubmitJob(ctx, user, awaiting.JobID, json.RawMessage(invalid)); !errors.Is(err, errAgentOutput) {
 			t.Fatalf("invalid submission: %v", err)
 		}
 	}
-	if err := s.SubmitJob(ctx, user, awaiting.JobID, json.RawMessage(`{"ready":true}`)); err != nil {
+	if _, err := s.SubmitJob(ctx, user, awaiting.JobID, json.RawMessage(`{"ready":true}`)); err != nil {
 		t.Fatal(err)
 	}
 	reply, err := s.ai.Complete(ctx, user, ai.Medium, request)
