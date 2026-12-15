@@ -1,3 +1,4 @@
+export {MobileInstallBanner} from './MobileInstallBanner';
 export {Toaster} from './Toaster';
 export {UpdateManager} from './UpdateManager';
 export {useInstallPrompt} from './useInstallPrompt';
