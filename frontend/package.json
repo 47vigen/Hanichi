@@ -1,7 +1,7 @@
 {
   "name": "hanichi-web",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.15.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "gen": "orval --config orval.config.ts",
     "typecheck": "tsc -b",
     "format": "oxfmt",
-    "check": "tsc -b && oxlint && oxfmt --check"
+    "check": "tsc -b && oxlint && oxfmt --check",
+    "pwa:assets": "pwa-assets-generator"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -39,8 +40,16 @@
     "react-hook-form": "^7.93.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
+    "sonner": "^2.0.8",
     "sucrase": "^3.35.1",
     "tailwind-variants": "^4.1.0",
+    "workbox-cacheable-response": "^7.4.1",
+    "workbox-core": "^7.4.1",
+    "workbox-expiration": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
+    "workbox-strategies": "^7.4.1",
+    "workbox-window": "^7.4.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -53,6 +62,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "msw": "^3.0.10",
     "orval": "^8.53.0",
@@ -60,7 +70,8 @@
     "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vite-plugin-pwa": "^2.0.0"
   },
   "packageManager": "pnpm@10.29.1"
 }

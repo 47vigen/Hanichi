@@ -3,6 +3,8 @@ import {RouterProvider} from '@tanstack/react-router';
 import {Provider as JotaiProvider} from 'jotai';
 import {I18nProvider} from 'react-aria-components';
 
+import {Toaster, UpdateManager} from '@libs/Pwa';
+
 import {queryClient} from './queryClient';
 import {router} from './router';
 
@@ -12,6 +14,8 @@ export const Providers = () => (
     <JotaiProvider>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <Toaster />
+        <UpdateManager />
       </QueryClientProvider>
     </JotaiProvider>
   </I18nProvider>
