@@ -4,6 +4,7 @@ import {cn} from 'tailwind-variants';
 
 import type {AssessmentStage} from '@API/Proxy/types';
 import {WAITING_MESSAGES} from '@Assessment/constants';
+import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
@@ -148,6 +149,8 @@ export const WaitingView = ({stage}: WaitingViewProps) => {
           tone="accent"
           className="max-w-xs"
         />
+
+        <McpAwaitingNotice taskLabel={STAGE_TITLE[stage]} />
 
         <p className="text-xs text-ink-soft">
           به‌محض آماده شدن، مرحله‌ی بعد خودکار باز می‌شود. لازم نیست صفحه را رفرش کنی.

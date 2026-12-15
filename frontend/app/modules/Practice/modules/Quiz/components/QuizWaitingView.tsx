@@ -3,6 +3,7 @@ import {useEffect, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import {QUIZ_COPY} from '@Practice/constants';
+import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
@@ -67,6 +68,8 @@ export const QuizWaitingView = () => {
         tone="accent"
         className="max-w-xs"
       />
+
+      <McpAwaitingNotice taskLabel="ساخت آزمون روزانه" />
 
       <p className="text-xs text-ink-soft">{QUIZ_COPY.waitingHint}</p>
     </Card>

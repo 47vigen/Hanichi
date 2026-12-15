@@ -2,6 +2,8 @@ import {Sparkles} from 'lucide-react';
 import {useEffect, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
+import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
+
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
 
@@ -70,6 +72,8 @@ export const WaitingPanel = ({title, messages, fallbackMessage, hint, className}
       </div>
 
       <ProgressBar aria-label={title} isIndeterminate size="xs" tone="accent" className="max-w-xs" />
+
+      <McpAwaitingNotice taskLabel={title} />
 
       {hint && <p className="text-xs text-ink-soft">{hint}</p>}
     </Card>

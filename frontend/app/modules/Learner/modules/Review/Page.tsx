@@ -33,6 +33,7 @@ import {getGetTodayQueryKey} from '@API/Proxy/endpoints/today/today';
 import type {Plan, PlanChange, PlanChangeKind} from '@API/Proxy/types';
 import {TASK_KIND_META} from '@Plan/constants';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
+import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
@@ -283,6 +284,7 @@ function PlanReviewPage() {
             پیشرفت هفته، زمان مطالعه، بازخوردها و نقاط ضعف و قوتت را بررسی می‌کند تا پیشنهادهای دقیق بدهد.
             به‌محض آماده شدن، همین صفحه خودکار به‌روز می‌شود.
           </p>
+          <McpAwaitingNotice compact taskLabel="بازبینی برنامه" />
         </Card>
       )}
 

@@ -6,6 +6,7 @@ import {cn} from 'tailwind-variants';
 
 import {useGetQuestion} from '@API/Proxy/endpoints/reader/reader';
 import type {DocQuestion, QuestionCreate, TextSelector, TranslationLang} from '@API/Proxy/types';
+import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
 import {BidiText} from '@components/ui/BidiText';
 import {ApiError} from '@libs/Http';
@@ -274,9 +275,12 @@ export const ReaderAskTab = ({
                 )}
 
                 {q.status === 'pending' && (
-                  <div className="flex items-center gap-2 py-1 text-xs font-medium text-[var(--reader-muted)]">
-                    <Loader2 className="size-3.5 shrink-0 animate-spin text-[var(--reader-accent)]" />
-                    <span>{pendingLabel}</span>
+                  <div className="flex flex-col gap-2 py-1">
+                    <div className="flex items-center gap-2 text-xs font-medium text-[var(--reader-muted)]">
+                      <Loader2 className="size-3.5 shrink-0 animate-spin text-[var(--reader-accent)]" />
+                      <span>{pendingLabel}</span>
+                    </div>
+                    <McpAwaitingNotice compact taskLabel="پاسخ به پرسش در متن" />
                   </div>
                 )}
 

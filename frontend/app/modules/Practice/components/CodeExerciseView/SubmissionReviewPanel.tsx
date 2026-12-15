@@ -6,6 +6,7 @@ import type {CodeSubmission} from '@API/Proxy/types';
 import {AiErrorBanner} from '@Practice/components/AiErrorBanner';
 import {CODE_EXERCISE_COPY} from '@Practice/constants';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
+import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
 import {Badge} from '@components/ui/Badge';
 import {Button} from '@components/ui/Button';
@@ -75,6 +76,7 @@ export const SubmissionReviewPanel = ({
                 size="xs"
                 tone="accent"
               />
+              <McpAwaitingNotice compact taskLabel="بررسی کد" />
             </div>
           )}
 

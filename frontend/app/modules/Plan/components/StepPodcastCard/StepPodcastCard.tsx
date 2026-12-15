@@ -35,6 +35,7 @@ import {
   useGetStepPodcast
 } from '@API/Proxy/endpoints/podcast/podcast';
 import type {Podcast, PodcastLine} from '@API/Proxy/types';
+import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
@@ -721,6 +722,8 @@ export const StepPodcastCard = ({
               size="sm"
               tone="accent"
             />
+
+            <McpAwaitingNotice compact taskLabel="ساخت پادکست" />
           </div>
         )}
 

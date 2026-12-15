@@ -108,6 +108,10 @@ type prepareArgs struct {
 	Days      int        `json:"days"`
 	ProjectID *uuid.UUID `json:"projectId"`
 }
+type addSourceArgs struct {
+	projectArgs
+	api.SourceCreate
+}
 type submitAssessmentArgs struct {
 	projectArgs
 	SelfCheck *api.SelfCheckInput `json:"selfCheck"`
@@ -177,6 +181,18 @@ func toolsFor(s *Service, svc Services) []tool {
 					return api.Project{}, errToolArguments
 				}
 				return svc.Projects.Create(ctx, u, in)
+			}),
+		bind("add_source", "Attach a web URL or plain text note as a learning source to an existing project.", write,
+			object(schema{
+				"projectId": idField,
+				"kind":      schema{"type": "string", "enum": []string{"url", "text"}, "description": "Source type: 'url' for a webpage/docs link, or 'text' for pasted study notes."},
+				"url":       schema{"type": "string", "description": "Required when kind='url' (http/https URL)."},
+				"text":      schema{"type": "string", "description": "Required when kind='text'."},
+				"title":     schema{"type": "string", "description": "Optional display title for the source."},
+				"crawl":     schema{"type": "boolean", "description": "For kind='url', whether to crawl linked docs pages under the same path."},
+			}, "projectId", "kind"),
+			func(ctx context.Context, u uuid.UUID, in addSourceArgs) (api.Source, error) {
+				return svc.Projects.AddSource(ctx, u, in.ProjectID, in.SourceCreate)
 			}),
 		bind("save_reflection", "Save the learner’s reflection.", write,
 			object(schema{"text": textField, "projectId": idField, "tz": tzField}, "text"), svc.Learner.SaveReflection),
