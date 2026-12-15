@@ -1,9 +1,12 @@
 import {useQueryClient} from '@tanstack/react-query';
-import {useNavigate} from '@tanstack/react-router';
+import {Link, useNavigate} from '@tanstack/react-router';
 import {
   AlertCircle,
   ArrowLeft,
+  Cable,
+  CheckCircle2,
   Compass,
+  Cpu,
   FileText,
   Link2,
   Loader2,
@@ -13,10 +16,19 @@ import {
   Upload,
   X
 } from 'lucide-react';
-import {type DragEvent, type FormEvent, type KeyboardEvent, useEffect, useRef, useState} from 'react';
+import {
+  type DragEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import {cn} from 'tailwind-variants';
 
 import {useFindSimilarGroups} from '@API/Proxy/endpoints/groups/groups';
+import {useGetMcpStatus} from '@API/Proxy/endpoints/mcp/mcp';
 import {
   getListProjectsQueryKey,
   useAddSource,
@@ -29,7 +41,9 @@ import {RequestJoinDialog} from '@Groups/components';
 import {normalizeHttpUrl, SuggestedSourcesList} from '@Projects/components/SuggestedSources';
 import {IMPORTANCE_OPTIONS, PRIORITY_HINT, URGENCY_OPTIONS} from '@Projects/priorityMeta';
 import {formatFileSizeFa, isSingleHttpUrl, stripPdfExtension, validatePdfFile} from '@Projects/utils/helpers';
+import {CopyButton} from '@Settings/modules/Mcp/components/CopyButton';
 import {McpGoalHint} from '@Settings/modules/Mcp/components/McpGoalHint';
+import {buildCreateProjectPrompt} from '@Settings/modules/Mcp/constants';
 
 import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
@@ -38,6 +52,7 @@ import {Card} from '@components/ui/Card';
 import {Chip} from '@components/ui/Chip';
 import {ProgressBar} from '@components/ui/ProgressBar';
 import {ApiError} from '@libs/Http';
+import {getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
 
 import {ProjectStartersSection} from './ProjectStartersSection';
@@ -60,6 +75,13 @@ export const GoalIntake = ({
 }: GoalIntakeProps) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const tz = useMemo(() => getUserTimeZone(), []);
+  const mcpStatusQuery = useGetMcpStatus({tz}, {query: {staleTime: 60_000}});
+  const mcpStatus = mcpStatusQuery.data?.status === 200 ? mcpStatusQuery.data.data : undefined;
+  const hasServerGeneration = mcpStatus ? mcpStatus.serverModel && mcpStatus.mode !== 'agent' : true;
+  const isSetupRequired = Boolean(mcpStatus && !hasServerGeneration && !mcpStatus.connected);
+  const isMcpOnlyMode = Boolean(mcpStatus && !hasServerGeneration && mcpStatus.connected);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const discoverRequestIdRef = useRef(0);
   const uploadedPdfRef = useRef(false);
@@ -103,7 +125,7 @@ export const GoalIntake = ({
     {goal: similarQueryGoal, limit: 3},
     {
       query: {
-        enabled: similarQueryGoal.length >= 3,
+        enabled: hasServerGeneration && similarQueryGoal.length >= 3,
         retry: false
       }
     }
@@ -319,6 +341,157 @@ export const GoalIntake = ({
       : submitStage === 'addingSources'
         ? 'در حال افزودن منابع انتخاب‌شده…'
         : 'در حال ساخت پروژه…';
+
+  if (mcpStatusQuery.isPending && !mcpStatus) {
+    return (
+      <div className={cn('flex flex-col gap-6', className)}>
+        <Card className="h-64 animate-pulse bg-surface/70" />
+      </div>
+    );
+  }
+
+  if (isSetupRequired) {
+    return (
+      <div className={cn('flex flex-col gap-6', className)}>
+        <Card className="flex flex-col gap-6 border-accent/35 p-6 sm:p-8 md:p-10">
+          <div className="flex flex-col gap-2">
+            <span className="mb-1 grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
+              <Sparkles className="size-6" />
+            </span>
+            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+              <BidiText>قبل از ساخت پروژه، یک مدل AI یا اتصال MCP تنظیم کن</BidiText>
+            </h2>
+            <p className="max-w-prose text-sm leading-relaxed text-ink-soft sm:text-base">
+              هنی‌چی برای ساختن مسیر یادگیری، درس‌ها، فلش‌کارت و تمرین‌ها به یک مدل هوش مصنوعی نیاز دارد. برای
+              شروع یکی از دو روش زیر را فعال کن:
+            </p>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-paper/55 p-5">
+              <div className="flex flex-col gap-2">
+                <span className="grid size-10 place-items-center rounded-xl bg-ink text-paper">
+                  <Cpu className="size-5" aria-hidden="true" />
+                </span>
+                <h3 className="text-base font-black text-ink">
+                  <BidiText>افزودن کلید API مدل</BidiText>
+                </h3>
+                <p className="text-xs leading-relaxed text-ink-soft">
+                  کلید API خودت را از OpenAI، Anthropic، Google یا سرویس‌های سازگار وارد کن تا پروژه‌ها و درس‌ها
+                  مستقیم داخل همین سایت ساخته شوند.
+                </p>
+              </div>
+
+              <Link
+                to="/settings/models"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-bold text-paper transition outline-none hover:bg-ink/90 focus-visible:ring-4 focus-visible:ring-accent/30"
+              >
+                <Cpu className="size-4" />
+                تنظیمات مدل‌ها
+                <ArrowLeft className="size-4" />
+              </Link>
+            </div>
+
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-line bg-paper/55 p-5">
+              <div className="flex flex-col gap-2">
+                <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
+                  <Cable className="size-5" aria-hidden="true" />
+                </span>
+                <h3 className="text-base font-black text-ink">
+                  <BidiText>اتصال مدل شخصی با MCP</BidiText>
+                </h3>
+                <p className="text-xs leading-relaxed text-ink-soft">
+                  اگر کلید API نداری، مدل شخصی‌ات در Claude Code، Codex، Antigravity یا Grok را از طریق MCP به
+                  هنی‌چی وصل کن تا پروژه‌ها را برایت بسازد.
+                </p>
+              </div>
+
+              <Link
+                to="/settings/mcp"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-ink bg-surface px-5 text-sm font-bold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-4 focus-visible:ring-accent/30"
+              >
+                <Cable className="size-4" />
+                راه‌اندازی اتصال MCP
+                <ArrowLeft className="size-4" />
+              </Link>
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isMcpOnlyMode) {
+    const mcpPrompt = buildCreateProjectPrompt(goal);
+
+    return (
+      <div className={cn('flex flex-col gap-6', className)}>
+        <Card className="flex flex-col gap-6 border-accent/35 p-6 sm:p-8 md:p-10">
+          <div className="flex flex-col gap-2">
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
+                <Cable className="size-6" />
+              </span>
+              <Badge variant="success">
+                <CheckCircle2 className="size-3.5" />
+                <BidiText>متصل به MCP</BidiText>
+              </Badge>
+            </div>
+            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+              <BidiText>پروژه را از مدل AI متصلت بخواه با MCP اضافه کند</BidiText>
+            </h2>
+            <p className="max-w-prose text-sm leading-relaxed text-ink-soft sm:text-base">
+              چون کلید API مدل روی سرور فعال نیست و فقط از طریق MCP وصلی، ساخت پروژه از طریق مدل هوش مصنوعی
+              شخصی‌ات (Claude Code، Codex، Antigravity یا Grok) انجام می‌شود. هدف یادگیری‌ات را پایین بنویس و
+              پرامپت آماده را برای مدلت بفرست:
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <input
+              type="text"
+              value={goal}
+              onChange={(event) => setGoal(event.target.value)}
+              maxLength={400}
+              placeholder="اختیاری: موضوعی که می‌خواهی یاد بگیری بنویس (مثلاً: مکالمه انگلیسی B2)…"
+              aria-label="هدف یادگیری برای پرامپت MCP"
+              className="w-full rounded-2xl border-2 border-line bg-paper/50 px-4 py-3 text-sm text-ink transition outline-none placeholder:text-ink-soft/60 focus:border-ink focus:bg-surface"
+            />
+
+            <div className="flex flex-col gap-3 rounded-2xl border border-accent/35 bg-accent-soft/20 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-black text-ink">پرامپت آماده برای مدل AI متصلت</span>
+                <CopyButton value={mcpPrompt} label="کپی پرامپت" variant="primary" size="sm" />
+              </div>
+
+              <div className="rounded-xl border border-line bg-surface px-4 py-3 text-xs leading-relaxed text-ink select-all">
+                <BidiText>{mcpPrompt}</BidiText>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-4 text-xs">
+            <Link
+              to="/settings/mcp"
+              className="inline-flex items-center gap-1.5 font-bold text-ink transition hover:text-accent"
+            >
+              <Cable className="size-3.5" />
+              مدیریت اتصال MCP
+            </Link>
+
+            <Link
+              to="/settings/models"
+              className="inline-flex items-center gap-1.5 font-bold text-ink-soft transition hover:text-ink"
+            >
+              <Cpu className="size-3.5" />
+              می‌خواهی مستقیم در سایت بسازی؟ افزودن کلید API
+              <ArrowLeft className="size-3.5" />
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className={cn('flex flex-col gap-6', className)}>

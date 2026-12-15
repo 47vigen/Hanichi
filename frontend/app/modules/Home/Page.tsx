@@ -18,6 +18,7 @@ import {
 import {useMemo, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
+import {useGetMcpStatus} from '@API/Proxy/endpoints/mcp/mcp';
 import {useGetProgress} from '@API/Proxy/endpoints/progress/progress';
 import {useListProjects} from '@API/Proxy/endpoints/projects/projects';
 import {useUpdateAnnotation} from '@API/Proxy/endpoints/reader/reader';
@@ -381,6 +382,8 @@ function HomePage() {
 
   const todayQuery = useGetToday({tz});
   const projectsQuery = useListProjects();
+  const mcpStatusQuery = useGetMcpStatus({tz}, {query: {staleTime: 60_000}});
+  const mcpStatus = mcpStatusQuery.data?.status === 200 ? mcpStatusQuery.data.data : undefined;
   const progressParams = useMemo(() => ({tz, from: daysAgoIsoDate(89), to: daysAgoIsoDate(0)}), [tz]);
   const progressQuery = useGetProgress(progressParams, {query: {staleTime: 60_000}});
 
@@ -536,7 +539,11 @@ function HomePage() {
       )}
 
       {/* Empty state: no projects yet */}
-      {!isLoading && !fetchError && <McpRunwayBanner tz={tz} />}
+      {!isLoading &&
+        !fetchError &&
+        !(isEmptyAccount && mcpStatus && (!mcpStatus.serverModel || mcpStatus.mode === 'agent')) && (
+          <McpRunwayBanner tz={tz} />
+        )}
 
       {isEmptyAccount && <GoalIntake className="max-w-4xl" />}
 

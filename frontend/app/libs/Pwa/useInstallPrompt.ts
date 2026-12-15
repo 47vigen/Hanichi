@@ -5,11 +5,19 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{outcome: 'accepted' | 'dismissed'}>;
 };
 
+export type MobilePlatform = 'ios' | 'android' | 'other';
+
 const isStandalone = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   (navigator as Navigator & {standalone?: boolean}).standalone === true;
 
-const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const detectPlatform = (): MobilePlatform => {
+  const ua = navigator.userAgent || '';
+  const isIosDevice = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  if (isIosDevice) return 'ios';
+  if (/android/i.test(ua)) return 'android';
+  return 'other';
+};
 
 let deferred: BeforeInstallPromptEvent | null = null;
 const listeners = new Set<() => void>();
@@ -25,7 +33,7 @@ if (typeof window !== 'undefined') {
   });
 }
 
-/** Chrome/Edge/Android install prompt; on iOS only instructions are possible. */
+/** Chrome/Edge/Android install prompt; on iOS/Android fallback, OS-specific instructions are shown. */
 export function useInstallPrompt() {
   const [, rerender] = useState(0);
   useEffect(() => {
@@ -37,10 +45,16 @@ export function useInstallPrompt() {
   }, []);
 
   const installed = isStandalone();
+  const platform = detectPlatform();
+  const isMobile = platform === 'ios' || platform === 'android';
+
   return {
     installed,
+    platform,
+    isMobile,
     canPrompt: !installed && deferred !== null,
-    iosHint: !installed && deferred === null && isIos(),
+    iosHint: !installed && deferred === null && platform === 'ios',
+    androidHint: !installed && deferred === null && platform === 'android',
     install: async () => {
       if (!deferred) return false;
       await deferred.prompt();
