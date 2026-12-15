@@ -22,12 +22,15 @@ export const registerBodyPasswordMax = 128;
 export const registerBodyNameMin = 1;
 export const registerBodyNameMax = 80;
 
+export const registerBodyInviteCodeMax = 100;
+
 
 
 export const RegisterBody = zod.object({
   "email": zod.email().max(registerBodyEmailMax),
   "password": zod.string().min(registerBodyPasswordMin).max(registerBodyPasswordMax),
-  "name": zod.string().min(registerBodyNameMin).max(registerBodyNameMax)
+  "name": zod.string().min(registerBodyNameMin).max(registerBodyNameMax),
+  "inviteCode": zod.string().max(registerBodyInviteCodeMax).optional().describe('Required while sign-up is invite-only (server env REGISTRATION_INVITE_CODE); case-insensitive')
 })
 
 export const RegisterResponse = zod.object({

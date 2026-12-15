@@ -9,6 +9,7 @@ import {LoginBody} from '@API/Proxy/zod/auth/auth.zod';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {TextField} from '@components/ui/TextField';
+import {SUPPORT_TELEGRAM_URL} from '@constants/app';
 
 import {authSearchSchema} from './constants';
 import {useAuthSuccess} from './hooks';
@@ -79,6 +80,17 @@ function LoginPage() {
         >
           ثبت‌نام کن
         </Link>
+      </p>
+      <p className="mt-3 text-center text-xs text-ink-soft">
+        مشکلی داری؟{' '}
+        <a
+          href={SUPPORT_TELEGRAM_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="font-bold text-ink underline-offset-4 hover:underline"
+        >
+          پشتیبانی در تلگرام
+        </a>
       </p>
     </Card>
   );

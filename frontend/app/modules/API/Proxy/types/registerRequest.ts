@@ -22,4 +22,9 @@ export interface RegisterRequest {
      * @maxLength 80
      */
   name: string;
+  /**
+     * Required while sign-up is invite-only (server env REGISTRATION_INVITE_CODE); case-insensitive
+     * @maxLength 100
+     */
+  inviteCode?: string;
 }

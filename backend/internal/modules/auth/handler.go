@@ -24,6 +24,13 @@ func toAPI(u User) api.User {
 }
 
 func (h *AuthHandler) Register(ctx context.Context, req api.RegisterRequestObject) (api.RegisterResponseObject, error) {
+	code := ""
+	if req.Body.InviteCode != nil {
+		code = *req.Body.InviteCode
+	}
+	if !inviteCodeOK(code) {
+		return api.Register403JSONResponse{Code: "invalid_invite_code", Message: "ثبت‌نام فعلاً فقط با کد دعوت ممکن است و این کد درست نیست."}, nil
+	}
 	u, token, err := h.svc.Register(ctx, string(req.Body.Email), req.Body.Name, req.Body.Password)
 	switch {
 	case errors.Is(err, ErrEmailTaken):

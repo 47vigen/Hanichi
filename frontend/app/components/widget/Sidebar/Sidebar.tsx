@@ -10,6 +10,7 @@ import {
   PinOff,
   Plus,
   Settings,
+  LifeBuoy,
   Users
 } from 'lucide-react';
 import {type MouseEvent, useMemo, useState} from 'react';
@@ -27,6 +28,7 @@ import {ENTRY_COPY} from '@Practice/constants';
 
 import {BidiText} from '@components/ui/BidiText';
 import {Logo} from '@components/ui/Logo';
+import {SUPPORT_TELEGRAM_URL} from '@constants/app';
 
 type SidebarProps = {className?: string};
 
@@ -179,6 +181,10 @@ export const Sidebar = ({className}: SidebarProps) => {
           <Settings className="size-4" />
           تنظیمات
         </Link>
+        <a href={SUPPORT_TELEGRAM_URL} target="_blank" rel="noreferrer" className={navItem}>
+          <LifeBuoy className="size-4" />
+          پشتیبانی
+        </a>
       </nav>
 
       {projects.length > 0 && (
