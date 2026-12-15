@@ -6,6 +6,9 @@ import tailwindcss from '@tailwindcss/vite';
 import {tanstackRouter} from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
 import {defineConfig, type Plugin} from 'vite';
+import {VitePWA} from 'vite-plugin-pwa';
+
+import packageJson from './package.json' with {type: 'json'};
 
 const PYODIDE_ASSETS = [
   'pyodide.mjs',
@@ -69,7 +72,37 @@ function pyodideSelfHostPlugin(): Plugin {
   };
 }
 
+/**
+ * One id per build: the deploy's `BUILD_ID` when given, else the UTC build time (`YYYYMMDD.HHmm`).
+ * `version` changes only when package.json is bumped.
+ */
+const BUILD_ID =
+  process.env.BUILD_ID || new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '.');
+const APP_VERSION = packageJson.version;
+
+/**
+ * Emits `/version.json` so an old tab can tell the user which version is waiting
+ * (its own bundle only knows its own version).
+ */
+function versionFilePlugin(): Plugin {
+  return {
+    name: 'hanichi-version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({version: APP_VERSION, buildId: BUILD_ID})
+      });
+    }
+  };
+}
+
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(APP_VERSION),
+    __BUILD_ID__: JSON.stringify(BUILD_ID)
+  },
   plugins: [
     // Must come before react(): generates app/routeTree.gen.ts from app/routes.ts
     tanstackRouter({
@@ -81,7 +114,24 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
-    pyodideSelfHostPlugin()
+    pyodideSelfHostPlugin(),
+    versionFilePlugin(),
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'app',
+      filename: 'sw.ts',
+      registerType: 'prompt',
+      injectRegister: false,
+      manifest: false,
+      injectManifest: {
+        rollupFormat: 'es',
+        maximumFileSizeToCacheInBytes: 4_000_000,
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webmanifest}'],
+        // Pyodide is cached on first use; iOS splash screens are only read at launch by iOS itself.
+        globIgnores: ['pyodide/**', 'splash_screens/**', 'webfont/licensed/**']
+      },
+      devOptions: {enabled: false}
+    })
   ],
   resolve: {tsconfigPaths: true},
   worker: {format: 'es'},

@@ -89,6 +89,11 @@ export type registerResponse400 = {
   status: 400
 }
 
+export type registerResponse403 = {
+  data: Error
+  status: 403
+}
+
 export type registerResponse409 = {
   data: Error
   status: 409
@@ -97,7 +102,7 @@ export type registerResponse409 = {
 export type registerResponseSuccess = (registerResponse201) & {
   headers: Headers;
 };
-export type registerResponseError = (registerResponse400 | registerResponse409) & {
+export type registerResponseError = (registerResponse400 | registerResponse403 | registerResponse409) & {
   headers: Headers;
 };
 

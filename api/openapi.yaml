@@ -73,6 +73,12 @@ paths:
                 $ref: '#/components/schemas/User'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '403':
+          description: '`invalid_invite_code`: sign-up is invite-only and the code is missing or wrong'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
           description: Email already registered
           content:
@@ -4438,6 +4444,10 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+        inviteCode:
+          type: string
+          maxLength: 100
+          description: Required while sign-up is invite-only (server env REGISTRATION_INVITE_CODE); case-insensitive
 
     LoginRequest:
       type: object

@@ -1,0 +1,36 @@
+{
+  "name": "هنی‌چی",
+  "short_name": "هنی‌چی",
+  "description": "دستیار هوشمند یادگیری شخصی: برنامه، درس، تمرین، مرور و گروه‌های یادگیری",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "fa-IR",
+  "background_color": "#f6f2ea",
+  "theme_color": "#f6f2ea",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {"src": "/icons/icon-64x64.png", "sizes": "64x64", "type": "image/png"},
+    {"src": "/icons/icon-192x192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/icon-512x512.png", "sizes": "512x512", "type": "image/png"},
+    {
+      "src": "/icons/maskable-icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "امروز",
+      "url": "/?source=shortcut",
+      "icons": [{"src": "/icons/icon-192x192.png", "sizes": "192x192"}]
+    },
+    {"name": "مرور", "url": "/review?source=shortcut"},
+    {"name": "پیام‌ها", "url": "/chat?source=shortcut"}
+  ]
+}

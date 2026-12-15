@@ -6,5 +6,7 @@ export const authSearchSchema = z.object({
     .string()
     .refine((v) => v.startsWith('/') && !v.startsWith('//'))
     .optional()
-    .catch(undefined)
+    .catch(undefined),
+  /** ?invite=CODE prefills the sign-up invite code. */
+  invite: z.string().max(100).optional().catch(undefined)
 });

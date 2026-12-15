@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <path
+    d="M16 2A14 14 0 0 0 2 16A14 14 0 0 0 16 30H25.5A4.5 4.5 0 0 0 30 25.5V16A14 14 0 0 0 16 2Z"
+    fill="#1d1b22"
+  />
+  <path
+    d="M20.7 11.7A4.7 4.7 0 1 0 11.3 11.7C11.3 14.9 16 15.3 16 17.9"
+    stroke="#f6f2ea"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="16" cy="24.2" r="2.3" fill="#e8590c" />
+</svg>

@@ -14,6 +14,7 @@ import {PageTitle} from '@components/ui/PageTitle';
 import {PageHeader} from '@components/widget/AppBar';
 import {useAppearance} from '@libs/Appearance';
 
+import {AppInstallCard} from '../../components/AppInstallCard';
 import {TIER_ORDER} from '../../constants';
 import {McpSection} from '../Mcp/components/McpSection';
 import {VoiceSettingsSection} from '../Voice/components/VoiceSettingsSection';
@@ -113,7 +114,7 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
           </Tab>
         </TabList>
 
-        <TabPanel id="appearance" className="motion-fade outline-none">
+        <TabPanel id="appearance" className="motion-fade flex flex-col gap-6 outline-none">
           <Card className="flex flex-col gap-5 p-6 sm:p-7">
             <div className="flex items-start gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
@@ -134,6 +135,7 @@ export function SettingsContent({defaultTab = 'appearance'}: {defaultTab?: Setti
               className="grid gap-6 md:grid-cols-2 lg:grid-cols-3"
             />
           </Card>
+          <AppInstallCard />
         </TabPanel>
 
         <TabPanel id="models" className="flex flex-col gap-8 outline-none">

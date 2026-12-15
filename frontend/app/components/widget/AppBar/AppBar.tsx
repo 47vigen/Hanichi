@@ -1,6 +1,6 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link, useNavigate} from '@tanstack/react-router';
-import {ChevronDown, Flame, Layers, LogOut, MessageCircle, Settings} from 'lucide-react';
+import {ChevronDown, Flame, Layers, LifeBuoy, LogOut, MessageCircle, Settings} from 'lucide-react';
 import {type ReactNode, useMemo} from 'react';
 import {Button as AriaButton, Dialog, DialogTrigger, Popover} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
@@ -16,6 +16,7 @@ import {BidiText} from '@components/ui/BidiText';
 import {Logo} from '@components/ui/Logo';
 import {UserAvatar} from '@components/ui/UserAvatar';
 import {APP_NAME} from '@constants/app';
+import {SUPPORT_TELEGRAM_URL} from '@constants/app';
 import {useCurrentUser} from '@libs/Authentication';
 import {daysAgoIsoDate, getUserTimeZone} from '@utils/date';
 import {toFaNumber} from '@utils/number';
@@ -162,6 +163,17 @@ function UserMenu() {
                 <Settings className="size-4 text-ink-soft" />
                 تنظیمات
               </Link>
+
+              <a
+                href={SUPPORT_TELEGRAM_URL}
+                target="_blank"
+                rel="noreferrer"
+                onClick={close}
+                className="flex h-9 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-ink transition outline-none hover:bg-ink/5 focus-visible:ring-2 focus-visible:ring-accent/40"
+              >
+                <LifeBuoy className="size-4 text-ink-soft" />
+                پشتیبانی (تلگرام)
+              </a>
 
               <button
                 type="button"
