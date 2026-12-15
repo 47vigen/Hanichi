@@ -126,8 +126,10 @@ export const buildGenericMcpJson = (mcpUrl: string, secret: string): string =>
 
 export const buildCreateProjectPrompt = (goal: string): string => {
   const trimmed = goal.trim();
+  const suffix =
+    ' قبل از ساخت پروژه، فوریت زمانی و اهمیتش را از من بپرس، متن goal را کوتاه (۱ تا ۲ جمله) بنویس، و برای تعیین سطح و برنامه هر کار منتظری در list_agent_jobs بود با get_agent_job و submit_agent_job کامل کن.';
   if (trimmed) {
-    return `با ابزارهای hanichi و فراخوانی create_project، یک پروژه‌ی یادگیری برای این هدف بساز و مراحل اولیه را آماده کن: «${trimmed}»`;
+    return `با ابزارهای hanichi و فراخوانی create_project، یک پروژه‌ی یادگیری برای این هدف بساز و مراحل اولیه را آماده کن: «${trimmed}».${suffix}`;
   }
-  return 'با ابزارهای hanichi و فراخوانی create_project، یک پروژه‌ی یادگیری تازه برای من بساز و مراحل اولیه را آماده کن.';
+  return `با ابزارهای hanichi و فراخوانی create_project، یک پروژه‌ی یادگیری تازه برای من بساز و مراحل اولیه را آماده کن.${suffix}`;
 };

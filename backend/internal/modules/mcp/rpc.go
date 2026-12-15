@@ -26,6 +26,12 @@ const protocolVersion = "2025-06-18"
 const memoryURI = "hanichi://learner/memory"
 const planURIPrefix = "hanichi://projects/"
 
+const serverInstructions = "You are connected to Hanichi (هنی‌چی), a Persian personal learning coach. " +
+	"CRITICAL — Agent generation loop: when the user has no server AI model configured (or is in agent mode), the server CANNOT run AI generations on its own. " +
+	"Any AI-backed step — start_assessment (mapping), submit_assessment (questioning / grading), start_plan (generating), prepare_ahead (lessons / quizzes / cards / exercises) — queues an agent job and waits in a loading state until YOU complete it. " +
+	"Whenever an assessment is in status mapping/questioning/grading, a plan is in status generating, or after calling create_project/start_assessment/submit_assessment/start_plan/prepare_ahead, ALWAYS call list_agent_jobs, then for each pending job call get_agent_job (to claim it and read instructions, input, and exact jsonSchema), generate the answer yourself, and call submit_agent_job. Repeat until no pending jobs remain for that flow, then re-read get_assessment or get_plan. Never sit polling get_assessment without checking list_agent_jobs. " +
+	"Project creation rules: BEFORE calling create_project, ask the user how urgent (urgency: low|normal|high) and how important (importance: low|normal|high) the project is unless they already told you. Keep `goal` concise (1-2 short sentences, ideally under 220 characters) — do NOT dump a full multi-phase syllabus into `goal`."
+
 type streamHandler struct {
 	svc      *Service
 	services Services
@@ -185,7 +191,8 @@ func (h *streamHandler) dispatch(ctx context.Context, token sqlc.FindMCPTokenRow
 	switch req.Method {
 	case "initialize":
 		return schema{"protocolVersion": protocolVersion, "serverInfo": schema{"name": "hanichi", "version": "1.0.0"},
-			"capabilities": schema{"tools": schema{}, "prompts": schema{}, "resources": schema{}}}, nil
+			"capabilities": schema{"tools": schema{}, "prompts": schema{}, "resources": schema{}},
+			"instructions": serverInstructions}, nil
 	case "ping":
 		return schema{}, nil
 	case "tools/list":

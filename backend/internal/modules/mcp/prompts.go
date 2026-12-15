@@ -61,8 +61,9 @@ func getPrompt(token sqlc.FindMCPTokenRow, name string, raw json.RawMessage) (an
 				days, args["projectId"])
 		case "define_project":
 			text = fmt.Sprintf("Help me define a learning project using this goal, topic, or URL: %q. "+
-				"If the goal is unclear, ask me to clarify. Then call create_project with the agreed goal. "+
-				"Tell me the project ID. If I want to continue with a level assessment, start it once sources are ready and ask me for each answer.",
+				"If the goal is unclear, ask me to clarify. Before calling create_project, always ask me how urgent (urgency: low/normal/high) and how important (importance: low/normal/high) this project is unless I already told you. "+
+				"Keep the project goal concise (1-2 short sentences, under 220 characters). Then call create_project with goal, urgency, and importance. "+
+				"Tell me the project ID. If I want to continue with a level assessment or plan, start it once sources are ready, and whenever a stage is mapping/questioning/grading/generating, call list_agent_jobs and complete pending jobs with get_agent_job + submit_agent_job before asking me for each answer.",
 				args["goal"])
 		}
 		return schema{"description": p.Description, "messages": []schema{

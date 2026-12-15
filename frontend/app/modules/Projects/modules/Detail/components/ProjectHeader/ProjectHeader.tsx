@@ -76,6 +76,8 @@ export const ProjectHeader = ({
 
   const [isRebuildOpen, setIsRebuildOpen] = useState(false);
   const [isConvertOpen, setIsConvertOpen] = useState(false);
+  const [isGoalExpanded, setIsGoalExpanded] = useState(false);
+  const isLongGoal = project.goal.trim().length > 140 || project.goal.includes('\n');
 
   const menuRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -404,8 +406,19 @@ export const ProjectHeader = ({
         }
         subtitle={
           <span className="flex flex-col gap-2">
-            <span>
-              <BidiText>{project.goal}</BidiText>
+            <span className="flex flex-col items-start gap-1">
+              <span className={isLongGoal && !isGoalExpanded ? 'line-clamp-2' : undefined}>
+                <BidiText>{project.goal}</BidiText>
+              </span>
+              {isLongGoal && (
+                <button
+                  type="button"
+                  onClick={() => setIsGoalExpanded((prev) => !prev)}
+                  className="cursor-pointer text-xs font-bold text-accent transition outline-none hover:underline focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  {isGoalExpanded ? 'بستن' : 'نمایش کامل هدف'}
+                </button>
+              )}
             </span>
             {(project.urgency === 'high' || project.importance === 'high') && (
               <span className="flex flex-wrap items-center gap-1.5">
