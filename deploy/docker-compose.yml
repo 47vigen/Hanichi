@@ -3,7 +3,10 @@ name: hanichi
 
 # API server and worker run the same image with the same configuration and share the uploads volume.
 x-backend: &backend
-  build: ../backend
+  build:
+    context: ../backend
+    args:
+      ALPINE_MIRROR: ${ALPINE_MIRROR:-https://dl-cdn.alpinelinux.org/alpine}
   image: hanichi-backend
   restart: unless-stopped
   depends_on:
