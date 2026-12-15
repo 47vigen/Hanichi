@@ -1,4 +1,5 @@
 node_modules
 dist
 public/webfont/pelak
+public/webfont/licensed
 .env*
