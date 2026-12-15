@@ -24,6 +24,9 @@ export type ProjectNextActionProps = {
   assessment?: Assessment;
   plan?: Plan;
   onPlanUpdated: (plan: Plan, headers: Headers) => void;
+  isPlanPollingPaused?: boolean;
+  isCheckingPlan?: boolean;
+  onManualCheckPlan?: () => void;
 };
 
 /** Single prominent next-action panel shown while the project does not yet have a ready plan. */
@@ -34,7 +37,10 @@ export const ProjectNextAction = ({
   hasProcessingSources,
   assessment,
   plan,
-  onPlanUpdated
+  onPlanUpdated,
+  isPlanPollingPaused = false,
+  isCheckingPlan = false,
+  onManualCheckPlan
 }: ProjectNextActionProps) => {
   const queryClient = useQueryClient();
   const [discoverOpen, setDiscoverOpen] = useState(false);
@@ -116,6 +122,9 @@ export const ProjectNextAction = ({
         messages={PLAN_WAITING_MESSAGES}
         fallbackMessage="بر اساس سطحت، قدم‌های یادگیری‌ت رو می‌چینیم…"
         hint="به‌محض آماده شدن، برنامه‌ی روزانه‌ات همین‌جا باز می‌شود."
+        isPollingPaused={isPlanPollingPaused}
+        isChecking={isCheckingPlan}
+        onManualCheck={onManualCheckPlan}
       />
     );
   }

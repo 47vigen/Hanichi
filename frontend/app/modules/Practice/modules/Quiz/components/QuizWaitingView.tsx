@@ -1,18 +1,29 @@
-import {Sparkles} from 'lucide-react';
+import {RefreshCw, Sparkles} from 'lucide-react';
 import {useEffect, useState} from 'react';
 import {cn} from 'tailwind-variants';
 
 import {QUIZ_COPY} from '@Practice/constants';
 import {McpAwaitingNotice} from '@Settings/modules/Mcp/components/McpAwaitingNotice';
 
+import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {ProgressBar} from '@components/ui/ProgressBar';
 
 const ROTATE_INTERVAL_MS = 3800;
 const FADE_DURATION_MS = 220;
 
+export type QuizWaitingViewProps = {
+  isPollingPaused?: boolean;
+  isChecking?: boolean;
+  onManualCheck?: () => void;
+};
+
 /** Calm waiting screen while today's quiz is being generated in the background. */
-export const QuizWaitingView = () => {
+export const QuizWaitingView = ({
+  isPollingPaused = false,
+  isChecking = false,
+  onManualCheck
+}: QuizWaitingViewProps) => {
   const messages = QUIZ_COPY.waitingMessages;
   const [state, setState] = useState({index: 0, isFading: false});
 
@@ -71,7 +82,27 @@ export const QuizWaitingView = () => {
 
       <McpAwaitingNotice taskLabel="ساخت آزمون روزانه" />
 
-      <p className="text-xs text-ink-soft">{QUIZ_COPY.waitingHint}</p>
+      {onManualCheck && (
+        <div className="flex flex-col items-center gap-2">
+          {isPollingPaused && (
+            <p className="text-xs font-semibold text-ink-soft">
+              بررسی خودکار بعد از ۲ دقیقه متوقف شد. برای بررسی دوباره کلیک کن:
+            </p>
+          )}
+          <Button
+            type="button"
+            variant={isPollingPaused ? 'primary' : 'outline'}
+            size="sm"
+            isDisabled={isChecking}
+            onPress={onManualCheck}
+          >
+            <RefreshCw className={cn('size-3.5', isChecking && 'animate-spin')} />
+            بررسی وضعیت
+          </Button>
+        </div>
+      )}
+
+      {!isPollingPaused && <p className="text-xs text-ink-soft">{QUIZ_COPY.waitingHint}</p>}
     </Card>
   );
 };

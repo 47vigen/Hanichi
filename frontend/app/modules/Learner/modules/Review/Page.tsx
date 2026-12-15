@@ -43,6 +43,7 @@ import {HeaderBreadcrumb, usePageHeader} from '@components/widget/AppBar';
 import {ApiError} from '@libs/Http';
 import {formatJalaliDateFa, formatRelativeTimeFa} from '@utils/date';
 import {formatMinutesFa, toFaNumber} from '@utils/number';
+import {usePollingGuard} from '@utils/usePollingTimeout';
 
 import {LearnerErrorAlert} from '../../components/LearnerErrorAlert';
 import {PLAN_CHANGE_KIND_META, PLAN_CHANGE_STATUS_META, PLAN_REVIEW_STATUS_META} from '../../constants';
@@ -96,12 +97,14 @@ function PlanReviewPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
+  const reviewPoll = usePollingGuard();
+
   const reviewQuery = useGetPlanReview(reviewId, {
     query: {
       refetchInterval: (query) => {
         const res = query.state.data;
         if (res?.status !== 200) return false;
-        return res.data.status === 'generating' ? 2500 : false;
+        return reviewPoll.poll(res.data.status === 'generating' ? 'generating' : false, 2500);
       }
     }
   });

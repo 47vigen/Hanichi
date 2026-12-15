@@ -11,6 +11,7 @@ import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
 import {AppBar, HeaderBackLink, HeaderBreadcrumb} from '@components/widget/AppBar';
 import {useStudyActivity} from '@libs/Activity';
+import {usePollingGuard} from '@utils/usePollingTimeout';
 
 import {AnsweringView} from './components/AnsweringView';
 import {FailedView} from './components/FailedView';
@@ -34,13 +35,16 @@ function AssessmentPage() {
   const projectQuery = useGetProject(projectId);
   const projectTitle = projectQuery.data?.status === 200 ? projectQuery.data.data.title : undefined;
 
+  const assessmentPoll = usePollingGuard();
+
   const assessmentQuery = useGetAssessment(projectId, {
     query: {
       retry: (failureCount, error) => error.status !== 404 && failureCount < 3,
       refetchInterval: (query) => {
         const res = query.state.data;
         if (res?.status !== 200) return false;
-        return POLLING_STATUSES.has(res.data.status) ? 2500 : false;
+        const active = POLLING_STATUSES.has(res.data.status) ? res.data.status : false;
+        return assessmentPoll.poll(active, 2500);
       }
     }
   });
@@ -124,7 +128,14 @@ function AssessmentPage() {
           <>
             {(assessment.status === 'mapping' ||
               assessment.status === 'questioning' ||
-              assessment.status === 'grading') && <WaitingView stage={assessment.status} />}
+              assessment.status === 'grading') && (
+              <WaitingView
+                stage={assessment.status}
+                isPollingPaused={assessmentPoll.isTimedOut}
+                isChecking={assessmentQuery.isFetching}
+                onManualCheck={() => assessmentPoll.checkNow(() => assessmentQuery.refetch())}
+              />
+            )}
 
             {assessment.status === 'self_check' && (
               <SelfCheckView projectId={projectId} assessment={assessment} onSubmitted={setAssessmentData} />
