@@ -88,9 +88,10 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       # Licensed Pelak fonts live outside the repo; see docs/PLAN.md §6.
-      - "${PELAK_FONT_DIR:-./.fonts}:/usr/share/nginx/html/webfont/pelak:ro"
+      - "${PELAK_FONT_DIR:-./.fonts}:/run/hanichi-webfonts/local/pelak:ro"
       # Other licensed fonts (IRANYekanX, Yekan Bakh, Peyda, Dana): one sub-folder per font with woff2 files.
-      - "${LICENSED_FONTS_DIR:-./.fonts}:/usr/share/nginx/html/webfont/licensed:ro"
+      - "${LICENSED_FONTS_DIR:-./.fonts}:/run/hanichi-webfonts/local/licensed:ro"
+      - "${WEBFONT_BUNDLE_DIR:-./.fonts}:/run/hanichi-webfonts/bundle:ro"
 
 volumes:
   dbdata:
