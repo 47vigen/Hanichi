@@ -14,6 +14,24 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/progress"
 )
 
+func TestCreatorAvatarIsReserved(t *testing.T) {
+	creatorID := uuid.New()
+	t.Setenv("CREATOR_USER_ID", creatorID.String())
+
+	ordinaryAvatar := "avatar-01"
+	input := api.MyPublicProfileInput{DisplayName: "Creator", AvatarKey: &ordinaryAvatar}
+	params, err := profileParams(creatorID, input)
+	if err != nil || !params.AvatarKey.Valid || params.AvatarKey.String != creatorAvatarKey {
+		t.Fatalf("creator avatar: %+v, %v", params.AvatarKey, err)
+	}
+
+	reservedAvatar := creatorAvatarKey
+	input.AvatarKey = &reservedAvatar
+	if _, err := profileParams(uuid.New(), input); err == nil {
+		t.Fatal("ordinary account could select the creator avatar")
+	}
+}
+
 func TestConcurrentHandleClaim(t *testing.T) {
 	ctx := context.Background()
 	pool := dbtest.New(t)
