@@ -8,7 +8,7 @@ import {PutAiTierSettingBody} from '@API/Proxy/zod/ai-settings/ai-settings.zod';
 import {TIER_META} from '@Settings/constants';
 
 import {Button} from '@components/ui/Button';
-import {ComboBox, type ComboBoxOption} from '@components/ui/ComboBox';
+import {Chip} from '@components/ui/Chip';
 import {Dialog} from '@components/ui/Dialog';
 import {Select, type SelectOption} from '@components/ui/Select';
 import {TextField} from '@components/ui/TextField';
@@ -30,6 +30,9 @@ type FormErrors = {
 };
 
 const MODEL_PLACEHOLDERS: Partial<Record<AiProvider, string>> = {
+  tokenharbor: 'مثلاً claude-sonnet-5.5 یا gpt-6.2-sol',
+  anthropic: 'مثلاً claude-sonnet-5-5 یا claude-opus-5-5',
+  openai: 'مثلاً gpt-6.1-sol یا gpt-6-astra',
   google: 'مثلاً gemini-2.5-pro یا gemini-2.5-flash',
   openrouter: 'مثلاً anthropic/claude-sonnet-4 یا google/gemini-2.5-pro',
   openai_compatible: 'مثلاً gpt-4.1 یا deepseek-chat یا qwen2.5:14b'
@@ -81,18 +84,15 @@ const TierEditForm = ({setting, providers, onClose, onSaved}: TierEditFormProps)
     [providers]
   );
 
-  const modelOptions: ComboBoxOption[] = useMemo(() => {
+  const suggestedModels = useMemo(() => {
     if (!selectedProvider) return [];
-    const sorted = [...selectedProvider.models].sort((a, b) => {
-      const aRec = a.recommendedTiers.includes(setting.tier) ? 0 : 1;
-      const bRec = b.recommendedTiers.includes(setting.tier) ? 0 : 1;
-      return aRec - bRec;
-    });
-    return sorted.map((item) => ({
-      id: item.id,
-      label: item.label,
-      badge: item.recommendedTiers.includes(setting.tier) ? 'پیشنهادی' : undefined
-    }));
+    return [...selectedProvider.models]
+      .sort((a, b) => {
+        const aRec = a.recommendedTiers.includes(setting.tier) ? 0 : 1;
+        const bRec = b.recommendedTiers.includes(setting.tier) ? 0 : 1;
+        return aRec - bRec;
+      })
+      .slice(0, 6);
   }, [selectedProvider, setting.tier]);
 
   // Mirrors the backend rule: a stored key is reused only while provider and endpoint stay the same
@@ -171,37 +171,42 @@ const TierEditForm = ({setting, providers, onClose, onSaved}: TierEditFormProps)
         errorMessage={errors.provider}
       />
 
-      {modelOptions.length > 0 ? (
-        <ComboBox
-          label="مدل"
-          options={modelOptions}
+      <div className="flex flex-col gap-2">
+        <TextField
+          label="نام مدل"
+          ltr
+          isRequired
           value={model}
           onChange={(next) => {
             setModel(next);
             setErrors((prev) => ({...prev, model: undefined}));
           }}
-          placeholder="مثلاً claude-sonnet-5.5 یا هر مدل دلخواه"
-          description="می‌تونی از لیست انتخاب کنی یا شناسهٔ هر مدل دلخواهت رو مستقیم تایپ کنی."
-          ltr
+          placeholder={MODEL_PLACEHOLDERS[provider] ?? 'مثلاً my-custom-model'}
           errorMessage={errors.model}
         />
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          <TextField
-            label="مدل"
-            ltr
-            isRequired
-            value={model}
-            onChange={(next) => {
-              setModel(next);
-              setErrors((prev) => ({...prev, model: undefined}));
-            }}
-            placeholder={MODEL_PLACEHOLDERS[provider] ?? 'مثلاً my-custom-model'}
-            errorMessage={errors.model}
-          />
-          {!errors.model && <p className="text-xs text-ink-soft">شناسهٔ دقیق مدل دلخواهت رو اینجا وارد کن.</p>}
-        </div>
-      )}
+        {suggestedModels.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold text-ink-soft">پیشنهاد سریع:</span>
+            {suggestedModels.map((item) => (
+              <Chip
+                key={item.id}
+                variant={model.trim() === item.id ? 'selected' : 'subtle'}
+                onPress={() => {
+                  setModel(item.id);
+                  setErrors((prev) => ({...prev, model: undefined}));
+                }}
+              >
+                <span dir="ltr" className="font-mono text-[11px]">
+                  {item.id}
+                </span>
+              </Chip>
+            ))}
+          </div>
+        )}
+        {!errors.model && suggestedModels.length === 0 && (
+          <p className="text-xs text-ink-soft">شناسهٔ دقیق مدل دلخواهت رو اینجا وارد کن.</p>
+        )}
+      </div>
 
       <div className="flex flex-col gap-1.5">
         <TextField
