@@ -7,7 +7,7 @@ x-backend: &backend
     context: ../backend
     args:
       ALPINE_MIRROR: ${ALPINE_MIRROR:-https://dl-cdn.alpinelinux.org/alpine}
-      GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
+      GOPROXY: ${GOPROXY:-https://proxy.golang.org|https://goproxy.io|https://goproxy.cn|direct}
   image: hanichi-backend
   restart: unless-stopped
   depends_on:

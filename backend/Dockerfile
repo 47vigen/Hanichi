@@ -1,9 +1,15 @@
 FROM golang:1.27-alpine AS build
 WORKDIR /src
-ARG GOPROXY=https://proxy.golang.org,direct
+ARG GOPROXY=https://proxy.golang.org|https://goproxy.io|https://goproxy.cn|direct
 ENV GOPROXY=${GOPROXY}
 COPY go.mod go.sum ./
-RUN go mod download
+RUN set -eu; \
+    for attempt in 1 2 3; do \
+      if go mod download; then break; fi; \
+      if [ "$attempt" -eq 3 ]; then exit 1; fi; \
+      echo "go mod download failed (attempt $attempt), retrying..."; \
+      sleep 3; \
+    done
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/worker
 
