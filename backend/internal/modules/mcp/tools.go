@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	openapi "github.com/oapi-codegen/runtime/types"
 
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/modules/assessment"
@@ -78,6 +79,20 @@ func bind[T, R any](name, description string, scope api.McpScope, input schema, 
 type noArgs struct{}
 type projectArgs struct {
 	ProjectID uuid.UUID `json:"projectId"`
+}
+
+type feasibilityArgs struct {
+	ProjectID        uuid.UUID     `json:"projectId"`
+	DailyMinutes     *int          `json:"dailyMinutes,omitempty"`
+	StudyDaysPerWeek *int          `json:"studyDaysPerWeek,omitempty"`
+	TargetDate       *openapi.Date `json:"targetDate,omitempty"`
+	ClearTargetDate  bool          `json:"clearTargetDate,omitempty"`
+	TZ               *string       `json:"tz,omitempty"`
+}
+
+type startPlanArgs struct {
+	ProjectID uuid.UUID `json:"projectId"`
+	api.PlanCreateInput
 }
 type taskArgs struct {
 	TaskID uuid.UUID `json:"taskId"`
@@ -170,22 +185,28 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in zoneArgs) (api.McpStatus, error) {
 				return s.Status(ctx, u, zoneOrDefault(in.TZ))
 			}),
-		bind("create_project", "Create a learning project from a concise goal (1-2 short sentences, ideally <=220 chars — never dump a multi-phase syllabus into goal) or URL. BEFORE calling this tool, ask the learner for both urgency (time pressure: low/normal/high) and importance (low/normal/high) unless they already stated them. A URL is queued for ingestion.", write,
+		bind("create_project", "Create a learning project from a concise goal (1-2 short sentences, ideally <=220 chars — put any multi-phase syllabus verbatim in roadmapText, NOT goal) or URL. BEFORE calling this tool, ask the learner for both urgency (time pressure: low/normal/high) and importance (low/normal/high) unless they already stated them.", write,
 			object(schema{
-				"goal":       schema{"type": "string", "minLength": 1, "maxLength": 1000, "description": "Short, concise 1-2 sentence learning goal (ideally <=220 chars) or a single URL. Do not paste a long multi-phase syllabus here."},
-				"urgency":    priorityField("Time pressure / deadline urgency for daily scheduling: low (no rush), normal, high (urgent). Ask the learner before creating if not stated."),
-				"importance": priorityField("How important this project is to the learner: low (curiosity), normal, high (very important). Ask the learner before creating if not stated."),
+				"goal":             schema{"type": "string", "minLength": 1, "maxLength": 2000, "description": "Short, concise 1-2 sentence learning goal (ideally <=220 chars) or a single URL."},
+				"roadmapText":      schema{"type": "string", "maxLength": 100000, "description": "Optional full syllabus or multi-phase roadmap pasted verbatim; saved as the project's authoritative roadmap source."},
+				"roadmapTitle":     schema{"type": "string", "maxLength": 200, "description": "Optional display title for roadmapText."},
+				"urgency":          priorityField("Time pressure / deadline urgency for daily scheduling: low (no rush), normal, high (urgent). Ask the learner before creating if not stated."),
+				"importance":       priorityField("How important this project is to the learner: low (curiosity), normal, high (very important). Ask the learner before creating if not stated."),
+				"dailyMinutes":     schema{"type": "integer", "minimum": 15, "maximum": 360, "description": "Optional project-specific daily study budget in minutes."},
+				"studyDaysPerWeek": schema{"type": "integer", "minimum": 1, "maximum": 7, "description": "Optional project-specific study days per week (1-7)."},
+				"targetDate":       schema{"type": "string", "format": "date", "description": "Optional project target date (YYYY-MM-DD)."},
 			}, "goal"),
 			func(ctx context.Context, u uuid.UUID, in api.ProjectCreate) (api.Project, error) {
-				if utf8.RuneCountInString(in.Goal) > 1000 {
+				if utf8.RuneCountInString(in.Goal) > 2000 {
 					return api.Project{}, errToolArguments
 				}
 				return svc.Projects.Create(ctx, u, in)
 			}),
-		bind("add_source", "Attach a web URL or plain text note as a learning source to an existing project.", write,
+		bind("add_source", "Attach a web URL or plain text note/roadmap as a learning source to an existing project.", write,
 			object(schema{
 				"projectId": idField,
-				"kind":      schema{"type": "string", "enum": []string{"url", "text"}, "description": "Source type: 'url' for a webpage/docs link, or 'text' for pasted study notes."},
+				"kind":      schema{"type": "string", "enum": []string{"url", "text"}, "description": "Source type: 'url' for a webpage/docs link, or 'text' for pasted study notes or a syllabus."},
+				"role":      schema{"type": "string", "enum": []string{"reference", "roadmap"}, "description": "Use 'roadmap' when the text is the learner's authoritative curriculum/syllabus; defaults to 'reference'."},
 				"url":       schema{"type": "string", "description": "Required when kind='url' (http/https URL)."},
 				"text":      schema{"type": "string", "description": "Required when kind='text'."},
 				"title":     schema{"type": "string", "description": "Optional display title for the source."},
@@ -246,19 +267,48 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Assessment, error) {
 				return svc.Assessment.Start(ctx, u, in.ProjectID)
 			}),
-		bind("submit_assessment", "Submit learner-provided self-check ratings or assessment answers. Right after submitting, the next AI stage ('questioning' or 'grading') is queued; if status is 'questioning' or 'grading', call list_agent_jobs and complete the pending job with get_agent_job + submit_agent_job, then call get_assessment.", write, assessmentInput(),
+		bind("skip_assessment", "Start from zero without taking a level test (0 AI calls). Use this when the learner says they are an absolute beginner.", write, project,
+			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Assessment, error) {
+				return svc.Assessment.Skip(ctx, u, in.ProjectID)
+			}),
+		bind("submit_assessment", "Submit learner-provided self-check ratings or assessment answers. When all self-check ratings are 'none' or skipQuiz=true, it completes immediately with 0 extra AI calls. Otherwise if status becomes 'questioning' or 'grading', call list_agent_jobs and complete the pending job.", write, assessmentInput(),
 			func(ctx context.Context, u uuid.UUID, in submitAssessmentArgs) (api.Assessment, error) {
 				if in.SelfCheck != nil && in.Answers == nil {
-					return svc.Assessment.SubmitSelfCheck(ctx, u, in.ProjectID, *in.SelfCheck)
+					a, _, err := svc.Assessment.SubmitSelfCheck(ctx, u, in.ProjectID, *in.SelfCheck)
+					return a, err
 				}
 				if in.Answers != nil && in.SelfCheck == nil {
 					return svc.Assessment.SubmitAnswers(ctx, u, in.ProjectID, *in.Answers)
 				}
 				return api.Assessment{}, errToolArguments
 			}),
-		bind("start_plan", "Start generating a learning plan after the assessment is complete. If plan status is 'generating', call list_agent_jobs and complete the pending plan job with get_agent_job + submit_agent_job, then call get_plan.", write, project,
-			func(ctx context.Context, u uuid.UUID, in projectArgs) (api.Plan, error) {
-				return svc.Plan.Start(ctx, u, in.ProjectID, false)
+		bind("get_plan_feasibility", "Estimate realistic required study hours, budget fit, and recommended target date or scope mode before generating a plan (0 AI calls).", read,
+			object(schema{
+				"projectId":        idField,
+				"dailyMinutes":     schema{"type": "integer", "minimum": 15, "maximum": 360},
+				"studyDaysPerWeek": schema{"type": "integer", "minimum": 1, "maximum": 7},
+				"targetDate":       schema{"type": "string", "format": "date"},
+				"clearTargetDate":  schema{"type": "boolean"},
+				"tz":               tzField,
+			}, "projectId"),
+			func(ctx context.Context, u uuid.UUID, in feasibilityArgs) (api.PlanFeasibility, error) {
+				return svc.Plan.Feasibility(ctx, u, in.ProjectID, plan.FeasibilityParams{
+					DailyMinutes: in.DailyMinutes, StudyDaysPerWeek: in.StudyDaysPerWeek,
+					TargetDate: in.TargetDate, ClearTargetDate: in.ClearTargetDate, Timezone: zoneOrDefault(in.TZ),
+				})
+			}),
+		bind("start_plan", "Start generating a learning plan after the assessment is complete. Call get_plan_feasibility first when a targetDate is set so the learner can confirm scopeMode (full, core_first, overview, deepen). If plan status is 'generating', call list_agent_jobs and complete any pending plan jobs (including plan_part_2..4 for large plans).", write,
+			object(schema{
+				"projectId":        idField,
+				"dailyMinutes":     schema{"type": "integer", "minimum": 15, "maximum": 360},
+				"studyDaysPerWeek": schema{"type": "integer", "minimum": 1, "maximum": 7},
+				"targetDate":       schema{"type": "string", "format": "date"},
+				"clearTargetDate":  schema{"type": "boolean"},
+				"scopeMode":        schema{"type": "string", "enum": []string{"full", "core_first", "overview", "deepen"}},
+			}, "projectId"),
+			func(ctx context.Context, u uuid.UUID, in startPlanArgs) (api.Plan, error) {
+				opts := in.PlanCreateInput
+				return svc.Plan.Start(ctx, u, in.ProjectID, false, &opts)
 			}),
 	}
 }
@@ -269,10 +319,16 @@ func priorityField(description string) schema {
 
 func assessmentInput() schema {
 	rating := object(schema{"conceptId": idField, "rating": schema{"type": "string", "enum": []string{"know", "some", "none"}}}, "conceptId", "rating")
-	answer := object(schema{"questionId": idField, "choiceIndex": schema{"type": "integer"}, "text": textField,
-		"dontKnow": schema{"type": "boolean"}}, "questionId", "dontKnow")
+	answer := object(schema{
+		"questionId":  idField,
+		"choiceIndex": schema{"type": "integer"},
+		"text":        textField,
+		"dontKnow":    schema{"type": "boolean"},
+		"skipped":     schema{"type": "boolean"},
+		"confidence":  schema{"type": "string", "enum": []string{"sure", "unsure", "guess"}},
+	}, "questionId", "dontKnow")
 	return object(schema{"projectId": idField,
-		"selfCheck": object(schema{"ratings": schema{"type": "array", "items": rating}}, "ratings"),
+		"selfCheck": object(schema{"skipQuiz": schema{"type": "boolean"}, "ratings": schema{"type": "array", "items": rating}}, "ratings"),
 		"answers":   object(schema{"answers": schema{"type": "array", "items": answer}}, "answers"),
 	}, "projectId")
 }

@@ -176,9 +176,17 @@ func (s *Service) applyManualStep(ctx context.Context, tx pgx.Tx, q *sqlc.Querie
 		if edit.summary != nil {
 			summary = *edit.summary
 		}
+		var phaseIndex pgtype.Int4
+		var phaseTitle pgtype.Text
+		if len(edit.after) > 0 {
+			if idx := slices.IndexFunc(steps, func(s sqlc.PlanStep) bool { return s.ID == edit.after[0] }); idx >= 0 {
+				phaseIndex, phaseTitle = steps[idx].PhaseIndex, steps[idx].PhaseTitle
+			}
+		}
 		position := int32(len(steps) + 1)
 		id, err := q.InsertPlanStep(ctx, sqlc.InsertPlanStepParams{
-			PlanID: row.ID, UserID: row.UserID, Position: position, Title: *edit.title, Summary: summary, ConceptIds: []uuid.UUID{},
+			PlanID: row.ID, UserID: row.UserID, Position: position, Title: *edit.title, Summary: summary,
+			ConceptIds: []uuid.UUID{}, PhaseIndex: phaseIndex, PhaseTitle: phaseTitle,
 		})
 		if err != nil {
 			return row, err

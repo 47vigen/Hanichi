@@ -40,6 +40,7 @@ export const AddSource = ({projectId, flat = false}: AddSourceProps) => {
 
   const [textTitle, setTextTitle] = useState('');
   const [textBody, setTextBody] = useState('');
+  const [isRoadmap, setIsRoadmap] = useState(false);
 
   const [pdfTitle, setPdfTitle] = useState('');
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -121,12 +122,14 @@ export const AddSource = ({projectId, flat = false}: AddSourceProps) => {
         projectId,
         data: {
           kind: 'text',
+          role: isRoadmap ? 'roadmap' : 'reference',
           title: trimmedTitle || undefined,
           text: trimmedText
         }
       });
       setTextTitle('');
       setTextBody('');
+      setIsRoadmap(false);
       await invalidate();
     } catch (err) {
       setErrorMessage(err instanceof ApiError ? err.message : 'افزودن متن انجام نشد.');
@@ -268,10 +271,26 @@ export const AddSource = ({projectId, flat = false}: AddSourceProps) => {
                 setTextBody(event.target.value);
                 if (errorMessage) setErrorMessage(null);
               }}
-              placeholder="متن، مقاله یا جزوه‌ای که می‌خواهی بخوانی را اینجا بگذار…"
+              placeholder="متن، نقشهٔ راه، مقاله یا جزوه‌ای که می‌خواهی بخوانی را اینجا بگذار…"
               className="w-full resize-y rounded-2xl border-2 border-line bg-surface p-3.5 text-sm leading-relaxed text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink disabled:opacity-60"
             />
           </div>
+
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-paper/50 p-3.5 transition hover:border-ink/30">
+            <input
+              type="checkbox"
+              checked={isRoadmap}
+              disabled={isPending}
+              onChange={(event) => setIsRoadmap(event.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-accent"
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-bold text-ink">این متن نقشهٔ راه اصلی پروژه است</span>
+              <span className="text-xs text-ink-soft">
+                ساختار، ترتیب فازها و سرفصل‌های آن در ساخت برنامه حفظ می‌شود (جایگزین نقشهٔ راه قبلی می‌شود).
+              </span>
+            </span>
+          </label>
 
           <div className="flex justify-end">
             <Button type="submit" size="md" isDisabled={isPending || !textBody.trim()}>

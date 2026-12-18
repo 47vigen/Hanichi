@@ -14,8 +14,8 @@ import (
 )
 
 const cloneTeamPlan = `-- name: CloneTeamPlan :one
-INSERT INTO plans (project_id, user_id, status, overview, initial_daily_goal_minutes)
-SELECT $1, $2, 'ready', p.overview,
+INSERT INTO plans (project_id, user_id, status, overview, scope_mode, plan_meta, initial_daily_goal_minutes)
+SELECT $1, $2, 'ready', p.overview, p.scope_mode, p.plan_meta,
        COALESCE((SELECT daily_minutes FROM learner_profiles WHERE user_id = $2), 30)
 FROM plans p WHERE p.id = $3 RETURNING id
 `
@@ -53,10 +53,10 @@ func (q *Queries) CloneTeamProject(ctx context.Context, arg CloneTeamProjectPara
 
 const cloneTeamSources = `-- name: CloneTeamSources :many
 WITH source_map AS MATERIALIZED (
-    SELECT s.id, s.project_id, s.user_id, s.kind, s.title, s.url, s.crawl, s.file_path, s.raw_text, s.status, s.error, s.progress, s.created_at, s.updated_at, gen_random_uuid() AS copy_id FROM sources s WHERE s.project_id = $1
+    SELECT s.id, s.project_id, s.user_id, s.kind, s.title, s.url, s.crawl, s.file_path, s.raw_text, s.status, s.error, s.progress, s.created_at, s.updated_at, s.role, gen_random_uuid() AS copy_id FROM sources s WHERE s.project_id = $1
 ), copied_sources AS (
-    INSERT INTO sources (id, project_id, user_id, kind, title, url, crawl, raw_text, status, error, created_at)
-    SELECT s.copy_id, $2, $3, s.kind, s.title, s.url, s.crawl, s.raw_text,
+    INSERT INTO sources (id, project_id, user_id, kind, role, title, url, crawl, raw_text, status, error, created_at)
+    SELECT s.copy_id, $2, $3, s.kind, s.role, s.title, s.url, s.crawl, s.raw_text,
            CASE WHEN s.status = 'ready' THEN 'ready' ELSE 'failed' END,
            CASE WHEN s.status <> 'ready' THEN 'منبع هنگام اشتراک‌گذاری آماده نبود.' END, s.created_at
     FROM source_map s RETURNING id
@@ -126,19 +126,21 @@ WITH original AS (
     SELECT $5, $2, 'self_check' FROM original
     RETURNING id
 ), concept_map AS MATERIALIZED (
-    SELECT c.id, c.assessment_id, c.user_id, c.position, c.title, c.summary, c.analogy, c.prerequisite_ids, c.self_rating, c.mastery, c.mastery_note, gen_random_uuid() AS copy_id FROM assessment_concepts c JOIN original a ON a.id = c.assessment_id
+    SELECT c.id, c.assessment_id, c.user_id, c.position, c.title, c.summary, c.analogy, c.prerequisite_ids, c.self_rating, c.mastery, c.mastery_note, c.phase_index, c.phase_title, c.est_minutes, c.is_core, c.mastery_confidence, c.mastery_score, c.mastery_source, gen_random_uuid() AS copy_id FROM assessment_concepts c JOIN original a ON a.id = c.assessment_id
 ), copied_concepts AS (
-    INSERT INTO assessment_concepts (id, assessment_id, user_id, position, title, summary, analogy, prerequisite_ids)
+    INSERT INTO assessment_concepts (id, assessment_id, user_id, position, title, summary, analogy, prerequisite_ids, phase_index, phase_title, est_minutes, is_core)
     SELECT c.copy_id, copied.id, $2, c.position, c.title, c.summary, c.analogy,
            ARRAY(SELECT p.copy_id FROM unnest(c.prerequisite_ids) WITH ORDINALITY AS prereq(id, ord)
-                 JOIN concept_map p ON p.id = prereq.id ORDER BY prereq.ord)
+                 JOIN concept_map p ON p.id = prereq.id ORDER BY prereq.ord),
+           c.phase_index, c.phase_title, c.est_minutes, c.is_core
     FROM concept_map c CROSS JOIN copied RETURNING id
 )
-INSERT INTO plan_steps (plan_id, user_id, position, title, summary, concept_ids, team_step_id)
+INSERT INTO plan_steps (plan_id, user_id, position, title, summary, concept_ids, phase_index, phase_title, team_step_id)
 SELECT $1, $2, s.position, s.title, s.summary,
        ARRAY(SELECT c.id FROM unnest(s.concept_ids) WITH ORDINALITY AS original(id, ord)
              JOIN concept_map m ON m.id = original.id JOIN copied_concepts c ON c.id = m.copy_id
-             ORDER BY original.ord), CASE WHEN $3::boolean THEN s.id END
+             ORDER BY original.ord),
+       s.phase_index, s.phase_title, CASE WHEN $3::boolean THEN s.id END
 FROM plan_steps s WHERE s.plan_id = $4
 `
 

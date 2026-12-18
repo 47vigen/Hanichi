@@ -56,9 +56,13 @@ func (w *TitleWorker) Work(ctx context.Context, job *river.Job[TitleArgs]) error
 		return err
 	}
 
+	goalSnippet := g.Goal
+	if utf8.RuneCountInString(goalSnippet) > 500 {
+		goalSnippet = strings.TrimSpace(string([]rune(goalSnippet)[:500]))
+	}
 	// The title itself is a few words, but reasoning models spend most of the budget thinking first;
 	// a small limit returns an empty answer.
-	res, err := w.AI.Complete(ctx, a.UserID, ai.Weak, ai.Request{Title: "انتخاب عنوان پروژه", ProjectID: a.ProjectID, System: titleSystemPrompt, User: g.Goal, MaxTokens: titleMaxTokens})
+	res, err := w.AI.Complete(ctx, a.UserID, ai.Weak, ai.Request{Title: "انتخاب عنوان پروژه", ProjectID: a.ProjectID, System: titleSystemPrompt, User: goalSnippet, MaxTokens: titleMaxTokens})
 	if err != nil {
 		if parked := ParkForAgent(err); parked != nil {
 			return parked

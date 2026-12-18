@@ -8,6 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { AssessmentMode } from './assessmentMode';
 import type { AssessmentQuestion } from './assessmentQuestion';
 import type { AssessmentResult } from './assessmentResult';
 import type { AssessmentStage } from './assessmentStage';
@@ -18,6 +19,7 @@ export interface Assessment {
   id: string;
   projectId: string;
   status: AssessmentStatus;
+  mode: AssessmentMode;
   failedStage?: AssessmentStage | null;
   /**
      * Persian, user-facing; set when status=failed

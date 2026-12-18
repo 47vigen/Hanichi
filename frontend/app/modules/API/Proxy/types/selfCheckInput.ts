@@ -11,6 +11,8 @@
 import type { SelfCheckInputRatingsItem } from './selfCheckInputRatingsItem';
 
 export interface SelfCheckInput {
+  /** Complete immediately from self-ratings without generating quiz questions */
+  skipQuiz?: boolean;
   /**
      * One entry per concept of the map
      * @minItems 1

@@ -77,12 +77,12 @@ func TestDiscoverSourcesSite(t *testing.T) {
 		kind  api.SuggestedSourceKind
 		crawl bool
 	}{
-		"/llms.txt":          {"Atlas resource index", api.Reference, false},
-		"/docs/":             {"Atlas Documentation", api.Docs, true},
-		"/guide/first-steps": {"Atlas First Steps", api.Guide, false},
-		"/api/(latest)":      {"Atlas API", api.Reference, false},
-		"/manual":            {"Core Atlas Manual", api.Docs, true},
-		"/learn/basics.html": {"Atlas Basics", api.Guide, false},
+		"/llms.txt":          {"Atlas resource index", api.SuggestedSourceKindReference, false},
+		"/docs/":             {"Atlas Documentation", api.SuggestedSourceKindDocs, true},
+		"/guide/first-steps": {"Atlas First Steps", api.SuggestedSourceKindGuide, false},
+		"/api/(latest)":      {"Atlas API", api.SuggestedSourceKindReference, false},
+		"/manual":            {"Core Atlas Manual", api.SuggestedSourceKindDocs, true},
+		"/learn/basics.html": {"Atlas Basics", api.SuggestedSourceKindGuide, false},
 	}
 	for _, source := range result.Suggestions {
 		path := strings.TrimPrefix(source.Url, site.URL)
@@ -247,11 +247,11 @@ func TestDiscoverSourcesAIRanking(t *testing.T) {
 				t.Errorf("unexpected candidate data given to the model: %s", req.User)
 			}
 			return discoveryJSON(t, discoveryRanking{Suggestions: []discoveryRankItem{
-				{URL: site.URL + "/invented", Title: "Invented", Kind: api.Docs},
-				{URL: site.URL + "/docs/", Title: "Altered URL", Kind: api.Docs},
-				{URL: site.URL + "/guide/dead", Title: "Dead guide", Kind: api.Guide},
-				{URL: site.URL + "/guide/first", Title: "Atlas fundamentals", Description: "این راهنما مفاهیم پایهٔ اطلس را آموزش می‌دهد.", Kind: api.Guide},
-				{URL: site.URL + "/guide/first", Title: "Duplicate", Kind: api.Guide},
+				{URL: site.URL + "/invented", Title: "Invented", Kind: api.SuggestedSourceKindDocs},
+				{URL: site.URL + "/docs/", Title: "Altered URL", Kind: api.SuggestedSourceKindDocs},
+				{URL: site.URL + "/guide/dead", Title: "Dead guide", Kind: api.SuggestedSourceKindGuide},
+				{URL: site.URL + "/guide/first", Title: "Atlas fundamentals", Description: "این راهنما مفاهیم پایهٔ اطلس را آموزش می‌دهد.", Kind: api.SuggestedSourceKindGuide},
+				{URL: site.URL + "/guide/first", Title: "Duplicate", Kind: api.SuggestedSourceKindGuide},
 			}}), nil
 		default:
 			t.Fatalf("unexpected AI tier %q", tier)

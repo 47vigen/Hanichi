@@ -8,13 +8,18 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { DeferredTopic } from './deferredTopic';
 import type { PlanStatus } from './planStatus';
 import type { PlanStep } from './planStep';
+import type { RecommendedResource } from './recommendedResource';
+import type { ScopeMode } from './scopeMode';
 
 export interface Plan {
   id: string;
   projectId: string;
   status: PlanStatus;
+  scopeMode: ScopeMode;
+  hasPreviousPlan: boolean;
   /**
      * Persian, user-facing; set when status=failed
      * @nullable
@@ -31,12 +36,14 @@ export interface Plan {
   totalMinutes: number;
   remainingMinutes: number;
   /**
-     * If the learner does about their daily minutes every day from today
+     * If the learner follows their study schedule from today
      * @nullable
      */
   estimatedFinish?: string | null;
-  /** Empty while generating; usually 4–40 steps */
+  /** Empty while generating; up to 96 steps */
   steps: PlanStep[];
+  deferredTopics: DeferredTopic[];
+  recommendedResources: RecommendedResource[];
   createdAt: string;
   updatedAt: string;
 }

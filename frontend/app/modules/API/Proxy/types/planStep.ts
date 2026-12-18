@@ -16,6 +16,10 @@ export interface PlanStep {
   id: string;
   /** 1-based; one step is about one study session (≈ the learner's daily minutes) */
   position: number;
+  /** @nullable */
+  phaseIndex?: number | null;
+  /** @nullable */
+  phaseTitle?: string | null;
   title: string;
   /** One or two Persian sentences on what this step achieves */
   summary: string;

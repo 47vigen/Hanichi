@@ -28,7 +28,7 @@ func (q *Queries) DeleteSourceDocuments(ctx context.Context, arg DeleteSourceDoc
 
 const getSourceForIngest = `-- name: GetSourceForIngest :one
 
-SELECT id, project_id, user_id, kind, title, url, crawl, file_path, raw_text, status
+SELECT id, project_id, user_id, kind, role, title, url, crawl, file_path, raw_text, status
 FROM sources
 WHERE id = $1 AND user_id = $2
 `
@@ -43,6 +43,7 @@ type GetSourceForIngestRow struct {
 	ProjectID uuid.UUID
 	UserID    uuid.UUID
 	Kind      string
+	Role      string
 	Title     string
 	Url       pgtype.Text
 	Crawl     bool
@@ -60,6 +61,7 @@ func (q *Queries) GetSourceForIngest(ctx context.Context, arg GetSourceForIngest
 		&i.ProjectID,
 		&i.UserID,
 		&i.Kind,
+		&i.Role,
 		&i.Title,
 		&i.Url,
 		&i.Crawl,

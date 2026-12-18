@@ -29,6 +29,8 @@ var (
 
 func pgText(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
 
+func pgInt4(v int) pgtype.Int4 { return pgtype.Int4{Int32: int32(v), Valid: v > 0} }
+
 // notFound picks the 404 body for the two "not found" errors.
 func notFound(err error) (api.NotFoundJSONResponse, bool) {
 	switch {
@@ -92,12 +94,51 @@ func (h *AssessmentHandler) StartAssessment(ctx context.Context, req api.StartAs
 	return api.StartAssessment202JSONResponse(a), nil
 }
 
+func (h *AssessmentHandler) SkipAssessment(ctx context.Context, req api.SkipAssessmentRequestObject) (api.SkipAssessmentResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.SkipAssessment401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	a, err := h.svc.Skip(ctx, u.ID, req.ProjectId)
+	if nf, ok := notFound(err); ok {
+		return api.SkipAssessment404JSONResponse{NotFoundJSONResponse: nf}, nil
+	}
+	if body, ok := conflictBody(err); ok {
+		return api.SkipAssessment409JSONResponse(body), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.SkipAssessment200JSONResponse(a), nil
+}
+
+func (h *AssessmentHandler) UpdateConceptMastery(ctx context.Context, req api.UpdateConceptMasteryRequestObject) (api.UpdateConceptMasteryResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.UpdateConceptMastery401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	a, err := h.svc.OverrideConceptMastery(ctx, u.ID, req.ProjectId, req.ConceptId, req.Body.Mastery)
+	if nf, ok := notFound(err); ok {
+		return api.UpdateConceptMastery404JSONResponse{NotFoundJSONResponse: nf}, nil
+	}
+	if body, ok := badBody(err); ok {
+		return api.UpdateConceptMastery400JSONResponse{BadRequestJSONResponse: body}, nil
+	}
+	if body, ok := conflictBody(err); ok {
+		return api.UpdateConceptMastery409JSONResponse(body), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.UpdateConceptMastery200JSONResponse(a), nil
+}
+
 func (h *AssessmentHandler) SubmitSelfCheck(ctx context.Context, req api.SubmitSelfCheckRequestObject) (api.SubmitSelfCheckResponseObject, error) {
 	u, ok := auth.CurrentUser(ctx)
 	if !ok {
 		return api.SubmitSelfCheck401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
 	}
-	a, err := h.svc.SubmitSelfCheck(ctx, u.ID, req.ProjectId, *req.Body)
+	a, completedNow, err := h.svc.SubmitSelfCheck(ctx, u.ID, req.ProjectId, *req.Body)
 	if nf, ok := notFound(err); ok {
 		return api.SubmitSelfCheck404JSONResponse{NotFoundJSONResponse: nf}, nil
 	}
@@ -112,6 +153,9 @@ func (h *AssessmentHandler) SubmitSelfCheck(ctx context.Context, req api.SubmitS
 	}
 	if err != nil {
 		return nil, err
+	}
+	if completedNow {
+		return api.SubmitSelfCheck200JSONResponse(a), nil
 	}
 	return api.SubmitSelfCheck202JSONResponse(a), nil
 }

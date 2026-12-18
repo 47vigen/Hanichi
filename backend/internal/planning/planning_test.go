@@ -27,14 +27,14 @@ func TestNormalize(t *testing.T) {
 			}},
 		},
 	}
-	for range 60 {
+	for range 120 {
 		out.Steps = append(out.Steps, Step{Title: "another", Tasks: []Task{{Kind: "recap", Title: "task"}}})
 	}
 	if err := Normalize(&out, map[string]uuid.UUID{"c1": c1}, map[int]uuid.UUID{position: doc}); err != nil {
 		t.Fatal(err)
 	}
 	step := out.Steps[0]
-	if out.Overview != "برنامه" || len(out.Steps) != 40 || len(step.Tasks) != 6 || !reflect.DeepEqual(step.ConceptIDs, []uuid.UUID{c1}) {
+	if out.Overview != "برنامه" || len(out.Steps) != MaxSteps || len(step.Tasks) != 6 || !reflect.DeepEqual(step.ConceptIDs, []uuid.UUID{c1}) {
 		t.Fatalf("overview=%q steps=%d first=%+v", out.Overview, len(out.Steps), step)
 	}
 	if task := step.Tasks[0]; task.Kind != "read" || task.DocumentID != doc || task.Minutes != 90 {

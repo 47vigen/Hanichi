@@ -12,6 +12,54 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Estimate required study time, budget fit, and recommended adjustments before generating a plan
+ */
+export const GetPlanFeasibilityParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const getPlanFeasibilityQueryDailyMinutesMin = 15;
+export const getPlanFeasibilityQueryDailyMinutesMax = 360;
+
+export const getPlanFeasibilityQueryStudyDaysPerWeekMin = 1;
+export const getPlanFeasibilityQueryStudyDaysPerWeekMax = 7;
+
+export const getPlanFeasibilityQueryTzMax = 64;
+
+
+
+export const GetPlanFeasibilityQueryParams = zod.object({
+  "dailyMinutes": zod.int().min(getPlanFeasibilityQueryDailyMinutesMin).max(getPlanFeasibilityQueryDailyMinutesMax).optional(),
+  "studyDaysPerWeek": zod.int().min(getPlanFeasibilityQueryStudyDaysPerWeekMin).max(getPlanFeasibilityQueryStudyDaysPerWeekMax).optional(),
+  "targetDate": zod.iso.date().optional(),
+  "clearTargetDate": zod.boolean().optional(),
+  "tz": zod.string().max(getPlanFeasibilityQueryTzMax).optional()
+})
+
+export const GetPlanFeasibilityResponse = zod.object({
+  "status": zod.enum(['open_ended', 'comfortable', 'realistic', 'tight', 'unrealistic']),
+  "effectiveDailyMinutes": zod.int(),
+  "effectiveStudyDaysPerWeek": zod.int(),
+  "effectiveTargetDate": zod.iso.date().nullish(),
+  "requiredMinutesMin": zod.int(),
+  "requiredMinutesMax": zod.int(),
+  "availableMinutes": zod.int().nullish(),
+  "estimatedSessions": zod.int(),
+  "estimatedWeeksMin": zod.int(),
+  "estimatedWeeksMax": zod.int(),
+  "coveragePercent": zod.int(),
+  "recommendedTargetDate": zod.iso.date().nullish(),
+  "recommendedDailyMinutes": zod.int().nullish(),
+  "suggestedScopeMode": zod.enum(['full', 'core_first', 'overview', 'deepen']),
+  "roadmapDetected": zod.boolean(),
+  "roadmapTitle": zod.string().nullish(),
+  "roadmapPhasesCount": zod.int(),
+  "roadmapDurationHint": zod.string().nullish(),
+  "totalConceptsCount": zod.int(),
+  "solidConceptsCount": zod.int()
+})
+
+/**
  * @summary The project's learning plan (ordered steps of tasks) with progress
  */
 export const GetPlanParams = zod.object({
@@ -31,16 +79,20 @@ export const GetPlanResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['generating', 'ready', 'failed']),
+  "scopeMode": zod.enum(['full', 'core_first', 'overview', 'deepen']),
+  "hasPreviousPlan": zod.boolean(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
   "totalSteps": zod.int(),
   "completedSteps": zod.int(),
   "totalMinutes": zod.int(),
   "remainingMinutes": zod.int(),
-  "estimatedFinish": zod.iso.date().nullish().describe('If the learner does about their daily minutes every day from today'),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner follows their study schedule from today'),
   "steps": zod.array(zod.object({
   "id": zod.uuid(),
   "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
   "title": zod.string(),
   "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
   "minutes": zod.int().describe('Sum of its tasks'),
@@ -62,18 +114,44 @@ export const GetPlanResponse = zod.object({
   "comment": zod.string().max(getPlanResponseStepsItemFeedbackOneCommentMax),
   "updatedAt": zod.iso.datetime({"offset":true})
 }),zod.null()]).optional()
-})).describe('Empty while generating; usually 4–40 steps'),
+})).describe('Empty while generating; up to 96 steps'),
+  "deferredTopics": zod.array(zod.object({
+  "title": zod.string(),
+  "phaseTitle": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})),
+  "recommendedResources": zod.array(zod.object({
+  "title": zod.string(),
+  "note": zod.string().nullish(),
+  "url": zod.string().nullish()
+})),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
 
 /**
- * Replaces any previous plan of the project, including its progress. Moves the project to `planned`
- * once the plan is ready.
+ * Starts generating a new plan. When rebuilding an existing ready plan, previous steps stay intact
+ * until generation succeeds and can be restored if generation fails.
  * @summary Build (or rebuild) the plan from the completed level test; the strong tier writes it in the background
  */
 export const CreatePlanParams = zod.object({
   "projectId": zod.uuid()
+})
+
+export const createPlanBodyDailyMinutesMin = 15;
+export const createPlanBodyDailyMinutesMax = 360;
+
+export const createPlanBodyStudyDaysPerWeekMin = 1;
+export const createPlanBodyStudyDaysPerWeekMax = 7;
+
+
+
+export const CreatePlanBody = zod.object({
+  "dailyMinutes": zod.int().min(createPlanBodyDailyMinutesMin).max(createPlanBodyDailyMinutesMax).nullish(),
+  "studyDaysPerWeek": zod.int().min(createPlanBodyStudyDaysPerWeekMin).max(createPlanBodyStudyDaysPerWeekMax).nullish(),
+  "targetDate": zod.iso.date().nullish(),
+  "clearTargetDate": zod.boolean().optional(),
+  "scopeMode": zod.enum(['full', 'core_first', 'overview', 'deepen']).optional()
 })
 
 export const createPlanResponseStepsItemTasksItemMinutesMin = 1;
@@ -89,16 +167,20 @@ export const CreatePlanResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['generating', 'ready', 'failed']),
+  "scopeMode": zod.enum(['full', 'core_first', 'overview', 'deepen']),
+  "hasPreviousPlan": zod.boolean(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
   "totalSteps": zod.int(),
   "completedSteps": zod.int(),
   "totalMinutes": zod.int(),
   "remainingMinutes": zod.int(),
-  "estimatedFinish": zod.iso.date().nullish().describe('If the learner does about their daily minutes every day from today'),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner follows their study schedule from today'),
   "steps": zod.array(zod.object({
   "id": zod.uuid(),
   "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
   "title": zod.string(),
   "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
   "minutes": zod.int().describe('Sum of its tasks'),
@@ -120,7 +202,87 @@ export const CreatePlanResponse = zod.object({
   "comment": zod.string().max(createPlanResponseStepsItemFeedbackOneCommentMax),
   "updatedAt": zod.iso.datetime({"offset":true})
 }),zod.null()]).optional()
-})).describe('Empty while generating; usually 4–40 steps'),
+})).describe('Empty while generating; up to 96 steps'),
+  "deferredTopics": zod.array(zod.object({
+  "title": zod.string(),
+  "phaseTitle": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})),
+  "recommendedResources": zod.array(zod.object({
+  "title": zod.string(),
+  "note": zod.string().nullish(),
+  "url": zod.string().nullish()
+})),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary Restore the previous ready plan after a failed rebuild
+ */
+export const RestorePreviousPlanParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const restorePreviousPlanResponseStepsItemTasksItemMinutesMin = 1;
+
+export const restorePreviousPlanResponseStepsItemFeedbackOneRatingMin = 1;
+export const restorePreviousPlanResponseStepsItemFeedbackOneRatingMax = 5;
+
+export const restorePreviousPlanResponseStepsItemFeedbackOneCommentMax = 2000;
+
+
+
+export const RestorePreviousPlanResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "status": zod.enum(['generating', 'ready', 'failed']),
+  "scopeMode": zod.enum(['full', 'core_first', 'overview', 'deepen']),
+  "hasPreviousPlan": zod.boolean(),
+  "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
+  "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
+  "totalSteps": zod.int(),
+  "completedSteps": zod.int(),
+  "totalMinutes": zod.int(),
+  "remainingMinutes": zod.int(),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner follows their study schedule from today'),
+  "steps": zod.array(zod.object({
+  "id": zod.uuid(),
+  "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
+  "title": zod.string(),
+  "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
+  "minutes": zod.int().describe('Sum of its tasks'),
+  "status": zod.enum(['todo', 'in_progress', 'done']),
+  "completedAt": zod.iso.datetime({"offset":true}).nullish(),
+  "conceptIds": zod.array(zod.uuid()).describe('Concepts of the level test this step works on'),
+  "tasks": zod.array(zod.object({
+  "id": zod.uuid(),
+  "stepId": zod.uuid(),
+  "position": zod.int().describe('1-based within the step'),
+  "kind": zod.enum(['read', 'lesson', 'exercise', 'recap']).describe('read = read a document of the project (with a focus note);\nlesson = a short lesson the AI writes on first open (for goals without sources, or gaps the sources miss);\nexercise = a small hands-on task with a hint and a solution;\nrecap = explain or summarise in your own words (Feynman style).\nFlashcards and quizzes arrive with M4.\n'),
+  "title": zod.string().describe('Short Persian line, e.g. «بخوان: useQuery و queryKey»'),
+  "minutes": zod.int().min(restorePreviousPlanResponseStepsItemTasksItemMinutesMin),
+  "documentId": zod.uuid().nullish().describe('Set for `read` tasks'),
+  "doneAt": zod.iso.datetime({"offset":true}).nullish()
+})),
+  "feedback": zod.union([zod.object({
+  "rating": zod.int().min(restorePreviousPlanResponseStepsItemFeedbackOneRatingMin).max(restorePreviousPlanResponseStepsItemFeedbackOneRatingMax),
+  "comment": zod.string().max(restorePreviousPlanResponseStepsItemFeedbackOneCommentMax),
+  "updatedAt": zod.iso.datetime({"offset":true})
+}),zod.null()]).optional()
+})).describe('Empty while generating; up to 96 steps'),
+  "deferredTopics": zod.array(zod.object({
+  "title": zod.string(),
+  "phaseTitle": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})),
+  "recommendedResources": zod.array(zod.object({
+  "title": zod.string(),
+  "note": zod.string().nullish(),
+  "url": zod.string().nullish()
+})),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
@@ -145,16 +307,20 @@ export const RetryPlanResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['generating', 'ready', 'failed']),
+  "scopeMode": zod.enum(['full', 'core_first', 'overview', 'deepen']),
+  "hasPreviousPlan": zod.boolean(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
   "totalSteps": zod.int(),
   "completedSteps": zod.int(),
   "totalMinutes": zod.int(),
   "remainingMinutes": zod.int(),
-  "estimatedFinish": zod.iso.date().nullish().describe('If the learner does about their daily minutes every day from today'),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner follows their study schedule from today'),
   "steps": zod.array(zod.object({
   "id": zod.uuid(),
   "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
   "title": zod.string(),
   "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
   "minutes": zod.int().describe('Sum of its tasks'),
@@ -176,7 +342,17 @@ export const RetryPlanResponse = zod.object({
   "comment": zod.string().max(retryPlanResponseStepsItemFeedbackOneCommentMax),
   "updatedAt": zod.iso.datetime({"offset":true})
 }),zod.null()]).optional()
-})).describe('Empty while generating; usually 4–40 steps'),
+})).describe('Empty while generating; up to 96 steps'),
+  "deferredTopics": zod.array(zod.object({
+  "title": zod.string(),
+  "phaseTitle": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})),
+  "recommendedResources": zod.array(zod.object({
+  "title": zod.string(),
+  "note": zod.string().nullish(),
+  "url": zod.string().nullish()
+})),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
@@ -404,16 +580,20 @@ export const AddPlanStepResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['generating', 'ready', 'failed']),
+  "scopeMode": zod.enum(['full', 'core_first', 'overview', 'deepen']),
+  "hasPreviousPlan": zod.boolean(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
   "totalSteps": zod.int(),
   "completedSteps": zod.int(),
   "totalMinutes": zod.int(),
   "remainingMinutes": zod.int(),
-  "estimatedFinish": zod.iso.date().nullish().describe('If the learner does about their daily minutes every day from today'),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner follows their study schedule from today'),
   "steps": zod.array(zod.object({
   "id": zod.uuid(),
   "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
   "title": zod.string(),
   "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
   "minutes": zod.int().describe('Sum of its tasks'),
@@ -435,7 +615,17 @@ export const AddPlanStepResponse = zod.object({
   "comment": zod.string().max(addPlanStepResponseStepsItemFeedbackOneCommentMax),
   "updatedAt": zod.iso.datetime({"offset":true})
 }),zod.null()]).optional()
-})).describe('Empty while generating; usually 4–40 steps'),
+})).describe('Empty while generating; up to 96 steps'),
+  "deferredTopics": zod.array(zod.object({
+  "title": zod.string(),
+  "phaseTitle": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})),
+  "recommendedResources": zod.array(zod.object({
+  "title": zod.string(),
+  "note": zod.string().nullish(),
+  "url": zod.string().nullish()
+})),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
@@ -483,16 +673,20 @@ export const UpdatePlanStepResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['generating', 'ready', 'failed']),
+  "scopeMode": zod.enum(['full', 'core_first', 'overview', 'deepen']),
+  "hasPreviousPlan": zod.boolean(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
   "totalSteps": zod.int(),
   "completedSteps": zod.int(),
   "totalMinutes": zod.int(),
   "remainingMinutes": zod.int(),
-  "estimatedFinish": zod.iso.date().nullish().describe('If the learner does about their daily minutes every day from today'),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner follows their study schedule from today'),
   "steps": zod.array(zod.object({
   "id": zod.uuid(),
   "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
   "title": zod.string(),
   "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
   "minutes": zod.int().describe('Sum of its tasks'),
@@ -514,7 +708,17 @@ export const UpdatePlanStepResponse = zod.object({
   "comment": zod.string().max(updatePlanStepResponseStepsItemFeedbackOneCommentMax),
   "updatedAt": zod.iso.datetime({"offset":true})
 }),zod.null()]).optional()
-})).describe('Empty while generating; usually 4–40 steps'),
+})).describe('Empty while generating; up to 96 steps'),
+  "deferredTopics": zod.array(zod.object({
+  "title": zod.string(),
+  "phaseTitle": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})),
+  "recommendedResources": zod.array(zod.object({
+  "title": zod.string(),
+  "note": zod.string().nullish(),
+  "url": zod.string().nullish()
+})),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
@@ -539,16 +743,20 @@ export const DeletePlanStepResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['generating', 'ready', 'failed']),
+  "scopeMode": zod.enum(['full', 'core_first', 'overview', 'deepen']),
+  "hasPreviousPlan": zod.boolean(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "overview": zod.string().nullish().describe('Markdown, Persian: the approach — what comes first and why, what the learner can skip\nbecause they already know it, and bridges from things they know. Set when ready.\n'),
   "totalSteps": zod.int(),
   "completedSteps": zod.int(),
   "totalMinutes": zod.int(),
   "remainingMinutes": zod.int(),
-  "estimatedFinish": zod.iso.date().nullish().describe('If the learner does about their daily minutes every day from today'),
+  "estimatedFinish": zod.iso.date().nullish().describe('If the learner follows their study schedule from today'),
   "steps": zod.array(zod.object({
   "id": zod.uuid(),
   "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
   "title": zod.string(),
   "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
   "minutes": zod.int().describe('Sum of its tasks'),
@@ -570,7 +778,17 @@ export const DeletePlanStepResponse = zod.object({
   "comment": zod.string().max(deletePlanStepResponseStepsItemFeedbackOneCommentMax),
   "updatedAt": zod.iso.datetime({"offset":true})
 }),zod.null()]).optional()
-})).describe('Empty while generating; usually 4–40 steps'),
+})).describe('Empty while generating; up to 96 steps'),
+  "deferredTopics": zod.array(zod.object({
+  "title": zod.string(),
+  "phaseTitle": zod.string().nullish(),
+  "reason": zod.string().nullish()
+})),
+  "recommendedResources": zod.array(zod.object({
+  "title": zod.string(),
+  "note": zod.string().nullish(),
+  "url": zod.string().nullish()
+})),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 })

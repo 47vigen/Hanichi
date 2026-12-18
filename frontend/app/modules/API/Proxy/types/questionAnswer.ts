@@ -8,6 +8,7 @@
  *
  * OpenAPI spec version: 0.1.0
  */
+import type { AnswerConfidence } from './answerConfidence';
 
 export interface QuestionAnswer {
   /**
@@ -23,4 +24,8 @@ export interface QuestionAnswer {
   text?: string | null;
   /** «نمی‌دونم»; counts as a wrong answer without guessing */
   dontKnow: boolean;
+  /** Unanswered/skipped item; neutral evidence (no mastery penalty) */
+  skipped?: boolean;
+  /** Learner confidence in the given answer (sure, unsure, guess) */
+  confidence?: AnswerConfidence | null;
 }

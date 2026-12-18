@@ -1,6 +1,6 @@
 import {atomWithStorage, createJSONStorage} from 'jotai/utils';
 
-import type {SelfRating} from '@API/Proxy/types';
+import type {AnswerConfidence, SelfRating} from '@API/Proxy/types';
 
 export type SelfCheckDraft = Record<string, SelfRating>;
 
@@ -8,6 +8,7 @@ export type AnswerDraftItem = {
   choiceIndex: number | null;
   text: string | null;
   dontKnow: boolean;
+  confidence?: AnswerConfidence;
 };
 
 export type AnswersDraft = {

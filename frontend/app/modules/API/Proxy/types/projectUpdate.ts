@@ -18,11 +18,26 @@ export interface ProjectUpdate {
   title?: string;
   /**
      * @minLength 1
-     * @maxLength 1000
+     * @maxLength 2000
      */
   goal?: string;
   /** Pin or unpin the project at the top of the sidebar */
   pinned?: boolean;
   urgency?: PriorityLevel;
   importance?: PriorityLevel;
+  /**
+     * @minimum 15
+     * @maximum 360
+     * @nullable
+     */
+  dailyMinutes?: number | null;
+  /**
+     * @minimum 1
+     * @maximum 7
+     * @nullable
+     */
+  studyDaysPerWeek?: number | null;
+  /** @nullable */
+  targetDate?: string | null;
+  clearTargetDate?: boolean;
 }

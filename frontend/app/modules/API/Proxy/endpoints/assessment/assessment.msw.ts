@@ -20,18 +20,21 @@ import type {
 import type {
   AnswersInput,
   Assessment,
+  ConceptMasteryUpdate,
   SelfCheckInput
 } from '../../types';
 
 import {
   getGetAssessmentResponseMock,
   getRetryAssessmentResponseMock,
+  getSkipAssessmentResponseMock,
   getStartAssessmentResponseMock,
   getSubmitAnswersResponseMock,
-  getSubmitSelfCheckResponseMock
+  getSubmitSelfCheckResponseMock,
+  getUpdateConceptMasteryResponseMock
 } from './assessment.faker';
 
-export { getGetAssessmentResponseMock, getStartAssessmentResponseMock, getSubmitSelfCheckResponseMock, getSubmitAnswersResponseMock, getRetryAssessmentResponseMock } from './assessment.faker';
+export { getGetAssessmentResponseMock, getStartAssessmentResponseMock, getSkipAssessmentResponseMock, getUpdateConceptMasteryResponseMock, getSubmitSelfCheckResponseMock, getSubmitAnswersResponseMock, getRetryAssessmentResponseMock } from './assessment.faker';
 
 
 export const getGetAssessmentMockHandler = (overrideResponse?: Assessment | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<Assessment> | Assessment), options?: RequestHandlerOptions) => {
@@ -58,6 +61,30 @@ export const getStartAssessmentMockHandler = (overrideResponse?: Assessment | ((
   }, options)
 }
 
+export const getSkipAssessmentMockHandler = (overrideResponse?: Assessment | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<Assessment> | Assessment), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }>('*/projects/:projectId/assessment/skip', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSkipAssessmentResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getUpdateConceptMasteryMockHandler = (overrideResponse?: Assessment | ((info: Parameters<HttpResponseResolver<{ projectId: string; conceptId: string }, ConceptMasteryUpdate>>[0]) => Promise<Assessment> | Assessment), options?: RequestHandlerOptions) => {
+  return http.patch<{ projectId: string; conceptId: string }, ConceptMasteryUpdate>('*/projects/:projectId/assessment/concepts/:conceptId', async (info: Parameters<HttpResponseResolver<{ projectId: string; conceptId: string }, ConceptMasteryUpdate>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getUpdateConceptMasteryResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getSubmitSelfCheckMockHandler = (overrideResponse?: Assessment | ((info: Parameters<HttpResponseResolver<{ projectId: string }, SelfCheckInput>>[0]) => Promise<Assessment> | Assessment), options?: RequestHandlerOptions) => {
   return http.put<{ projectId: string }, SelfCheckInput>('*/projects/:projectId/assessment/self-check', async (info: Parameters<HttpResponseResolver<{ projectId: string }, SelfCheckInput>>[0]) => {
 
@@ -65,7 +92,7 @@ export const getSubmitSelfCheckMockHandler = (overrideResponse?: Assessment | ((
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getSubmitSelfCheckResponseMock(),
-      { status: 202
+      { status: 200
       })
   }, options)
 }
@@ -96,6 +123,8 @@ export const getRetryAssessmentMockHandler = (overrideResponse?: Assessment | ((
 export const getAssessmentMock = () => [
   getGetAssessmentMockHandler(),
   getStartAssessmentMockHandler(),
+  getSkipAssessmentMockHandler(),
+  getUpdateConceptMasteryMockHandler(),
   getSubmitSelfCheckMockHandler(),
   getSubmitAnswersMockHandler(),
   getRetryAssessmentMockHandler()

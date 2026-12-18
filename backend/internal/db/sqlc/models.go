@@ -110,20 +110,28 @@ type Assessment struct {
 	Result      []byte
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+	Mode        string
 }
 
 type AssessmentConcept struct {
-	ID              uuid.UUID
-	AssessmentID    uuid.UUID
-	UserID          uuid.UUID
-	Position        int32
-	Title           string
-	Summary         string
-	Analogy         pgtype.Text
-	PrerequisiteIds []uuid.UUID
-	SelfRating      pgtype.Text
-	Mastery         pgtype.Text
-	MasteryNote     pgtype.Text
+	ID                uuid.UUID
+	AssessmentID      uuid.UUID
+	UserID            uuid.UUID
+	Position          int32
+	Title             string
+	Summary           string
+	Analogy           pgtype.Text
+	PrerequisiteIds   []uuid.UUID
+	SelfRating        pgtype.Text
+	Mastery           pgtype.Text
+	MasteryNote       pgtype.Text
+	PhaseIndex        pgtype.Int4
+	PhaseTitle        pgtype.Text
+	EstMinutes        pgtype.Int4
+	IsCore            bool
+	MasteryConfidence pgtype.Text
+	MasteryScore      pgtype.Float8
+	MasterySource     string
 }
 
 type AssessmentQuestion struct {
@@ -443,6 +451,8 @@ type Plan struct {
 	CreatedAt               time.Time
 	UpdatedAt               time.Time
 	InitialDailyGoalMinutes int32
+	ScopeMode               string
+	PlanMeta                []byte
 }
 
 type PlanReview struct {
@@ -473,6 +483,8 @@ type PlanStep struct {
 	ConceptIds  []uuid.UUID
 	CompletedAt *time.Time
 	TeamStepID  pgtype.UUID
+	PhaseIndex  pgtype.Int4
+	PhaseTitle  pgtype.Text
 }
 
 type PlanTask struct {
@@ -500,17 +512,20 @@ type PlanTask struct {
 }
 
 type Project struct {
-	ID             uuid.UUID
-	UserID         uuid.UUID
-	Title          string
-	Goal           string
-	Status         string
-	TitleGenerated bool
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	PinnedAt       *time.Time
-	Urgency        string
-	Importance     string
+	ID               uuid.UUID
+	UserID           uuid.UUID
+	Title            string
+	Goal             string
+	Status           string
+	TitleGenerated   bool
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	PinnedAt         *time.Time
+	Urgency          string
+	Importance       string
+	DailyMinutes     pgtype.Int4
+	StudyDaysPerWeek pgtype.Int4
+	TargetDate       *time.Time
 }
 
 type ProjectStarterIdea struct {
@@ -601,6 +616,7 @@ type Source struct {
 	Progress  pgtype.Text
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	Role      string
 }
 
 type StepComment struct {

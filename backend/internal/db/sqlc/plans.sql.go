@@ -86,36 +86,24 @@ func (q *Queries) BeginLesson(ctx context.Context, arg BeginLessonParams) (PlanT
 	return i, err
 }
 
-const completePlan = `-- name: CompletePlan :exec
-UPDATE plans SET status = 'ready', overview = $3, updated_at = now()
+const beginPlanRebuild = `-- name: BeginPlanRebuild :one
+UPDATE plans
+SET status = 'generating',
+    error = NULL,
+    scope_mode = COALESCE($3::text, scope_mode),
+    updated_at = clock_timestamp()
 WHERE id = $1 AND user_id = $2
+RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes, scope_mode, plan_meta
 `
 
-type CompletePlanParams struct {
-	ID       uuid.UUID
-	UserID   uuid.UUID
-	Overview pgtype.Text
-}
-
-func (q *Queries) CompletePlan(ctx context.Context, arg CompletePlanParams) error {
-	_, err := q.db.Exec(ctx, completePlan, arg.ID, arg.UserID, arg.Overview)
-	return err
-}
-
-const createPlan = `-- name: CreatePlan :one
-INSERT INTO plans (project_id, user_id, initial_daily_goal_minutes)
-VALUES ($1, $2,
-        COALESCE((SELECT daily_minutes FROM learner_profiles WHERE user_id = $2), 30))
-RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes
-`
-
-type CreatePlanParams struct {
-	ProjectID uuid.UUID
+type BeginPlanRebuildParams struct {
+	ID        uuid.UUID
 	UserID    uuid.UUID
+	ScopeMode pgtype.Text
 }
 
-func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, error) {
-	row := q.db.QueryRow(ctx, createPlan, arg.ProjectID, arg.UserID)
+func (q *Queries) BeginPlanRebuild(ctx context.Context, arg BeginPlanRebuildParams) (Plan, error) {
+	row := q.db.QueryRow(ctx, beginPlanRebuild, arg.ID, arg.UserID, arg.ScopeMode)
 	var i Plan
 	err := row.Scan(
 		&i.ID,
@@ -127,6 +115,74 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.InitialDailyGoalMinutes,
+		&i.ScopeMode,
+		&i.PlanMeta,
+	)
+	return i, err
+}
+
+const completePlan = `-- name: CompletePlan :exec
+UPDATE plans
+SET status = 'ready',
+    overview = $3,
+    plan_meta = COALESCE($4::jsonb, plan_meta),
+    initial_daily_goal_minutes = COALESCE($5::int, initial_daily_goal_minutes),
+    created_at = CASE WHEN COALESCE($6::boolean, false) THEN clock_timestamp() ELSE created_at END,
+    updated_at = now()
+WHERE id = $1 AND user_id = $2
+`
+
+type CompletePlanParams struct {
+	ID                      uuid.UUID
+	UserID                  uuid.UUID
+	Overview                pgtype.Text
+	PlanMeta                []byte
+	InitialDailyGoalMinutes pgtype.Int4
+	RefreshCreatedAt        pgtype.Bool
+}
+
+func (q *Queries) CompletePlan(ctx context.Context, arg CompletePlanParams) error {
+	_, err := q.db.Exec(ctx, completePlan,
+		arg.ID,
+		arg.UserID,
+		arg.Overview,
+		arg.PlanMeta,
+		arg.InitialDailyGoalMinutes,
+		arg.RefreshCreatedAt,
+	)
+	return err
+}
+
+const createPlan = `-- name: CreatePlan :one
+INSERT INTO plans (project_id, user_id, scope_mode, initial_daily_goal_minutes)
+VALUES ($1, $2,
+        COALESCE($3::text, 'full'),
+        COALESCE((SELECT daily_minutes FROM projects WHERE id = $1),
+                 (SELECT daily_minutes FROM learner_profiles WHERE user_id = $2), 30))
+RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes, scope_mode, plan_meta
+`
+
+type CreatePlanParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+	ScopeMode pgtype.Text
+}
+
+func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, error) {
+	row := q.db.QueryRow(ctx, createPlan, arg.ProjectID, arg.UserID, arg.ScopeMode)
+	var i Plan
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.UserID,
+		&i.Status,
+		&i.Error,
+		&i.Overview,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.InitialDailyGoalMinutes,
+		&i.ScopeMode,
+		&i.PlanMeta,
 	)
 	return i, err
 }
@@ -142,6 +198,20 @@ type DeletePlanParams struct {
 
 func (q *Queries) DeletePlan(ctx context.Context, arg DeletePlanParams) error {
 	_, err := q.db.Exec(ctx, deletePlan, arg.ID, arg.UserID)
+	return err
+}
+
+const deletePlanSteps = `-- name: DeletePlanSteps :exec
+DELETE FROM plan_steps WHERE plan_id = $1 AND user_id = $2
+`
+
+type DeletePlanStepsParams struct {
+	PlanID uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) DeletePlanSteps(ctx context.Context, arg DeletePlanStepsParams) error {
+	_, err := q.db.Exec(ctx, deletePlanSteps, arg.PlanID, arg.UserID)
 	return err
 }
 
@@ -195,7 +265,7 @@ func (q *Queries) FinishLesson(ctx context.Context, arg FinishLessonParams) erro
 }
 
 const getPlan = `-- name: GetPlan :one
-SELECT id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes FROM plans WHERE id = $1 AND user_id = $2
+SELECT id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes, scope_mode, plan_meta FROM plans WHERE id = $1 AND user_id = $2
 `
 
 type GetPlanParams struct {
@@ -216,12 +286,14 @@ func (q *Queries) GetPlan(ctx context.Context, arg GetPlanParams) (Plan, error) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.InitialDailyGoalMinutes,
+		&i.ScopeMode,
+		&i.PlanMeta,
 	)
 	return i, err
 }
 
 const getPlanByProject = `-- name: GetPlanByProject :one
-SELECT id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes FROM plans WHERE project_id = $1 AND user_id = $2
+SELECT id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes, scope_mode, plan_meta FROM plans WHERE project_id = $1 AND user_id = $2
 `
 
 type GetPlanByProjectParams struct {
@@ -242,13 +314,16 @@ func (q *Queries) GetPlanByProject(ctx context.Context, arg GetPlanByProjectPara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.InitialDailyGoalMinutes,
+		&i.ScopeMode,
+		&i.PlanMeta,
 	)
 	return i, err
 }
 
 const getPlanTask = `-- name: GetPlanTask :one
 SELECT plan_tasks.id, plan_tasks.step_id, plan_tasks.plan_id, plan_tasks.user_id, plan_tasks.position, plan_tasks.kind, plan_tasks.title, plan_tasks.minutes, plan_tasks.document_id, plan_tasks.focus, plan_tasks.prompt, plan_tasks.hint, plan_tasks.solution, plan_tasks.lesson_status, plan_tasks.lesson_content, plan_tasks.lesson_error, plan_tasks.done_at, plan_tasks.lesson_updated_at, plan_tasks.note, plan_tasks.note_updated_at, plan_tasks.team_task_id, p.project_id, s.position AS step_position, s.title AS step_title,
-       s.summary AS step_summary, pr.title AS project_title, pr.goal AS project_goal
+       s.summary AS step_summary, s.phase_index, s.phase_title,
+       pr.title AS project_title, pr.goal AS project_goal
 FROM plan_tasks
 JOIN plans p ON p.id = plan_tasks.plan_id AND p.user_id = plan_tasks.user_id
 JOIN plan_steps s ON s.id = plan_tasks.step_id AND s.user_id = plan_tasks.user_id
@@ -267,6 +342,8 @@ type GetPlanTaskRow struct {
 	StepPosition int32
 	StepTitle    string
 	StepSummary  string
+	PhaseIndex   pgtype.Int4
+	PhaseTitle   pgtype.Text
 	ProjectTitle string
 	ProjectGoal  string
 }
@@ -300,6 +377,8 @@ func (q *Queries) GetPlanTask(ctx context.Context, arg GetPlanTaskParams) (GetPl
 		&i.StepPosition,
 		&i.StepTitle,
 		&i.StepSummary,
+		&i.PhaseIndex,
+		&i.PhaseTitle,
 		&i.ProjectTitle,
 		&i.ProjectGoal,
 	)
@@ -383,9 +462,25 @@ func (q *Queries) GetTaskNavigation(ctx context.Context, arg GetTaskNavigationPa
 	return i, err
 }
 
+const hasPlanSteps = `-- name: HasPlanSteps :one
+SELECT EXISTS (SELECT 1 FROM plan_steps WHERE plan_id = $1 AND user_id = $2)::boolean
+`
+
+type HasPlanStepsParams struct {
+	PlanID uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) HasPlanSteps(ctx context.Context, arg HasPlanStepsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPlanSteps, arg.PlanID, arg.UserID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const insertPlanStep = `-- name: InsertPlanStep :one
-INSERT INTO plan_steps (plan_id, user_id, position, title, summary, concept_ids)
-VALUES ($1, $2, $3, $4, $5, $6) RETURNING id
+INSERT INTO plan_steps (plan_id, user_id, position, title, summary, concept_ids, phase_index, phase_title)
+VALUES ($1, $2, $3, $4, $5, $6, $7::int, $8::text) RETURNING id
 `
 
 type InsertPlanStepParams struct {
@@ -395,6 +490,8 @@ type InsertPlanStepParams struct {
 	Title      string
 	Summary    string
 	ConceptIds []uuid.UUID
+	PhaseIndex pgtype.Int4
+	PhaseTitle pgtype.Text
 }
 
 func (q *Queries) InsertPlanStep(ctx context.Context, arg InsertPlanStepParams) (uuid.UUID, error) {
@@ -405,6 +502,8 @@ func (q *Queries) InsertPlanStep(ctx context.Context, arg InsertPlanStepParams) 
 		arg.Title,
 		arg.Summary,
 		arg.ConceptIds,
+		arg.PhaseIndex,
+		arg.PhaseTitle,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -464,8 +563,19 @@ func (q *Queries) InsertPlanTask(ctx context.Context, arg InsertPlanTaskParams) 
 	return err
 }
 
+const isPlanSharedInTeam = `-- name: IsPlanSharedInTeam :one
+SELECT EXISTS (SELECT 1 FROM team_projects WHERE source_plan_id = $1)::boolean
+`
+
+func (q *Queries) IsPlanSharedInTeam(ctx context.Context, sourcePlanID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isPlanSharedInTeam, sourcePlanID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const listPlanSteps = `-- name: ListPlanSteps :many
-SELECT id, plan_id, user_id, position, title, summary, concept_ids, completed_at, team_step_id FROM plan_steps WHERE user_id = $1 AND plan_id = ANY($2::uuid[])
+SELECT id, plan_id, user_id, position, title, summary, concept_ids, completed_at, team_step_id, phase_index, phase_title FROM plan_steps WHERE user_id = $1 AND plan_id = ANY($2::uuid[])
 ORDER BY plan_id, position
 `
 
@@ -493,6 +603,8 @@ func (q *Queries) ListPlanSteps(ctx context.Context, arg ListPlanStepsParams) ([
 			&i.ConceptIds,
 			&i.CompletedAt,
 			&i.TeamStepID,
+			&i.PhaseIndex,
+			&i.PhaseTitle,
 		); err != nil {
 			return nil, err
 		}
@@ -564,11 +676,11 @@ SELECT d.id, d.title, d.url, d.char_count, d.lang,
            FROM chunks c WHERE c.document_id = d.id AND c.user_id = d.user_id AND c.heading_path <> ''
            GROUP BY left(c.heading_path, 180)
            ORDER BY first_ord, heading_path
-           LIMIT 4
+           LIMIT 15
        ) h)::text[] AS headings
 FROM documents d
 JOIN sources s ON s.id = d.source_id AND s.user_id = d.user_id
-WHERE d.project_id = $1 AND d.user_id = $2
+WHERE d.project_id = $1 AND d.user_id = $2 AND s.status = 'ready' AND s.role = 'reference'
 ORDER BY s.created_at, s.id, d.position
 `
 
@@ -671,6 +783,56 @@ func (q *Queries) ListRecentStepFeedback(ctx context.Context, arg ListRecentStep
 			&i.StepTitle,
 			&i.Rating,
 			&i.Comment,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRoadmapDocuments = `-- name: ListRoadmapDocuments :many
+SELECT d.id, d.title, d.content, d.char_count, s.role, s.kind
+FROM documents d
+JOIN sources s ON s.id = d.source_id AND s.user_id = d.user_id
+WHERE d.project_id = $1 AND d.user_id = $2 AND s.status = 'ready'
+  AND (s.role = 'roadmap' OR s.kind = 'text')
+ORDER BY (s.role = 'roadmap') DESC, s.created_at, d.position
+`
+
+type ListRoadmapDocumentsParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+}
+
+type ListRoadmapDocumentsRow struct {
+	ID        uuid.UUID
+	Title     string
+	Content   string
+	CharCount int32
+	Role      string
+	Kind      string
+}
+
+func (q *Queries) ListRoadmapDocuments(ctx context.Context, arg ListRoadmapDocumentsParams) ([]ListRoadmapDocumentsRow, error) {
+	rows, err := q.db.Query(ctx, listRoadmapDocuments, arg.ProjectID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRoadmapDocumentsRow{}
+	for rows.Next() {
+		var i ListRoadmapDocumentsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Content,
+			&i.CharCount,
+			&i.Role,
+			&i.Kind,
 		); err != nil {
 			return nil, err
 		}
@@ -789,7 +951,7 @@ func (q *Queries) ListTodayProjects(ctx context.Context, userID uuid.UUID) ([]Li
 }
 
 const lockPlan = `-- name: LockPlan :one
-SELECT id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes FROM plans WHERE id = $1 AND user_id = $2 FOR UPDATE
+SELECT id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes, scope_mode, plan_meta FROM plans WHERE id = $1 AND user_id = $2 FOR UPDATE
 `
 
 type LockPlanParams struct {
@@ -810,6 +972,8 @@ func (q *Queries) LockPlan(ctx context.Context, arg LockPlanParams) (Plan, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.InitialDailyGoalMinutes,
+		&i.ScopeMode,
+		&i.PlanMeta,
 	)
 	return i, err
 }
@@ -941,7 +1105,7 @@ func (q *Queries) RefreshStepCompletion(ctx context.Context, arg RefreshStepComp
 const restartPlan = `-- name: RestartPlan :one
 UPDATE plans SET status = 'generating', error = NULL, updated_at = clock_timestamp()
 WHERE id = $1 AND user_id = $2 AND status = 'failed'
-RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes
+RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes, scope_mode, plan_meta
 `
 
 type RestartPlanParams struct {
@@ -962,6 +1126,40 @@ func (q *Queries) RestartPlan(ctx context.Context, arg RestartPlanParams) (Plan,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.InitialDailyGoalMinutes,
+		&i.ScopeMode,
+		&i.PlanMeta,
+	)
+	return i, err
+}
+
+const restorePreviousPlan = `-- name: RestorePreviousPlan :one
+UPDATE plans
+SET status = 'ready', error = NULL, updated_at = now()
+WHERE plans.id = $1 AND plans.user_id = $2 AND plans.status = 'failed'
+  AND EXISTS (SELECT 1 FROM plan_steps s WHERE s.plan_id = plans.id)
+RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes, scope_mode, plan_meta
+`
+
+type RestorePreviousPlanParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) RestorePreviousPlan(ctx context.Context, arg RestorePreviousPlanParams) (Plan, error) {
+	row := q.db.QueryRow(ctx, restorePreviousPlan, arg.ID, arg.UserID)
+	var i Plan
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.UserID,
+		&i.Status,
+		&i.Error,
+		&i.Overview,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.InitialDailyGoalMinutes,
+		&i.ScopeMode,
+		&i.PlanMeta,
 	)
 	return i, err
 }

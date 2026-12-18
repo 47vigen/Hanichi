@@ -92,7 +92,11 @@ func (s *Service) Get(ctx context.Context, userID uuid.UUID, params api.GetProgr
 			if row.Ready {
 				minutes := int(row.RemainingMinutes)
 				project.RemainingMinutes = &minutes
-				project.EstimatedFinish = plan.EstimatedFinish(today, minutes, out.DailyGoalMinutes)
+				projDaily, projDays, _, schedErr := plan.ProjectSchedule(ctx, q, userID, row.ProjectID)
+				if schedErr != nil {
+					return schedErr
+				}
+				project.EstimatedFinish = plan.EstimatedFinishWithSchedule(today, minutes, projDaily, projDays)
 			}
 			out.Projects = append(out.Projects, project)
 		}

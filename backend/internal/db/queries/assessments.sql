@@ -3,24 +3,20 @@
 -- job or a double click can never move an assessment twice.
 
 -- name: GetAssessmentByProject :one
-SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at
-FROM assessments
+SELECT * FROM assessments
 WHERE project_id = $1 AND user_id = $2;
 
 -- name: GetAssessment :one
-SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at
-FROM assessments
+SELECT * FROM assessments
 WHERE id = $1 AND user_id = $2;
 
 -- name: LockAssessment :one
-SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at
-FROM assessments
+SELECT * FROM assessments
 WHERE id = $1 AND user_id = $2
 FOR UPDATE;
 
 -- name: LockAssessmentByProject :one
-SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at
-FROM assessments
+SELECT * FROM assessments
 WHERE project_id = $1 AND user_id = $2
 FOR UPDATE;
 
@@ -28,9 +24,14 @@ FOR UPDATE;
 DELETE FROM assessments WHERE project_id = $1 AND user_id = $2;
 
 -- name: CreateAssessment :one
-INSERT INTO assessments (project_id, user_id, status)
-VALUES ($1, $2, 'mapping')
-RETURNING id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at;
+INSERT INTO assessments (project_id, user_id, status, mode)
+VALUES ($1, $2, 'mapping', 'full')
+RETURNING *;
+
+-- name: CreateCompletedAssessment :one
+INSERT INTO assessments (project_id, user_id, status, mode, result)
+VALUES ($1, $2, 'completed', $3, $4)
+RETURNING *;
 
 -- name: AdvanceAssessment :execrows
 -- Moves the assessment on and clears any earlier failure.
@@ -55,10 +56,18 @@ UPDATE assessments
 SET status = 'completed', failed_stage = NULL, error = NULL, result = $3, updated_at = now()
 WHERE id = $1 AND user_id = $2 AND status = 'grading';
 
+-- name: CompleteAssessmentFromSelfCheck :execrows
+UPDATE assessments
+SET status = 'completed', mode = $3, failed_stage = NULL, error = NULL, result = $4, updated_at = now()
+WHERE id = $1 AND user_id = $2 AND status = 'self_check';
+
+-- name: UpdateAssessmentResult :execrows
+UPDATE assessments
+SET result = $3, updated_at = now()
+WHERE id = $1 AND user_id = $2 AND status = 'completed';
+
 -- name: ListAssessmentConcepts :many
-SELECT id, assessment_id, user_id, position, title, summary, analogy, prerequisite_ids,
-       self_rating, mastery, mastery_note
-FROM assessment_concepts
+SELECT * FROM assessment_concepts
 WHERE assessment_id = $1 AND user_id = $2
 ORDER BY position;
 
@@ -67,15 +76,37 @@ ORDER BY position;
 DELETE FROM assessment_concepts WHERE assessment_id = $1 AND user_id = $2;
 
 -- name: InsertAssessmentConcept :exec
-INSERT INTO assessment_concepts (id, assessment_id, user_id, position, title, summary, analogy, prerequisite_ids)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+INSERT INTO assessment_concepts (
+    id, assessment_id, user_id, position, title, summary, analogy, prerequisite_ids,
+    phase_index, phase_title, est_minutes, is_core
+)
+VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8,
+    sqlc.narg(phase_index)::int,
+    sqlc.narg(phase_title)::text,
+    sqlc.narg(est_minutes)::int,
+    COALESCE(sqlc.narg(is_core)::boolean, true)
+);
 
 -- name: SetConceptSelfRating :execrows
 UPDATE assessment_concepts SET self_rating = $4
 WHERE id = $1 AND assessment_id = $2 AND user_id = $3;
 
 -- name: SetConceptMastery :execrows
-UPDATE assessment_concepts SET mastery = $4, mastery_note = $5
+UPDATE assessment_concepts
+SET mastery = $4,
+    mastery_note = $5,
+    mastery_confidence = COALESCE(sqlc.narg(mastery_confidence)::text, mastery_confidence),
+    mastery_score = COALESCE(sqlc.narg(mastery_score)::double precision, mastery_score),
+    mastery_source = COALESCE(sqlc.narg(mastery_source)::text, mastery_source)
+WHERE id = $1 AND assessment_id = $2 AND user_id = $3;
+
+-- name: SetConceptMasteryByUser :execrows
+UPDATE assessment_concepts
+SET mastery = $4,
+    mastery_confidence = 'high',
+    mastery_source = 'user',
+    mastery_note = COALESCE(NULLIF(sqlc.narg(mastery_note)::text, ''), mastery_note)
 WHERE id = $1 AND assessment_id = $2 AND user_id = $3;
 
 -- name: ListAssessmentQuestions :many
@@ -114,7 +145,7 @@ UPDATE projects SET status = $3, updated_at = now() WHERE id = $1 AND user_id = 
 SELECT d.id AS document_id, d.title AS document_title, c.ord, c.heading_path,
        CASE WHEN c.ord < sqlc.arg(max_excerpt_chunks)::int THEN left(c.content, sqlc.arg(excerpt_chars)::int) ELSE '' END AS excerpt
 FROM documents d
-JOIN sources s ON s.id = d.source_id AND s.status = 'ready'
+JOIN sources s ON s.id = d.source_id AND s.status = 'ready' AND s.role = 'reference'
 LEFT JOIN chunks c ON c.document_id = d.id
 WHERE d.project_id = $1 AND d.user_id = $2
 ORDER BY s.created_at, s.id, d.position, c.ord

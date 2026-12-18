@@ -30,8 +30,11 @@ import type {
 import type {
   BadRequestResponse,
   Error,
+  GetPlanFeasibilityParams,
   NotFoundResponse,
   Plan,
+  PlanCreateInput,
+  PlanFeasibility,
   PlanStepCreate,
   PlanStepUpdate,
   PlanTask,
@@ -86,6 +89,151 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export type getPlanFeasibilityResponse200 = {
+  data: PlanFeasibility
+  status: 200
+}
+
+export type getPlanFeasibilityResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type getPlanFeasibilityResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type getPlanFeasibilityResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type getPlanFeasibilityResponseSuccess = (getPlanFeasibilityResponse200) & {
+  headers: Headers;
+};
+export type getPlanFeasibilityResponseError = (getPlanFeasibilityResponse400 | getPlanFeasibilityResponse401 | getPlanFeasibilityResponse404) & {
+  headers: Headers;
+};
+
+export type getPlanFeasibilityResponse = (getPlanFeasibilityResponseSuccess | getPlanFeasibilityResponseError)
+
+export const getGetPlanFeasibilityUrl = (projectId: string,
+    params?: GetPlanFeasibilityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/projects/${projectId}/plan/feasibility?${stringifiedParams}` : `/api/projects/${projectId}/plan/feasibility`
+}
+
+/**
+ * @summary Estimate required study time, budget fit, and recommended adjustments before generating a plan
+ */
+export const getPlanFeasibility = async (projectId: string,
+    params?: GetPlanFeasibilityParams, options?: Parameters<typeof customFetch>[1]): Promise<getPlanFeasibilityResponse> => {
+
+  return customFetch<getPlanFeasibilityResponse>(getGetPlanFeasibilityUrl(projectId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlanFeasibilityQueryKey = (projectId: string,
+    params?: GetPlanFeasibilityParams,) => {
+    const queryKey = [
+    `/api/projects/${projectId}/plan/feasibility`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPlanFeasibility>>, ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>;
+    }
+
+
+export const getGetPlanFeasibilityQueryOptions = <TData = Awaited<ReturnType<typeof getPlanFeasibility>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(projectId: string,
+    params?: GetPlanFeasibilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanFeasibility>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlanFeasibilityQueryKey(projectId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlanFeasibility>>> = ({ signal }) => getPlanFeasibility(projectId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: projectId !== null && projectId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlanFeasibility>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanFeasibility>>, TError> }
+}
+
+export type GetPlanFeasibilityQueryResult = NonNullable<Awaited<ReturnType<typeof getPlanFeasibility>>>
+export type GetPlanFeasibilityQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>
+
+
+/** @summary Estimate required study time, budget fit, and recommended adjustments before generating a plan */
+export function useGetPlanFeasibility<TData = Awaited<ReturnType<typeof getPlanFeasibility>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string,
+    params: undefined |  GetPlanFeasibilityParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanFeasibility>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanFeasibility>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanFeasibility>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanFeasibility>>, TError> }
+/** @summary Estimate required study time, budget fit, and recommended adjustments before generating a plan */
+export function useGetPlanFeasibility<TData = Awaited<ReturnType<typeof getPlanFeasibility>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string,
+    params?: GetPlanFeasibilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanFeasibility>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlanFeasibility>>,
+          TError,
+          Awaited<ReturnType<typeof getPlanFeasibility>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanFeasibility>>, TError> }
+/** @summary Estimate required study time, budget fit, and recommended adjustments before generating a plan */
+export function useGetPlanFeasibility<TData = Awaited<ReturnType<typeof getPlanFeasibility>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string,
+    params?: GetPlanFeasibilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanFeasibility>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanFeasibility>>, TError> }
+/** @summary Estimate required study time, budget fit, and recommended adjustments before generating a plan */
+export function useGetPlanFeasibility<TData = Awaited<ReturnType<typeof getPlanFeasibility>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse>>(
+ projectId: string,
+    params?: GetPlanFeasibilityParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlanFeasibility>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanFeasibility>>, TError> } {
+
+  const queryOptions = getGetPlanFeasibilityQueryOptions(projectId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPlanFeasibility>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export type getPlanResponse200 = {
   data: Plan
@@ -217,6 +365,11 @@ export type createPlanResponse202 = {
   status: 202
 }
 
+export type createPlanResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
 export type createPlanResponse401 = {
   data: UnauthorizedResponse
   status: 401
@@ -240,7 +393,7 @@ export type createPlanResponse429 = {
 export type createPlanResponseSuccess = (createPlanResponse202) & {
   headers: Headers;
 };
-export type createPlanResponseError = (createPlanResponse401 | createPlanResponse404 | createPlanResponse409 | createPlanResponse429) & {
+export type createPlanResponseError = (createPlanResponse400 | createPlanResponse401 | createPlanResponse404 | createPlanResponse409 | createPlanResponse429) & {
   headers: Headers;
 };
 
@@ -255,18 +408,19 @@ export const getCreatePlanUrl = (projectId: string,) => {
 }
 
 /**
- * Replaces any previous plan of the project, including its progress. Moves the project to `planned`
- * once the plan is ready.
+ * Starts generating a new plan. When rebuilding an existing ready plan, previous steps stay intact
+ * until generation succeeds and can be restored if generation fails.
  * @summary Build (or rebuild) the plan from the completed level test; the strong tier writes it in the background
  */
-export const createPlan = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<createPlanResponse> => {
+export const createPlan = async (projectId: string,
+    planCreateInput?: PlanCreateInput, options?: Parameters<typeof customFetch>[1]): Promise<createPlanResponse> => {
 
   return customFetch<createPlanResponse>(getCreatePlanUrl(projectId),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(planCreateInput)
   }
 );}
 
@@ -276,7 +430,7 @@ export const createPlan = async (projectId: string, options?: Parameters<typeof 
 
 export const getCreatePlanMutationKey = () => ['createPlan'] as const;
 
-export const getCreatePlanMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+export const getCreatePlanMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPlan>>, TError,CreatePlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createPlan>>, TError,CreatePlanMutationVariables, TContext> => {
 
@@ -291,9 +445,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPlan>>, CreatePlanMutationVariables> = (props) => {
-          const {projectId} = props ?? {};
+          const {projectId,data} = props ?? {};
 
-          return  createPlan(projectId,requestOptions)
+          return  createPlan(projectId,data,requestOptions)
         }
 
 
@@ -304,16 +458,16 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CreatePlanMutationResult = NonNullable<Awaited<ReturnType<typeof createPlan>>>
-
-    export type CreatePlanMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>
-    export type CreatePlanMutationVariables = {projectId: string}
+    export type CreatePlanMutationBody = PlanCreateInput | undefined
+    export type CreatePlanMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>
+    export type CreatePlanMutationVariables = {projectId: string;data?: PlanCreateInput}
 
     /**
- * Replaces any previous plan of the project, including its progress. Moves the project to `planned`
- * once the plan is ready.
+ * Starts generating a new plan. When rebuilding an existing ready plan, previous steps stay intact
+ * until generation succeeds and can be restored if generation fails.
  * @summary Build (or rebuild) the plan from the completed level test; the strong tier writes it in the background
  */
-export const useCreatePlan = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
+export const useCreatePlan = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPlan>>, TError,CreatePlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof createPlan>>,
@@ -322,6 +476,106 @@ export const useCreatePlan = <TError = ErrorType<UnauthorizedResponse | NotFound
         TContext
       > => {
       return useMutation(getCreatePlanMutationOptions(options), queryClient);
+    }
+    export type restorePreviousPlanResponse200 = {
+  data: Plan
+  status: 200
+}
+
+export type restorePreviousPlanResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type restorePreviousPlanResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type restorePreviousPlanResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type restorePreviousPlanResponseSuccess = (restorePreviousPlanResponse200) & {
+  headers: Headers;
+};
+export type restorePreviousPlanResponseError = (restorePreviousPlanResponse401 | restorePreviousPlanResponse404 | restorePreviousPlanResponse409) & {
+  headers: Headers;
+};
+
+export type restorePreviousPlanResponse = (restorePreviousPlanResponseSuccess | restorePreviousPlanResponseError)
+
+export const getRestorePreviousPlanUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/plan/restore`
+}
+
+/**
+ * @summary Restore the previous ready plan after a failed rebuild
+ */
+export const restorePreviousPlan = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<restorePreviousPlanResponse> => {
+
+  return customFetch<restorePreviousPlanResponse>(getRestorePreviousPlanUrl(projectId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRestorePreviousPlanMutationKey = () => ['restorePreviousPlan'] as const;
+
+export const getRestorePreviousPlanMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restorePreviousPlan>>, TError,RestorePreviousPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof restorePreviousPlan>>, TError,RestorePreviousPlanMutationVariables, TContext> => {
+
+const mutationKey = getRestorePreviousPlanMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restorePreviousPlan>>, RestorePreviousPlanMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  restorePreviousPlan(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestorePreviousPlanMutationResult = NonNullable<Awaited<ReturnType<typeof restorePreviousPlan>>>
+
+    export type RestorePreviousPlanMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>
+    export type RestorePreviousPlanMutationVariables = {projectId: string}
+
+    /** @summary Restore the previous ready plan after a failed rebuild */
+export const useRestorePreviousPlan = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restorePreviousPlan>>, TError,RestorePreviousPlanMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restorePreviousPlan>>,
+        TError,
+        RestorePreviousPlanMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestorePreviousPlanMutationOptions(options), queryClient);
     }
     export type retryPlanResponse202 = {
   data: Plan

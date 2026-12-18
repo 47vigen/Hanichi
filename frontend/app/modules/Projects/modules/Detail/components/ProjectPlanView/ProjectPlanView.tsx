@@ -591,37 +591,137 @@ export const ProjectPlanView = ({projectId, plan, focusStepId}: ProjectPlanViewP
               const canMoveDown =
                 step.status !== 'done' && Boolean(nextAdjacentStep && nextAdjacentStep.status !== 'done');
 
+              const showPhaseHeader = Boolean(step.phaseTitle) && step.phaseTitle !== prevStep?.phaseTitle;
+              const phaseStats = showPhaseHeader
+                ? orderedSteps.filter((s) => s.phaseTitle === step.phaseTitle)
+                : null;
+              const phaseDone = phaseStats ? phaseStats.filter((s) => s.status === 'done').length : 0;
+
               return (
-                <StepTimelineRow
-                  key={step.id}
-                  step={step}
-                  projectId={projectId}
-                  isCurrent={nextStep?.id === step.id}
-                  isLast={index === orderedSteps.length - 1}
-                  onToggleTask={handleToggleTask}
-                  pendingTaskId={pendingTaskId}
-                  isEditMode={isEditMode}
-                  isEditingInline={editingStepId === step.id}
-                  canMoveUp={canMoveUp}
-                  canMoveDown={canMoveDown}
-                  isMoveBusy={Boolean(movingStepId)}
-                  onStartInlineEdit={() => setEditingStepId(step.id)}
-                  onCancelInlineEdit={() => setEditingStepId(null)}
-                  onMoveUp={() => {
-                    const afterId = prevPrevStep && prevPrevStep.status !== 'done' ? prevPrevStep.id : null;
-                    move(step.id, afterId);
-                  }}
-                  onMoveDown={() => {
-                    if (!nextAdjacentStep) return;
-                    move(step.id, nextAdjacentStep.id);
-                  }}
-                  onRequestDelete={() => setDeletingStep(step)}
-                  commentCount={commentCountByStepId.get(step.id)}
-                  isFocusTarget={focusStepId === step.id}
-                />
+                <div key={step.id} className="contents">
+                  {showPhaseHeader && step.phaseTitle && (
+                    <li
+                      aria-label={step.phaseTitle}
+                      className={cn(
+                        'mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/25 bg-accent-soft/35 px-4 py-2.5',
+                        index > 0 && 'mt-5'
+                      )}
+                    >
+                      <span className="flex items-center gap-2 text-sm font-black text-ink">
+                        <span className="h-4 w-1.5 rounded-full bg-accent" />
+                        <BidiText>{step.phaseTitle}</BidiText>
+                      </span>
+                      {phaseStats && (
+                        <span className="text-xs font-semibold text-ink-soft">
+                          {toFaNumber(phaseDone)} از {toFaNumber(phaseStats.length)} قدم
+                        </span>
+                      )}
+                    </li>
+                  )}
+                  <StepTimelineRow
+                    step={step}
+                    projectId={projectId}
+                    isCurrent={nextStep?.id === step.id}
+                    isLast={index === orderedSteps.length - 1}
+                    onToggleTask={handleToggleTask}
+                    pendingTaskId={pendingTaskId}
+                    isEditMode={isEditMode}
+                    isEditingInline={editingStepId === step.id}
+                    canMoveUp={canMoveUp}
+                    canMoveDown={canMoveDown}
+                    isMoveBusy={Boolean(movingStepId)}
+                    onStartInlineEdit={() => setEditingStepId(step.id)}
+                    onCancelInlineEdit={() => setEditingStepId(null)}
+                    onMoveUp={() => {
+                      const afterId = prevPrevStep && prevPrevStep.status !== 'done' ? prevPrevStep.id : null;
+                      move(step.id, afterId);
+                    }}
+                    onMoveDown={() => {
+                      if (!nextAdjacentStep) return;
+                      move(step.id, nextAdjacentStep.id);
+                    }}
+                    onRequestDelete={() => setDeletingStep(step)}
+                    commentCount={commentCountByStepId.get(step.id)}
+                    isFocusTarget={focusStepId === step.id}
+                  />
+                </div>
               );
             })}
           </ol>
+
+          {plan.deferredTopics.length > 0 && (
+            <Card className="flex flex-col gap-3 border-accent/30 bg-accent-soft/20 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-black text-ink">سرفصل‌های موکول‌شده به بعد</h3>
+                <Badge variant="accent">{toFaNumber(plan.deferredTopics.length)} مورد</Badge>
+              </div>
+              <p className="text-xs leading-relaxed text-ink-soft">
+                برای اینکه برنامه در زمان انتخابی تو واقع‌بینانه و قابل انجام باشد، این بخش‌ها به مرحلهٔ بعدی
+                موکول شده‌اند:
+              </p>
+              <ul className="flex flex-col gap-2">
+                {plan.deferredTopics.map((item, idx) => (
+                  <li
+                    key={`${item.title}-${idx}`}
+                    className="flex flex-col gap-0.5 rounded-xl border border-line/70 bg-surface px-3.5 py-2.5 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-ink">
+                        <BidiText>{item.title}</BidiText>
+                      </span>
+                      {item.phaseTitle && (
+                        <Badge variant="neutral" className="text-[10px]">
+                          <BidiText>{item.phaseTitle}</BidiText>
+                        </Badge>
+                      )}
+                    </div>
+                    {item.reason && (
+                      <span className="text-ink-soft">
+                        <BidiText>{item.reason}</BidiText>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+
+          {plan.recommendedResources.length > 0 && (
+            <Card className="flex flex-col gap-3 border-line bg-paper/50 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-black text-ink">منابع پیشنهادی نقشهٔ راه</h3>
+                <Badge variant="neutral">{toFaNumber(plan.recommendedResources.length)} منبع</Badge>
+              </div>
+              <ul className="flex flex-col gap-2">
+                {plan.recommendedResources.map((res, idx) => (
+                  <li
+                    key={`${res.title}-${idx}`}
+                    className="flex flex-col gap-0.5 rounded-xl border border-line/70 bg-surface px-3.5 py-2.5 text-xs"
+                  >
+                    <span className="font-bold text-ink">
+                      {res.url ? (
+                        <a
+                          href={res.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline decoration-accent/50 underline-offset-4 hover:text-accent"
+                        >
+                          <BidiText>{res.title}</BidiText>
+                        </a>
+                      ) : (
+                        <BidiText>{res.title}</BidiText>
+                      )}
+                    </span>
+                    {res.note && (
+                      <span className="text-ink-soft">
+                        <BidiText>{res.note}</BidiText>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
         </section>
       )}
 

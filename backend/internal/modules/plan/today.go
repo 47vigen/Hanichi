@@ -144,7 +144,9 @@ func selectToday(today time.Time, minutes int, projects []sqlc.ListTodayProjects
 				continue
 			}
 			if firstUnfinished {
-				add(item)
+				if firstProject || out.PlannedMinutes < out.DailyMinutes {
+					add(item)
+				}
 				firstUnfinished = false
 			} else if firstProject {
 				extra = append(extra, item)

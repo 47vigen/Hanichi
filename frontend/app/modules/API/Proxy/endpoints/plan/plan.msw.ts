@@ -19,6 +19,8 @@ import type {
 
 import type {
   Plan,
+  PlanCreateInput,
+  PlanFeasibility,
   PlanStepCreate,
   PlanStepUpdate,
   PlanTask,
@@ -34,17 +36,31 @@ import {
   getCreatePlanResponseMock,
   getDeletePlanStepResponseMock,
   getGenerateLessonResponseMock,
+  getGetPlanFeasibilityResponseMock,
   getGetPlanResponseMock,
   getGetTaskResponseMock,
   getPutStepFeedbackResponseMock,
   getPutTaskNoteResponseMock,
+  getRestorePreviousPlanResponseMock,
   getRetryPlanResponseMock,
   getSetTaskDoneResponseMock,
   getUpdatePlanStepResponseMock
 } from './plan.faker';
 
-export { getGetPlanResponseMock, getCreatePlanResponseMock, getRetryPlanResponseMock, getGetTaskResponseMock, getSetTaskDoneResponseMock, getGenerateLessonResponseMock, getPutStepFeedbackResponseMock, getPutTaskNoteResponseMock, getAddPlanStepResponseMock, getUpdatePlanStepResponseMock, getDeletePlanStepResponseMock } from './plan.faker';
+export { getGetPlanFeasibilityResponseMock, getGetPlanResponseMock, getCreatePlanResponseMock, getRestorePreviousPlanResponseMock, getRetryPlanResponseMock, getGetTaskResponseMock, getSetTaskDoneResponseMock, getGenerateLessonResponseMock, getPutStepFeedbackResponseMock, getPutTaskNoteResponseMock, getAddPlanStepResponseMock, getUpdatePlanStepResponseMock, getDeletePlanStepResponseMock } from './plan.faker';
 
+
+export const getGetPlanFeasibilityMockHandler = (overrideResponse?: PlanFeasibility | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<PlanFeasibility> | PlanFeasibility), options?: RequestHandlerOptions) => {
+  return http.get<{ projectId: string }>('*/projects/:projectId/plan/feasibility', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetPlanFeasibilityResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 
 export const getGetPlanMockHandler = (overrideResponse?: Plan | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<Plan> | Plan), options?: RequestHandlerOptions) => {
   return http.get<{ projectId: string }>('*/projects/:projectId/plan', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
@@ -58,14 +74,26 @@ export const getGetPlanMockHandler = (overrideResponse?: Plan | ((info: Paramete
   }, options)
 }
 
-export const getCreatePlanMockHandler = (overrideResponse?: Plan | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<Plan> | Plan), options?: RequestHandlerOptions) => {
-  return http.post<{ projectId: string }>('*/projects/:projectId/plan', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+export const getCreatePlanMockHandler = (overrideResponse?: Plan | ((info: Parameters<HttpResponseResolver<{ projectId: string }, PlanCreateInput>>[0]) => Promise<Plan> | Plan), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }, PlanCreateInput>('*/projects/:projectId/plan', async (info: Parameters<HttpResponseResolver<{ projectId: string }, PlanCreateInput>>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
     : getCreatePlanResponseMock(),
       { status: 202
+      })
+  }, options)
+}
+
+export const getRestorePreviousPlanMockHandler = (overrideResponse?: Plan | ((info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => Promise<Plan> | Plan), options?: RequestHandlerOptions) => {
+  return http.post<{ projectId: string }>('*/projects/:projectId/plan/restore', async (info: Parameters<HttpResponseResolver<{ projectId: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getRestorePreviousPlanResponseMock(),
+      { status: 200
       })
   }, options)
 }
@@ -178,8 +206,10 @@ export const getDeletePlanStepMockHandler = (overrideResponse?: Plan | ((info: P
   }, options)
 }
 export const getPlanMock = () => [
+  getGetPlanFeasibilityMockHandler(),
   getGetPlanMockHandler(),
   getCreatePlanMockHandler(),
+  getRestorePreviousPlanMockHandler(),
   getRetryPlanMockHandler(),
   getGetTaskMockHandler(),
   getSetTaskDoneMockHandler(),

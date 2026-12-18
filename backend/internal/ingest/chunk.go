@@ -110,10 +110,22 @@ type headingEntry struct {
 	title string
 }
 
+// ChunkOptions tunes chunking behavior for specific source roles.
+type ChunkOptions struct {
+	// SplitOnAllHeadings flushes at every Markdown heading regardless of MinWords
+	// so short structured roadmap phases keep their own heading_path and chunk.
+	SplitOnAllHeadings bool
+}
+
 // ChunkMarkdown splits a document into chunks on heading and paragraph boundaries.
 // root, when set, is the first element of every heading path (a web page's title);
 // without headings and root the path falls back to docTitle.
 func ChunkMarkdown(md, docTitle, root string) []Chunk {
+	return ChunkMarkdownWithOptions(md, docTitle, root, ChunkOptions{})
+}
+
+// ChunkMarkdownWithOptions splits a document into chunks using the supplied options.
+func ChunkMarkdownWithOptions(md, docTitle, root string, opts ChunkOptions) []Chunk {
 	var (
 		chunks []Chunk
 		stack  []headingEntry
@@ -154,7 +166,7 @@ func ChunkMarkdown(md, docTitle, root string) []Chunk {
 
 	for _, b := range parseBlocks(md) {
 		if b.kind == blockHeading {
-			if body && curW >= MinWords {
+			if body && (opts.SplitOnAllHeadings || curW >= MinWords) {
 				flush()
 			}
 			for len(stack) > 0 && stack[len(stack)-1].level >= b.level {

@@ -99,6 +99,20 @@ func TestChunkMarkdownRootAndSmallSections(t *testing.T) {
 	}
 }
 
+func TestChunkMarkdownSplitOnAllHeadings(t *testing.T) {
+	md := "### فاز ۱: API\n\nتوضیح کوتاه فاز یک.\n\n### فاز ۲: دیتابیس\n\nتوضیح کوتاه فاز دو.\n\n### فاز ۳: کشینگ\n\nتوضیح کوتاه فاز سه.\n"
+	chunks := ChunkMarkdownWithOptions(md, "نقشه راه", "", ChunkOptions{SplitOnAllHeadings: true})
+	if len(chunks) != 3 {
+		t.Fatalf("expected 3 chunks (one per short phase), got %d: %+v", len(chunks), chunks)
+	}
+	want := []string{"فاز ۱: API", "فاز ۲: دیتابیس", "فاز ۳: کشینگ"}
+	for i, w := range want {
+		if chunks[i].HeadingPath != w {
+			t.Errorf("chunk %d headingPath = %q, want %q", i, chunks[i].HeadingPath, w)
+		}
+	}
+}
+
 func TestChunkMarkdownKeepsCodeIntact(t *testing.T) {
 	code := "```ts\n# not a heading\nconst a = 1\n\nconst b = 2\n```"
 	md := "## Example\n\nintro words\n\n" + code + "\n\nafter"

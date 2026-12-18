@@ -1,48 +1,74 @@
 -- Every query takes user_id: rows of other users are never visible, even by id.
 
 -- name: CreateProject :one
-INSERT INTO projects (user_id, title, goal, urgency, importance)
-VALUES ($1, $2, $3, COALESCE(sqlc.narg(urgency)::text, 'normal'), COALESCE(sqlc.narg(importance)::text, 'normal'))
-RETURNING id, user_id, title, goal, status, title_generated, created_at, updated_at, pinned_at, urgency, importance;
+INSERT INTO projects (user_id, title, goal, urgency, importance, daily_minutes, study_days_per_week, target_date)
+VALUES ($1, $2, $3,
+        COALESCE(sqlc.narg(urgency)::text, 'normal'),
+        COALESCE(sqlc.narg(importance)::text, 'normal'),
+        sqlc.narg(daily_minutes)::int,
+        sqlc.narg(study_days_per_week)::int,
+        sqlc.narg(target_date)::date)
+RETURNING id, user_id, title, goal, status, title_generated, created_at, updated_at, pinned_at, urgency, importance,
+          daily_minutes, study_days_per_week, target_date;
 
 -- name: ListProjects :many
 SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
+       p.daily_minutes, p.study_days_per_week, p.target_date,
        (SELECT count(*) FROM sources s WHERE s.project_id = p.id)::int   AS source_count,
-       (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count
+       (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count,
+       EXISTS (SELECT 1 FROM sources s WHERE s.project_id = p.id AND s.role = 'roadmap') AS has_roadmap
 FROM projects p
 WHERE p.user_id = $1
 ORDER BY (p.pinned_at IS NOT NULL) DESC, p.pinned_at ASC, p.created_at DESC, p.id;
 
 -- name: GetProject :one
 SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
+       p.daily_minutes, p.study_days_per_week, p.target_date,
        (SELECT count(*) FROM sources s WHERE s.project_id = p.id)::int   AS source_count,
-       (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count
+       (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count,
+       EXISTS (SELECT 1 FROM sources s WHERE s.project_id = p.id AND s.role = 'roadmap') AS has_roadmap
 FROM projects p
 WHERE p.id = $1 AND p.user_id = $2;
 
 -- name: UpdateProject :one
 -- A new title means the user chose it: the background job must leave it alone from now on.
 UPDATE projects SET
-    title           = COALESCE(sqlc.narg(title)::text, title),
-    title_generated = CASE WHEN sqlc.narg(title)::text IS NOT NULL THEN false ELSE title_generated END,
-    goal            = COALESCE(sqlc.narg(goal)::text, goal),
-    pinned_at       = CASE sqlc.narg(pinned)::boolean
-                          WHEN true THEN COALESCE(pinned_at, now())
-                          WHEN false THEN NULL
-                          ELSE pinned_at
-                      END,
-    urgency         = COALESCE(sqlc.narg(urgency)::text, urgency),
-    importance      = COALESCE(sqlc.narg(importance)::text, importance),
-    updated_at      = now()
+    title               = COALESCE(sqlc.narg(title)::text, title),
+    title_generated     = CASE WHEN sqlc.narg(title)::text IS NOT NULL THEN false ELSE title_generated END,
+    goal                = COALESCE(sqlc.narg(goal)::text, goal),
+    pinned_at           = CASE sqlc.narg(pinned)::boolean
+                              WHEN true THEN COALESCE(pinned_at, now())
+                              WHEN false THEN NULL
+                              ELSE pinned_at
+                          END,
+    urgency             = COALESCE(sqlc.narg(urgency)::text, urgency),
+    importance          = COALESCE(sqlc.narg(importance)::text, importance),
+    daily_minutes       = COALESCE(sqlc.narg(daily_minutes)::int, daily_minutes),
+    study_days_per_week = COALESCE(sqlc.narg(study_days_per_week)::int, study_days_per_week),
+    target_date         = CASE WHEN COALESCE(sqlc.narg(clear_target_date)::boolean, false) THEN NULL
+                               ELSE COALESCE(sqlc.narg(target_date)::date, target_date)
+                          END,
+    updated_at          = now()
 WHERE id = $1 AND user_id = $2
 RETURNING id;
+
+-- name: UpdateProjectSchedule :exec
+UPDATE projects SET
+    daily_minutes       = COALESCE(sqlc.narg(daily_minutes)::int, daily_minutes),
+    study_days_per_week = COALESCE(sqlc.narg(study_days_per_week)::int, study_days_per_week),
+    target_date         = CASE WHEN COALESCE(sqlc.narg(clear_target_date)::boolean, false) THEN NULL
+                               ELSE COALESCE(sqlc.narg(target_date)::date, target_date)
+                          END,
+    updated_at          = now()
+WHERE id = $1 AND user_id = $2;
 
 -- name: SetGeneratedProjectTitle :execrows
 UPDATE projects SET title = $3, updated_at = now()
 WHERE id = $1 AND user_id = $2 AND title_generated;
 
 -- name: GetProjectGoal :one
-SELECT goal, title_generated, urgency, importance FROM projects WHERE id = $1 AND user_id = $2;
+SELECT goal, title_generated, urgency, importance, daily_minutes, study_days_per_week, target_date
+FROM projects WHERE id = $1 AND user_id = $2;
 
 -- name: LockProject :one
 SELECT id FROM projects WHERE id = $1 AND user_id = $2 FOR NO KEY UPDATE;
@@ -57,20 +83,24 @@ WHERE project_id = $1 AND user_id = $2 AND file_path IS NOT NULL;
 -- name: DeleteProject :execrows
 DELETE FROM projects WHERE id = $1 AND user_id = $2;
 
+-- name: DemoteProjectRoadmapSources :exec
+UPDATE sources SET role = 'reference', updated_at = now()
+WHERE project_id = $1 AND user_id = $2 AND role = 'roadmap';
+
 -- name: CreateSource :one
-INSERT INTO sources (project_id, user_id, kind, title, url, crawl, file_path, raw_text)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO sources (project_id, user_id, kind, role, title, url, crawl, file_path, raw_text)
+VALUES ($1, $2, $3, COALESCE(sqlc.narg(role)::text, 'reference'), $4, $5, $6, $7, $8)
 RETURNING id;
 
 -- name: ListSources :many
-SELECT s.id, s.kind, s.title, s.url, s.status, s.error, s.progress, s.created_at,
+SELECT s.id, s.kind, s.role, s.title, s.url, s.status, s.error, s.progress, s.created_at,
        (SELECT count(*) FROM documents d WHERE d.source_id = s.id)::int AS document_count
 FROM sources s
 WHERE s.project_id = $1 AND s.user_id = $2
-ORDER BY s.created_at, s.id;
+ORDER BY (s.role = 'roadmap') DESC, s.created_at, s.id;
 
 -- name: GetSource :one
-SELECT s.id, s.kind, s.title, s.url, s.status, s.error, s.progress, s.created_at,
+SELECT s.id, s.kind, s.role, s.title, s.url, s.status, s.error, s.progress, s.created_at,
        (SELECT count(*) FROM documents d WHERE d.source_id = s.id)::int AS document_count
 FROM sources s
 WHERE s.id = $1 AND s.project_id = $2 AND s.user_id = $3;

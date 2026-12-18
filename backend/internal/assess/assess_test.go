@@ -129,9 +129,9 @@ func qOut(t *testing.T, s string) *QuestionsOutput {
 func TestQuestionsBuild(t *testing.T) {
 	o := qOut(t, `{"questions":[
 	 {"concept":"c1","kind":"single_choice","prompt":"p1","options":["a","b","c","d"],"correct_index":2,"rubric":""},
-	 {"concept":"c2","kind":"single_choice","prompt":"about none-rated","options":["a","b"],"correct_index":0,"rubric":""},
+	 {"concept":"c2","kind":"single_choice","prompt":"about none-rated","options":["a","b","c","d"],"correct_index":0,"rubric":""},
 	 {"concept":"c3","kind":"short_text","prompt":"p3","options":["ignored"],"correct_index":-1,"rubric":"must say X"},
-	 {"concept":"c1","kind":"single_choice","prompt":"p4","options":["x","y"],"correct_index":1,"rubric":""}]}`)
+	 {"concept":"c1","kind":"single_choice","prompt":"p4","options":["w","x","y","z"],"correct_index":2,"rubric":""}]}`)
 	if err := CheckQuestions(o, rated); err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestQuestionsBuildClampsCount(t *testing.T) {
 		if i > 0 {
 			b.WriteString(",")
 		}
-		fmt.Fprintf(&b, `{"concept":"c1","kind":"single_choice","prompt":"p%d","options":["a","b"],"correct_index":0,"rubric":""}`, i)
+		fmt.Fprintf(&b, `{"concept":"c1","kind":"single_choice","prompt":"p%d","options":["a","b","c","d"],"correct_index":0,"rubric":""}`, i)
 	}
 	b.WriteString(`]}`)
 	o := qOut(t, b.String())
@@ -186,7 +186,7 @@ func TestQuestionsBuildAllNone(t *testing.T) {
 		if i > 0 {
 			b.WriteString(",")
 		}
-		fmt.Fprintf(&b, `{"concept":"c%d","kind":"single_choice","prompt":"p","options":["a","b"],"correct_index":1,"rubric":""}`, i%2+1)
+		fmt.Fprintf(&b, `{"concept":"c%d","kind":"single_choice","prompt":"p","options":["a","b","c","d"],"correct_index":1,"rubric":""}`, i%2+1)
 	}
 	b.WriteString(`]}`)
 	o := qOut(t, b.String())
@@ -198,8 +198,8 @@ func TestQuestionsBuildAllNone(t *testing.T) {
 
 func TestQuestionsBuildTooFewAfterDrops(t *testing.T) {
 	o := qOut(t, `{"questions":[
-	 {"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b"],"correct_index":0,"rubric":""},
-	 {"concept":"c2","kind":"single_choice","prompt":"p","options":["a","b"],"correct_index":0,"rubric":""}]}`)
+	 {"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b","c","d"],"correct_index":0,"rubric":""},
+	 {"concept":"c2","kind":"single_choice","prompt":"p","options":["a","b","c","d"],"correct_index":0,"rubric":""}]}`)
 	if _, err := o.Build(rated, rand.New(rand.NewPCG(1, 2))); err == nil {
 		t.Fatal("one surviving question is below the minimum")
 	}
@@ -209,15 +209,16 @@ func TestCheckQuestionsRejects(t *testing.T) {
 	cases := map[string]string{
 		"none":              `{"questions":[]}`,
 		"unknown concept":   `{"questions":[{"concept":"c9","kind":"short_text","prompt":"p","options":[],"correct_index":-1,"rubric":"r"}]}`,
-		"index too big":     `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b"],"correct_index":2,"rubric":""}]}`,
-		"negative index":    `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b"],"correct_index":-1,"rubric":""}]}`,
-		"missing index":     `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b"],"rubric":""}]}`,
-		"one option":        `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a"],"correct_index":0,"rubric":""}]}`,
+		"index too big":     `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b","c","d"],"correct_index":4,"rubric":""}]}`,
+		"negative index":    `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b","c","d"],"correct_index":-1,"rubric":""}]}`,
+		"missing index":     `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b","c","d"],"rubric":""}]}`,
+		"two options":       `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b"],"correct_index":0,"rubric":""}]}`,
+		"three options":     `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b","c"],"correct_index":0,"rubric":""}]}`,
 		"six options":       `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b","c","d","e","f"],"correct_index":0,"rubric":""}]}`,
-		"empty option":      `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a",""],"correct_index":0,"rubric":""}]}`,
-		"all of the above":  `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","All of the above"],"correct_index":1,"rubric":""}]}`,
-		"persian giveaway":  `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["الف","همه‌ی گزینه‌ها"],"correct_index":1,"rubric":""}]}`,
-		"duplicate options": `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","A"],"correct_index":1,"rubric":""}]}`,
+		"empty option":      `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b","c",""],"correct_index":0,"rubric":""}]}`,
+		"all of the above":  `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b","c","All of the above"],"correct_index":1,"rubric":""}]}`,
+		"persian giveaway":  `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["الف","ب","ج","همه‌ی گزینه‌ها"],"correct_index":1,"rubric":""}]}`,
+		"duplicate options": `{"questions":[{"concept":"c1","kind":"single_choice","prompt":"p","options":["a","b","c","A"],"correct_index":1,"rubric":""}]}`,
 		"no rubric":         `{"questions":[{"concept":"c1","kind":"short_text","prompt":"p","options":[],"correct_index":-1,"rubric":" "}]}`,
 		"bad kind":          `{"questions":[{"concept":"c1","kind":"essay","prompt":"p","options":[],"correct_index":-1,"rubric":"r"}]}`,
 		"empty prompt":      `{"questions":[{"concept":"c1","kind":"short_text","prompt":"","options":[],"correct_index":-1,"rubric":"r"}]}`,
@@ -273,10 +274,10 @@ func TestGradeBuild(t *testing.T) {
 	if g.Mastery[1] != "none" || g.Notes[1] == "" {
 		t.Errorf("c2 (rated none, no questions) = %q / %q", g.Mastery[1], g.Notes[1])
 	}
-	if g.Mastery[2] != "weak" {
-		t.Errorf("c3 scored 0 on everything but the model said solid; got %q", g.Mastery[2])
+	if g.Mastery[2] != "none" {
+		t.Errorf("c3 scored 0 on everything (wrong MCQ + dontKnow) but got %q", g.Mastery[2])
 	}
-	if g.Start != 1 || g.Level != "intermediate" || len(g.Strength) != 1 {
+	if g.Start != 1 || g.Level != "beginner" || len(g.Strength) != 1 {
 		t.Errorf("result = %+v", g)
 	}
 }

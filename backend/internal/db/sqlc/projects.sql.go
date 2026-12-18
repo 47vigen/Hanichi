@@ -15,17 +15,26 @@ import (
 
 const createProject = `-- name: CreateProject :one
 
-INSERT INTO projects (user_id, title, goal, urgency, importance)
-VALUES ($1, $2, $3, COALESCE($4::text, 'normal'), COALESCE($5::text, 'normal'))
-RETURNING id, user_id, title, goal, status, title_generated, created_at, updated_at, pinned_at, urgency, importance
+INSERT INTO projects (user_id, title, goal, urgency, importance, daily_minutes, study_days_per_week, target_date)
+VALUES ($1, $2, $3,
+        COALESCE($4::text, 'normal'),
+        COALESCE($5::text, 'normal'),
+        $6::int,
+        $7::int,
+        $8::date)
+RETURNING id, user_id, title, goal, status, title_generated, created_at, updated_at, pinned_at, urgency, importance,
+          daily_minutes, study_days_per_week, target_date
 `
 
 type CreateProjectParams struct {
-	UserID     uuid.UUID
-	Title      string
-	Goal       string
-	Urgency    pgtype.Text
-	Importance pgtype.Text
+	UserID           uuid.UUID
+	Title            string
+	Goal             string
+	Urgency          pgtype.Text
+	Importance       pgtype.Text
+	DailyMinutes     pgtype.Int4
+	StudyDaysPerWeek pgtype.Int4
+	TargetDate       *time.Time
 }
 
 // Every query takes user_id: rows of other users are never visible, even by id.
@@ -36,6 +45,9 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		arg.Goal,
 		arg.Urgency,
 		arg.Importance,
+		arg.DailyMinutes,
+		arg.StudyDaysPerWeek,
+		arg.TargetDate,
 	)
 	var i Project
 	err := row.Scan(
@@ -50,13 +62,16 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.PinnedAt,
 		&i.Urgency,
 		&i.Importance,
+		&i.DailyMinutes,
+		&i.StudyDaysPerWeek,
+		&i.TargetDate,
 	)
 	return i, err
 }
 
 const createSource = `-- name: CreateSource :one
-INSERT INTO sources (project_id, user_id, kind, title, url, crawl, file_path, raw_text)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO sources (project_id, user_id, kind, role, title, url, crawl, file_path, raw_text)
+VALUES ($1, $2, $3, COALESCE($9::text, 'reference'), $4, $5, $6, $7, $8)
 RETURNING id
 `
 
@@ -69,6 +84,7 @@ type CreateSourceParams struct {
 	Crawl     bool
 	FilePath  pgtype.Text
 	RawText   pgtype.Text
+	Role      pgtype.Text
 }
 
 func (q *Queries) CreateSource(ctx context.Context, arg CreateSourceParams) (uuid.UUID, error) {
@@ -81,6 +97,7 @@ func (q *Queries) CreateSource(ctx context.Context, arg CreateSourceParams) (uui
 		arg.Crawl,
 		arg.FilePath,
 		arg.RawText,
+		arg.Role,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
@@ -120,6 +137,21 @@ func (q *Queries) DeleteSource(ctx context.Context, arg DeleteSourceParams) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const demoteProjectRoadmapSources = `-- name: DemoteProjectRoadmapSources :exec
+UPDATE sources SET role = 'reference', updated_at = now()
+WHERE project_id = $1 AND user_id = $2 AND role = 'roadmap'
+`
+
+type DemoteProjectRoadmapSourcesParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+}
+
+func (q *Queries) DemoteProjectRoadmapSources(ctx context.Context, arg DemoteProjectRoadmapSourcesParams) error {
+	_, err := q.db.Exec(ctx, demoteProjectRoadmapSources, arg.ProjectID, arg.UserID)
+	return err
 }
 
 const getDocument = `-- name: GetDocument :one
@@ -170,8 +202,10 @@ func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDo
 
 const getProject = `-- name: GetProject :one
 SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
+       p.daily_minutes, p.study_days_per_week, p.target_date,
        (SELECT count(*) FROM sources s WHERE s.project_id = p.id)::int   AS source_count,
-       (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count
+       (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count,
+       EXISTS (SELECT 1 FROM sources s WHERE s.project_id = p.id AND s.role = 'roadmap') AS has_roadmap
 FROM projects p
 WHERE p.id = $1 AND p.user_id = $2
 `
@@ -182,17 +216,21 @@ type GetProjectParams struct {
 }
 
 type GetProjectRow struct {
-	ID            uuid.UUID
-	Title         string
-	Goal          string
-	Status        string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	PinnedAt      *time.Time
-	Urgency       string
-	Importance    string
-	SourceCount   int32
-	DocumentCount int32
+	ID               uuid.UUID
+	Title            string
+	Goal             string
+	Status           string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	PinnedAt         *time.Time
+	Urgency          string
+	Importance       string
+	DailyMinutes     pgtype.Int4
+	StudyDaysPerWeek pgtype.Int4
+	TargetDate       *time.Time
+	SourceCount      int32
+	DocumentCount    int32
+	HasRoadmap       bool
 }
 
 func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProjectRow, error) {
@@ -208,14 +246,19 @@ func (q *Queries) GetProject(ctx context.Context, arg GetProjectParams) (GetProj
 		&i.PinnedAt,
 		&i.Urgency,
 		&i.Importance,
+		&i.DailyMinutes,
+		&i.StudyDaysPerWeek,
+		&i.TargetDate,
 		&i.SourceCount,
 		&i.DocumentCount,
+		&i.HasRoadmap,
 	)
 	return i, err
 }
 
 const getProjectGoal = `-- name: GetProjectGoal :one
-SELECT goal, title_generated, urgency, importance FROM projects WHERE id = $1 AND user_id = $2
+SELECT goal, title_generated, urgency, importance, daily_minutes, study_days_per_week, target_date
+FROM projects WHERE id = $1 AND user_id = $2
 `
 
 type GetProjectGoalParams struct {
@@ -224,10 +267,13 @@ type GetProjectGoalParams struct {
 }
 
 type GetProjectGoalRow struct {
-	Goal           string
-	TitleGenerated bool
-	Urgency        string
-	Importance     string
+	Goal             string
+	TitleGenerated   bool
+	Urgency          string
+	Importance       string
+	DailyMinutes     pgtype.Int4
+	StudyDaysPerWeek pgtype.Int4
+	TargetDate       *time.Time
 }
 
 func (q *Queries) GetProjectGoal(ctx context.Context, arg GetProjectGoalParams) (GetProjectGoalRow, error) {
@@ -238,12 +284,15 @@ func (q *Queries) GetProjectGoal(ctx context.Context, arg GetProjectGoalParams) 
 		&i.TitleGenerated,
 		&i.Urgency,
 		&i.Importance,
+		&i.DailyMinutes,
+		&i.StudyDaysPerWeek,
+		&i.TargetDate,
 	)
 	return i, err
 }
 
 const getSource = `-- name: GetSource :one
-SELECT s.id, s.kind, s.title, s.url, s.status, s.error, s.progress, s.created_at,
+SELECT s.id, s.kind, s.role, s.title, s.url, s.status, s.error, s.progress, s.created_at,
        (SELECT count(*) FROM documents d WHERE d.source_id = s.id)::int AS document_count
 FROM sources s
 WHERE s.id = $1 AND s.project_id = $2 AND s.user_id = $3
@@ -258,6 +307,7 @@ type GetSourceParams struct {
 type GetSourceRow struct {
 	ID            uuid.UUID
 	Kind          string
+	Role          string
 	Title         string
 	Url           pgtype.Text
 	Status        string
@@ -273,6 +323,7 @@ func (q *Queries) GetSource(ctx context.Context, arg GetSourceParams) (GetSource
 	err := row.Scan(
 		&i.ID,
 		&i.Kind,
+		&i.Role,
 		&i.Title,
 		&i.Url,
 		&i.Status,
@@ -385,25 +436,31 @@ func (q *Queries) ListProjectUploadPaths(ctx context.Context, arg ListProjectUpl
 
 const listProjects = `-- name: ListProjects :many
 SELECT p.id, p.title, p.goal, p.status, p.created_at, p.updated_at, p.pinned_at, p.urgency, p.importance,
+       p.daily_minutes, p.study_days_per_week, p.target_date,
        (SELECT count(*) FROM sources s WHERE s.project_id = p.id)::int   AS source_count,
-       (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count
+       (SELECT count(*) FROM documents d WHERE d.project_id = p.id)::int AS document_count,
+       EXISTS (SELECT 1 FROM sources s WHERE s.project_id = p.id AND s.role = 'roadmap') AS has_roadmap
 FROM projects p
 WHERE p.user_id = $1
 ORDER BY (p.pinned_at IS NOT NULL) DESC, p.pinned_at ASC, p.created_at DESC, p.id
 `
 
 type ListProjectsRow struct {
-	ID            uuid.UUID
-	Title         string
-	Goal          string
-	Status        string
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	PinnedAt      *time.Time
-	Urgency       string
-	Importance    string
-	SourceCount   int32
-	DocumentCount int32
+	ID               uuid.UUID
+	Title            string
+	Goal             string
+	Status           string
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	PinnedAt         *time.Time
+	Urgency          string
+	Importance       string
+	DailyMinutes     pgtype.Int4
+	StudyDaysPerWeek pgtype.Int4
+	TargetDate       *time.Time
+	SourceCount      int32
+	DocumentCount    int32
+	HasRoadmap       bool
 }
 
 func (q *Queries) ListProjects(ctx context.Context, userID uuid.UUID) ([]ListProjectsRow, error) {
@@ -425,8 +482,12 @@ func (q *Queries) ListProjects(ctx context.Context, userID uuid.UUID) ([]ListPro
 			&i.PinnedAt,
 			&i.Urgency,
 			&i.Importance,
+			&i.DailyMinutes,
+			&i.StudyDaysPerWeek,
+			&i.TargetDate,
 			&i.SourceCount,
 			&i.DocumentCount,
+			&i.HasRoadmap,
 		); err != nil {
 			return nil, err
 		}
@@ -439,11 +500,11 @@ func (q *Queries) ListProjects(ctx context.Context, userID uuid.UUID) ([]ListPro
 }
 
 const listSources = `-- name: ListSources :many
-SELECT s.id, s.kind, s.title, s.url, s.status, s.error, s.progress, s.created_at,
+SELECT s.id, s.kind, s.role, s.title, s.url, s.status, s.error, s.progress, s.created_at,
        (SELECT count(*) FROM documents d WHERE d.source_id = s.id)::int AS document_count
 FROM sources s
 WHERE s.project_id = $1 AND s.user_id = $2
-ORDER BY s.created_at, s.id
+ORDER BY (s.role = 'roadmap') DESC, s.created_at, s.id
 `
 
 type ListSourcesParams struct {
@@ -454,6 +515,7 @@ type ListSourcesParams struct {
 type ListSourcesRow struct {
 	ID            uuid.UUID
 	Kind          string
+	Role          string
 	Title         string
 	Url           pgtype.Text
 	Status        string
@@ -475,6 +537,7 @@ func (q *Queries) ListSources(ctx context.Context, arg ListSourcesParams) ([]Lis
 		if err := rows.Scan(
 			&i.ID,
 			&i.Kind,
+			&i.Role,
 			&i.Title,
 			&i.Url,
 			&i.Status,
@@ -624,29 +687,38 @@ func (q *Queries) TouchProject(ctx context.Context, arg TouchProjectParams) erro
 
 const updateProject = `-- name: UpdateProject :one
 UPDATE projects SET
-    title           = COALESCE($3::text, title),
-    title_generated = CASE WHEN $3::text IS NOT NULL THEN false ELSE title_generated END,
-    goal            = COALESCE($4::text, goal),
-    pinned_at       = CASE $5::boolean
-                          WHEN true THEN COALESCE(pinned_at, now())
-                          WHEN false THEN NULL
-                          ELSE pinned_at
-                      END,
-    urgency         = COALESCE($6::text, urgency),
-    importance      = COALESCE($7::text, importance),
-    updated_at      = now()
+    title               = COALESCE($3::text, title),
+    title_generated     = CASE WHEN $3::text IS NOT NULL THEN false ELSE title_generated END,
+    goal                = COALESCE($4::text, goal),
+    pinned_at           = CASE $5::boolean
+                              WHEN true THEN COALESCE(pinned_at, now())
+                              WHEN false THEN NULL
+                              ELSE pinned_at
+                          END,
+    urgency             = COALESCE($6::text, urgency),
+    importance          = COALESCE($7::text, importance),
+    daily_minutes       = COALESCE($8::int, daily_minutes),
+    study_days_per_week = COALESCE($9::int, study_days_per_week),
+    target_date         = CASE WHEN COALESCE($10::boolean, false) THEN NULL
+                               ELSE COALESCE($11::date, target_date)
+                          END,
+    updated_at          = now()
 WHERE id = $1 AND user_id = $2
 RETURNING id
 `
 
 type UpdateProjectParams struct {
-	ID         uuid.UUID
-	UserID     uuid.UUID
-	Title      pgtype.Text
-	Goal       pgtype.Text
-	Pinned     pgtype.Bool
-	Urgency    pgtype.Text
-	Importance pgtype.Text
+	ID               uuid.UUID
+	UserID           uuid.UUID
+	Title            pgtype.Text
+	Goal             pgtype.Text
+	Pinned           pgtype.Bool
+	Urgency          pgtype.Text
+	Importance       pgtype.Text
+	DailyMinutes     pgtype.Int4
+	StudyDaysPerWeek pgtype.Int4
+	ClearTargetDate  pgtype.Bool
+	TargetDate       *time.Time
 }
 
 // A new title means the user chose it: the background job must leave it alone from now on.
@@ -659,8 +731,44 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (u
 		arg.Pinned,
 		arg.Urgency,
 		arg.Importance,
+		arg.DailyMinutes,
+		arg.StudyDaysPerWeek,
+		arg.ClearTargetDate,
+		arg.TargetDate,
 	)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const updateProjectSchedule = `-- name: UpdateProjectSchedule :exec
+UPDATE projects SET
+    daily_minutes       = COALESCE($3::int, daily_minutes),
+    study_days_per_week = COALESCE($4::int, study_days_per_week),
+    target_date         = CASE WHEN COALESCE($5::boolean, false) THEN NULL
+                               ELSE COALESCE($6::date, target_date)
+                          END,
+    updated_at          = now()
+WHERE id = $1 AND user_id = $2
+`
+
+type UpdateProjectScheduleParams struct {
+	ID               uuid.UUID
+	UserID           uuid.UUID
+	DailyMinutes     pgtype.Int4
+	StudyDaysPerWeek pgtype.Int4
+	ClearTargetDate  pgtype.Bool
+	TargetDate       *time.Time
+}
+
+func (q *Queries) UpdateProjectSchedule(ctx context.Context, arg UpdateProjectScheduleParams) error {
+	_, err := q.db.Exec(ctx, updateProjectSchedule,
+		arg.ID,
+		arg.UserID,
+		arg.DailyMinutes,
+		arg.StudyDaysPerWeek,
+		arg.ClearTargetDate,
+		arg.TargetDate,
+	)
+	return err
 }
