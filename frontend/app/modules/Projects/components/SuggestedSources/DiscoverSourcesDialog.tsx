@@ -391,7 +391,7 @@ export const DiscoverSourcesDialog = ({
         'منابع معتبر و بررسی‌شده برای این پروژه را انتخاب کن تا به منبع‌هایت اضافه شوند.'
       )
     }
-    className="max-w-2xl"
+    className="sm:max-w-2xl"
   >
     {isOpen && <DiscoverSourcesDialogBody projectId={projectId} onClose={() => onOpenChange(false)} />}
   </Dialog>

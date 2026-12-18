@@ -626,6 +626,22 @@ html[data-theme='green'] {
   animation: motion-sheet-out 200ms var(--ease-drawer) forwards;
 }
 
+/* Responsive dialog: bottom sheet on mobile (< sm), centered modal on sm+. */
+.motion-dialog[data-entering] {
+  animation: motion-sheet-in 300ms var(--ease-drawer);
+}
+.motion-dialog[data-exiting] {
+  animation: motion-sheet-out 200ms var(--ease-drawer) forwards;
+}
+@media (min-width: 640px) {
+  .motion-dialog[data-entering] {
+    animation: motion-pop-in 240ms var(--ease-out-quint);
+  }
+  .motion-dialog[data-exiting] {
+    animation: motion-pop-out 140ms ease-out forwards;
+  }
+}
+
 /* Route content enter. `backwards` (not `both`) so no lingering transform becomes a containing block. */
 .motion-page {
   animation: motion-rise-in 260ms var(--ease-out-quint) backwards;
@@ -776,10 +792,12 @@ html[data-theme='green'] {
     animation-delay: 0ms;
     animation-duration: 120ms;
   }
-  .motion-sheet[data-entering] {
+  .motion-sheet[data-entering],
+  .motion-dialog[data-entering] {
     animation: motion-fade-in 120ms ease-out;
   }
   .motion-sheet[data-exiting],
+  .motion-dialog[data-exiting],
   .motion-popover[data-exiting],
   .motion-modal[data-exiting] {
     animation-name: motion-fade-out;

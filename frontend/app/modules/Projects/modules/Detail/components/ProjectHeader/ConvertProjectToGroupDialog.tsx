@@ -129,7 +129,6 @@ export const ConvertProjectToGroupDialog = ({
       onOpenChange={handleOpenChange}
       title="تبدیل پروژه به گروه"
       description="یک گروه یادگیری ساخته می‌شود و این پروژه به‌عنوان اولین پروژه‌ی گروه با اعضا به اشتراک گذاشته می‌شود."
-      className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
     >
       {readinessQuery.isPending ? (
         <div className="flex flex-col gap-3">

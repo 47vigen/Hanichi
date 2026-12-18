@@ -341,7 +341,7 @@ export const PersonaEditorDialog = ({isOpen, onOpenChange, persona}: PersonaEdit
           ? 'لحن، ویژگی‌ها و دستورالعمل مربی شخصی خودت را تغییر بده.'
           : 'مربی هوش مصنوعی دلخواهت را با لحن و سبک آموزشی مخصوص خودت بساز.'
       }
-      className="max-w-xl"
+      className="sm:max-w-xl"
     >
       {isOpen && (
         <PersonaEditorForm key={persona?.id ?? 'new'} persona={persona} onClose={() => onOpenChange(false)} />

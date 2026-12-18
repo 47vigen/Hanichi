@@ -325,7 +325,6 @@ export const TeamProjectsSection = ({team}: TeamProjectsSectionProps) => {
         onOpenChange={handlePickerOpenChange}
         title="افزودن پروژه به گروه"
         description="پروژه‌ای را که برنامه‌ی آن آماده است انتخاب کنید. برای هر عضو یک نسخه‌ی شخصی ساخته می‌شود و تغییرات بعدی شما در قدم‌ها برای همه اعمال می‌شود."
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
       >
         <div className="flex flex-col gap-4">
           {inspectingProjectId && activeProject ? (

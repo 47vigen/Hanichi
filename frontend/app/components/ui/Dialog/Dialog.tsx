@@ -23,20 +23,26 @@ export const Dialog = ({isOpen, onOpenChange, title, description, children, clas
     isOpen={isOpen}
     onOpenChange={onOpenChange}
     isDismissable
-    className="motion-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+    className="motion-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
   >
     <Modal
       className={cn(
-        'motion-modal w-full max-w-lg rounded-card border border-line bg-surface p-6 shadow-xl outline-none',
-        className
+        'motion-dialog flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl rounded-b-none border-t border-line bg-surface text-ink shadow-2xl outline-none',
+        'sm:max-h-[90dvh] sm:max-w-lg sm:rounded-card sm:border sm:shadow-xl',
+        className,
+        'max-sm:max-w-none!'
       )}
     >
-      <AriaDialog className="outline-none">
+      <AriaDialog className="flex min-h-0 flex-1 flex-col outline-none">
         {({close}) => (
-          <div className="flex flex-col gap-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <Heading slot="title" className="text-xl font-bold text-ink">
+          <>
+            <div className="flex shrink-0 justify-center pt-2.5 pb-1 sm:hidden" aria-hidden="true">
+              <span className="h-1 w-10 rounded-full bg-line" />
+            </div>
+
+            <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-2 pb-4 sm:px-6 sm:pt-6 sm:pb-4">
+              <div className="min-w-0">
+                <Heading slot="title" className="text-lg font-bold text-ink sm:text-xl">
                   {title}
                 </Heading>
                 {description && <p className="mt-1 text-sm text-ink-soft">{description}</p>}
@@ -50,8 +56,11 @@ export const Dialog = ({isOpen, onOpenChange, title, description, children, clas
                 <X className="size-4" />
               </AriaButton>
             </div>
-            {children}
-          </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-6">
+              {children}
+            </div>
+          </>
         )}
       </AriaDialog>
     </Modal>

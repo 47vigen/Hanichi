@@ -108,7 +108,7 @@ export const CreateTokenDialog = ({isOpen, onOpenChange}: CreateTokenDialogProps
           'یک نام و سطح دسترسی برای مدل متصل انتخاب کن.'
         )
       }
-      className={created ? 'max-w-2xl' : 'max-w-lg'}
+      className={created ? 'sm:max-w-2xl' : 'sm:max-w-lg'}
     >
       {!created ? (
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-5">
