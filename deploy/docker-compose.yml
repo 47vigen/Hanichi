@@ -16,6 +16,12 @@ x-backend: &backend
   networks: [default, tts]
   volumes:
     - uploads:/data/uploads
+  # Dokploy writes its Environment here; HTTP_PROXY, HTTPS_PROXY and NO_PROXY reach the app this way.
+  env_file:
+    - path: .env
+      required: false
+  extra_hosts:
+    - host.docker.internal:host-gateway
   environment:
     DATABASE_URL: postgres://hanichi:${POSTGRES_PASSWORD}@db:5432/hanichi?sslmode=disable
     PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8088}
