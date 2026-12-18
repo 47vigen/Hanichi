@@ -93,7 +93,6 @@ export const CreateTeamDialog = ({isOpen, onOpenChange}: CreateTeamDialogProps) 
       onOpenChange={handleOpenChange}
       title="ساخت گروه تازه"
       description="پروژه‌های یادگیری را با اعضای گروه به اشتراک بگذارید و پیشرفت هر عضو را دنبال کنید."
-      className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <TextField

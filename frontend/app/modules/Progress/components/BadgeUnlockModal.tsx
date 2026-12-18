@@ -91,7 +91,7 @@ export const BadgeUnlockWatcher = () => {
         if (!open) acknowledgeCurrent();
       }}
       title={topLabel}
-      className="max-w-md"
+      className="sm:max-w-md"
     >
       <div className="flex flex-col items-center gap-5 pt-1 text-center">
         <Badge variant="accent" className="gap-1.5 px-3.5 py-1.5 text-xs">

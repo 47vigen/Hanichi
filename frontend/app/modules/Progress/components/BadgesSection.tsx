@@ -266,7 +266,7 @@ export const BadgesSection = ({tz}: BadgesSectionProps) => {
           if (!open) setSelectedBadge(null);
         }}
         title={selectedBadge?.title ?? ''}
-        className="max-w-md"
+        className="sm:max-w-md"
       >
         {selectedBadge && (
           <div className="flex flex-col items-center gap-5 pt-1 text-center">

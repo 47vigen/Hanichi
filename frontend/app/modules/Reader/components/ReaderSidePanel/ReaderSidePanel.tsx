@@ -286,9 +286,9 @@ export const ReaderSidePanel = ({
         isOpen={mobileOpen}
         onOpenChange={onMobileOpenChange}
         isDismissable
-        className="motion-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px] lg:hidden"
+        className="motion-overlay fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] lg:hidden"
       >
-        <Modal className="motion-sheet flex max-h-[82dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-line bg-surface text-ink shadow-2xl outline-none">
+        <Modal className="motion-sheet flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink shadow-2xl outline-none">
           <Dialog aria-label="پنل مطالعه" className="flex min-h-0 flex-1 flex-col outline-none">
             {({close}) => (
               <div
@@ -305,13 +305,16 @@ export const ReaderSidePanel = ({
                   } as React.CSSProperties
                 }
               >
-                <div className="flex items-center justify-between px-4 pt-3 pb-1">
-                  <span className="mx-auto h-1 w-10 rounded-full bg-line" aria-hidden="true" />
+                <div className="flex shrink-0 justify-center pt-2.5 pb-1" aria-hidden="true">
+                  <span className="h-1 w-10 rounded-full bg-line" />
+                </div>
+                <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-1 pb-2">
+                  <span className="text-base font-bold text-ink">پنل مطالعه</span>
                   <AriaButton
                     type="button"
                     onPress={close}
                     aria-label="بستن"
-                    className="grid size-8 cursor-pointer place-items-center rounded-full text-ink-soft hover:bg-ink/5 hover:text-ink"
+                    className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-ink-soft transition-colors outline-none hover:bg-ink/5 pressed:scale-95 hover:text-ink focus-visible:ring-4 focus-visible:ring-accent/30"
                   >
                     <X className="size-4" />
                   </AriaButton>

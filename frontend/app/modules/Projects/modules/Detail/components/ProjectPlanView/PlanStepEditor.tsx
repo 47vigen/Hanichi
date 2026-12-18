@@ -333,7 +333,7 @@ export const AddPlanStepDialog = ({projectId, steps, isOpen, onOpenChange}: AddP
       onOpenChange={handleOpenChange}
       title="افزودن قدم تازه"
       description="عنوان، جایگاه و کارهای این قدم را مشخص کنید."
-      className="max-h-[90dvh] max-w-xl overflow-y-auto"
+      className="sm:max-w-xl"
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <TextField
