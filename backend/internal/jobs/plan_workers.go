@@ -22,6 +22,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/planning"
 	"github.com/mahtifarahani/hanichi/backend/internal/roadmap"
+	"github.com/mahtifarahani/hanichi/backend/internal/textnorm"
 )
 
 type PlanGenerateArgs struct {
@@ -688,7 +689,7 @@ func (r *PlanningRunner) generateLesson(ctx context.Context, row sqlc.GetPlanTas
 			req.MaxTokens *= 2
 			continue
 		}
-		if lesson := strings.TrimSpace(res.Text); lesson != "" {
+		if lesson := strings.TrimSpace(textnorm.UnwrapEscapedMarkdown(res.Text)); lesson != "" {
 			return lesson, nil
 		}
 		return "", &ai.InvalidOutputError{Reason: "the lesson was empty"}

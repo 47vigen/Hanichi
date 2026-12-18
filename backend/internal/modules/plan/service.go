@@ -23,6 +23,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
 	"github.com/mahtifarahani/hanichi/backend/internal/planning"
 	"github.com/mahtifarahani/hanichi/backend/internal/roadmap"
+	"github.com/mahtifarahani/hanichi/backend/internal/textnorm"
 )
 
 const (
@@ -882,7 +883,11 @@ func taskDetail(ctx context.Context, q *sqlc.Queries, row sqlc.GetPlanTaskRow) (
 	}
 	if task.Kind == "lesson" {
 		out.LessonStatus = api.LessonStatus(task.LessonStatus)
-		out.LessonContent, out.LessonError = textPointer(task.LessonContent), textPointer(task.LessonError)
+		if task.LessonContent.Valid {
+			cleaned := textnorm.UnwrapEscapedMarkdown(task.LessonContent.String)
+			out.LessonContent = &cleaned
+		}
+		out.LessonError = textPointer(task.LessonError)
 	}
 	return out, nil
 }

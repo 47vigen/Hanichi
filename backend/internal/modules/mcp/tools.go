@@ -244,7 +244,7 @@ func toolsFor(s *Service, svc Services) []tool {
 			func(ctx context.Context, u uuid.UUID, in agentJobArgs) (AgentInstructions, error) {
 				return s.ClaimJob(ctx, u, in.JobID)
 			}),
-		bind("submit_agent_job", "Submit an output matching the job’s JSON schema. For text jobs, pass a JSON string. Returns `pageUrl` so you can share the direct Hanichi page link with the learner.", generate,
+		bind("submit_agent_job", "Submit an output matching the job’s JSON schema. For text jobs (such as lessons or translations), pass the raw Markdown/plain text string directly as `output` — do NOT double-encode or wrap it in extra quotes. Returns `pageUrl` so you can share the direct Hanichi page link with the learner.", generate,
 			object(schema{"jobId": idField, "output": schema{"description": "A JSON value matching the schema returned by get_agent_job."}}, "jobId", "output"),
 			func(ctx context.Context, u uuid.UUID, in submitJobArgs) (map[string]any, error) {
 				pageURL, err := s.SubmitJob(ctx, u, in.JobID, in.Output)
