@@ -162,6 +162,7 @@ export const SourcesSidePanel = ({
                                   <BidiText>{source.title}</BidiText>
                                 </p>
                                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                  {source.role === 'roadmap' && <Badge variant="accent">نقشهٔ راه</Badge>}
                                   <Badge variant={statusMeta.variant}>
                                     {source.status === 'queued' && <Clock className="size-3" />}
                                     {source.status === 'processing' && (

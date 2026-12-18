@@ -23,6 +23,7 @@ export const getAssessmentResponseQuestionsItemAnswerOneChoiceIndexMax = 4;
 
 export const getAssessmentResponseQuestionsItemAnswerOneTextMax = 4000;
 
+export const getAssessmentResponseQuestionsItemAnswerOneSkippedDefault = false;
 export const getAssessmentResponseQuestionsItemGradeOneScoreMin = 0;
 export const getAssessmentResponseQuestionsItemGradeOneScoreMax = 1;
 
@@ -32,6 +33,7 @@ export const GetAssessmentResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['mapping', 'self_check', 'questioning', 'answering', 'grading', 'completed', 'failed']).describe('mapping → (learner) self_check → questioning → (learner) answering → grading → completed.\n`mapping`, `questioning` and `grading` run in the background; poll until they change.\n`failed` keeps `failedStage` so retry can resume there.\n'),
+  "mode": zod.enum(['full', 'skipped_beginner', 'all_none_completed', 'self_check_only']),
   "failedStage": zod.union([zod.enum(['mapping', 'questioning', 'grading']),zod.null()]).optional(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "concepts": zod.array(zod.object({
@@ -39,11 +41,17 @@ export const GetAssessmentResponse = zod.object({
   "title": zod.string().describe('Short name, in the subject\'s own language when it is a technical term (e.g. `useQuery`)'),
   "summary": zod.string().describe('One or two Persian sentences'),
   "position": zod.int().describe('Suggested learning order, 1-based'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
+  "estMinutes": zod.int().nullish(),
+  "isCore": zod.boolean(),
   "prerequisiteIds": zod.array(zod.uuid()).describe('Concepts of this map that should come first'),
   "analogy": zod.string().nullish().describe('Persian comparison to something the learner already knows (from their profile), e.g. «شبیه workspaceهای Turborepo…»'),
   "selfRating": zod.union([zod.enum(['know', 'some', 'none']).describe('know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»'),zod.null()]).optional(),
   "mastery": zod.union([zod.enum(['none', 'weak', 'partial', 'solid']),zod.null()]).optional().describe('Set when the assessment is completed'),
-  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given')
+  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given'),
+  "masteryConfidence": zod.union([zod.enum(['low', 'medium', 'high']),zod.null()]).optional(),
+  "masterySource": zod.enum(['system', 'user'])
 })).describe('Empty while mapping; 5–15 concepts afterwards'),
   "questions": zod.array(zod.object({
   "id": zod.uuid(),
@@ -55,7 +63,9 @@ export const GetAssessmentResponse = zod.object({
   "answer": zod.union([zod.object({
   "choiceIndex": zod.int().min(getAssessmentResponseQuestionsItemAnswerOneChoiceIndexMin).max(getAssessmentResponseQuestionsItemAnswerOneChoiceIndexMax).nullish(),
   "text": zod.string().max(getAssessmentResponseQuestionsItemAnswerOneTextMax).nullish(),
-  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing')
+  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing'),
+  "skipped": zod.boolean().default(getAssessmentResponseQuestionsItemAnswerOneSkippedDefault).describe('Unanswered/skipped item; neutral evidence (no mastery penalty)'),
+  "confidence": zod.union([zod.enum(['sure', 'unsure', 'guess']),zod.null()]).optional().describe('Learner confidence in the given answer (sure, unsure, guess)')
 }),zod.null()]).optional(),
   "grade": zod.union([zod.object({
   "score": zod.number().min(getAssessmentResponseQuestionsItemGradeOneScoreMin).max(getAssessmentResponseQuestionsItemGradeOneScoreMax),
@@ -88,6 +98,7 @@ export const startAssessmentResponseQuestionsItemAnswerOneChoiceIndexMax = 4;
 
 export const startAssessmentResponseQuestionsItemAnswerOneTextMax = 4000;
 
+export const startAssessmentResponseQuestionsItemAnswerOneSkippedDefault = false;
 export const startAssessmentResponseQuestionsItemGradeOneScoreMin = 0;
 export const startAssessmentResponseQuestionsItemGradeOneScoreMax = 1;
 
@@ -97,6 +108,7 @@ export const StartAssessmentResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['mapping', 'self_check', 'questioning', 'answering', 'grading', 'completed', 'failed']).describe('mapping → (learner) self_check → questioning → (learner) answering → grading → completed.\n`mapping`, `questioning` and `grading` run in the background; poll until they change.\n`failed` keeps `failedStage` so retry can resume there.\n'),
+  "mode": zod.enum(['full', 'skipped_beginner', 'all_none_completed', 'self_check_only']),
   "failedStage": zod.union([zod.enum(['mapping', 'questioning', 'grading']),zod.null()]).optional(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "concepts": zod.array(zod.object({
@@ -104,11 +116,17 @@ export const StartAssessmentResponse = zod.object({
   "title": zod.string().describe('Short name, in the subject\'s own language when it is a technical term (e.g. `useQuery`)'),
   "summary": zod.string().describe('One or two Persian sentences'),
   "position": zod.int().describe('Suggested learning order, 1-based'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
+  "estMinutes": zod.int().nullish(),
+  "isCore": zod.boolean(),
   "prerequisiteIds": zod.array(zod.uuid()).describe('Concepts of this map that should come first'),
   "analogy": zod.string().nullish().describe('Persian comparison to something the learner already knows (from their profile), e.g. «شبیه workspaceهای Turborepo…»'),
   "selfRating": zod.union([zod.enum(['know', 'some', 'none']).describe('know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»'),zod.null()]).optional(),
   "mastery": zod.union([zod.enum(['none', 'weak', 'partial', 'solid']),zod.null()]).optional().describe('Set when the assessment is completed'),
-  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given')
+  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given'),
+  "masteryConfidence": zod.union([zod.enum(['low', 'medium', 'high']),zod.null()]).optional(),
+  "masterySource": zod.enum(['system', 'user'])
 })).describe('Empty while mapping; 5–15 concepts afterwards'),
   "questions": zod.array(zod.object({
   "id": zod.uuid(),
@@ -120,7 +138,9 @@ export const StartAssessmentResponse = zod.object({
   "answer": zod.union([zod.object({
   "choiceIndex": zod.int().min(startAssessmentResponseQuestionsItemAnswerOneChoiceIndexMin).max(startAssessmentResponseQuestionsItemAnswerOneChoiceIndexMax).nullish(),
   "text": zod.string().max(startAssessmentResponseQuestionsItemAnswerOneTextMax).nullish(),
-  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing')
+  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing'),
+  "skipped": zod.boolean().default(startAssessmentResponseQuestionsItemAnswerOneSkippedDefault).describe('Unanswered/skipped item; neutral evidence (no mastery penalty)'),
+  "confidence": zod.union([zod.enum(['sure', 'unsure', 'guess']),zod.null()]).optional().describe('Learner confidence in the given answer (sure, unsure, guess)')
 }),zod.null()]).optional(),
   "grade": zod.union([zod.object({
   "score": zod.number().min(startAssessmentResponseQuestionsItemGradeOneScoreMin).max(startAssessmentResponseQuestionsItemGradeOneScoreMax),
@@ -140,18 +160,174 @@ export const StartAssessmentResponse = zod.object({
 })
 
 /**
- * @summary Submit how well the learner thinks they know each concept; the model then writes targeted questions
+ * Replaces any previous assessment with a completed beginner assessment (`mode=skipped_beginner`)
+ * without making any AI calls. When the project has a ready roadmap source, concepts are populated
+ * deterministically from the roadmap structure.
+ * @summary Start from zero without taking a level test
+ */
+export const SkipAssessmentParams = zod.object({
+  "projectId": zod.uuid()
+})
+
+export const skipAssessmentResponseQuestionsItemAnswerOneChoiceIndexMin = 0;
+export const skipAssessmentResponseQuestionsItemAnswerOneChoiceIndexMax = 4;
+
+export const skipAssessmentResponseQuestionsItemAnswerOneTextMax = 4000;
+
+export const skipAssessmentResponseQuestionsItemAnswerOneSkippedDefault = false;
+export const skipAssessmentResponseQuestionsItemGradeOneScoreMin = 0;
+export const skipAssessmentResponseQuestionsItemGradeOneScoreMax = 1;
+
+
+
+export const SkipAssessmentResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "status": zod.enum(['mapping', 'self_check', 'questioning', 'answering', 'grading', 'completed', 'failed']).describe('mapping → (learner) self_check → questioning → (learner) answering → grading → completed.\n`mapping`, `questioning` and `grading` run in the background; poll until they change.\n`failed` keeps `failedStage` so retry can resume there.\n'),
+  "mode": zod.enum(['full', 'skipped_beginner', 'all_none_completed', 'self_check_only']),
+  "failedStage": zod.union([zod.enum(['mapping', 'questioning', 'grading']),zod.null()]).optional(),
+  "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
+  "concepts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().describe('Short name, in the subject\'s own language when it is a technical term (e.g. `useQuery`)'),
+  "summary": zod.string().describe('One or two Persian sentences'),
+  "position": zod.int().describe('Suggested learning order, 1-based'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
+  "estMinutes": zod.int().nullish(),
+  "isCore": zod.boolean(),
+  "prerequisiteIds": zod.array(zod.uuid()).describe('Concepts of this map that should come first'),
+  "analogy": zod.string().nullish().describe('Persian comparison to something the learner already knows (from their profile), e.g. «شبیه workspaceهای Turborepo…»'),
+  "selfRating": zod.union([zod.enum(['know', 'some', 'none']).describe('know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»'),zod.null()]).optional(),
+  "mastery": zod.union([zod.enum(['none', 'weak', 'partial', 'solid']),zod.null()]).optional().describe('Set when the assessment is completed'),
+  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given'),
+  "masteryConfidence": zod.union([zod.enum(['low', 'medium', 'high']),zod.null()]).optional(),
+  "masterySource": zod.enum(['system', 'user'])
+})).describe('Empty while mapping; 5–15 concepts afterwards'),
+  "questions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "conceptId": zod.uuid(),
+  "position": zod.int().describe('1-based'),
+  "kind": zod.enum(['single_choice', 'short_text']),
+  "prompt": zod.string().describe('Markdown; Persian prose, code and terms in their original language'),
+  "options": zod.array(zod.string()).describe('2–5 choices for single_choice; empty for short_text. The correct one is never sent before grading.'),
+  "answer": zod.union([zod.object({
+  "choiceIndex": zod.int().min(skipAssessmentResponseQuestionsItemAnswerOneChoiceIndexMin).max(skipAssessmentResponseQuestionsItemAnswerOneChoiceIndexMax).nullish(),
+  "text": zod.string().max(skipAssessmentResponseQuestionsItemAnswerOneTextMax).nullish(),
+  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing'),
+  "skipped": zod.boolean().default(skipAssessmentResponseQuestionsItemAnswerOneSkippedDefault).describe('Unanswered/skipped item; neutral evidence (no mastery penalty)'),
+  "confidence": zod.union([zod.enum(['sure', 'unsure', 'guess']),zod.null()]).optional().describe('Learner confidence in the given answer (sure, unsure, guess)')
+}),zod.null()]).optional(),
+  "grade": zod.union([zod.object({
+  "score": zod.number().min(skipAssessmentResponseQuestionsItemGradeOneScoreMin).max(skipAssessmentResponseQuestionsItemGradeOneScoreMax),
+  "feedback": zod.string().describe('Markdown, Persian; explains the right answer'),
+  "correctChoiceIndex": zod.int().nullish()
+}),zod.null()]).optional().describe('Set when the assessment is completed')
+})).describe('Empty until answering; the model picks how many (usually 4–12)'),
+  "result": zod.union([zod.object({
+  "level": zod.enum(['beginner', 'intermediate', 'advanced']),
+  "summary": zod.string().describe('Markdown, Persian, a short friendly overview of where the learner stands'),
+  "strengths": zod.array(zod.string()),
+  "gaps": zod.array(zod.string()),
+  "startConceptId": zod.uuid().nullish().describe('The concept the plan should start from')
+}),zod.null()]).optional(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary Manually override a concept's mastery on a completed assessment
+ */
+export const UpdateConceptMasteryParams = zod.object({
+  "projectId": zod.uuid(),
+  "conceptId": zod.uuid()
+})
+
+export const UpdateConceptMasteryBody = zod.object({
+  "mastery": zod.enum(['none', 'weak', 'partial', 'solid'])
+})
+
+export const updateConceptMasteryResponseQuestionsItemAnswerOneChoiceIndexMin = 0;
+export const updateConceptMasteryResponseQuestionsItemAnswerOneChoiceIndexMax = 4;
+
+export const updateConceptMasteryResponseQuestionsItemAnswerOneTextMax = 4000;
+
+export const updateConceptMasteryResponseQuestionsItemAnswerOneSkippedDefault = false;
+export const updateConceptMasteryResponseQuestionsItemGradeOneScoreMin = 0;
+export const updateConceptMasteryResponseQuestionsItemGradeOneScoreMax = 1;
+
+
+
+export const UpdateConceptMasteryResponse = zod.object({
+  "id": zod.uuid(),
+  "projectId": zod.uuid(),
+  "status": zod.enum(['mapping', 'self_check', 'questioning', 'answering', 'grading', 'completed', 'failed']).describe('mapping → (learner) self_check → questioning → (learner) answering → grading → completed.\n`mapping`, `questioning` and `grading` run in the background; poll until they change.\n`failed` keeps `failedStage` so retry can resume there.\n'),
+  "mode": zod.enum(['full', 'skipped_beginner', 'all_none_completed', 'self_check_only']),
+  "failedStage": zod.union([zod.enum(['mapping', 'questioning', 'grading']),zod.null()]).optional(),
+  "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
+  "concepts": zod.array(zod.object({
+  "id": zod.uuid(),
+  "title": zod.string().describe('Short name, in the subject\'s own language when it is a technical term (e.g. `useQuery`)'),
+  "summary": zod.string().describe('One or two Persian sentences'),
+  "position": zod.int().describe('Suggested learning order, 1-based'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
+  "estMinutes": zod.int().nullish(),
+  "isCore": zod.boolean(),
+  "prerequisiteIds": zod.array(zod.uuid()).describe('Concepts of this map that should come first'),
+  "analogy": zod.string().nullish().describe('Persian comparison to something the learner already knows (from their profile), e.g. «شبیه workspaceهای Turborepo…»'),
+  "selfRating": zod.union([zod.enum(['know', 'some', 'none']).describe('know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»'),zod.null()]).optional(),
+  "mastery": zod.union([zod.enum(['none', 'weak', 'partial', 'solid']),zod.null()]).optional().describe('Set when the assessment is completed'),
+  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given'),
+  "masteryConfidence": zod.union([zod.enum(['low', 'medium', 'high']),zod.null()]).optional(),
+  "masterySource": zod.enum(['system', 'user'])
+})).describe('Empty while mapping; 5–15 concepts afterwards'),
+  "questions": zod.array(zod.object({
+  "id": zod.uuid(),
+  "conceptId": zod.uuid(),
+  "position": zod.int().describe('1-based'),
+  "kind": zod.enum(['single_choice', 'short_text']),
+  "prompt": zod.string().describe('Markdown; Persian prose, code and terms in their original language'),
+  "options": zod.array(zod.string()).describe('2–5 choices for single_choice; empty for short_text. The correct one is never sent before grading.'),
+  "answer": zod.union([zod.object({
+  "choiceIndex": zod.int().min(updateConceptMasteryResponseQuestionsItemAnswerOneChoiceIndexMin).max(updateConceptMasteryResponseQuestionsItemAnswerOneChoiceIndexMax).nullish(),
+  "text": zod.string().max(updateConceptMasteryResponseQuestionsItemAnswerOneTextMax).nullish(),
+  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing'),
+  "skipped": zod.boolean().default(updateConceptMasteryResponseQuestionsItemAnswerOneSkippedDefault).describe('Unanswered/skipped item; neutral evidence (no mastery penalty)'),
+  "confidence": zod.union([zod.enum(['sure', 'unsure', 'guess']),zod.null()]).optional().describe('Learner confidence in the given answer (sure, unsure, guess)')
+}),zod.null()]).optional(),
+  "grade": zod.union([zod.object({
+  "score": zod.number().min(updateConceptMasteryResponseQuestionsItemGradeOneScoreMin).max(updateConceptMasteryResponseQuestionsItemGradeOneScoreMax),
+  "feedback": zod.string().describe('Markdown, Persian; explains the right answer'),
+  "correctChoiceIndex": zod.int().nullish()
+}),zod.null()]).optional().describe('Set when the assessment is completed')
+})).describe('Empty until answering; the model picks how many (usually 4–12)'),
+  "result": zod.union([zod.object({
+  "level": zod.enum(['beginner', 'intermediate', 'advanced']),
+  "summary": zod.string().describe('Markdown, Persian, a short friendly overview of where the learner stands'),
+  "strengths": zod.array(zod.string()),
+  "gaps": zod.array(zod.string()),
+  "startConceptId": zod.uuid().nullish().describe('The concept the plan should start from')
+}),zod.null()]).optional(),
+  "createdAt": zod.iso.datetime({"offset":true}),
+  "updatedAt": zod.iso.datetime({"offset":true})
+})
+
+/**
+ * @summary Submit how well the learner thinks they know each concept; either completes immediately or writes targeted questions
  */
 export const SubmitSelfCheckParams = zod.object({
   "projectId": zod.uuid()
 })
 
+export const submitSelfCheckBodySkipQuizDefault = false;
 export const submitSelfCheckBodyRatingsMin = 1;
 export const submitSelfCheckBodyRatingsMax = 30;
 
 
 
 export const SubmitSelfCheckBody = zod.object({
+  "skipQuiz": zod.boolean().default(submitSelfCheckBodySkipQuizDefault).describe('Complete immediately from self-ratings without generating quiz questions'),
   "ratings": zod.array(zod.object({
   "conceptId": zod.uuid(),
   "rating": zod.enum(['know', 'some', 'none']).describe('know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»')
@@ -163,6 +339,7 @@ export const submitSelfCheckResponseQuestionsItemAnswerOneChoiceIndexMax = 4;
 
 export const submitSelfCheckResponseQuestionsItemAnswerOneTextMax = 4000;
 
+export const submitSelfCheckResponseQuestionsItemAnswerOneSkippedDefault = false;
 export const submitSelfCheckResponseQuestionsItemGradeOneScoreMin = 0;
 export const submitSelfCheckResponseQuestionsItemGradeOneScoreMax = 1;
 
@@ -172,6 +349,7 @@ export const SubmitSelfCheckResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['mapping', 'self_check', 'questioning', 'answering', 'grading', 'completed', 'failed']).describe('mapping → (learner) self_check → questioning → (learner) answering → grading → completed.\n`mapping`, `questioning` and `grading` run in the background; poll until they change.\n`failed` keeps `failedStage` so retry can resume there.\n'),
+  "mode": zod.enum(['full', 'skipped_beginner', 'all_none_completed', 'self_check_only']),
   "failedStage": zod.union([zod.enum(['mapping', 'questioning', 'grading']),zod.null()]).optional(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "concepts": zod.array(zod.object({
@@ -179,11 +357,17 @@ export const SubmitSelfCheckResponse = zod.object({
   "title": zod.string().describe('Short name, in the subject\'s own language when it is a technical term (e.g. `useQuery`)'),
   "summary": zod.string().describe('One or two Persian sentences'),
   "position": zod.int().describe('Suggested learning order, 1-based'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
+  "estMinutes": zod.int().nullish(),
+  "isCore": zod.boolean(),
   "prerequisiteIds": zod.array(zod.uuid()).describe('Concepts of this map that should come first'),
   "analogy": zod.string().nullish().describe('Persian comparison to something the learner already knows (from their profile), e.g. «شبیه workspaceهای Turborepo…»'),
   "selfRating": zod.union([zod.enum(['know', 'some', 'none']).describe('know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»'),zod.null()]).optional(),
   "mastery": zod.union([zod.enum(['none', 'weak', 'partial', 'solid']),zod.null()]).optional().describe('Set when the assessment is completed'),
-  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given')
+  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given'),
+  "masteryConfidence": zod.union([zod.enum(['low', 'medium', 'high']),zod.null()]).optional(),
+  "masterySource": zod.enum(['system', 'user'])
 })).describe('Empty while mapping; 5–15 concepts afterwards'),
   "questions": zod.array(zod.object({
   "id": zod.uuid(),
@@ -195,7 +379,9 @@ export const SubmitSelfCheckResponse = zod.object({
   "answer": zod.union([zod.object({
   "choiceIndex": zod.int().min(submitSelfCheckResponseQuestionsItemAnswerOneChoiceIndexMin).max(submitSelfCheckResponseQuestionsItemAnswerOneChoiceIndexMax).nullish(),
   "text": zod.string().max(submitSelfCheckResponseQuestionsItemAnswerOneTextMax).nullish(),
-  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing')
+  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing'),
+  "skipped": zod.boolean().default(submitSelfCheckResponseQuestionsItemAnswerOneSkippedDefault).describe('Unanswered/skipped item; neutral evidence (no mastery penalty)'),
+  "confidence": zod.union([zod.enum(['sure', 'unsure', 'guess']),zod.null()]).optional().describe('Learner confidence in the given answer (sure, unsure, guess)')
 }),zod.null()]).optional(),
   "grade": zod.union([zod.object({
   "score": zod.number().min(submitSelfCheckResponseQuestionsItemGradeOneScoreMin).max(submitSelfCheckResponseQuestionsItemGradeOneScoreMax),
@@ -226,6 +412,7 @@ export const submitAnswersBodyAnswersItemOneChoiceIndexMax = 4;
 
 export const submitAnswersBodyAnswersItemOneTextMax = 4000;
 
+export const submitAnswersBodyAnswersItemOneSkippedDefault = false;
 export const submitAnswersBodyAnswersMin = 1;
 export const submitAnswersBodyAnswersMax = 30;
 
@@ -235,7 +422,9 @@ export const SubmitAnswersBody = zod.object({
   "answers": zod.array(zod.object({
   "choiceIndex": zod.int().min(submitAnswersBodyAnswersItemOneChoiceIndexMin).max(submitAnswersBodyAnswersItemOneChoiceIndexMax).nullish(),
   "text": zod.string().max(submitAnswersBodyAnswersItemOneTextMax).nullish(),
-  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing')
+  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing'),
+  "skipped": zod.boolean().default(submitAnswersBodyAnswersItemOneSkippedDefault).describe('Unanswered/skipped item; neutral evidence (no mastery penalty)'),
+  "confidence": zod.union([zod.enum(['sure', 'unsure', 'guess']),zod.null()]).optional().describe('Learner confidence in the given answer (sure, unsure, guess)')
 }).and(zod.object({
   "questionId": zod.uuid()
 }))).min(submitAnswersBodyAnswersMin).max(submitAnswersBodyAnswersMax).describe('One entry per question')
@@ -246,6 +435,7 @@ export const submitAnswersResponseQuestionsItemAnswerOneChoiceIndexMax = 4;
 
 export const submitAnswersResponseQuestionsItemAnswerOneTextMax = 4000;
 
+export const submitAnswersResponseQuestionsItemAnswerOneSkippedDefault = false;
 export const submitAnswersResponseQuestionsItemGradeOneScoreMin = 0;
 export const submitAnswersResponseQuestionsItemGradeOneScoreMax = 1;
 
@@ -255,6 +445,7 @@ export const SubmitAnswersResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['mapping', 'self_check', 'questioning', 'answering', 'grading', 'completed', 'failed']).describe('mapping → (learner) self_check → questioning → (learner) answering → grading → completed.\n`mapping`, `questioning` and `grading` run in the background; poll until they change.\n`failed` keeps `failedStage` so retry can resume there.\n'),
+  "mode": zod.enum(['full', 'skipped_beginner', 'all_none_completed', 'self_check_only']),
   "failedStage": zod.union([zod.enum(['mapping', 'questioning', 'grading']),zod.null()]).optional(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "concepts": zod.array(zod.object({
@@ -262,11 +453,17 @@ export const SubmitAnswersResponse = zod.object({
   "title": zod.string().describe('Short name, in the subject\'s own language when it is a technical term (e.g. `useQuery`)'),
   "summary": zod.string().describe('One or two Persian sentences'),
   "position": zod.int().describe('Suggested learning order, 1-based'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
+  "estMinutes": zod.int().nullish(),
+  "isCore": zod.boolean(),
   "prerequisiteIds": zod.array(zod.uuid()).describe('Concepts of this map that should come first'),
   "analogy": zod.string().nullish().describe('Persian comparison to something the learner already knows (from their profile), e.g. «شبیه workspaceهای Turborepo…»'),
   "selfRating": zod.union([zod.enum(['know', 'some', 'none']).describe('know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»'),zod.null()]).optional(),
   "mastery": zod.union([zod.enum(['none', 'weak', 'partial', 'solid']),zod.null()]).optional().describe('Set when the assessment is completed'),
-  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given')
+  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given'),
+  "masteryConfidence": zod.union([zod.enum(['low', 'medium', 'high']),zod.null()]).optional(),
+  "masterySource": zod.enum(['system', 'user'])
 })).describe('Empty while mapping; 5–15 concepts afterwards'),
   "questions": zod.array(zod.object({
   "id": zod.uuid(),
@@ -278,7 +475,9 @@ export const SubmitAnswersResponse = zod.object({
   "answer": zod.union([zod.object({
   "choiceIndex": zod.int().min(submitAnswersResponseQuestionsItemAnswerOneChoiceIndexMin).max(submitAnswersResponseQuestionsItemAnswerOneChoiceIndexMax).nullish(),
   "text": zod.string().max(submitAnswersResponseQuestionsItemAnswerOneTextMax).nullish(),
-  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing')
+  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing'),
+  "skipped": zod.boolean().default(submitAnswersResponseQuestionsItemAnswerOneSkippedDefault).describe('Unanswered/skipped item; neutral evidence (no mastery penalty)'),
+  "confidence": zod.union([zod.enum(['sure', 'unsure', 'guess']),zod.null()]).optional().describe('Learner confidence in the given answer (sure, unsure, guess)')
 }),zod.null()]).optional(),
   "grade": zod.union([zod.object({
   "score": zod.number().min(submitAnswersResponseQuestionsItemGradeOneScoreMin).max(submitAnswersResponseQuestionsItemGradeOneScoreMax),
@@ -309,6 +508,7 @@ export const retryAssessmentResponseQuestionsItemAnswerOneChoiceIndexMax = 4;
 
 export const retryAssessmentResponseQuestionsItemAnswerOneTextMax = 4000;
 
+export const retryAssessmentResponseQuestionsItemAnswerOneSkippedDefault = false;
 export const retryAssessmentResponseQuestionsItemGradeOneScoreMin = 0;
 export const retryAssessmentResponseQuestionsItemGradeOneScoreMax = 1;
 
@@ -318,6 +518,7 @@ export const RetryAssessmentResponse = zod.object({
   "id": zod.uuid(),
   "projectId": zod.uuid(),
   "status": zod.enum(['mapping', 'self_check', 'questioning', 'answering', 'grading', 'completed', 'failed']).describe('mapping → (learner) self_check → questioning → (learner) answering → grading → completed.\n`mapping`, `questioning` and `grading` run in the background; poll until they change.\n`failed` keeps `failedStage` so retry can resume there.\n'),
+  "mode": zod.enum(['full', 'skipped_beginner', 'all_none_completed', 'self_check_only']),
   "failedStage": zod.union([zod.enum(['mapping', 'questioning', 'grading']),zod.null()]).optional(),
   "error": zod.string().nullish().describe('Persian, user-facing; set when status=failed'),
   "concepts": zod.array(zod.object({
@@ -325,11 +526,17 @@ export const RetryAssessmentResponse = zod.object({
   "title": zod.string().describe('Short name, in the subject\'s own language when it is a technical term (e.g. `useQuery`)'),
   "summary": zod.string().describe('One or two Persian sentences'),
   "position": zod.int().describe('Suggested learning order, 1-based'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
+  "estMinutes": zod.int().nullish(),
+  "isCore": zod.boolean(),
   "prerequisiteIds": zod.array(zod.uuid()).describe('Concepts of this map that should come first'),
   "analogy": zod.string().nullish().describe('Persian comparison to something the learner already knows (from their profile), e.g. «شبیه workspaceهای Turborepo…»'),
   "selfRating": zod.union([zod.enum(['know', 'some', 'none']).describe('know = «بلدم», some = «یه چیزایی», none = «بلد نیستم»'),zod.null()]).optional(),
   "mastery": zod.union([zod.enum(['none', 'weak', 'partial', 'solid']),zod.null()]).optional().describe('Set when the assessment is completed'),
-  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given')
+  "masteryNote": zod.string().nullish().describe('Persian, why this mastery was given'),
+  "masteryConfidence": zod.union([zod.enum(['low', 'medium', 'high']),zod.null()]).optional(),
+  "masterySource": zod.enum(['system', 'user'])
 })).describe('Empty while mapping; 5–15 concepts afterwards'),
   "questions": zod.array(zod.object({
   "id": zod.uuid(),
@@ -341,7 +548,9 @@ export const RetryAssessmentResponse = zod.object({
   "answer": zod.union([zod.object({
   "choiceIndex": zod.int().min(retryAssessmentResponseQuestionsItemAnswerOneChoiceIndexMin).max(retryAssessmentResponseQuestionsItemAnswerOneChoiceIndexMax).nullish(),
   "text": zod.string().max(retryAssessmentResponseQuestionsItemAnswerOneTextMax).nullish(),
-  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing')
+  "dontKnow": zod.boolean().describe('«نمی‌دونم»; counts as a wrong answer without guessing'),
+  "skipped": zod.boolean().default(retryAssessmentResponseQuestionsItemAnswerOneSkippedDefault).describe('Unanswered/skipped item; neutral evidence (no mastery penalty)'),
+  "confidence": zod.union([zod.enum(['sure', 'unsure', 'guess']),zod.null()]).optional().describe('Learner confidence in the given answer (sure, unsure, guess)')
 }),zod.null()]).optional(),
   "grade": zod.union([zod.object({
   "score": zod.number().min(retryAssessmentResponseQuestionsItemGradeOneScoreMin).max(retryAssessmentResponseQuestionsItemGradeOneScoreMax),

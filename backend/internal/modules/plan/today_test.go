@@ -174,11 +174,11 @@ func TestTodayProjectPriorities(t *testing.T) {
 		urgency, importance api.PriorityLevel
 		pinned              bool
 	}{
-		{api.High, api.High, false},
-		{api.High, api.Low, false},
-		{api.Normal, api.Normal, true},
-		{api.Normal, api.Normal, false},
-		{api.Low, api.Low, true},
+		{api.PriorityLevelHigh, api.PriorityLevelHigh, false},
+		{api.PriorityLevelHigh, api.PriorityLevelLow, false},
+		{api.PriorityLevelNormal, api.PriorityLevelNormal, true},
+		{api.PriorityLevelNormal, api.PriorityLevelNormal, false},
+		{api.PriorityLevelLow, api.PriorityLevelLow, true},
 	}
 	var wantProjects []uuid.UUID
 	for i, p := range projects {

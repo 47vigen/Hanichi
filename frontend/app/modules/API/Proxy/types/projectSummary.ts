@@ -19,8 +19,15 @@ export interface ProjectSummary {
   pinned: boolean;
   urgency: PriorityLevel;
   importance: PriorityLevel;
+  /** @nullable */
+  dailyMinutes?: number | null;
+  /** @nullable */
+  studyDaysPerWeek?: number | null;
+  /** @nullable */
+  targetDate?: string | null;
   sourceCount: number;
   documentCount: number;
+  hasRoadmap: boolean;
   createdAt: string;
   updatedAt: string;
 }

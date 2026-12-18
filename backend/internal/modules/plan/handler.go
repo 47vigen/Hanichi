@@ -43,16 +43,46 @@ func (h *PlanHandler) GetPlan(ctx context.Context, req api.GetPlanRequestObject)
 	return api.GetPlan200JSONResponse(p), nil
 }
 
+func (h *PlanHandler) GetPlanFeasibility(ctx context.Context, req api.GetPlanFeasibilityRequestObject) (api.GetPlanFeasibilityResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.GetPlanFeasibility401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	params := FeasibilityParams{
+		DailyMinutes:     req.Params.DailyMinutes,
+		StudyDaysPerWeek: req.Params.StudyDaysPerWeek,
+		TargetDate:       req.Params.TargetDate,
+		ClearTargetDate:  req.Params.ClearTargetDate != nil && *req.Params.ClearTargetDate,
+	}
+	if req.Params.Tz != nil {
+		params.Timezone = *req.Params.Tz
+	}
+	res, err := h.svc.Feasibility(ctx, u.ID, req.ProjectId, params)
+	if body, ok := errorBody(err, errProject); ok {
+		return api.GetPlanFeasibility404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if body, ok := errorBody(err, errTimezone, errInvalidSchedule); ok {
+		return api.GetPlanFeasibility400JSONResponse{BadRequestJSONResponse: api.BadRequestJSONResponse(body)}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.GetPlanFeasibility200JSONResponse(res), nil
+}
+
 func (h *PlanHandler) CreatePlan(ctx context.Context, req api.CreatePlanRequestObject) (api.CreatePlanResponseObject, error) {
 	u, ok := auth.CurrentUser(ctx)
 	if !ok {
 		return api.CreatePlan401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
 	}
-	p, err := h.svc.Start(ctx, u.ID, req.ProjectId, false)
+	p, err := h.svc.Start(ctx, u.ID, req.ProjectId, false, req.Body)
 	if body, ok := errorBody(err, errProject); ok {
 		return api.CreatePlan404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
 	}
-	if body, ok := errorBody(err, errAssessment, errGenerating, errStrongKey); ok {
+	if body, ok := errorBody(err, errInvalidSchedule); ok {
+		return api.CreatePlan400JSONResponse{BadRequestJSONResponse: api.BadRequestJSONResponse(body)}, nil
+	}
+	if body, ok := errorBody(err, errAssessment, errSourcesPending, errGenerating, errSharedInTeam, errStrongKey); ok {
 		return api.CreatePlan409JSONResponse(body), nil
 	}
 	if errors.Is(err, ai.ErrQuotaExceeded) {
@@ -64,12 +94,30 @@ func (h *PlanHandler) CreatePlan(ctx context.Context, req api.CreatePlanRequestO
 	return api.CreatePlan202JSONResponse(p), nil
 }
 
+func (h *PlanHandler) RestorePreviousPlan(ctx context.Context, req api.RestorePreviousPlanRequestObject) (api.RestorePreviousPlanResponseObject, error) {
+	u, ok := auth.CurrentUser(ctx)
+	if !ok {
+		return api.RestorePreviousPlan401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
+	}
+	p, err := h.svc.RestorePrevious(ctx, u.ID, req.ProjectId)
+	if body, ok := errorBody(err, errProject, errPlan); ok {
+		return api.RestorePreviousPlan404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
+	}
+	if body, ok := errorBody(err, errRestoreStage); ok {
+		return api.RestorePreviousPlan409JSONResponse(body), nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.RestorePreviousPlan200JSONResponse(p), nil
+}
+
 func (h *PlanHandler) RetryPlan(ctx context.Context, req api.RetryPlanRequestObject) (api.RetryPlanResponseObject, error) {
 	u, ok := auth.CurrentUser(ctx)
 	if !ok {
 		return api.RetryPlan401JSONResponse{UnauthorizedJSONResponse: unauthorized}, nil
 	}
-	p, err := h.svc.Start(ctx, u.ID, req.ProjectId, true)
+	p, err := h.svc.Start(ctx, u.ID, req.ProjectId, true, nil)
 	if body, ok := errorBody(err, errProject, errPlan); ok {
 		return api.RetryPlan404JSONResponse{NotFoundJSONResponse: api.NotFoundJSONResponse(body)}, nil
 	}

@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import {type FormEvent, useEffect, useRef, useState} from 'react';
 
-import {getGetPlanQueryKey, useCreatePlan} from '@API/Proxy/endpoints/plan/plan';
+import {getGetPlanQueryKey} from '@API/Proxy/endpoints/plan/plan';
 import {
   getGetProjectQueryKey,
   getListProjectsQueryKey,
@@ -26,7 +26,7 @@ import {
 } from '@API/Proxy/endpoints/projects/projects';
 import {getGetTodayQueryKey} from '@API/Proxy/endpoints/today/today';
 import type {Plan, PriorityLevel, Project} from '@API/Proxy/types';
-import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
+import {PlanSetupCard} from '@Plan/components/PlanSetupCard';
 import {
   HIGH_IMPORTANCE_BADGE,
   HIGH_URGENCY_BADGE,
@@ -49,6 +49,7 @@ export type ProjectHeaderProps = {
   project: Project;
   hasCompletedAssessment?: boolean;
   canRebuildPlan?: boolean;
+  completedSteps?: number;
   onPlanCreated?: (plan: Plan, headers: Headers) => void;
 };
 
@@ -56,6 +57,7 @@ export const ProjectHeader = ({
   project,
   hasCompletedAssessment = false,
   canRebuildPlan = false,
+  completedSteps = 0,
   onPlanCreated
 }: ProjectHeaderProps) => {
   const navigate = useNavigate();
@@ -84,21 +86,6 @@ export const ProjectHeader = ({
 
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
-  const rebuildPlan = useCreatePlan({
-    mutation: {
-      onSuccess: async (res) => {
-        if (res.status === 202) {
-          onPlanCreated?.(res.data, res.headers);
-          setIsRebuildOpen(false);
-          await Promise.all([
-            queryClient.invalidateQueries({queryKey: getGetTodayQueryKey()}),
-            queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(project.id)}),
-            queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()})
-          ]);
-        }
-      }
-    }
-  });
 
   useEffect(() => {
     if (isEditingTitle) {
@@ -301,7 +288,6 @@ export const ProjectHeader = ({
               role="menuitem"
               onClick={() => {
                 setIsMenuOpen(false);
-                rebuildPlan.reset();
                 setIsRebuildOpen(true);
               }}
               className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-ink transition hover:bg-paper"
@@ -512,35 +498,24 @@ export const ProjectHeader = ({
       {/* Confirm rebuild plan dialog */}
       <Dialog
         isOpen={isRebuildOpen}
-        onOpenChange={(open) => {
-          if (!open) rebuildPlan.reset();
-          setIsRebuildOpen(open);
-        }}
-        title="ساختن دوباره‌ی برنامه؟"
-        description="برنامه‌ی فعلی جایگزین می‌شود و پیشرفت قدم‌های انجام‌شده از صفر شروع خواهد شد."
+        onOpenChange={setIsRebuildOpen}
+        title="تنظیم زمان و ساختن دوبارهٔ برنامه"
+        description="می‌توانی زمان روزانه، روزهای هفته، تاریخ پایان یا حالت پوشش سرفصل‌ها را قبل از بازسازی تغییر دهی."
       >
-        {rebuildPlan.error && <PlanErrorAlert error={rebuildPlan.error} projectId={project.id} />}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="md"
-            isDisabled={rebuildPlan.isPending}
-            onPress={() => setIsRebuildOpen(false)}
-          >
-            انصراف
-          </Button>
-          <Button
-            type="button"
-            variant="accent"
-            size="md"
-            isDisabled={rebuildPlan.isPending}
-            onPress={() => rebuildPlan.mutate({projectId: project.id})}
-          >
-            {rebuildPlan.isPending && <Loader2 className="size-4 animate-spin" />}
-            بله، دوباره بساز
-          </Button>
-        </div>
+        <PlanSetupCard
+          projectId={project.id}
+          initialDailyMinutes={project.dailyMinutes}
+          initialStudyDaysPerWeek={project.studyDaysPerWeek}
+          initialTargetDate={project.targetDate}
+          isRebuild
+          completedSteps={completedSteps}
+          compact
+          onCancel={() => setIsRebuildOpen(false)}
+          onCreated={(created) => {
+            onPlanCreated?.(created, new Headers());
+            setIsRebuildOpen(false);
+          }}
+        />
       </Dialog>
 
       {/* Confirm delete project dialog */}

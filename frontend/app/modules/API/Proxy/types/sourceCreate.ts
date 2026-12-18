@@ -9,9 +9,11 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SourceCreateKind } from './sourceCreateKind';
+import type { SourceRole } from './sourceRole';
 
 export interface SourceCreate {
   kind: SourceCreateKind;
+  role?: SourceRole;
   /**
      * Required for kind=url; http(s) only
      * @maxLength 2000

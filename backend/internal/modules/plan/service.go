@@ -3,6 +3,7 @@ package plan
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -17,8 +18,11 @@ import (
 
 	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
+	"github.com/mahtifarahani/hanichi/backend/internal/assess"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/planning"
+	"github.com/mahtifarahani/hanichi/backend/internal/roadmap"
 )
 
 const (
@@ -44,7 +48,11 @@ var (
 	errAssessment      = &apiError{"assessment_incomplete", "ابتدا سنجش سطح پروژه را کامل کنید."}
 	errGenerating      = &apiError{"plan_generating", "برنامه در حال ساخت است؛ کمی صبر کنید."}
 	errWrongStage      = &apiError{"wrong_stage", "فقط برنامهٔ ناموفق را می‌توان دوباره امتحان کرد."}
+	errRestoreStage    = &apiError{"wrong_stage", "برنامهٔ قبلی قابل بازیابی وجود ندارد."}
 	errRetryAssessment = &apiError{"wrong_stage", "پیش از تلاش دوباره، سنجش سطح پروژه را کامل کنید."}
+	errSourcesPending  = &apiError{"sources_processing", "منبع‌ها هنوز در حال پردازش‌اند؛ کمی صبر کنید تا آماده شوند."}
+	errSharedInTeam    = &apiError{"plan_shared_in_team", "این برنامه با گروه به اشتراک گذاشته شده است؛ به‌جای بازسازی کامل، گام‌ها را مستقیماً ویرایش کنید."}
+	errInvalidSchedule = &apiError{"invalid_schedule", "تنظیمات زمان مطالعه یا حالت پوشش معتبر نیست."}
 	errNotLesson       = &apiError{"not_a_lesson", "این کار از نوع درس نیست."}
 	errTimezone        = &apiError{"invalid_timezone", "منطقهٔ زمانی معتبر نیست."}
 	errStrongKey       = &apiError{"ai_not_configured", "برای مدل قوی هنوز کلیدی تنظیم نشده است؛ کلید API خودتان را وارد کنید."}
@@ -115,6 +123,11 @@ func (s *Service) planView(ctx context.Context, q *sqlc.Queries, row sqlc.Plan) 
 	out := planSummary(row)
 	userID := row.UserID
 	if row.Status != "ready" {
+		hasPrev, err := q.HasPlanSteps(ctx, sqlc.HasPlanStepsParams{PlanID: row.ID, UserID: userID})
+		if err != nil {
+			return out, err
+		}
+		out.HasPreviousPlan = hasPrev
 		return out, nil
 	}
 	plans, err := loadSteps(ctx, q, userID, []uuid.UUID{row.ID})
@@ -137,7 +150,7 @@ func (s *Service) planView(ctx context.Context, q *sqlc.Queries, row sqlc.Plan) 
 		}
 	}
 	if out.RemainingMinutes > 0 {
-		minutes, err := DailyMinutes(ctx, q, userID)
+		minutes, daysPerWeek, _, err := ProjectSchedule(ctx, q, userID, row.ProjectID)
 		if err != nil {
 			return out, err
 		}
@@ -145,14 +158,151 @@ func (s *Service) planView(ctx context.Context, q *sqlc.Queries, row sqlc.Plan) 
 		if err != nil {
 			return out, err
 		}
-		out.EstimatedFinish = EstimatedFinish(s.now().In(loc), out.RemainingMinutes, minutes)
+		out.EstimatedFinish = EstimatedFinishWithSchedule(s.now().In(loc), out.RemainingMinutes, minutes, daysPerWeek)
 	}
 	return out, nil
 }
 
-func (s *Service) Start(ctx context.Context, userID, projectID uuid.UUID, retry bool) (api.Plan, error) {
+// FeasibilityParams carries optional live preview overrides from query parameters.
+type FeasibilityParams struct {
+	DailyMinutes     *int
+	StudyDaysPerWeek *int
+	TargetDate       *openapi.Date
+	ClearTargetDate  bool
+	Timezone         string
+}
+
+// Feasibility computes a deterministic study-time and scope estimate (0 AI calls).
+func (s *Service) Feasibility(ctx context.Context, userID, projectID uuid.UUID, params FeasibilityParams) (api.PlanFeasibility, error) {
+	zone := defaultZone
+	if params.Timezone != "" {
+		zone = params.Timezone
+	}
+	loc, err := time.LoadLocation(zone)
+	if err != nil || zone == "Local" {
+		return api.PlanFeasibility{}, errTimezone
+	}
+	if params.DailyMinutes != nil && (*params.DailyMinutes < 15 || *params.DailyMinutes > 360) {
+		return api.PlanFeasibility{}, errInvalidSchedule
+	}
+	if params.StudyDaysPerWeek != nil && (*params.StudyDaysPerWeek < 1 || *params.StudyDaysPerWeek > 7) {
+		return api.PlanFeasibility{}, errInvalidSchedule
+	}
+
+	var out api.PlanFeasibility
+	err = s.readSnapshot(ctx, func(q *sqlc.Queries) error {
+		goal, err := q.GetProjectGoal(ctx, sqlc.GetProjectGoalParams{ID: projectID, UserID: userID})
+		if err != nil {
+			return missing(err, errProject)
+		}
+		daily, daysPerWk, target, err := ProjectSchedule(ctx, q, userID, projectID)
+		if err != nil {
+			return err
+		}
+		if params.DailyMinutes != nil {
+			daily = *params.DailyMinutes
+		}
+		if params.StudyDaysPerWeek != nil {
+			daysPerWk = *params.StudyDaysPerWeek
+		}
+		if params.ClearTargetDate {
+			target = nil
+		} else if params.TargetDate != nil && !params.TargetDate.Time.IsZero() {
+			t := params.TargetDate.Time
+			target = &t
+		}
+
+		// Load roadmap (explicit roadmap source, legacy structured text source, or structured goal).
+		var parsedRoadmap *roadmap.ParsedRoadmap
+		rmDocs, err := q.ListRoadmapDocuments(ctx, sqlc.ListRoadmapDocumentsParams{ProjectID: projectID, UserID: userID})
+		if err != nil {
+			return err
+		}
+		for _, d := range rmDocs {
+			if d.Role != "roadmap" && d.CharCount > 40000 {
+				continue
+			}
+			p := roadmap.Parse(d.Content)
+			if p.HasStructure {
+				parsedRoadmap = &p
+				break
+			}
+		}
+		if parsedRoadmap == nil {
+			if p := roadmap.Parse(goal.Goal); p.HasStructure {
+				parsedRoadmap = &p
+			}
+		}
+
+		// Load reference document char counts.
+		refDocs, err := q.ListPlanningDocuments(ctx, sqlc.ListPlanningDocumentsParams{ProjectID: projectID, UserID: userID})
+		if err != nil {
+			return err
+		}
+		refChars := 0
+		for _, d := range refDocs {
+			refChars += int(d.CharCount)
+		}
+
+		// Load assessment concepts when present.
+		var concepts []planning.Concept
+		asm, err := q.GetAssessmentByProject(ctx, sqlc.GetAssessmentByProjectParams{ProjectID: projectID, UserID: userID})
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err == nil && asm.ID != uuid.Nil {
+			rows, err := q.ListAssessmentConcepts(ctx, sqlc.ListAssessmentConceptsParams{AssessmentID: asm.ID, UserID: userID})
+			if err != nil {
+				return err
+			}
+			concepts = make([]planning.Concept, 0, len(rows))
+			for i, r := range rows {
+				est := 60
+				if r.EstMinutes.Valid {
+					est = int(r.EstMinutes.Int32)
+				}
+				concepts = append(concepts, planning.Concept{
+					Key:               assess.Key(i),
+					Title:             r.Title,
+					EstMinutes:        est,
+					IsCore:            r.IsCore,
+					Mastery:           r.Mastery.String,
+					MasteryConfidence: r.MasteryConfidence.String,
+					MasterySource:     r.MasterySource,
+				})
+			}
+		}
+
+		res := planning.EstimateFeasibility(planning.FeasibilityInput{
+			Today:            s.now().In(loc),
+			DailyMinutes:     daily,
+			StudyDaysPerWeek: daysPerWk,
+			TargetDate:       target,
+			Roadmap:          parsedRoadmap,
+			Concepts:         concepts,
+			RefDocsChars:     refChars,
+		})
+		out = toAPIFeasibility(res)
+		return nil
+	})
+	return out, err
+}
+
+// Start creates or rebuilds a learning plan. Rebuilds keep previous steps intact until generation succeeds.
+func (s *Service) Start(ctx context.Context, userID, projectID uuid.UUID, retry bool, opts *api.PlanCreateInput) (api.Plan, error) {
 	if _, err := s.q.GetProjectGoal(ctx, sqlc.GetProjectGoalParams{ID: projectID, UserID: userID}); err != nil {
 		return api.Plan{}, missing(err, errProject)
+	}
+	if opts != nil {
+		if opts.DailyMinutes != nil && (*opts.DailyMinutes < 15 || *opts.DailyMinutes > 360) {
+			return api.Plan{}, errInvalidSchedule
+		}
+		if opts.StudyDaysPerWeek != nil && (*opts.StudyDaysPerWeek < 1 || *opts.StudyDaysPerWeek > 7) {
+			return api.Plan{}, errInvalidSchedule
+		}
+		if opts.ScopeMode != nil && !opts.ScopeMode.Valid() {
+			return api.Plan{}, errInvalidSchedule
+		}
 	}
 	if _, err := s.checkStart(ctx, s.q, userID, projectID, retry); err != nil {
 		return api.Plan{}, err
@@ -162,6 +312,7 @@ func (s *Service) Start(ctx context.Context, userID, projectID uuid.UUID, retry 
 	}
 
 	var row sqlc.Plan
+	var hasPrev bool
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
 		if _, err := q.LockProject(ctx, sqlc.LockProjectParams{ID: projectID, UserID: userID}); err != nil {
@@ -171,25 +322,75 @@ func (s *Service) Start(ctx context.Context, userID, projectID uuid.UUID, retry 
 		if err != nil {
 			return err
 		}
+		if !retry && opts != nil && (opts.DailyMinutes != nil || opts.StudyDaysPerWeek != nil || opts.TargetDate != nil || (opts.ClearTargetDate != nil && *opts.ClearTargetDate)) {
+			sched := sqlc.UpdateProjectScheduleParams{ID: projectID, UserID: userID}
+			if opts.DailyMinutes != nil {
+				sched.DailyMinutes = pgtype.Int4{Int32: int32(*opts.DailyMinutes), Valid: true}
+			}
+			if opts.StudyDaysPerWeek != nil {
+				sched.StudyDaysPerWeek = pgtype.Int4{Int32: int32(*opts.StudyDaysPerWeek), Valid: true}
+			}
+			if opts.ClearTargetDate != nil && *opts.ClearTargetDate {
+				sched.ClearTargetDate = pgtype.Bool{Bool: true, Valid: true}
+			} else if opts.TargetDate != nil && !opts.TargetDate.Time.IsZero() {
+				t := opts.TargetDate.Time
+				sched.TargetDate = &t
+			}
+			if err := q.UpdateProjectSchedule(ctx, sched); err != nil {
+				return err
+			}
+		}
+
+		scopeMode := pgtype.Text{String: planning.ScopeFull, Valid: true}
+		if opts != nil && opts.ScopeMode != nil && *opts.ScopeMode != "" {
+			scopeMode = pgtype.Text{String: string(*opts.ScopeMode), Valid: true}
+		}
+
 		if retry {
 			row, err = q.RestartPlan(ctx, sqlc.RestartPlanParams{ID: old.ID, UserID: userID})
+		} else if old.ID != uuid.Nil {
+			// Non-destructive rebuild: preserve plan ID and previous steps until commitPlan succeeds.
+			row, err = q.BeginPlanRebuild(ctx, sqlc.BeginPlanRebuildParams{ID: old.ID, UserID: userID, ScopeMode: scopeMode})
 		} else {
-			if old.ID != uuid.Nil {
-				if err := q.ArchivePlanStepFeedback(ctx, sqlc.ArchivePlanStepFeedbackParams{PlanID: old.ID, UserID: userID}); err != nil {
-					return err
-				}
-				if err := q.DeletePlan(ctx, sqlc.DeletePlanParams{ID: old.ID, UserID: userID}); err != nil {
-					return err
-				}
-			}
-			row, err = q.CreatePlan(ctx, sqlc.CreatePlanParams{ProjectID: projectID, UserID: userID})
+			row, err = q.CreatePlan(ctx, sqlc.CreatePlanParams{ProjectID: projectID, UserID: userID, ScopeMode: scopeMode})
 		}
+		if err != nil {
+			return err
+		}
+		hasPrev, err = q.HasPlanSteps(ctx, sqlc.HasPlanStepsParams{PlanID: row.ID, UserID: userID})
 		if err != nil {
 			return err
 		}
 		return s.jobs.EnqueuePlan(ctx, tx, jobs.PlanGenerateArgs{PlanID: row.ID, UserID: userID, Generation: row.UpdatedAt})
 	})
-	return planSummary(row), err
+	out := planSummary(row)
+	out.HasPreviousPlan = hasPrev
+	return out, err
+}
+
+// RestorePrevious recovers the prior ready plan if a rebuild attempt failed.
+func (s *Service) RestorePrevious(ctx context.Context, userID, projectID uuid.UUID) (api.Plan, error) {
+	var out api.Plan
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		if _, err := q.LockProject(ctx, sqlc.LockProjectParams{ID: projectID, UserID: userID}); err != nil {
+			return missing(err, errProject)
+		}
+		old, err := q.GetPlanByProject(ctx, sqlc.GetPlanByProjectParams{ProjectID: projectID, UserID: userID})
+		if err != nil {
+			return missing(err, errPlan)
+		}
+		restored, err := q.RestorePreviousPlan(ctx, sqlc.RestorePreviousPlanParams{ID: old.ID, UserID: userID})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errRestoreStage
+		}
+		if err != nil {
+			return err
+		}
+		out, err = s.planView(ctx, q, restored)
+		return err
+	})
+	return out, err
 }
 
 func (s *Service) checkStart(ctx context.Context, q *sqlc.Queries, userID, projectID uuid.UUID, retry bool) (sqlc.Plan, error) {
@@ -197,6 +398,11 @@ func (s *Service) checkStart(ctx context.Context, q *sqlc.Queries, userID, proje
 	if !retry {
 		if err := requireCompletedAssessment(ctx, q, userID, projectID, errAssessment); err != nil {
 			return old, err
+		}
+		if n, err := q.CountProjectSourcesInProgress(ctx, sqlc.CountProjectSourcesInProgressParams{ProjectID: projectID, UserID: userID}); err != nil {
+			return old, err
+		} else if n > 0 {
+			return old, errSourcesPending
 		}
 	}
 	old, err := q.GetPlanByProject(ctx, sqlc.GetPlanByProjectParams{ProjectID: projectID, UserID: userID})
@@ -212,6 +418,15 @@ func (s *Service) checkStart(ctx context.Context, q *sqlc.Queries, userID, proje
 		}
 		// The learner could have restarted the assessment since the first plan attempt.
 		return old, requireCompletedAssessment(ctx, q, userID, projectID, errRetryAssessment)
+	}
+	if old.ID != uuid.Nil {
+		shared, err := q.IsPlanSharedInTeam(ctx, old.ID)
+		if err != nil {
+			return old, err
+		}
+		if shared {
+			return old, errSharedInTeam
+		}
 	}
 	if old.Status == "generating" {
 		if s.now().Sub(old.UpdatedAt) < stuckAfter {
@@ -440,20 +655,138 @@ func DailyMinutes(ctx context.Context, q *sqlc.Queries, userID uuid.UUID) (int, 
 	return int(p.DailyMinutes), nil
 }
 
-// EstimatedFinish applies the daily study budget starting on the supplied local day.
+// ProjectSchedule resolves a project's effective (dailyMinutes, studyDaysPerWeek, targetDate),
+// falling back to learner_profiles and defaults (30 min, 7 days/week for legacy rows).
+func ProjectSchedule(ctx context.Context, q *sqlc.Queries, userID, projectID uuid.UUID) (int, int, *time.Time, error) {
+	daily := defaultMinutes
+	daysPerWeek := 7
+	var target *time.Time
+
+	p, err := q.GetLearnerProfile(ctx, userID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, 0, nil, err
+	}
+	if err == nil {
+		if p.DailyMinutes > 0 {
+			daily = int(p.DailyMinutes)
+		}
+		if p.Deadline != nil {
+			t := *p.Deadline
+			target = &t
+		}
+	}
+	g, err := q.GetProjectGoal(ctx, sqlc.GetProjectGoalParams{ID: projectID, UserID: userID})
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return 0, 0, nil, err
+	}
+	if err == nil {
+		if g.DailyMinutes.Valid && g.DailyMinutes.Int32 >= 15 {
+			daily = int(g.DailyMinutes.Int32)
+		}
+		if g.StudyDaysPerWeek.Valid && g.StudyDaysPerWeek.Int32 >= 1 && g.StudyDaysPerWeek.Int32 <= 7 {
+			daysPerWeek = int(g.StudyDaysPerWeek.Int32)
+		}
+		if g.TargetDate != nil {
+			t := *g.TargetDate
+			target = &t
+		}
+	}
+	return daily, daysPerWeek, target, nil
+}
+
+// EstimatedFinish applies the daily study budget starting on the supplied local day (7 days/week).
 func EstimatedFinish(today time.Time, remaining, dailyMinutes int) *openapi.Date {
+	return EstimatedFinishWithSchedule(today, remaining, dailyMinutes, 7)
+}
+
+// EstimatedFinishWithSchedule projects finish date respecting studyDaysPerWeek (1..7).
+func EstimatedFinishWithSchedule(today time.Time, remaining, dailyMinutes, studyDaysPerWeek int) *openapi.Date {
 	if remaining <= 0 {
 		return nil
 	}
-	return &openapi.Date{Time: today.AddDate(0, 0, (remaining-1)/dailyMinutes)}
+	if dailyMinutes <= 0 {
+		dailyMinutes = defaultMinutes
+	}
+	sessions := (remaining + dailyMinutes - 1) / dailyMinutes
+	span := planning.CalendarSpanForSessions(sessions, studyDaysPerWeek)
+	return &openapi.Date{Time: today.AddDate(0, 0, span)}
+}
+
+func toAPIFeasibility(f planning.FeasibilityResult) api.PlanFeasibility {
+	out := api.PlanFeasibility{
+		Status:                    api.FeasibilityStatus(f.Status),
+		EffectiveDailyMinutes:     f.EffectiveDailyMinutes,
+		EffectiveStudyDaysPerWeek: f.EffectiveStudyDaysPerWk,
+		RequiredMinutesMin:        f.RequiredMinutesMin,
+		RequiredMinutesMax:        f.RequiredMinutesMax,
+		AvailableMinutes:          f.AvailableMinutes,
+		EstimatedSessions:         f.EstimatedSessions,
+		EstimatedWeeksMin:         f.EstimatedWeeksMin,
+		EstimatedWeeksMax:         f.EstimatedWeeksMax,
+		CoveragePercent:           f.CoveragePercent,
+		RecommendedDailyMinutes:   f.RecommendedDailyMinutes,
+		SuggestedScopeMode:        api.ScopeMode(f.SuggestedScopeMode),
+		RoadmapDetected:           f.RoadmapDetected,
+		RoadmapPhasesCount:        f.RoadmapPhasesCount,
+		TotalConceptsCount:        f.TotalConceptsCount,
+		SolidConceptsCount:        f.SolidConceptsCount,
+	}
+	if f.EffectiveTargetDate != nil {
+		out.EffectiveTargetDate = &openapi.Date{Time: *f.EffectiveTargetDate}
+	}
+	if f.RecommendedTargetDate != nil {
+		out.RecommendedTargetDate = &openapi.Date{Time: *f.RecommendedTargetDate}
+	}
+	if f.RoadmapTitle != "" {
+		out.RoadmapTitle = &f.RoadmapTitle
+	}
+	if f.RoadmapDurationHint != "" {
+		out.RoadmapDurationHint = &f.RoadmapDurationHint
+	}
+	return out
 }
 
 func planSummary(row sqlc.Plan) api.Plan {
-	return api.Plan{
-		Id: row.ID, ProjectId: row.ProjectID, Status: api.PlanStatus(row.Status),
+	scopeMode := api.ScopeMode(row.ScopeMode)
+	if scopeMode == "" {
+		scopeMode = api.ScopeModeFull
+	}
+	out := api.Plan{
+		Id: row.ID, ProjectId: row.ProjectID, Status: api.PlanStatus(row.Status), ScopeMode: scopeMode,
 		Error: textPointer(row.Error), Overview: textPointer(row.Overview),
 		CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt, Steps: []api.PlanStep{},
+		DeferredTopics: []api.DeferredTopic{}, RecommendedResources: []api.RecommendedResource{},
 	}
+	if len(row.PlanMeta) > 0 {
+		var meta planning.PlanMeta
+		if json.Unmarshal(row.PlanMeta, &meta) == nil {
+			for _, d := range meta.DeferredTopics {
+				item := api.DeferredTopic{Title: d.Title}
+				if d.PhaseTitle != "" {
+					p := d.PhaseTitle
+					item.PhaseTitle = &p
+				}
+				if d.Reason != "" {
+					r := d.Reason
+					item.Reason = &r
+				}
+				out.DeferredTopics = append(out.DeferredTopics, item)
+			}
+			for _, r := range meta.RecommendedResources {
+				item := api.RecommendedResource{Title: r.Title}
+				if r.Note != "" {
+					n := r.Note
+					item.Note = &n
+				}
+				if r.URL != "" {
+					u := r.URL
+					item.Url = &u
+				}
+				out.RecommendedResources = append(out.RecommendedResources, item)
+			}
+		}
+	}
+	return out
 }
 
 func loadSteps(ctx context.Context, q *sqlc.Queries, userID uuid.UUID, planIDs []uuid.UUID) (map[uuid.UUID][]api.PlanStep, error) {
@@ -485,7 +818,11 @@ func loadSteps(ctx context.Context, q *sqlc.Queries, userID uuid.UUID, planIDs [
 		step := api.PlanStep{
 			Id: row.ID, Position: int(row.Position), Title: row.Title, Summary: row.Summary,
 			Status: api.Todo, CompletedAt: row.CompletedAt, ConceptIds: row.ConceptIds, Tasks: byStep[row.ID],
-			Feedback: feedbackByStep[row.ID],
+			Feedback: feedbackByStep[row.ID], PhaseTitle: textPointer(row.PhaseTitle),
+		}
+		if row.PhaseIndex.Valid {
+			pi := int(row.PhaseIndex.Int32)
+			step.PhaseIndex = &pi
 		}
 		if step.Tasks == nil {
 			step.Tasks = []api.PlanTask{}

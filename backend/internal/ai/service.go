@@ -244,11 +244,13 @@ func (s *Service) Complete(ctx context.Context, userID uuid.UUID, t Tier, req Re
 		}
 		return Response{}, ErrNotConfigured
 	case SourceDefault:
-		if err := s.reserve(ctx, userID, t, day); err != nil {
-			if mode == "auto" && errors.Is(err, ErrQuotaExceeded) {
-				return s.completeWithAgent(ctx, userID, t, req)
+		if !req.BatchContinuation {
+			if err := s.reserve(ctx, userID, t, day); err != nil {
+				if mode == "auto" && errors.Is(err, ErrQuotaExceeded) {
+					return s.completeWithAgent(ctx, userID, t, req)
+				}
+				return Response{}, err
 			}
-			return Response{}, err
 		}
 		d := s.cfg.Defaults[t]
 		setting = Setting{Kind: d.Kind, Model: d.Model, BaseURL: d.BaseURL, APIKey: d.APIKey}

@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/assess"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/jobs"
+	"github.com/mahtifarahani/hanichi/backend/internal/roadmap"
 )
 
 // StuckAfter is how long a background stage may stay unchanged before the assessment may be restarted.
@@ -205,11 +207,138 @@ func (s *Service) lockStage(ctx context.Context, q *sqlc.Queries, userID, projec
 	return a, nil
 }
 
-// SubmitSelfCheck saves the learner's rating of every concept and starts writing the questions.
-func (s *Service) SubmitSelfCheck(ctx context.Context, userID, projectID uuid.UUID, in api.SelfCheckInput) (api.Assessment, error) {
+// Skip creates a completed beginner assessment without running any AI calls.
+// When the project already has a ready roadmap source, concepts are populated deterministically
+// from the roadmap's phases so plan feasibility and setup immediately reflect the full structure.
+func (s *Service) Skip(ctx context.Context, userID, projectID uuid.UUID) (api.Assessment, error) {
 	if err := s.requireProject(ctx, userID, projectID); err != nil {
 		return api.Assessment{}, err
 	}
+	if old, err := s.q.GetAssessmentByProject(ctx, sqlc.GetAssessmentByProjectParams{ProjectID: projectID, UserID: userID}); err == nil {
+		if isRunning(old, s.now()) {
+			return api.Assessment{}, errRunning
+		}
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return api.Assessment{}, err
+	}
+	if n, err := s.q.CountProjectSourcesInProgress(ctx, sqlc.CountProjectSourcesInProgressParams{ProjectID: projectID, UserID: userID}); err != nil {
+		return api.Assessment{}, err
+	} else if n > 0 {
+		return api.Assessment{}, errProcessing
+	}
+
+	// Best-effort deterministic roadmap concept synthesis (0 AI calls).
+	var synthesized []roadmap.SynthesizedConcept
+	var gaps []string
+	if docs, err := s.q.ListRoadmapDocuments(ctx, sqlc.ListRoadmapDocumentsParams{ProjectID: projectID, UserID: userID}); err == nil {
+		for _, d := range docs {
+			if d.Role != "roadmap" && d.CharCount > 40000 {
+				continue
+			}
+			parsed := roadmap.Parse(d.Content)
+			if parsed.HasStructure {
+				synthesized = roadmap.SynthesizeConcepts(parsed)
+				for _, ph := range parsed.Phases {
+					if len(gaps) < 6 {
+						gaps = append(gaps, ph.Title)
+					}
+				}
+				break
+			}
+		}
+	}
+
+	ids := make([]uuid.UUID, len(synthesized))
+	for i := range ids {
+		ids[i] = uuid.New()
+	}
+	var startID *uuid.UUID
+	if len(ids) > 0 {
+		id := ids[0]
+		startID = &id
+	}
+	summary := "مسیرت از صفر و بدون آزمون شروع می‌شود. برنامه از پایه و مرحله‌به‌مرحله چیده می‌شود و هر زمان خواستی می‌توانی تعیین سطح را انجام دهی."
+	rawResult, err := json.Marshal(struct {
+		Level          string     `json:"level"`
+		Summary        string     `json:"summary"`
+		Strengths      []string   `json:"strengths"`
+		Gaps           []string   `json:"gaps"`
+		StartConceptID *uuid.UUID `json:"startConceptId"`
+	}{
+		Level: "beginner", Summary: summary, Strengths: []string{}, Gaps: nonNil(gaps), StartConceptID: startID,
+	})
+	if err != nil {
+		return api.Assessment{}, err
+	}
+
+	err = s.inTx(ctx, func(q *sqlc.Queries, _ pgx.Tx) error {
+		old, err := q.LockAssessmentByProject(ctx, sqlc.LockAssessmentByProjectParams{ProjectID: projectID, UserID: userID})
+		switch {
+		case err == nil:
+			if isRunning(old, s.now()) {
+				return errRunning
+			}
+			if err := q.DeleteAssessmentByProject(ctx, sqlc.DeleteAssessmentByProjectParams{ProjectID: projectID, UserID: userID}); err != nil {
+				return err
+			}
+		case !errors.Is(err, pgx.ErrNoRows):
+			return err
+		}
+		a, err := q.CreateCompletedAssessment(ctx, sqlc.CreateCompletedAssessmentParams{
+			ProjectID: projectID, UserID: userID, Mode: "skipped_beginner", Result: rawResult,
+		})
+		if err != nil {
+			return err
+		}
+		for i, c := range synthesized {
+			prereqs := make([]uuid.UUID, len(c.Prereqs))
+			for k, p := range c.Prereqs {
+				prereqs[k] = ids[p]
+			}
+			if err := q.InsertAssessmentConcept(ctx, sqlc.InsertAssessmentConceptParams{
+				ID: ids[i], AssessmentID: a.ID, UserID: userID, Position: int32(i + 1),
+				Title: c.Title, Summary: c.Summary, PrerequisiteIds: prereqs,
+				PhaseIndex: pgInt4(c.PhaseIndex), PhaseTitle: pgText(c.PhaseTitle),
+				EstMinutes: pgInt4(c.EstMinutes), IsCore: pgtype.Bool{Bool: c.IsCore, Valid: true},
+			}); err != nil {
+				return err
+			}
+			if _, err := q.SetConceptSelfRating(ctx, sqlc.SetConceptSelfRatingParams{
+				ID: ids[i], AssessmentID: a.ID, UserID: userID, SelfRating: pgText(assess.RatingNone),
+			}); err != nil {
+				return err
+			}
+			if _, err := q.SetConceptMastery(ctx, sqlc.SetConceptMasteryParams{
+				ID: ids[i], AssessmentID: a.ID, UserID: userID,
+				Mastery: pgText("none"), MasteryNote: pgText("شروع از صفر بدون آزمون."),
+				MasteryConfidence: pgText(assess.MasteryConfHigh),
+				MasteryScore:      pgtype.Float8{Float64: 0.05, Valid: true},
+				MasterySource:     pgText(assess.MasterySourceSystem),
+			}); err != nil {
+				return err
+			}
+		}
+		_, err = q.SetProjectStatus(ctx, sqlc.SetProjectStatusParams{ID: projectID, UserID: userID, Status: "assessing"})
+		return err
+	})
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return api.Assessment{}, errRunning
+	}
+	if err != nil {
+		return api.Assessment{}, err
+	}
+	return s.Get(ctx, userID, projectID)
+}
+
+// SubmitSelfCheck saves the learner's rating of every concept.
+// When every concept is rated "none" or skipQuiz is true, the assessment completes immediately
+// with 0 extra AI calls (returning completedNow = true). Otherwise it queues targeted questions.
+func (s *Service) SubmitSelfCheck(ctx context.Context, userID, projectID uuid.UUID, in api.SelfCheckInput) (api.Assessment, bool, error) {
+	if err := s.requireProject(ctx, userID, projectID); err != nil {
+		return api.Assessment{}, false, err
+	}
+	var completedNow bool
 	err := s.inTx(ctx, func(q *sqlc.Queries, tx pgx.Tx) error {
 		a, err := s.lockStage(ctx, q, userID, projectID, "self_check", "الان نوبت خودارزیابی نیست.")
 		if err != nil {
@@ -229,14 +358,18 @@ func (s *Service) SubmitSelfCheck(ctx context.Context, userID, projectID uuid.UU
 		if len(rating) != len(concepts) {
 			return invalid("invalid_ratings", "برای همه‌ی مفهوم‌ها امتیاز بفرستید.")
 		}
+		allNone := len(concepts) > 0
 		for _, c := range concepts {
-			if !rating[c.ID].Valid() {
+			r := rating[c.ID]
+			if !r.Valid() {
 				return invalid("invalid_ratings", "امتیاز یکی از مفهوم‌ها معتبر نیست یا مفهوم ناشناخته است.")
 			}
+			if r != api.SelfRatingNone {
+				allNone = false
+			}
 		}
-		if err := s.preflight(ctx, userID); err != nil {
-			return err
-		}
+		skipQuiz := in.SkipQuiz != nil && *in.SkipQuiz
+
 		for _, c := range concepts {
 			if _, err := q.SetConceptSelfRating(ctx, sqlc.SetConceptSelfRatingParams{
 				ID: c.ID, AssessmentID: a.ID, UserID: userID, SelfRating: pgText(string(rating[c.ID])),
@@ -244,10 +377,188 @@ func (s *Service) SubmitSelfCheck(ctx context.Context, userID, projectID uuid.UU
 				return err
 			}
 		}
+
+		if allNone || skipQuiz {
+			completedNow = true
+			mode := "self_check_only"
+			if allNone {
+				mode = "all_none_completed"
+			}
+			idxByID := make(map[uuid.UUID]int, len(concepts))
+			for i, c := range concepts {
+				idxByID[c.ID] = i
+			}
+			prereqs := make([][]int, len(concepts))
+			results := make([]assess.ConceptMasteryResult, len(concepts))
+			var strengths, gaps []string
+			for i, c := range concepts {
+				for _, pid := range c.PrerequisiteIds {
+					if idx, ok := idxByID[pid]; ok {
+						prereqs[i] = append(prereqs[i], idx)
+					}
+				}
+				rStr := string(rating[c.ID])
+				res := assess.ComputeConceptMastery(rStr, nil)
+				if c.EstMinutes.Valid {
+					res.EstMinutes = int(c.EstMinutes.Int32)
+				}
+				results[i] = res
+
+				var note string
+				switch rStr {
+				case assess.RatingNone:
+					note = "این مفهوم را بلد نبودید و از پایه در برنامه قرار می‌گیرد."
+					if len(gaps) < 5 {
+						gaps = append(gaps, c.Title)
+					}
+				case assess.RatingKnow:
+					note = "بر اساس خودارزیابی شما (بدون آزمون)؛ برای اطمینان یک مرور کوتاه در برنامه می‌آید."
+					if len(strengths) < 5 {
+						strengths = append(strengths, c.Title)
+					}
+				default:
+					note = "بر اساس خودارزیابی شما (آشنایی اولیه) در برنامه پوشش داده می‌شود."
+					if len(gaps) < 5 {
+						gaps = append(gaps, c.Title)
+					}
+				}
+				if _, err := q.SetConceptMastery(ctx, sqlc.SetConceptMasteryParams{
+					ID: c.ID, AssessmentID: a.ID, UserID: userID,
+					Mastery: pgText(res.Mastery), MasteryNote: pgText(note),
+					MasteryConfidence: pgText(res.Confidence),
+					MasteryScore:      pgtype.Float8{Float64: res.Score, Valid: true},
+					MasterySource:     pgText(assess.MasterySourceSystem),
+				}); err != nil {
+					return err
+				}
+			}
+			level := assess.ComputeOverallLevel(results)
+			startIdx := assess.PickStartConcept(results, prereqs)
+			var startID *uuid.UUID
+			if startIdx >= 0 && startIdx < len(concepts) {
+				id := concepts[startIdx].ID
+				startID = &id
+			}
+			summary := "بر اساس خودارزیابی شما برنامه با رویکردی محافظه‌کارانه آماده می‌شود؛ برای مفاهیمی که گفتید بلدید مرور کوتاه در نظر گرفته می‌شود تا چیزی از دست نرود."
+			if allNone {
+				summary = "همهٔ مفاهیم را برای یادگیری از پایه انتخاب کردید؛ بدون نیاز به آزمون اضافه، مستقیم سراغ ساخت برنامه می‌رویم."
+			}
+			rawResult, err := json.Marshal(struct {
+				Level          string     `json:"level"`
+				Summary        string     `json:"summary"`
+				Strengths      []string   `json:"strengths"`
+				Gaps           []string   `json:"gaps"`
+				StartConceptID *uuid.UUID `json:"startConceptId"`
+			}{
+				Level: level, Summary: summary, Strengths: nonNil(strengths), Gaps: nonNil(gaps), StartConceptID: startID,
+			})
+			if err != nil {
+				return err
+			}
+			n, err := q.CompleteAssessmentFromSelfCheck(ctx, sqlc.CompleteAssessmentFromSelfCheckParams{
+				ID: a.ID, UserID: userID, Mode: mode, Result: rawResult,
+			})
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return conflict("wrong_stage", "وضعیت سنجش تغییر کرد؛ دوباره تلاش کنید.")
+			}
+			return nil
+		}
+
+		if err := s.preflight(ctx, userID); err != nil {
+			return err
+		}
 		if err := s.advance(ctx, q, a, "self_check", "questioning"); err != nil {
 			return err
 		}
 		return s.jobs.EnqueueAssess(ctx, tx, jobs.StageQuestioning, userID, a.ID)
+	})
+	if err != nil {
+		return api.Assessment{}, false, err
+	}
+	res, err := s.Get(ctx, userID, projectID)
+	return res, completedNow, err
+}
+
+// OverrideConceptMastery lets a learner manually correct a concept's mastery on a completed
+// assessment (0 AI calls), updating mastery_source='user' and recomputing overall level and startConceptId.
+func (s *Service) OverrideConceptMastery(ctx context.Context, userID, projectID, conceptID uuid.UUID, mastery api.Mastery) (api.Assessment, error) {
+	if err := s.requireProject(ctx, userID, projectID); err != nil {
+		return api.Assessment{}, err
+	}
+	if !mastery.Valid() {
+		return api.Assessment{}, invalid("invalid_mastery", "سطح تسلط معتبر نیست.")
+	}
+	err := s.inTx(ctx, func(q *sqlc.Queries, _ pgx.Tx) error {
+		a, err := s.lockStage(ctx, q, userID, projectID, "completed", "فقط پس از تکمیل سنجش می‌توان سطح مفاهیم را اصلاح کرد.")
+		if err != nil {
+			return err
+		}
+		n, err := q.SetConceptMasteryByUser(ctx, sqlc.SetConceptMasteryByUserParams{
+			ID: conceptID, AssessmentID: a.ID, UserID: userID,
+			Mastery: pgText(string(mastery)), MasteryNote: pgText("تنظیم‌شده توسط شما."),
+		})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return invalid("invalid_concept", "این مفهوم در سنجش فعلی پیدا نشد.")
+		}
+		concepts, err := q.ListAssessmentConcepts(ctx, sqlc.ListAssessmentConceptsParams{AssessmentID: a.ID, UserID: userID})
+		if err != nil {
+			return err
+		}
+		idxByID := make(map[uuid.UUID]int, len(concepts))
+		for i, c := range concepts {
+			idxByID[c.ID] = i
+		}
+		prereqs := make([][]int, len(concepts))
+		results := make([]assess.ConceptMasteryResult, len(concepts))
+		for i, c := range concepts {
+			for _, pid := range c.PrerequisiteIds {
+				if idx, ok := idxByID[pid]; ok {
+					prereqs[i] = append(prereqs[i], idx)
+				}
+			}
+			est := 60
+			if c.EstMinutes.Valid {
+				est = int(c.EstMinutes.Int32)
+			}
+			results[i] = assess.ConceptMasteryResult{
+				Mastery:       c.Mastery.String,
+				Confidence:    c.MasteryConfidence.String,
+				MasterySource: c.MasterySource,
+				EstMinutes:    est,
+			}
+		}
+
+		var stored struct {
+			Level          string     `json:"level"`
+			Summary        string     `json:"summary"`
+			Strengths      []string   `json:"strengths"`
+			Gaps           []string   `json:"gaps"`
+			StartConceptID *uuid.UUID `json:"startConceptId"`
+		}
+		if len(a.Result) > 0 {
+			_ = json.Unmarshal(a.Result, &stored)
+		}
+		stored.Level = assess.ComputeOverallLevel(results)
+		if idx := assess.PickStartConcept(results, prereqs); idx >= 0 && idx < len(concepts) {
+			id := concepts[idx].ID
+			stored.StartConceptID = &id
+		} else {
+			stored.StartConceptID = nil
+		}
+		stored.Strengths = nonNil(stored.Strengths)
+		stored.Gaps = nonNil(stored.Gaps)
+		raw, err := json.Marshal(stored)
+		if err != nil {
+			return err
+		}
+		_, err = q.UpdateAssessmentResult(ctx, sqlc.UpdateAssessmentResultParams{ID: a.ID, UserID: userID, Result: raw})
+		return err
 	})
 	if err != nil {
 		return api.Assessment{}, err
@@ -312,21 +623,31 @@ func normalizeAnswers(questions []sqlc.AssessmentQuestion, in api.AnswersInput) 
 		if _, dup := out[q.ID]; dup {
 			return nil, invalid("invalid_answers", "برای هر سؤال فقط یک پاسخ بفرستید.")
 		}
+		skipped := a.Skipped != nil && *a.Skipped
+		conf := ""
+		if a.Confidence != nil {
+			conf = string(*a.Confidence)
+			if !assess.ValidAnswerConfidence(conf) {
+				return nil, invalid("invalid_answers", "میزان اطمینان پاسخ معتبر نیست.")
+			}
+		}
 		switch {
 		case a.DontKnow:
 			out[q.ID] = assess.Answer{DontKnow: true}
+		case skipped:
+			out[q.ID] = assess.Answer{Skipped: true}
 		case q.Kind == assess.KindSingleChoice:
 			if a.ChoiceIndex == nil || *a.ChoiceIndex < 0 || *a.ChoiceIndex >= len(q.Options) {
 				return nil, invalid("invalid_answers", "گزینه‌ی انتخاب‌شده معتبر نیست.")
 			}
 			c := *a.ChoiceIndex
-			out[q.ID] = assess.Answer{ChoiceIndex: &c}
+			out[q.ID] = assess.Answer{ChoiceIndex: &c, Confidence: conf}
 		default:
 			if a.Text == nil || strings.TrimSpace(*a.Text) == "" {
 				return nil, invalid("invalid_answers", "پاسخ تشریحی نمی‌تواند خالی باشد؛ اگر نمی‌دانید «نمی‌دونم» را بزنید.")
 			}
 			t := strings.TrimSpace(*a.Text)
-			out[q.ID] = assess.Answer{Text: &t}
+			out[q.ID] = assess.Answer{Text: &t, Confidence: conf}
 		}
 	}
 	if len(out) != len(questions) {
@@ -375,8 +696,12 @@ func (s *Service) advance(ctx context.Context, q *sqlc.Queries, a sqlc.Assessmen
 
 func toAPI(a sqlc.Assessment, cs []sqlc.AssessmentConcept, qs []sqlc.AssessmentQuestion) api.Assessment {
 	done := a.Status == "completed"
+	mode := api.AssessmentMode(a.Mode)
+	if mode == "" {
+		mode = api.AssessmentModeFull
+	}
 	out := api.Assessment{
-		Id: a.ID, ProjectId: a.ProjectID, Status: api.AssessmentStatus(a.Status),
+		Id: a.ID, ProjectId: a.ProjectID, Status: api.AssessmentStatus(a.Status), Mode: mode,
 		CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
 		Concepts: make([]api.Concept, 0, len(cs)), Questions: make([]api.AssessmentQuestion, 0, len(qs)),
 	}
@@ -388,11 +713,27 @@ func toAPI(a sqlc.Assessment, cs []sqlc.AssessmentConcept, qs []sqlc.AssessmentQ
 		out.Error = &a.Error.String
 	}
 	for _, c := range cs {
+		src := api.MasterySource(c.MasterySource)
+		if src == "" {
+			src = api.MasterySourceSystem
+		}
 		ac := api.Concept{
 			Id: c.ID, Title: c.Title, Summary: c.Summary, Position: int(c.Position),
+			IsCore: c.IsCore, MasterySource: src,
 			PrerequisiteIds: make([]openapi_types.UUID, len(c.PrerequisiteIds)),
 		}
 		copy(ac.PrerequisiteIds, c.PrerequisiteIds)
+		if c.PhaseIndex.Valid {
+			v := int(c.PhaseIndex.Int32)
+			ac.PhaseIndex = &v
+		}
+		if c.PhaseTitle.Valid {
+			ac.PhaseTitle = &c.PhaseTitle.String
+		}
+		if c.EstMinutes.Valid {
+			v := int(c.EstMinutes.Int32)
+			ac.EstMinutes = &v
+		}
 		if c.Analogy.Valid {
 			ac.Analogy = &c.Analogy.String
 		}
@@ -405,6 +746,10 @@ func toAPI(a sqlc.Assessment, cs []sqlc.AssessmentConcept, qs []sqlc.AssessmentQ
 			ac.Mastery = &m
 			if c.MasteryNote.Valid {
 				ac.MasteryNote = &c.MasteryNote.String
+			}
+			if c.MasteryConfidence.Valid {
+				mc := api.MasteryConfidence(c.MasteryConfidence.String)
+				ac.MasteryConfidence = &mc
 			}
 		}
 		out.Concepts = append(out.Concepts, ac)
@@ -443,7 +788,16 @@ func toAPIQuestion(q sqlc.AssessmentQuestion, done bool) api.AssessmentQuestion 
 	if len(q.Answer) > 0 {
 		var a assess.Answer
 		if json.Unmarshal(q.Answer, &a) == nil {
-			out.Answer = &api.QuestionAnswer{ChoiceIndex: a.ChoiceIndex, Text: a.Text, DontKnow: a.DontKnow}
+			qa := &api.QuestionAnswer{ChoiceIndex: a.ChoiceIndex, Text: a.Text, DontKnow: a.DontKnow}
+			if a.Skipped {
+				s := true
+				qa.Skipped = &s
+			}
+			if a.Confidence != "" {
+				c := api.AnswerConfidence(a.Confidence)
+				qa.Confidence = &c
+			}
+			out.Answer = qa
 		}
 	}
 	if done && q.Score.Valid {

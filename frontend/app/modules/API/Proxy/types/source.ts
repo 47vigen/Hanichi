@@ -9,11 +9,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SourceKind } from './sourceKind';
+import type { SourceRole } from './sourceRole';
 import type { SourceStatus } from './sourceStatus';
 
 export interface Source {
   id: string;
   kind: SourceKind;
+  role: SourceRole;
   title: string;
   /** @nullable */
   url?: string | null;

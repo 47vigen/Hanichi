@@ -156,6 +156,7 @@ function ProjectDetailPage() {
         project={project}
         hasCompletedAssessment={assessment?.status === 'completed'}
         canRebuildPlan={Boolean(plan && assessment?.status === 'completed' && plan.status !== 'generating')}
+        completedSteps={plan?.completedSteps ?? 0}
         onPlanCreated={setPlanData}
       />
 
@@ -183,6 +184,9 @@ function ProjectDetailPage() {
             <ProjectNextAction
               projectId={project.id}
               projectGoal={project.goal}
+              projectDailyMinutes={project.dailyMinutes}
+              projectStudyDaysPerWeek={project.studyDaysPerWeek}
+              projectTargetDate={project.targetDate}
               sources={project.sources}
               hasProcessingSources={hasProcessingSources}
               assessment={assessment}

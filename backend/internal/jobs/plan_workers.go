@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/assess"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
 	"github.com/mahtifarahani/hanichi/backend/internal/planning"
+	"github.com/mahtifarahani/hanichi/backend/internal/roadmap"
 )
 
 type PlanGenerateArgs struct {
@@ -116,9 +118,16 @@ func (r *PlanningRunner) generatePlan(ctx context.Context, plan sqlc.Plan) error
 	}
 	concepts := make([]planning.Concept, 0, len(rows))
 	for _, row := range rows {
+		est := 60
+		if row.EstMinutes.Valid {
+			est = int(row.EstMinutes.Int32)
+		}
 		concept := planning.Concept{
 			Key: keys[row.ID], Title: row.Title, Summary: row.Summary, SelfRating: row.SelfRating.String,
-			Mastery: row.Mastery.String, MasteryNote: row.MasteryNote.String, Analogy: row.Analogy.String,
+			PhaseIndex: int(row.PhaseIndex.Int32), PhaseTitle: row.PhaseTitle.String,
+			EstMinutes: est, IsCore: row.IsCore,
+			Mastery: row.Mastery.String, MasteryConfidence: row.MasteryConfidence.String,
+			MasterySource: row.MasterySource, MasteryNote: row.MasteryNote.String, Analogy: row.Analogy.String,
 		}
 		for _, id := range row.PrerequisiteIds {
 			if key, ok := keys[id]; ok {
@@ -137,27 +146,153 @@ func (r *PlanningRunner) generatePlan(ctx context.Context, plan sqlc.Plan) error
 	}
 	documents := make([]planning.Document, 0, len(docRows))
 	documentIDs := make(map[int]uuid.UUID, len(docRows))
+	refChars := 0
 	for _, row := range docRows {
 		documents = append(documents, planning.Document{
 			Position: int(row.Position), Title: row.Title, CharCount: int(row.CharCount),
 			Lang: row.Lang.String, URL: row.Url.String, Headings: row.Headings,
 		})
 		documentIDs[int(row.Position)] = row.ID
+		refChars += int(row.CharCount)
 	}
+
+	parsedRoadmap, err := r.loadRoadmap(ctx, userID, projectID, goal.Goal)
+	if err != nil {
+		return err
+	}
+
 	tehran, err := time.LoadLocation("Asia/Tehran")
 	if err != nil {
 		return err
 	}
+	today := plan.UpdatedAt.In(tehran)
+
+	// Apply per-project schedule overrides onto profile.
+	daily := profile.DailyMinutes
+	if daily < 15 {
+		daily = planning.DefaultDailyMinutes
+	}
+	if goal.DailyMinutes.Valid && goal.DailyMinutes.Int32 >= 15 {
+		daily = int(goal.DailyMinutes.Int32)
+	}
+	profile.DailyMinutes = daily
+
+	daysPerWeek := planning.DefaultDaysPerWeek
+	if goal.StudyDaysPerWeek.Valid && goal.StudyDaysPerWeek.Int32 >= 1 && goal.StudyDaysPerWeek.Int32 <= 7 {
+		daysPerWeek = int(goal.StudyDaysPerWeek.Int32)
+	}
+	var targetDate *time.Time
+	if goal.TargetDate != nil {
+		t := *goal.TargetDate
+		targetDate = &t
+		profile.Deadline = t.Format(time.DateOnly)
+	} else if profile.Deadline != "" {
+		if parsed, parseErr := time.Parse(time.DateOnly, profile.Deadline); parseErr == nil {
+			targetDate = &parsed
+		}
+	}
+
+	scopeMode := plan.ScopeMode
+	if scopeMode == "" {
+		scopeMode = planning.ScopeFull
+	}
+	feas := planning.EstimateFeasibility(planning.FeasibilityInput{
+		Today:            today,
+		DailyMinutes:     daily,
+		StudyDaysPerWeek: daysPerWeek,
+		TargetDate:       targetDate,
+		Roadmap:          parsedRoadmap,
+		Concepts:         concepts,
+		RefDocsChars:     refChars,
+	})
+	targetSessions := planning.TargetSessionsForScope(feas, scopeMode)
+
+	var phases []roadmap.Phase
+	phaseTitles := map[int]string{}
+	if parsedRoadmap != nil && parsedRoadmap.HasStructure {
+		phases = parsedRoadmap.Phases
+		for _, ph := range phases {
+			phaseTitles[ph.Index] = ph.Title
+		}
+	}
+	batches := planning.BuildBatches(targetSessions, phases)
+
+	// Determine which phases are non-mastered (required unless scopeMode is core_first).
+	phaseMastered := map[int]bool{}
+	phaseHasConcept := map[int]bool{}
+	for _, c := range concepts {
+		if c.PhaseIndex <= 0 {
+			continue
+		}
+		if !phaseHasConcept[c.PhaseIndex] {
+			phaseHasConcept[c.PhaseIndex] = true
+			phaseMastered[c.PhaseIndex] = true
+		}
+		if !assess.IsMasteredForSkip(c.Mastery, c.MasteryConfidence, c.MasterySource) {
+			phaseMastered[c.PhaseIndex] = false
+		}
+	}
+	requiredForBatch := func(b planning.BatchSpec) []int {
+		if scopeMode == planning.ScopeCoreFirst || len(b.PhaseIndices) == 0 {
+			return nil
+		}
+		var req []int
+		for _, idx := range b.PhaseIndices {
+			if phaseHasConcept[idx] && phaseMastered[idx] {
+				continue
+			}
+			req = append(req, idx)
+		}
+		return req
+	}
+
 	feedback, err := planning.LoadRecentFeedback(ctx, r.Queries, userID, projectID)
 	if err != nil {
 		return err
 	}
 	preferences := planning.PlanPreferences{Urgency: goal.Urgency, Importance: goal.Importance, RecentStepFeedback: feedback}
+	dateStr := today.Format(time.DateOnly)
+
+	// Batch 1 (or single-call plan when targetSessions <= 36).
+	b1 := batches[0]
+	b1Max := min(planning.MaxSteps, max(b1.TargetSteps+8, 12))
+	if len(batches) == 1 {
+		b1Max = planning.MaxSteps
+	}
+	b1Budget := &planning.PlanBudget{
+		DailyMinutes:      daily,
+		StudyDaysPerWeek:  daysPerWeek,
+		TargetDate:        profile.Deadline,
+		ScopeMode:         scopeMode,
+		FeasibilityStatus: feas.Status,
+		TargetSessions:    b1.TargetSteps,
+		MaxSteps:          b1Max,
+		AssignedPhases:    b1.PhaseIndices,
+		BatchPart:         b1.PartIndex,
+		TotalParts:        b1.TotalParts,
+	}
+	var roadmapSummary string
+	if parsedRoadmap != nil && parsedRoadmap.HasStructure {
+		roadmapSummary = roadmap.FormatForPrompt(*parsedRoadmap, 24000)
+	}
+	b1Opts := planning.PlanOptions{
+		Budget:         b1Budget,
+		Roadmap:        subsetRoadmap(parsedRoadmap, b1.PhaseIndices, len(batches) > 1),
+		RoadmapSummary: roadmapSummary,
+	}
+
 	out, err := ai.CompleteJSON(ctx, r.AI, userID, ai.Strong, ai.Request{
-		Kind: "plan", SubjectID: plan.ID, ProjectID: projectID, System: planning.PlanSystem, User: planning.PlanPrompt(goal.Goal, plan.UpdatedAt.In(tehran).Format(time.DateOnly), profile, level, concepts, documents, preferences),
-		JSON: planning.PlanSchema, MaxTokens: planning.PlanTokens,
+		Kind: "plan", SubjectID: plan.ID, ProjectID: projectID,
+		System:    planning.PlanSystem,
+		User:      planning.PlanPromptWithOptions(goal.Goal, dateStr, profile, level, concepts, documents, preferences, b1Opts),
+		JSON:      planning.PlanSchema,
+		MaxTokens: planning.PlanTokens,
 	}, func(out *planning.Output) error {
-		if err := planning.Normalize(out, conceptIDs, documentIDs); err != nil {
+		if err := planning.NormalizeWithOptions(out, conceptIDs, documentIDs, planning.NormalizeOptions{
+			MaxSteps:       b1Max,
+			RequiredPhases: requiredForBatch(b1),
+			PhaseTitles:    phaseTitles,
+		}); err != nil {
 			return err
 		}
 		planning.HumanizeKeys(out, conceptTitles)
@@ -166,10 +301,84 @@ func (r *PlanningRunner) generatePlan(ctx context.Context, plan sqlc.Plan) error
 	if err != nil {
 		return err
 	}
-	return r.commitPlan(ctx, plan, assessment.ID, out)
+
+	// Continuation batches 2..N for large plans (37..96 steps). Uses BatchContinuation=true so
+	// Batch 1's quota reservation covers the whole plan.
+	for _, b := range batches[1:] {
+		if len(out.Steps) >= planning.MaxSteps {
+			break
+		}
+		remainingCap := planning.MaxSteps - len(out.Steps)
+		bMax := min(remainingCap, max(b.TargetSteps+6, 10))
+		prevSummary := recentStepSummaries(out.Steps, 8)
+		bBudget := &planning.PlanBudget{
+			DailyMinutes:      daily,
+			StudyDaysPerWeek:  daysPerWeek,
+			TargetDate:        profile.Deadline,
+			ScopeMode:         scopeMode,
+			FeasibilityStatus: feas.Status,
+			TargetSessions:    min(b.TargetSteps, remainingCap),
+			MaxSteps:          bMax,
+			AssignedPhases:    b.PhaseIndices,
+			BatchPart:         b.PartIndex,
+			TotalParts:        b.TotalParts,
+		}
+		bOpts := planning.PlanOptions{
+			Budget:               bBudget,
+			Roadmap:              subsetRoadmap(parsedRoadmap, b.PhaseIndices, true),
+			PreviousStepsSummary: prevSummary,
+		}
+		partKind := fmt.Sprintf("plan_part_%d", b.PartIndex)
+		partOut, err := ai.CompleteJSON(ctx, r.AI, userID, ai.Strong, ai.Request{
+			Kind:              partKind,
+			SubjectID:         plan.ID,
+			ProjectID:         projectID,
+			BatchContinuation: true,
+			System:            planning.PlanSystem,
+			User:              planning.PlanBatchPrompt(goal.Goal, dateStr, profile, level, concepts, documents, preferences, bOpts),
+			JSON:              planning.PlanBatchSchema,
+			MaxTokens:         planning.PlanTokens,
+		}, func(bo *planning.BatchOutput) error {
+			steps, normErr := planning.NormalizeSteps(bo.Steps, conceptIDs, documentIDs, planning.NormalizeOptions{
+				MaxSteps:       bMax,
+				RequiredPhases: requiredForBatch(b),
+				PhaseTitles:    phaseTitles,
+			})
+			if normErr != nil {
+				return normErr
+			}
+			tmp := planning.Output{Steps: steps}
+			planning.HumanizeKeys(&tmp, conceptTitles)
+			bo.Steps = tmp.Steps
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		out.Steps = append(out.Steps, partOut.Steps...)
+	}
+
+	// Ensure external roadmap resources aren't accidentally dropped by the LLM.
+	if parsedRoadmap != nil && len(parsedRoadmap.Resources) > 0 {
+		out.RecommendedResources = mergeResources(out.RecommendedResources, parsedRoadmap.Resources)
+	}
+
+	return r.commitPlan(ctx, plan, assessment.ID, daily, parsedRoadmap, out)
 }
 
-func (r *PlanningRunner) commitPlan(ctx context.Context, plan sqlc.Plan, assessmentID uuid.UUID, out planning.Output) error {
+func (r *PlanningRunner) commitPlan(ctx context.Context, plan sqlc.Plan, assessmentID uuid.UUID, dailyMinutes int, rm *roadmap.ParsedRoadmap, out planning.Output) error {
+	meta := planning.PlanMeta{
+		DeferredTopics:       out.DeferredTopics,
+		RecommendedResources: out.RecommendedResources,
+	}
+	if rm != nil && rm.HasStructure {
+		meta.RoadmapTitle = rm.Title
+	}
+	metaJSON, err := json.Marshal(meta)
+	if err != nil {
+		return err
+	}
+
 	return pgx.BeginFunc(ctx, r.Pool, func(tx pgx.Tx) error {
 		q := r.Queries.WithTx(tx)
 		id, userID := plan.ID, plan.UserID
@@ -194,9 +403,25 @@ func (r *PlanningRunner) commitPlan(ctx context.Context, plan sqlc.Plan, assessm
 		if err != nil {
 			return err
 		}
+
+		// Non-destructive rebuild commit: archive feedback & replace old steps only now that generation succeeded.
+		hadOldSteps, err := q.HasPlanSteps(ctx, sqlc.HasPlanStepsParams{PlanID: id, UserID: userID})
+		if err != nil {
+			return err
+		}
+		if hadOldSteps {
+			if err := q.ArchivePlanStepFeedback(ctx, sqlc.ArchivePlanStepFeedbackParams{PlanID: id, UserID: userID}); err != nil {
+				return err
+			}
+			if err := q.DeletePlanSteps(ctx, sqlc.DeletePlanStepsParams{PlanID: id, UserID: userID}); err != nil {
+				return err
+			}
+		}
+
 		for i, step := range out.Steps {
 			stepID, err := q.InsertPlanStep(ctx, sqlc.InsertPlanStepParams{
 				PlanID: id, UserID: userID, Position: int32(i + 1), Title: step.Title, Summary: step.Summary, ConceptIds: step.ConceptIDs,
+				PhaseIndex: int4Val(step.PhaseIndex), PhaseTitle: textVal(step.PhaseTitle),
 			})
 			if err != nil {
 				return err
@@ -212,7 +437,12 @@ func (r *PlanningRunner) commitPlan(ctx context.Context, plan sqlc.Plan, assessm
 				}
 			}
 		}
-		if err := q.CompletePlan(ctx, sqlc.CompletePlanParams{ID: id, UserID: userID, Overview: textVal(out.Overview)}); err != nil {
+		if err := q.CompletePlan(ctx, sqlc.CompletePlanParams{
+			ID: id, UserID: userID, Overview: textVal(out.Overview),
+			PlanMeta:               metaJSON,
+			InitialDailyGoalMinutes: int4Val(dailyMinutes),
+			RefreshCreatedAt:       pgtype.Bool{Bool: hadOldSteps, Valid: true},
+		}); err != nil {
 			return err
 		}
 		if _, err := q.SetProjectStatus(ctx, sqlc.SetProjectStatusParams{ID: plan.ProjectID, UserID: userID, Status: "planned"}); err != nil {
@@ -222,6 +452,81 @@ func (r *PlanningRunner) commitPlan(ctx context.Context, plan sqlc.Plan, assessm
 			PlanID: id, UserID: userID, FirstStepOnly: true,
 		})
 	})
+}
+
+func (r *PlanningRunner) loadRoadmap(ctx context.Context, userID, projectID uuid.UUID, goal string) (*roadmap.ParsedRoadmap, error) {
+	docs, err := r.Queries.ListRoadmapDocuments(ctx, sqlc.ListRoadmapDocumentsParams{ProjectID: projectID, UserID: userID})
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range docs {
+		if d.Role != "roadmap" && d.CharCount > 40000 {
+			continue
+		}
+		p := roadmap.Parse(d.Content)
+		if p.HasStructure {
+			return &p, nil
+		}
+	}
+	if p := roadmap.Parse(goal); p.HasStructure {
+		return &p, nil
+	}
+	return nil, nil
+}
+
+func subsetRoadmap(rm *roadmap.ParsedRoadmap, phaseIndices []int, split bool) *roadmap.ParsedRoadmap {
+	if rm == nil || !rm.HasStructure {
+		return nil
+	}
+	if !split || len(phaseIndices) == 0 {
+		return rm
+	}
+	want := make(map[int]bool, len(phaseIndices))
+	for _, idx := range phaseIndices {
+		want[idx] = true
+	}
+	sub := *rm
+	sub.Phases = nil
+	for _, ph := range rm.Phases {
+		if want[ph.Index] {
+			sub.Phases = append(sub.Phases, ph)
+		}
+	}
+	return &sub
+}
+
+func recentStepSummaries(steps []planning.Step, n int) []string {
+	if len(steps) == 0 {
+		return nil
+	}
+	start := max(0, len(steps)-n)
+	out := make([]string, 0, len(steps)-start)
+	for i := start; i < len(steps); i++ {
+		s := steps[i]
+		if s.PhaseTitle != "" {
+			out = append(out, fmt.Sprintf("Step %d [%s]: %s", i+1, s.PhaseTitle, s.Title))
+		} else {
+			out = append(out, fmt.Sprintf("Step %d: %s", i+1, s.Title))
+		}
+	}
+	return out
+}
+
+func mergeResources(modelRes []planning.RecommendedResource, rmRes []roadmap.Resource) []planning.RecommendedResource {
+	seen := make(map[string]bool, len(modelRes))
+	out := append([]planning.RecommendedResource(nil), modelRes...)
+	for _, r := range out {
+		seen[strings.ToLower(strings.TrimSpace(r.Title))] = true
+	}
+	for _, r := range rmRes {
+		k := strings.ToLower(strings.TrimSpace(r.Title))
+		if k == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, planning.RecommendedResource{Title: r.Title, Note: r.Note, URL: r.URL})
+	}
+	return out
 }
 
 type lessonEnqueuer interface {
@@ -313,8 +618,29 @@ func (r *PlanningRunner) generateLesson(ctx context.Context, row sqlc.GetPlanTas
 		return "", err
 	}
 	input := planning.LessonInput{
-		Goal: row.ProjectGoal, Profile: profile, StepTitle: row.StepTitle,
-		StepSummary: row.StepSummary, TaskTitle: task.Title, Focus: task.Focus.String,
+		Goal: row.ProjectGoal, Profile: profile,
+		PhaseTitle: row.PhaseTitle.String, StepTitle: row.StepTitle,
+		StepSummary: row.StepSummary, TaskTitle: task.Title,
+		TargetMinutes: int(task.Minutes), Focus: task.Focus.String,
+	}
+	if rm, rmErr := r.loadRoadmap(ctx, task.UserID, row.ProjectID, row.ProjectGoal); rmErr == nil && rm != nil && rm.HasStructure {
+		var approachParts []string
+		if rm.Intro != "" {
+			approachParts = append(approachParts, rm.Intro)
+		}
+		if len(rm.PracticeLoop) > 0 {
+			approachParts = append(approachParts, "Practice workflow: "+strings.Join(rm.PracticeLoop, " → "))
+		}
+		input.Approach = planning.Clip(strings.Join(approachParts, "\n"), 1200)
+		if row.PhaseIndex.Valid {
+			pi := int(row.PhaseIndex.Int32)
+			for _, ph := range rm.Phases {
+				if ph.Index == pi && len(ph.ReviewQuestions) > 0 {
+					input.PhaseQuestions = ph.ReviewQuestions
+					break
+				}
+			}
+		}
 	}
 	assessment, err := r.Queries.GetAssessmentByProject(ctx, sqlc.GetAssessmentByProjectParams{ProjectID: row.ProjectID, UserID: task.UserID})
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {

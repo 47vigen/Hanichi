@@ -89,6 +89,9 @@ func (s *Service) DiscoverSources(ctx context.Context, userID uuid.UUID, in api.
 		}
 	}
 	goal := strings.TrimSpace(strings.Join(goals, "\n"))
+	if r := []rune(goal); len(r) > 500 {
+		goal = strings.TrimSpace(string(r[:500]))
+	}
 
 	// Reserve part of the overall deadline for verification and ranking even when gathering is slow.
 	gatherCtx, stopGather := context.WithDeadline(ctx, start.Add(9*time.Second))

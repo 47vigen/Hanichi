@@ -669,13 +669,76 @@ paths:
         '429':
           $ref: '#/components/responses/QuotaExceeded'
 
+  /projects/{projectId}/assessment/skip:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [assessment]
+      operationId: skipAssessment
+      summary: Start from zero without taking a level test
+      description: |
+        Replaces any previous assessment with a completed beginner assessment (`mode=skipped_beginner`)
+        without making any AI calls. When the project has a ready roadmap source, concepts are populated
+        deterministically from the roadmap structure.
+      responses:
+        '200':
+          description: Completed beginner assessment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assessment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`sources_processing` or `assessment_running`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /projects/{projectId}/assessment/concepts/{conceptId}:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ConceptId'
+    patch:
+      tags: [assessment]
+      operationId: updateConceptMastery
+      summary: Manually override a concept's mastery on a completed assessment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConceptMasteryUpdate'
+      responses:
+        '200':
+          description: Updated assessment with recomputed level and starting concept
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assessment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`wrong_stage`: the assessment is not completed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
   /projects/{projectId}/assessment/self-check:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
     put:
       tags: [assessment]
       operationId: submitSelfCheck
-      summary: Submit how well the learner thinks they know each concept; the model then writes targeted questions
+      summary: Submit how well the learner thinks they know each concept; either completes immediately or writes targeted questions
       requestBody:
         required: true
         content:
@@ -683,6 +746,12 @@ paths:
             schema:
               $ref: '#/components/schemas/SelfCheckInput'
       responses:
+        '200':
+          description: Completed immediately (all concepts rated none, or skipQuiz requested)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assessment'
         '202':
           description: Accepted; status is `questioning`
           content:
@@ -766,6 +835,59 @@ paths:
         '429':
           $ref: '#/components/responses/QuotaExceeded'
 
+  /projects/{projectId}/plan/feasibility:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [plan]
+      operationId: getPlanFeasibility
+      summary: Estimate required study time, budget fit, and recommended adjustments before generating a plan
+      parameters:
+        - name: dailyMinutes
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 15
+            maximum: 360
+        - name: studyDaysPerWeek
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 7
+        - name: targetDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: clearTargetDate
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: tz
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: Feasibility estimate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanFeasibility'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /projects/{projectId}/plan:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -789,11 +911,46 @@ paths:
       operationId: createPlan
       summary: Build (or rebuild) the plan from the completed level test; the strong tier writes it in the background
       description: |
-        Replaces any previous plan of the project, including its progress. Moves the project to `planned`
-        once the plan is ready.
+        Starts generating a new plan. When rebuilding an existing ready plan, previous steps stay intact
+        until generation succeeds and can be restored if generation fails.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanCreateInput'
       responses:
         '202':
           description: Started; status is `generating`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`assessment_incomplete`, `sources_processing`, `plan_generating`, `plan_shared_in_team`, or `ai_not_configured`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/QuotaExceeded'
+
+  /projects/{projectId}/plan/restore:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [plan]
+      operationId: restorePreviousPlan
+      summary: Restore the previous ready plan after a failed rebuild
+      responses:
+        '200':
+          description: Previous plan restored
           content:
             application/json:
               schema:
@@ -803,13 +960,11 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: '`assessment_incomplete` (finish the level test first), `plan_generating`, or `ai_not_configured`'
+          description: '`wrong_stage`: plan is not failed or has no previous steps'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '429':
-          $ref: '#/components/responses/QuotaExceeded'
 
   /projects/{projectId}/plan/retry:
     parameters:
@@ -4257,6 +4412,13 @@ components:
       schema:
         type: string
         format: uuid
+    ConceptId:
+      name: conceptId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     DocumentId:
       name: documentId
       in: path
@@ -4825,12 +4987,35 @@ components:
         goal:
           type: string
           minLength: 1
-          maxLength: 1000
+          maxLength: 2000
           description: Free text such as «می‌خوام TanStack Query یاد بگیرم», «انگلیسی», or a URL
+        roadmapText:
+          type: string
+          maxLength: 100000
+          nullable: true
+          description: Optional full syllabus or structured roadmap in Markdown/text; saved verbatim as a roadmap source
+        roadmapTitle:
+          type: string
+          maxLength: 200
+          nullable: true
         urgency:
           $ref: '#/components/schemas/PriorityLevel'
         importance:
           $ref: '#/components/schemas/PriorityLevel'
+        dailyMinutes:
+          type: integer
+          minimum: 15
+          maximum: 360
+          nullable: true
+        studyDaysPerWeek:
+          type: integer
+          minimum: 1
+          maximum: 7
+          nullable: true
+        targetDate:
+          type: string
+          format: date
+          nullable: true
 
     ProjectUpdate:
       type: object
@@ -4842,7 +5027,7 @@ components:
         goal:
           type: string
           minLength: 1
-          maxLength: 1000
+          maxLength: 2000
         pinned:
           type: boolean
           description: Pin or unpin the project at the top of the sidebar
@@ -4850,10 +5035,26 @@ components:
           $ref: '#/components/schemas/PriorityLevel'
         importance:
           $ref: '#/components/schemas/PriorityLevel'
+        dailyMinutes:
+          type: integer
+          minimum: 15
+          maximum: 360
+          nullable: true
+        studyDaysPerWeek:
+          type: integer
+          minimum: 1
+          maximum: 7
+          nullable: true
+        targetDate:
+          type: string
+          format: date
+          nullable: true
+        clearTargetDate:
+          type: boolean
 
     ProjectSummary:
       type: object
-      required: [id, title, goal, status, pinned, urgency, importance, sourceCount, documentCount, createdAt, updatedAt]
+      required: [id, title, goal, status, pinned, urgency, importance, sourceCount, documentCount, hasRoadmap, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -4870,10 +5071,22 @@ components:
           $ref: '#/components/schemas/PriorityLevel'
         importance:
           $ref: '#/components/schemas/PriorityLevel'
+        dailyMinutes:
+          type: integer
+          nullable: true
+        studyDaysPerWeek:
+          type: integer
+          nullable: true
+        targetDate:
+          type: string
+          format: date
+          nullable: true
         sourceCount:
           type: integer
         documentCount:
           type: integer
+        hasRoadmap:
+          type: boolean
         createdAt:
           type: string
           format: date-time
@@ -4896,6 +5109,10 @@ components:
       type: string
       enum: [url, pdf, text]
 
+    SourceRole:
+      type: string
+      enum: [reference, roadmap]
+
     SourceStatus:
       type: string
       enum: [queued, processing, ready, failed]
@@ -4907,6 +5124,8 @@ components:
         kind:
           type: string
           enum: [url, text]
+        role:
+          $ref: '#/components/schemas/SourceRole'
         url:
           type: string
           maxLength: 2000
@@ -4976,13 +5195,15 @@ components:
 
     Source:
       type: object
-      required: [id, kind, title, status, documentCount, createdAt]
+      required: [id, kind, role, title, status, documentCount, createdAt]
       properties:
         id:
           type: string
           format: uuid
         kind:
           $ref: '#/components/schemas/SourceKind'
+        role:
+          $ref: '#/components/schemas/SourceRole'
         title:
           type: string
         url:
@@ -5057,6 +5278,10 @@ components:
       type: string
       enum: [mapping, questioning, grading]
 
+    AssessmentMode:
+      type: string
+      enum: [full, skipped_beginner, all_none_completed, self_check_only]
+
     SelfRating:
       type: string
       enum: [know, some, none]
@@ -5065,6 +5290,25 @@ components:
     Mastery:
       type: string
       enum: [none, weak, partial, solid]
+
+    MasteryConfidence:
+      type: string
+      enum: [low, medium, high]
+
+    MasterySource:
+      type: string
+      enum: [system, user]
+
+    AnswerConfidence:
+      type: string
+      enum: [sure, unsure, guess]
+
+    ConceptMasteryUpdate:
+      type: object
+      required: [mastery]
+      properties:
+        mastery:
+          $ref: '#/components/schemas/Mastery'
 
     LearnerLevel:
       type: string
@@ -5076,7 +5320,7 @@ components:
 
     Concept:
       type: object
-      required: [id, title, summary, position, prerequisiteIds]
+      required: [id, title, summary, position, prerequisiteIds, isCore, masterySource]
       properties:
         id:
           type: string
@@ -5090,6 +5334,17 @@ components:
         position:
           type: integer
           description: Suggested learning order, 1-based
+        phaseIndex:
+          type: integer
+          nullable: true
+        phaseTitle:
+          type: string
+          nullable: true
+        estMinutes:
+          type: integer
+          nullable: true
+        isCore:
+          type: boolean
         prerequisiteIds:
           type: array
           items:
@@ -5113,6 +5368,12 @@ components:
           type: string
           nullable: true
           description: Persian, why this mastery was given
+        masteryConfidence:
+          allOf:
+            - $ref: '#/components/schemas/MasteryConfidence'
+          nullable: true
+        masterySource:
+          $ref: '#/components/schemas/MasterySource'
 
     AssessmentQuestion:
       type: object
@@ -5163,6 +5424,15 @@ components:
         dontKnow:
           type: boolean
           description: «نمی‌دونم»; counts as a wrong answer without guessing
+        skipped:
+          type: boolean
+          default: false
+          description: Unanswered/skipped item; neutral evidence (no mastery penalty)
+        confidence:
+          allOf:
+            - $ref: '#/components/schemas/AnswerConfidence'
+          nullable: true
+          description: Learner confidence in the given answer (sure, unsure, guess)
 
     QuestionGrade:
       type: object
@@ -5204,7 +5474,7 @@ components:
 
     Assessment:
       type: object
-      required: [id, projectId, status, concepts, questions, createdAt, updatedAt]
+      required: [id, projectId, status, mode, concepts, questions, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -5214,6 +5484,8 @@ components:
           format: uuid
         status:
           $ref: '#/components/schemas/AssessmentStatus'
+        mode:
+          $ref: '#/components/schemas/AssessmentMode'
         failedStage:
           allOf:
             - $ref: '#/components/schemas/AssessmentStage'
@@ -5247,6 +5519,10 @@ components:
       type: object
       required: [ratings]
       properties:
+        skipQuiz:
+          type: boolean
+          default: false
+          description: Complete immediately from self-ratings without generating quiz questions
         ratings:
           type: array
           minItems: 1
@@ -5286,6 +5562,129 @@ components:
     PlanStatus:
       type: string
       enum: [generating, ready, failed]
+
+    ScopeMode:
+      type: string
+      enum: [full, core_first, overview, deepen]
+
+    FeasibilityStatus:
+      type: string
+      enum: [open_ended, comfortable, realistic, tight, unrealistic]
+
+    PlanCreateInput:
+      type: object
+      properties:
+        dailyMinutes:
+          type: integer
+          minimum: 15
+          maximum: 360
+          nullable: true
+        studyDaysPerWeek:
+          type: integer
+          minimum: 1
+          maximum: 7
+          nullable: true
+        targetDate:
+          type: string
+          format: date
+          nullable: true
+        clearTargetDate:
+          type: boolean
+        scopeMode:
+          $ref: '#/components/schemas/ScopeMode'
+
+    PlanFeasibility:
+      type: object
+      required:
+        - status
+        - effectiveDailyMinutes
+        - effectiveStudyDaysPerWeek
+        - requiredMinutesMin
+        - requiredMinutesMax
+        - estimatedSessions
+        - estimatedWeeksMin
+        - estimatedWeeksMax
+        - coveragePercent
+        - suggestedScopeMode
+        - roadmapDetected
+        - roadmapPhasesCount
+        - totalConceptsCount
+        - solidConceptsCount
+      properties:
+        status:
+          $ref: '#/components/schemas/FeasibilityStatus'
+        effectiveDailyMinutes:
+          type: integer
+        effectiveStudyDaysPerWeek:
+          type: integer
+        effectiveTargetDate:
+          type: string
+          format: date
+          nullable: true
+        requiredMinutesMin:
+          type: integer
+        requiredMinutesMax:
+          type: integer
+        availableMinutes:
+          type: integer
+          nullable: true
+        estimatedSessions:
+          type: integer
+        estimatedWeeksMin:
+          type: integer
+        estimatedWeeksMax:
+          type: integer
+        coveragePercent:
+          type: integer
+        recommendedTargetDate:
+          type: string
+          format: date
+          nullable: true
+        recommendedDailyMinutes:
+          type: integer
+          nullable: true
+        suggestedScopeMode:
+          $ref: '#/components/schemas/ScopeMode'
+        roadmapDetected:
+          type: boolean
+        roadmapTitle:
+          type: string
+          nullable: true
+        roadmapPhasesCount:
+          type: integer
+        roadmapDurationHint:
+          type: string
+          nullable: true
+        totalConceptsCount:
+          type: integer
+        solidConceptsCount:
+          type: integer
+
+    DeferredTopic:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        phaseTitle:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+
+    RecommendedResource:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        note:
+          type: string
+          nullable: true
+        url:
+          type: string
+          nullable: true
 
     TaskKind:
       type: string
@@ -5369,6 +5768,12 @@ components:
         position:
           type: integer
           description: 1-based; one step is about one study session (≈ the learner's daily minutes)
+        phaseIndex:
+          type: integer
+          nullable: true
+        phaseTitle:
+          type: string
+          nullable: true
         title:
           type: string
         summary:
@@ -5399,7 +5804,7 @@ components:
 
     Plan:
       type: object
-      required: [id, projectId, status, totalSteps, completedSteps, totalMinutes, remainingMinutes, steps, createdAt, updatedAt]
+      required: [id, projectId, status, scopeMode, hasPreviousPlan, totalSteps, completedSteps, totalMinutes, remainingMinutes, steps, deferredTopics, recommendedResources, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -5409,6 +5814,10 @@ components:
           format: uuid
         status:
           $ref: '#/components/schemas/PlanStatus'
+        scopeMode:
+          $ref: '#/components/schemas/ScopeMode'
+        hasPreviousPlan:
+          type: boolean
         error:
           type: string
           nullable: true
@@ -5431,12 +5840,20 @@ components:
           type: string
           format: date
           nullable: true
-          description: If the learner does about their daily minutes every day from today
+          description: If the learner follows their study schedule from today
         steps:
           type: array
           items:
             $ref: '#/components/schemas/PlanStep'
-          description: Empty while generating; usually 4–40 steps
+          description: Empty while generating; up to 96 steps
+        deferredTopics:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeferredTopic'
+        recommendedResources:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendedResource'
         createdAt:
           type: string
           format: date-time

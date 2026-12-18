@@ -1,7 +1,16 @@
-import {Link} from '@tanstack/react-router';
-import {AlertCircle, Clock, Compass, HelpCircle, ListChecks, Map as MapIcon, Settings} from 'lucide-react';
+import {Link, useNavigate} from '@tanstack/react-router';
+import {
+  AlertCircle,
+  Clock,
+  Compass,
+  HelpCircle,
+  ListChecks,
+  Map as MapIcon,
+  Settings,
+  Sprout
+} from 'lucide-react';
 
-import {useStartAssessment} from '@API/Proxy/endpoints/assessment/assessment';
+import {useSkipAssessment, useStartAssessment} from '@API/Proxy/endpoints/assessment/assessment';
 import type {Assessment} from '@API/Proxy/types';
 
 import {Button} from '@components/ui/Button';
@@ -122,6 +131,7 @@ function StartErrorCard({error, projectId}: {error: ApiError; projectId: string}
 }
 
 export const IntroView = ({projectId, onStarted, onRefetch}: IntroViewProps) => {
+  const navigate = useNavigate();
   const startMutation = useStartAssessment({
     mutation: {
       onSuccess: (res) => {
@@ -137,8 +147,25 @@ export const IntroView = ({projectId, onStarted, onRefetch}: IntroViewProps) => 
     }
   });
 
-  const visibleError =
-    startMutation.error && startMutation.error.code !== 'assessment_running' ? startMutation.error : null;
+  const skipMutation = useSkipAssessment({
+    mutation: {
+      onSuccess: async (res) => {
+        if (res.status === 200) {
+          onStarted(res.data, res.headers);
+          await navigate({to: '/projects/$projectId', params: {projectId}});
+        }
+      },
+      onError: (err) => {
+        if (err.code === 'assessment_running') {
+          onRefetch();
+        }
+      }
+    }
+  });
+
+  const rawError = startMutation.error ?? skipMutation.error;
+  const visibleError = rawError && rawError.code !== 'assessment_running' ? rawError : null;
+  const isBusy = startMutation.isPending || skipMutation.isPending;
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col lg:max-w-2xl gap-7">
@@ -183,15 +210,29 @@ export const IntroView = ({projectId, onStarted, onRefetch}: IntroViewProps) => 
 
       {visibleError && <StartErrorCard error={visibleError} projectId={projectId} />}
 
-      <Button
-        type="button"
-        size="lg"
-        block
-        isDisabled={startMutation.isPending}
-        onPress={() => startMutation.mutate({projectId})}
-      >
-        {startMutation.isPending ? 'در حال شروع…' : 'شروع تعیین سطح'}
-      </Button>
+      <div className="flex flex-col gap-3">
+        <Button
+          type="button"
+          size="lg"
+          block
+          isDisabled={isBusy}
+          onPress={() => startMutation.mutate({projectId})}
+        >
+          {startMutation.isPending ? 'در حال شروع…' : 'شروع تعیین سطح'}
+        </Button>
+
+        <Button
+          type="button"
+          variant="outline"
+          size="md"
+          block
+          isDisabled={isBusy}
+          onPress={() => skipMutation.mutate({projectId})}
+        >
+          <Sprout className="size-4" />
+          {skipMutation.isPending ? 'در حال آماده‌سازی…' : 'تازه‌کارم؛ بدون آزمون از صفر شروع کن'}
+        </Button>
+      </div>
     </div>
   );
 };

@@ -22,8 +22,12 @@ export const ListProjectsResponseItem = zod.object({
   "pinned": zod.boolean(),
   "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
+  "dailyMinutes": zod.int().nullish(),
+  "studyDaysPerWeek": zod.int().nullish(),
+  "targetDate": zod.iso.date().nullish(),
   "sourceCount": zod.int(),
   "documentCount": zod.int(),
+  "hasRoadmap": zod.boolean(),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 })
@@ -35,14 +39,29 @@ export const ListProjectsResponse = zod.array(ListProjectsResponseItem)
  * @summary Start a new learning project from what the user typed (a topic, a goal or a URL)
  */
 export const createProjectBodyGoalMin = 1;
-export const createProjectBodyGoalMax = 1000;
+export const createProjectBodyGoalMax = 2000;
+
+export const createProjectBodyRoadmapTextMax = 100000;
+
+export const createProjectBodyRoadmapTitleMax = 200;
+
+export const createProjectBodyDailyMinutesMin = 15;
+export const createProjectBodyDailyMinutesMax = 360;
+
+export const createProjectBodyStudyDaysPerWeekMin = 1;
+export const createProjectBodyStudyDaysPerWeekMax = 7;
 
 
 
 export const CreateProjectBody = zod.object({
   "goal": zod.string().min(createProjectBodyGoalMin).max(createProjectBodyGoalMax).describe('Free text such as «می‌خوام TanStack Query یاد بگیرم», «انگلیسی», or a URL'),
+  "roadmapText": zod.string().max(createProjectBodyRoadmapTextMax).nullish().describe('Optional full syllabus or structured roadmap in Markdown/text; saved verbatim as a roadmap source'),
+  "roadmapTitle": zod.string().max(createProjectBodyRoadmapTitleMax).nullish(),
   "urgency": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project'),
-  "importance": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project')
+  "importance": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project'),
+  "dailyMinutes": zod.int().min(createProjectBodyDailyMinutesMin).max(createProjectBodyDailyMinutesMax).nullish(),
+  "studyDaysPerWeek": zod.int().min(createProjectBodyStudyDaysPerWeekMin).max(createProjectBodyStudyDaysPerWeekMax).nullish(),
+  "targetDate": zod.iso.date().nullish()
 })
 
 export const CreateProjectResponse = zod.object({
@@ -53,14 +72,19 @@ export const CreateProjectResponse = zod.object({
   "pinned": zod.boolean(),
   "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
+  "dailyMinutes": zod.int().nullish(),
+  "studyDaysPerWeek": zod.int().nullish(),
+  "targetDate": zod.iso.date().nullish(),
   "sourceCount": zod.int(),
   "documentCount": zod.int(),
+  "hasRoadmap": zod.boolean(),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 }).and(zod.object({
   "sources": zod.array(zod.object({
   "id": zod.uuid(),
   "kind": zod.enum(['url', 'pdf', 'text']),
+  "role": zod.enum(['reference', 'roadmap']),
   "title": zod.string(),
   "url": zod.string().nullish(),
   "status": zod.enum(['queued', 'processing', 'ready', 'failed']),
@@ -86,14 +110,19 @@ export const GetProjectResponse = zod.object({
   "pinned": zod.boolean(),
   "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
+  "dailyMinutes": zod.int().nullish(),
+  "studyDaysPerWeek": zod.int().nullish(),
+  "targetDate": zod.iso.date().nullish(),
   "sourceCount": zod.int(),
   "documentCount": zod.int(),
+  "hasRoadmap": zod.boolean(),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 }).and(zod.object({
   "sources": zod.array(zod.object({
   "id": zod.uuid(),
   "kind": zod.enum(['url', 'pdf', 'text']),
+  "role": zod.enum(['reference', 'roadmap']),
   "title": zod.string(),
   "url": zod.string().nullish(),
   "status": zod.enum(['queued', 'processing', 'ready', 'failed']),
@@ -115,7 +144,13 @@ export const updateProjectBodyTitleMin = 1;
 export const updateProjectBodyTitleMax = 120;
 
 export const updateProjectBodyGoalMin = 1;
-export const updateProjectBodyGoalMax = 1000;
+export const updateProjectBodyGoalMax = 2000;
+
+export const updateProjectBodyDailyMinutesMin = 15;
+export const updateProjectBodyDailyMinutesMax = 360;
+
+export const updateProjectBodyStudyDaysPerWeekMin = 1;
+export const updateProjectBodyStudyDaysPerWeekMax = 7;
 
 
 
@@ -124,7 +159,11 @@ export const UpdateProjectBody = zod.object({
   "goal": zod.string().min(updateProjectBodyGoalMin).max(updateProjectBodyGoalMax).optional(),
   "pinned": zod.boolean().optional().describe('Pin or unpin the project at the top of the sidebar'),
   "urgency": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project'),
-  "importance": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project')
+  "importance": zod.enum(['low', 'normal', 'high']).optional().describe('Relative urgency or importance of a learning project'),
+  "dailyMinutes": zod.int().min(updateProjectBodyDailyMinutesMin).max(updateProjectBodyDailyMinutesMax).nullish(),
+  "studyDaysPerWeek": zod.int().min(updateProjectBodyStudyDaysPerWeekMin).max(updateProjectBodyStudyDaysPerWeekMax).nullish(),
+  "targetDate": zod.iso.date().nullish(),
+  "clearTargetDate": zod.boolean().optional()
 })
 
 export const UpdateProjectResponse = zod.object({
@@ -135,14 +174,19 @@ export const UpdateProjectResponse = zod.object({
   "pinned": zod.boolean(),
   "urgency": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
   "importance": zod.enum(['low', 'normal', 'high']).describe('Relative urgency or importance of a learning project'),
+  "dailyMinutes": zod.int().nullish(),
+  "studyDaysPerWeek": zod.int().nullish(),
+  "targetDate": zod.iso.date().nullish(),
   "sourceCount": zod.int(),
   "documentCount": zod.int(),
+  "hasRoadmap": zod.boolean(),
   "createdAt": zod.iso.datetime({"offset":true}),
   "updatedAt": zod.iso.datetime({"offset":true})
 }).and(zod.object({
   "sources": zod.array(zod.object({
   "id": zod.uuid(),
   "kind": zod.enum(['url', 'pdf', 'text']),
+  "role": zod.enum(['reference', 'roadmap']),
   "title": zod.string(),
   "url": zod.string().nullish(),
   "status": zod.enum(['queued', 'processing', 'ready', 'failed']),
@@ -208,6 +252,7 @@ export const addSourceBodyTextMax = 200000;
 
 export const AddSourceBody = zod.object({
   "kind": zod.enum(['url', 'text']),
+  "role": zod.enum(['reference', 'roadmap']).optional(),
   "url": zod.string().max(addSourceBodyUrlMax).optional().describe('Required for kind=url; http(s) only'),
   "crawl": zod.boolean().default(addSourceBodyCrawlDefault).describe('For kind=url, also read linked pages under the same path (documentation sites); false reads only this page'),
   "title": zod.string().max(addSourceBodyTitleMax).optional(),
@@ -217,6 +262,7 @@ export const AddSourceBody = zod.object({
 export const AddSourceResponse = zod.object({
   "id": zod.uuid(),
   "kind": zod.enum(['url', 'pdf', 'text']),
+  "role": zod.enum(['reference', 'roadmap']),
   "title": zod.string(),
   "url": zod.string().nullish(),
   "status": zod.enum(['queued', 'processing', 'ready', 'failed']),
@@ -245,6 +291,7 @@ export const UploadPdfSourceBody = zod.object({
 export const UploadPdfSourceResponse = zod.object({
   "id": zod.uuid(),
   "kind": zod.enum(['url', 'pdf', 'text']),
+  "role": zod.enum(['reference', 'roadmap']),
   "title": zod.string(),
   "url": zod.string().nullish(),
   "status": zod.enum(['queued', 'processing', 'ready', 'failed']),
@@ -275,6 +322,7 @@ export const RetrySourceParams = zod.object({
 export const RetrySourceResponse = zod.object({
   "id": zod.uuid(),
   "kind": zod.enum(['url', 'pdf', 'text']),
+  "role": zod.enum(['reference', 'roadmap']),
   "title": zod.string(),
   "url": zod.string().nullish(),
   "status": zod.enum(['queued', 'processing', 'ready', 'failed']),

@@ -3,13 +3,11 @@ import {Link, useNavigate} from '@tanstack/react-router';
 import {
   AlertCircle,
   ArrowLeft,
-  CalendarPlus,
   Check,
   CheckCircle2,
   ChevronDown,
   Flag,
   Lightbulb,
-  Loader2,
   RotateCcw,
   Target
 } from 'lucide-react';
@@ -17,12 +15,15 @@ import {useMemo, useState} from 'react';
 import {Button as AriaButton, Disclosure, DisclosurePanel} from 'react-aria-components';
 import {cn} from 'tailwind-variants';
 
-import {useStartAssessment} from '@API/Proxy/endpoints/assessment/assessment';
-import {getGetPlanQueryKey, useCreatePlan, useGetPlan} from '@API/Proxy/endpoints/plan/plan';
-import {getGetProjectQueryKey, getListProjectsQueryKey} from '@API/Proxy/endpoints/projects/projects';
+import {
+  getGetAssessmentQueryKey,
+  useStartAssessment,
+  useUpdateConceptMastery
+} from '@API/Proxy/endpoints/assessment/assessment';
+import {getGetPlanFeasibilityQueryKey, useGetPlan} from '@API/Proxy/endpoints/plan/plan';
 import type {Assessment, AssessmentQuestion, Concept, LearnerLevel, Mastery} from '@API/Proxy/types';
 import {LEVEL_META, MASTERY_META} from '@Assessment/constants';
-import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
+import {PlanSetupCard} from '@Plan/components/PlanSetupCard';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
 
 import {Badge} from '@components/ui/Badge';
@@ -44,6 +45,14 @@ const FALLBACK_MASTERY_LABEL: Record<Mastery, string> = {
   weak: 'ضعیف',
   partial: 'نسبی',
   solid: 'مسلط'
+};
+
+const MASTERY_OPTIONS: readonly Mastery[] = ['none', 'weak', 'partial', 'solid'];
+
+const ASSESSMENT_MODE_LABEL: Record<string, string> = {
+  skipped_beginner: 'شروع از صفر (بدون آزمون)',
+  all_none_completed: 'شروع از پایه (بدون آزمون)',
+  self_check_only: 'بر اساس خودارزیابی'
 };
 
 const getScoreBadgeVariant = (score: number): 'success' | 'accent' | 'danger' => {
@@ -184,21 +193,12 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
   });
   const hasExistingPlan = planQuery.data?.status === 200;
 
-  const createPlanMutation = useCreatePlan({
+  const updateMasteryMutation = useUpdateConceptMastery({
     mutation: {
       onSuccess: async (res) => {
-        if (res.status === 202) {
-          queryClient.setQueryData(getGetPlanQueryKey(projectId), {
-            status: 200 as const,
-            data: res.data,
-            headers: res.headers
-          });
-          await Promise.all([
-            queryClient.invalidateQueries({queryKey: ['/api/today']}),
-            queryClient.invalidateQueries({queryKey: getGetProjectQueryKey(projectId)}),
-            queryClient.invalidateQueries({queryKey: getListProjectsQueryKey()})
-          ]);
-          await navigate({to: '/projects/$projectId', params: {projectId}});
+        if (res.status === 200) {
+          queryClient.setQueryData(getGetAssessmentQueryKey(projectId), res);
+          await queryClient.invalidateQueries({queryKey: getGetPlanFeasibilityQueryKey(projectId)});
         }
       }
     }
@@ -251,7 +251,12 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
               </span>
             )}
             <div className="flex flex-col gap-1">
-              <span className="text-xs font-bold text-accent">نتیجه‌ی تعیین سطح</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-bold text-accent">نتیجه‌ی تعیین سطح</span>
+                {ASSESSMENT_MODE_LABEL[assessment.mode] && (
+                  <Badge variant="neutral">{ASSESSMENT_MODE_LABEL[assessment.mode]}</Badge>
+                )}
+              </div>
               <h1 className="text-2xl font-black tracking-tight text-ink sm:text-3xl">{levelLabel}</h1>
               {levelMeta?.description && <p className="text-sm text-ink-soft">{levelMeta.description}</p>}
             </div>
@@ -349,6 +354,11 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
                       <h3 className="text-base font-bold text-ink sm:text-lg">
                         <BidiText>{concept.title}</BidiText>
                       </h3>
+                      {concept.phaseTitle && (
+                        <Badge variant="neutral" className="text-[11px]">
+                          <BidiText>{concept.phaseTitle}</BidiText>
+                        </Badge>
+                      )}
                       {isStartConcept && (
                         <Badge variant="accent">
                           <Flag className="size-3" />
@@ -357,7 +367,16 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
                       )}
                     </div>
 
-                    {masteryMeta && masteryLabel && <Badge variant={masteryMeta.tone}>{masteryLabel}</Badge>}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {masteryMeta && masteryLabel && (
+                        <Badge variant={masteryMeta.tone}>{masteryLabel}</Badge>
+                      )}
+                      {concept.masteryConfidence === 'low' && concept.masterySource !== 'user' && (
+                        <Badge variant="neutral" className="text-[11px]">
+                          اطمینان کم
+                        </Badge>
+                      )}
+                    </div>
                   </div>
 
                   <p className="text-sm leading-relaxed text-ink-soft">
@@ -380,6 +399,33 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
                       <BidiText>{concept.masteryNote}</BidiText>
                     </p>
                   )}
+
+                  {/* Inline manual mastery correction */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-3">
+                    <span className="text-[11px] font-semibold text-ink-soft">
+                      {concept.masterySource === 'user' ? 'اصلاح‌شده توسط خودت:' : 'دقیق نیست؟ اصلاح کن:'}
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {MASTERY_OPTIONS.map((m) => (
+                        <Chip
+                          key={m}
+                          variant={concept.mastery === m ? 'selected' : 'subtle'}
+                          isDisabled={updateMasteryMutation.isPending}
+                          className="px-2.5 py-0.5 text-[11px]"
+                          onPress={() => {
+                            if (concept.mastery === m) return;
+                            updateMasteryMutation.mutate({
+                              projectId,
+                              conceptId: concept.id,
+                              data: {mastery: m}
+                            });
+                          }}
+                        >
+                          {MASTERY_META[m]?.label || FALLBACK_MASTERY_LABEL[m]}
+                        </Chip>
+                      ))}
+                    </div>
+                  </div>
 
                   {concept.analogy && (
                     <div className="flex items-start gap-2.5 rounded-2xl border border-accent/25 bg-accent-soft/30 px-4 py-3 text-sm">
@@ -421,13 +467,9 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
         </section>
       )}
 
-      <Card className="flex flex-col gap-4 p-5 sm:p-6">
-        {createPlanMutation.error && (
-          <PlanErrorAlert error={createPlanMutation.error} projectId={projectId} />
-        )}
-
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {hasExistingPlan ? (
+      <Card className="flex flex-col gap-5 p-5 sm:p-6">
+        {hasExistingPlan ? (
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <Link
               to="/projects/$projectId"
               params={{projectId}}
@@ -436,34 +478,45 @@ export const ResultView = ({projectId, assessment, onRestarted}: ResultViewProps
               دیدن برنامه
               <ArrowLeft className="size-4" />
             </Link>
-          ) : (
             <Button
               type="button"
-              variant="primary"
+              variant="outline"
               size="md"
-              isDisabled={createPlanMutation.isPending || planQuery.isPending}
-              onPress={() => createPlanMutation.mutate({projectId})}
+              isDisabled={restartMutation.isPending}
+              onPress={() => setConfirmRestartOpen(true)}
             >
-              {createPlanMutation.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <CalendarPlus className="size-4" />
-              )}
-              ساختن برنامه‌ی روزانه
+              <RotateCcw className="size-4" />
+              تعیین سطح دوباره
             </Button>
-          )}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="md"
-            isDisabled={restartMutation.isPending || createPlanMutation.isPending}
-            onPress={() => setConfirmRestartOpen(true)}
-          >
-            <RotateCcw className="size-4" />
-            تعیین سطح دوباره
-          </Button>
-        </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-black text-ink">تنظیم زمان و ساخت برنامه</h2>
+                <p className="text-xs text-ink-soft">
+                  برنامه دقیقاً متناسب با زمان روزانه و بازهٔ انتخابی تو چیده می‌شود.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                isDisabled={restartMutation.isPending}
+                onPress={() => setConfirmRestartOpen(true)}
+              >
+                <RotateCcw className="size-4" />
+                تعیین سطح دوباره
+              </Button>
+            </div>
+            <PlanSetupCard
+              projectId={projectId}
+              onCreated={async () => {
+                await navigate({to: '/projects/$projectId', params: {projectId}});
+              }}
+            />
+          </>
+        )}
       </Card>
 
       <Dialog

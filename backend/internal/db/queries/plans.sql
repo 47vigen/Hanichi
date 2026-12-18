@@ -8,10 +8,37 @@ SELECT * FROM plans WHERE id = $1 AND user_id = $2;
 SELECT * FROM plans WHERE id = $1 AND user_id = $2 FOR UPDATE;
 
 -- name: CreatePlan :one
-INSERT INTO plans (project_id, user_id, initial_daily_goal_minutes)
+INSERT INTO plans (project_id, user_id, scope_mode, initial_daily_goal_minutes)
 VALUES (sqlc.arg(project_id), sqlc.arg(user_id),
-        COALESCE((SELECT daily_minutes FROM learner_profiles WHERE user_id = sqlc.arg(user_id)), 30))
+        COALESCE(sqlc.narg(scope_mode)::text, 'full'),
+        COALESCE((SELECT daily_minutes FROM projects WHERE id = sqlc.arg(project_id)),
+                 (SELECT daily_minutes FROM learner_profiles WHERE user_id = sqlc.arg(user_id)), 30))
 RETURNING *;
+
+-- name: BeginPlanRebuild :one
+UPDATE plans
+SET status = 'generating',
+    error = NULL,
+    scope_mode = COALESCE(sqlc.narg(scope_mode)::text, scope_mode),
+    updated_at = clock_timestamp()
+WHERE id = $1 AND user_id = $2
+RETURNING *;
+
+-- name: RestorePreviousPlan :one
+UPDATE plans
+SET status = 'ready', error = NULL, updated_at = now()
+WHERE plans.id = $1 AND plans.user_id = $2 AND plans.status = 'failed'
+  AND EXISTS (SELECT 1 FROM plan_steps s WHERE s.plan_id = plans.id)
+RETURNING *;
+
+-- name: HasPlanSteps :one
+SELECT EXISTS (SELECT 1 FROM plan_steps WHERE plan_id = $1 AND user_id = $2)::boolean;
+
+-- name: DeletePlanSteps :exec
+DELETE FROM plan_steps WHERE plan_id = $1 AND user_id = $2;
+
+-- name: IsPlanSharedInTeam :one
+SELECT EXISTS (SELECT 1 FROM team_projects WHERE source_plan_id = $1)::boolean;
 
 -- name: DeletePlan :exec
 DELETE FROM plans WHERE id = $1 AND user_id = $2;
@@ -22,7 +49,13 @@ WHERE id = $1 AND user_id = $2 AND status = 'failed'
 RETURNING *;
 
 -- name: CompletePlan :exec
-UPDATE plans SET status = 'ready', overview = $3, updated_at = now()
+UPDATE plans
+SET status = 'ready',
+    overview = $3,
+    plan_meta = COALESCE(sqlc.narg(plan_meta)::jsonb, plan_meta),
+    initial_daily_goal_minutes = COALESCE(sqlc.narg(initial_daily_goal_minutes)::int, initial_daily_goal_minutes),
+    created_at = CASE WHEN COALESCE(sqlc.narg(refresh_created_at)::boolean, false) THEN clock_timestamp() ELSE created_at END,
+    updated_at = now()
 WHERE id = $1 AND user_id = $2;
 
 -- name: FailPlan :exec
@@ -30,8 +63,8 @@ UPDATE plans SET status = 'failed', error = $4, updated_at = now()
 WHERE id = $1 AND user_id = $2 AND updated_at = $3 AND status = 'generating';
 
 -- name: InsertPlanStep :one
-INSERT INTO plan_steps (plan_id, user_id, position, title, summary, concept_ids)
-VALUES ($1, $2, $3, $4, $5, $6) RETURNING id;
+INSERT INTO plan_steps (plan_id, user_id, position, title, summary, concept_ids, phase_index, phase_title)
+VALUES ($1, $2, $3, $4, $5, $6, sqlc.narg(phase_index)::int, sqlc.narg(phase_title)::text) RETURNING id;
 
 -- name: InsertPlanTask :exec
 -- A source can disappear while the model is generating. Validate ownership and lock
@@ -62,7 +95,8 @@ ORDER BY step_id, position;
 
 -- name: GetPlanTask :one
 SELECT sqlc.embed(plan_tasks), p.project_id, s.position AS step_position, s.title AS step_title,
-       s.summary AS step_summary, pr.title AS project_title, pr.goal AS project_goal
+       s.summary AS step_summary, s.phase_index, s.phase_title,
+       pr.title AS project_title, pr.goal AS project_goal
 FROM plan_tasks
 JOIN plans p ON p.id = plan_tasks.plan_id AND p.user_id = plan_tasks.user_id
 JOIN plan_steps s ON s.id = plan_tasks.step_id AND s.user_id = plan_tasks.user_id
@@ -160,12 +194,20 @@ SELECT d.id, d.title, d.url, d.char_count, d.lang,
            FROM chunks c WHERE c.document_id = d.id AND c.user_id = d.user_id AND c.heading_path <> ''
            GROUP BY left(c.heading_path, 180)
            ORDER BY first_ord, heading_path
-           LIMIT 4
+           LIMIT 15
        ) h)::text[] AS headings
 FROM documents d
 JOIN sources s ON s.id = d.source_id AND s.user_id = d.user_id
-WHERE d.project_id = $1 AND d.user_id = $2
+WHERE d.project_id = $1 AND d.user_id = $2 AND s.status = 'ready' AND s.role = 'reference'
 ORDER BY s.created_at, s.id, d.position;
+
+-- name: ListRoadmapDocuments :many
+SELECT d.id, d.title, d.content, d.char_count, s.role, s.kind
+FROM documents d
+JOIN sources s ON s.id = d.source_id AND s.user_id = d.user_id
+WHERE d.project_id = $1 AND d.user_id = $2 AND s.status = 'ready'
+  AND (s.role = 'roadmap' OR s.kind = 'text')
+ORDER BY (s.role = 'roadmap') DESC, s.created_at, d.position;
 
 -- name: PutTaskNote :one
 UPDATE plan_tasks SET note = NULLIF(sqlc.arg(body)::text, ''), note_updated_at = clock_timestamp()

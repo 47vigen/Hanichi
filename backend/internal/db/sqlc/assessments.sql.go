@@ -59,6 +59,32 @@ func (q *Queries) CompleteAssessment(ctx context.Context, arg CompleteAssessment
 	return result.RowsAffected(), nil
 }
 
+const completeAssessmentFromSelfCheck = `-- name: CompleteAssessmentFromSelfCheck :execrows
+UPDATE assessments
+SET status = 'completed', mode = $3, failed_stage = NULL, error = NULL, result = $4, updated_at = now()
+WHERE id = $1 AND user_id = $2 AND status = 'self_check'
+`
+
+type CompleteAssessmentFromSelfCheckParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+	Mode   string
+	Result []byte
+}
+
+func (q *Queries) CompleteAssessmentFromSelfCheck(ctx context.Context, arg CompleteAssessmentFromSelfCheckParams) (int64, error) {
+	result, err := q.db.Exec(ctx, completeAssessmentFromSelfCheck,
+		arg.ID,
+		arg.UserID,
+		arg.Mode,
+		arg.Result,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countProjectSourcesInProgress = `-- name: CountProjectSourcesInProgress :one
 SELECT count(*)::int FROM sources
 WHERE project_id = $1 AND user_id = $2 AND status IN ('queued', 'processing')
@@ -77,9 +103,9 @@ func (q *Queries) CountProjectSourcesInProgress(ctx context.Context, arg CountPr
 }
 
 const createAssessment = `-- name: CreateAssessment :one
-INSERT INTO assessments (project_id, user_id, status)
-VALUES ($1, $2, 'mapping')
-RETURNING id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at
+INSERT INTO assessments (project_id, user_id, status, mode)
+VALUES ($1, $2, 'mapping', 'full')
+RETURNING id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at, mode
 `
 
 type CreateAssessmentParams struct {
@@ -100,6 +126,43 @@ func (q *Queries) CreateAssessment(ctx context.Context, arg CreateAssessmentPara
 		&i.Result,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Mode,
+	)
+	return i, err
+}
+
+const createCompletedAssessment = `-- name: CreateCompletedAssessment :one
+INSERT INTO assessments (project_id, user_id, status, mode, result)
+VALUES ($1, $2, 'completed', $3, $4)
+RETURNING id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at, mode
+`
+
+type CreateCompletedAssessmentParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+	Mode      string
+	Result    []byte
+}
+
+func (q *Queries) CreateCompletedAssessment(ctx context.Context, arg CreateCompletedAssessmentParams) (Assessment, error) {
+	row := q.db.QueryRow(ctx, createCompletedAssessment,
+		arg.ProjectID,
+		arg.UserID,
+		arg.Mode,
+		arg.Result,
+	)
+	var i Assessment
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.UserID,
+		&i.Status,
+		&i.FailedStage,
+		&i.Error,
+		&i.Result,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Mode,
 	)
 	return i, err
 }
@@ -176,8 +239,7 @@ func (q *Queries) FailAssessment(ctx context.Context, arg FailAssessmentParams) 
 }
 
 const getAssessment = `-- name: GetAssessment :one
-SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at
-FROM assessments
+SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at, mode FROM assessments
 WHERE id = $1 AND user_id = $2
 `
 
@@ -199,14 +261,14 @@ func (q *Queries) GetAssessment(ctx context.Context, arg GetAssessmentParams) (A
 		&i.Result,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Mode,
 	)
 	return i, err
 }
 
 const getAssessmentByProject = `-- name: GetAssessmentByProject :one
 
-SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at
-FROM assessments
+SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at, mode FROM assessments
 WHERE project_id = $1 AND user_id = $2
 `
 
@@ -231,13 +293,23 @@ func (q *Queries) GetAssessmentByProject(ctx context.Context, arg GetAssessmentB
 		&i.Result,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Mode,
 	)
 	return i, err
 }
 
 const insertAssessmentConcept = `-- name: InsertAssessmentConcept :exec
-INSERT INTO assessment_concepts (id, assessment_id, user_id, position, title, summary, analogy, prerequisite_ids)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO assessment_concepts (
+    id, assessment_id, user_id, position, title, summary, analogy, prerequisite_ids,
+    phase_index, phase_title, est_minutes, is_core
+)
+VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8,
+    $9::int,
+    $10::text,
+    $11::int,
+    COALESCE($12::boolean, true)
+)
 `
 
 type InsertAssessmentConceptParams struct {
@@ -249,6 +321,10 @@ type InsertAssessmentConceptParams struct {
 	Summary         string
 	Analogy         pgtype.Text
 	PrerequisiteIds []uuid.UUID
+	PhaseIndex      pgtype.Int4
+	PhaseTitle      pgtype.Text
+	EstMinutes      pgtype.Int4
+	IsCore          pgtype.Bool
 }
 
 func (q *Queries) InsertAssessmentConcept(ctx context.Context, arg InsertAssessmentConceptParams) error {
@@ -261,6 +337,10 @@ func (q *Queries) InsertAssessmentConcept(ctx context.Context, arg InsertAssessm
 		arg.Summary,
 		arg.Analogy,
 		arg.PrerequisiteIds,
+		arg.PhaseIndex,
+		arg.PhaseTitle,
+		arg.EstMinutes,
+		arg.IsCore,
 	)
 	return err
 }
@@ -300,9 +380,7 @@ func (q *Queries) InsertAssessmentQuestion(ctx context.Context, arg InsertAssess
 }
 
 const listAssessmentConcepts = `-- name: ListAssessmentConcepts :many
-SELECT id, assessment_id, user_id, position, title, summary, analogy, prerequisite_ids,
-       self_rating, mastery, mastery_note
-FROM assessment_concepts
+SELECT id, assessment_id, user_id, position, title, summary, analogy, prerequisite_ids, self_rating, mastery, mastery_note, phase_index, phase_title, est_minutes, is_core, mastery_confidence, mastery_score, mastery_source FROM assessment_concepts
 WHERE assessment_id = $1 AND user_id = $2
 ORDER BY position
 `
@@ -333,6 +411,13 @@ func (q *Queries) ListAssessmentConcepts(ctx context.Context, arg ListAssessment
 			&i.SelfRating,
 			&i.Mastery,
 			&i.MasteryNote,
+			&i.PhaseIndex,
+			&i.PhaseTitle,
+			&i.EstMinutes,
+			&i.IsCore,
+			&i.MasteryConfidence,
+			&i.MasteryScore,
+			&i.MasterySource,
 		); err != nil {
 			return nil, err
 		}
@@ -395,7 +480,7 @@ const listDocumentOutlines = `-- name: ListDocumentOutlines :many
 SELECT d.id AS document_id, d.title AS document_title, c.ord, c.heading_path,
        CASE WHEN c.ord < $3::int THEN left(c.content, $4::int) ELSE '' END AS excerpt
 FROM documents d
-JOIN sources s ON s.id = d.source_id AND s.status = 'ready'
+JOIN sources s ON s.id = d.source_id AND s.status = 'ready' AND s.role = 'reference'
 LEFT JOIN chunks c ON c.document_id = d.id
 WHERE d.project_id = $1 AND d.user_id = $2
 ORDER BY s.created_at, s.id, d.position, c.ord
@@ -452,8 +537,7 @@ func (q *Queries) ListDocumentOutlines(ctx context.Context, arg ListDocumentOutl
 }
 
 const lockAssessment = `-- name: LockAssessment :one
-SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at
-FROM assessments
+SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at, mode FROM assessments
 WHERE id = $1 AND user_id = $2
 FOR UPDATE
 `
@@ -476,13 +560,13 @@ func (q *Queries) LockAssessment(ctx context.Context, arg LockAssessmentParams) 
 		&i.Result,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Mode,
 	)
 	return i, err
 }
 
 const lockAssessmentByProject = `-- name: LockAssessmentByProject :one
-SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at
-FROM assessments
+SELECT id, project_id, user_id, status, failed_stage, error, result, created_at, updated_at, mode FROM assessments
 WHERE project_id = $1 AND user_id = $2
 FOR UPDATE
 `
@@ -505,6 +589,7 @@ func (q *Queries) LockAssessmentByProject(ctx context.Context, arg LockAssessmen
 		&i.Result,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Mode,
 	)
 	return i, err
 }
@@ -530,11 +615,53 @@ func (q *Queries) RetryAssessment(ctx context.Context, arg RetryAssessmentParams
 }
 
 const setConceptMastery = `-- name: SetConceptMastery :execrows
-UPDATE assessment_concepts SET mastery = $4, mastery_note = $5
+UPDATE assessment_concepts
+SET mastery = $4,
+    mastery_note = $5,
+    mastery_confidence = COALESCE($6::text, mastery_confidence),
+    mastery_score = COALESCE($7::double precision, mastery_score),
+    mastery_source = COALESCE($8::text, mastery_source)
 WHERE id = $1 AND assessment_id = $2 AND user_id = $3
 `
 
 type SetConceptMasteryParams struct {
+	ID                uuid.UUID
+	AssessmentID      uuid.UUID
+	UserID            uuid.UUID
+	Mastery           pgtype.Text
+	MasteryNote       pgtype.Text
+	MasteryConfidence pgtype.Text
+	MasteryScore      pgtype.Float8
+	MasterySource     pgtype.Text
+}
+
+func (q *Queries) SetConceptMastery(ctx context.Context, arg SetConceptMasteryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setConceptMastery,
+		arg.ID,
+		arg.AssessmentID,
+		arg.UserID,
+		arg.Mastery,
+		arg.MasteryNote,
+		arg.MasteryConfidence,
+		arg.MasteryScore,
+		arg.MasterySource,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setConceptMasteryByUser = `-- name: SetConceptMasteryByUser :execrows
+UPDATE assessment_concepts
+SET mastery = $4,
+    mastery_confidence = 'high',
+    mastery_source = 'user',
+    mastery_note = COALESCE(NULLIF($5::text, ''), mastery_note)
+WHERE id = $1 AND assessment_id = $2 AND user_id = $3
+`
+
+type SetConceptMasteryByUserParams struct {
 	ID           uuid.UUID
 	AssessmentID uuid.UUID
 	UserID       uuid.UUID
@@ -542,8 +669,8 @@ type SetConceptMasteryParams struct {
 	MasteryNote  pgtype.Text
 }
 
-func (q *Queries) SetConceptMastery(ctx context.Context, arg SetConceptMasteryParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setConceptMastery,
+func (q *Queries) SetConceptMasteryByUser(ctx context.Context, arg SetConceptMasteryByUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setConceptMasteryByUser,
 		arg.ID,
 		arg.AssessmentID,
 		arg.UserID,
@@ -645,6 +772,26 @@ func (q *Queries) SetQuestionGrade(ctx context.Context, arg SetQuestionGradePara
 		arg.Score,
 		arg.Feedback,
 	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateAssessmentResult = `-- name: UpdateAssessmentResult :execrows
+UPDATE assessments
+SET result = $3, updated_at = now()
+WHERE id = $1 AND user_id = $2 AND status = 'completed'
+`
+
+type UpdateAssessmentResultParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+	Result []byte
+}
+
+func (q *Queries) UpdateAssessmentResult(ctx context.Context, arg UpdateAssessmentResultParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateAssessmentResult, arg.ID, arg.UserID, arg.Result)
 	if err != nil {
 		return 0, err
 	}

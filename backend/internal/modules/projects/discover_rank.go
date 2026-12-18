@@ -156,7 +156,7 @@ func (d *sourceDiscovery) rankWithAI(ctx context.Context, userID uuid.UUID, goal
 			if item.Kind.Valid() {
 				suggestion.Kind = item.Kind
 			}
-			suggestion.Crawl = item.Crawl && suggestion.Kind != api.Article
+			suggestion.Crawl = item.Crawl && suggestion.Kind != api.SuggestedSourceKindArticle
 		}
 		if description := oneLine(item.Description); strings.ContainsFunc(description, func(r rune) bool {
 			return unicode.IsLetter(r) && unicode.In(r, unicode.Arabic)
@@ -186,16 +186,16 @@ func discoveryLabelKind(label string) api.SuggestedSourceKind {
 	for word := range strings.FieldsFuncSeq(label, func(r rune) bool { return !unicode.IsLetter(r) }) {
 		switch word {
 		case "doc", "docs", "documentation", "manual", "handbook", "مستندات":
-			return api.Docs
+			return api.SuggestedSourceKindDocs
 		case "api", "reference", "references", "مرجع":
-			return api.Reference
+			return api.SuggestedSourceKindReference
 		case "guide", "guides", "learn", "tutorial", "tutorials", "quickstart", "راهنما", "آموزش":
-			return api.Guide
+			return api.SuggestedSourceKindGuide
 		}
 	}
 	for _, phrase := range []string{"getting-started", "getting started", "quick-start", "quick start"} {
 		if strings.Contains(label, phrase) {
-			return api.Guide
+			return api.SuggestedSourceKindGuide
 		}
 	}
 	return ""
@@ -205,12 +205,12 @@ func isLLMSText(u *url.URL) bool { return strings.EqualFold(path.Base(u.Path), "
 
 func discoveryPathKind(u *url.URL) api.SuggestedSourceKind {
 	if isLLMSText(u) {
-		return api.Reference
+		return api.SuggestedSourceKindReference
 	}
 	var kind api.SuggestedSourceKind
 	for segment := range strings.SplitSeq(strings.ToLower(u.Path), "/") {
 		if segment == "blog" || segment == "articles" {
-			return api.Article
+			return api.SuggestedSourceKindArticle
 		}
 		if labelKind := discoveryLabelKind(segment); labelKind != "" {
 			kind = labelKind
@@ -221,11 +221,11 @@ func discoveryPathKind(u *url.URL) api.SuggestedSourceKind {
 
 func discoveryPathScore(u *url.URL) int {
 	switch discoveryPathKind(u) {
-	case api.Docs:
+	case api.SuggestedSourceKindDocs:
 		return 44
-	case api.Guide:
+	case api.SuggestedSourceKindGuide:
 		return 38
-	case api.Reference:
+	case api.SuggestedSourceKindReference:
 		return 32
 	}
 	return 0
@@ -240,11 +240,11 @@ func (candidate discoveryCandidate) suggestion(added map[string]bool) api.Sugges
 	if kind == "" {
 		kind = discoveryLabelKind(title)
 		if kind == "" {
-			kind = api.Article
+			kind = api.SuggestedSourceKindArticle
 		}
 	}
 	section := path.Base(u.Path)
-	crawl := kind != api.Article && !isLLMSText(u) &&
+	crawl := kind != api.SuggestedSourceKindArticle && !isLLMSText(u) &&
 		(u.Path == "" || path.Ext(section) == "" && (strings.HasSuffix(u.Path, "/") || isDiscoverySection(section)))
 	domain := discoveryDomain(u)
 	return api.SuggestedSource{
@@ -263,11 +263,11 @@ func isDiscoverySection(segment string) bool {
 
 func discoveryDescription(kind api.SuggestedSourceKind, domain string) string {
 	switch kind {
-	case api.Docs:
+	case api.SuggestedSourceKindDocs:
 		return "مستندات و جزئیات فنی این موضوع را در «" + domain + "» بخوانید."
-	case api.Guide:
+	case api.SuggestedSourceKindGuide:
 		return "با راهنمای «" + domain + "» قدم‌به‌قدم این موضوع را یاد بگیرید."
-	case api.Reference:
+	case api.SuggestedSourceKindReference:
 		return "برای مرور و پیدا کردن جزئیات فنی به مرجع «" + domain + "» مراجعه کنید."
 	default:
 		return "برای آشنایی بیشتر با این موضوع، مطلب آموزشی «" + domain + "» را بخوانید."

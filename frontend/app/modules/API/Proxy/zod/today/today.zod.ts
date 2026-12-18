@@ -44,6 +44,8 @@ export const GetTodayResponse = zod.object({
   "step": zod.object({
   "id": zod.uuid(),
   "position": zod.int().describe('1-based; one step is about one study session (≈ the learner\'s daily minutes)'),
+  "phaseIndex": zod.int().nullish(),
+  "phaseTitle": zod.string().nullish(),
   "title": zod.string(),
   "summary": zod.string().describe('One or two Persian sentences on what this step achieves'),
   "minutes": zod.int().describe('Sum of its tasks'),

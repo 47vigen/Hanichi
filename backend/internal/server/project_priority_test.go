@@ -57,9 +57,9 @@ func TestProjectPriorityAndPinningAPI(t *testing.T) {
 	second := request(alice, "POST", path, map[string]string{"goal": "Second"}, 201)
 	third := request(alice, "POST", path, map[string]string{"goal": "Third", "importance": "high"}, 201)
 	request(bob, "POST", path, map[string]string{"goal": "Bob", "urgency": "high", "importance": "high"}, 201)
-	checkFields(first, api.High, api.Low, false)
-	checkFields(second, api.Normal, api.Normal, false)
-	checkFields(third, api.Normal, api.High, false)
+	checkFields(first, api.PriorityLevelHigh, api.PriorityLevelLow, false)
+	checkFields(second, api.PriorityLevelNormal, api.PriorityLevelNormal, false)
+	checkFields(third, api.PriorityLevelNormal, api.PriorityLevelHigh, false)
 
 	checkList := func(want ...uuid.UUID) []api.ProjectSummary {
 		t.Helper()
@@ -80,22 +80,22 @@ func TestProjectPriorityAndPinningAPI(t *testing.T) {
 	firstPath, secondPath := path+"/"+first.Id.String(), path+"/"+second.Id.String()
 	checkList(third.Id, second.Id, first.Id)
 	request(bob, "PATCH", firstPath, map[string]bool{"pinned": true}, 404)
-	checkFields(request(alice, "PATCH", firstPath, map[string]bool{"pinned": true}, 200), api.High, api.Low, true)
-	checkFields(request(alice, "PATCH", secondPath, map[string]bool{"pinned": true}, 200), api.Normal, api.Normal, true)
+	checkFields(request(alice, "PATCH", firstPath, map[string]bool{"pinned": true}, 200), api.PriorityLevelHigh, api.PriorityLevelLow, true)
+	checkFields(request(alice, "PATCH", secondPath, map[string]bool{"pinned": true}, 200), api.PriorityLevelNormal, api.PriorityLevelNormal, true)
 	for _, field := range []string{"urgency", "importance"} {
 		request(alice, "PATCH", firstPath, map[string]string{field: "urgent"}, 400)
 	}
 	checkFields(request(alice, "PATCH", firstPath, map[string]any{
 		"pinned": true, "urgency": "low", "importance": "high",
-	}, 200), api.Low, api.High, true)
-	checkFields(request(alice, "PATCH", firstPath, map[string]string{"title": "Renamed"}, 200), api.Low, api.High, true)
-	checkFields(request(alice, "GET", firstPath, nil, 200), api.Low, api.High, true)
+	}, 200), api.PriorityLevelLow, api.PriorityLevelHigh, true)
+	checkFields(request(alice, "PATCH", firstPath, map[string]string{"title": "Renamed"}, 200), api.PriorityLevelLow, api.PriorityLevelHigh, true)
+	checkFields(request(alice, "GET", firstPath, nil, 200), api.PriorityLevelLow, api.PriorityLevelHigh, true)
 	rows := checkList(first.Id, second.Id, third.Id)
-	if !rows[0].Pinned || rows[0].Urgency != api.Low || rows[0].Importance != api.High || !rows[1].Pinned || rows[2].Pinned {
+	if !rows[0].Pinned || rows[0].Urgency != api.PriorityLevelLow || rows[0].Importance != api.PriorityLevelHigh || !rows[1].Pinned || rows[2].Pinned {
 		t.Fatalf("list priorities and pins = %+v", rows)
 	}
 
-	checkFields(request(alice, "PATCH", firstPath, map[string]bool{"pinned": false}, 200), api.Low, api.High, false)
+	checkFields(request(alice, "PATCH", firstPath, map[string]bool{"pinned": false}, 200), api.PriorityLevelLow, api.PriorityLevelHigh, false)
 	checkList(second.Id, third.Id, first.Id)
 	request(alice, "PATCH", firstPath, map[string]bool{"pinned": true}, 200)
 	checkList(second.Id, first.Id, third.Id)

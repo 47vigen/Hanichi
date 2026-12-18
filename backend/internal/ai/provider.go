@@ -70,14 +70,15 @@ type JSONSchema struct {
 
 // Request is a single-turn text completion.
 type Request struct {
-	SubjectID   uuid.UUID // Optional plan or task generation identity.
-	Kind        string    // Optional agent job kind.
-	Title       string    // Optional display title for an agent job.
-	Interactive bool      // Return an awaiting-agent error without queueing interactive probes.
-	ProjectID   uuid.UUID // Optional scope for learner memory.
-	System      string
-	User        string
-	MaxTokens   int
+	SubjectID         uuid.UUID // Optional plan or task generation identity.
+	Kind              string    // Optional agent job kind.
+	Title             string    // Optional display title for an agent job.
+	Interactive       bool      // Return an awaiting-agent error without queueing interactive probes.
+	BatchContinuation bool      // Server-internal continuation batch (quota already reserved by batch 1).
+	ProjectID         uuid.UUID // Optional scope for learner memory.
+	System            string
+	User              string
+	MaxTokens         int
 	// JSON, when set, requests structured output (see JSONSchema).
 	JSON *JSONSchema
 }

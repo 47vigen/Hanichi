@@ -49,6 +49,7 @@ export const ProjectJourney = ({hasProcessingSources, assessment, plan}: Project
       <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-5">
         {JOURNEY_STEPS.map((label, index) => {
           const state = states[index];
+          const displayLabel = index === 1 && assessment?.mode === 'skipped_beginner' ? 'شروع از صفر' : label;
           return (
             <li key={label} className="flex items-center gap-2">
               <span
@@ -71,7 +72,7 @@ export const ProjectJourney = ({hasProcessingSources, assessment, plan}: Project
                       : 'text-ink-soft'
                 )}
               >
-                {label}
+                {displayLabel}
               </span>
               {index < JOURNEY_STEPS.length - 1 && (
                 <span aria-hidden="true" className="ms-1 hidden h-px w-6 bg-line sm:inline-block" />

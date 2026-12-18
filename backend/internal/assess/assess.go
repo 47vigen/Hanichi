@@ -17,17 +17,18 @@ import (
 
 // Limits the server enforces whatever the model answers.
 const (
-	MinConcepts   = 3
-	MaxConcepts   = 15
-	MinQuestions  = 2
-	MaxQuestions  = 12
-	MaxAllNone    = 3 // when the learner rated everything "none", only a few basic questions
-	MinOptions    = 2
-	MaxOptions    = 5
-	maxTitleRunes = 80
-	maxTextRunes  = 700
-	maxPromptLen  = 4000
-	maxListItems  = 6
+	MinConcepts        = 3
+	MaxConcepts        = 15
+	MaxConceptsRoadmap = 24
+	MinQuestions       = 2
+	MaxQuestions       = 16
+	MaxAllNone         = 3 // legacy fallback; self-check all-none now completes without quiz
+	MinOptions         = 4
+	MaxOptions         = 5
+	maxTitleRunes      = 80
+	maxTextRunes       = 700
+	maxPromptLen       = 4000
+	maxListItems       = 6
 )
 
 // Ratings, kinds, masteries and levels as stored (they equal the API enum values).
@@ -70,7 +71,10 @@ func enum(vals ...string) map[string]any {
 var MapSchema = &ai.JSONSchema{Name: "concept_map", Schema: obj(map[string]any{
 	"concepts": arr(obj(map[string]any{
 		"key": str, "title": str, "summary": str, "analogy": str, "prerequisites": strArr,
-	}, "key", "title", "summary", "analogy", "prerequisites")),
+		"phase_index": map[string]any{"type": "integer"},
+		"est_minutes": map[string]any{"type": "integer"},
+		"is_core":     map[string]any{"type": "boolean"},
+	}, "key", "title", "summary", "analogy", "prerequisites", "phase_index", "est_minutes", "is_core")),
 }, "concepts")}
 
 // QuestionsSchema is the JSON shape of the question-writing stage.
@@ -105,6 +109,9 @@ type MapOutput struct {
 		Summary       string   `json:"summary"`
 		Analogy       *string  `json:"analogy"`
 		Prerequisites []string `json:"prerequisites"`
+		PhaseIndex    *int     `json:"phase_index"`
+		EstMinutes    *int     `json:"est_minutes"`
+		IsCore        *bool    `json:"is_core"`
 	} `json:"concepts"`
 }
 
@@ -113,6 +120,10 @@ type Concept struct {
 	Title, Summary string
 	Analogy        string // "" = none
 	Prereqs        []int
+	PhaseIndex     int    // 1-based when aligned to a roadmap phase, else 0
+	PhaseTitle     string // empty when not aligned to a phase
+	EstMinutes     int    // 10..600 (0 = unset)
+	IsCore         bool
 }
 
 // Key is how later stages name concept i (0-based) to the model.
@@ -131,10 +142,17 @@ func ParseKey(s string) (int, bool) {
 // CheckMap validates the model's concept map, in place, as far as the model can fix it
 // (the error goes back to it for the repair attempt). Everything else is normalised by Build.
 func CheckMap(o *MapOutput) error {
+	return CheckMapForRoadmap(o, 0)
+}
+
+// CheckMapForRoadmap validates the concept map and, when roadmapPhases > 0, ensures every phase
+// (1..roadmapPhases) is represented by at least one concept.
+func CheckMapForRoadmap(o *MapOutput, roadmapPhases int) error {
 	if len(o.Concepts) < MinConcepts {
 		return fmt.Errorf("return at least %d concepts (5-15 expected), got %d", MinConcepts, len(o.Concepts))
 	}
 	persian := 0
+	seenPhases := make(map[int]bool, roadmapPhases)
 	for i, c := range o.Concepts {
 		if strings.TrimSpace(c.Title) == "" || strings.TrimSpace(c.Summary) == "" {
 			return fmt.Errorf("concept %d needs a non-empty title and summary", i+1)
@@ -142,9 +160,24 @@ func CheckMap(o *MapOutput) error {
 		if hasPersian(c.Summary) {
 			persian++
 		}
+		if c.PhaseIndex != nil && *c.PhaseIndex >= 1 && *c.PhaseIndex <= roadmapPhases {
+			seenPhases[*c.PhaseIndex] = true
+		}
 	}
 	if persian*2 < len(o.Concepts) {
 		return fmt.Errorf("write the summaries in Persian")
+	}
+	if roadmapPhases >= 2 {
+		var missing []string
+		for p := 1; p <= roadmapPhases; p++ {
+			if !seenPhases[p] {
+				missing = append(missing, strconv.Itoa(p))
+			}
+		}
+		if len(missing) > 0 {
+			return fmt.Errorf("every roadmap phase (1..%d) must have at least one concept with matching phase_index; missing phases: %s",
+				roadmapPhases, strings.Join(missing, ", "))
+		}
 	}
 	return nil
 }
@@ -153,7 +186,15 @@ func CheckMap(o *MapOutput) error {
 // text clamped, unknown / self / duplicate prerequisites dropped, cycles broken (an edge that
 // would close a cycle is removed). The analogy is dropped unless the learner listed known topics.
 func (o *MapOutput) Build(hasKnownTopics bool) []Concept {
-	n := min(len(o.Concepts), MaxConcepts)
+	return o.BuildWithRoadmap(hasKnownTopics, MaxConcepts, nil)
+}
+
+// BuildWithRoadmap normalizes concepts with an explicit concept limit and optional 1-based roadmap phase titles.
+func (o *MapOutput) BuildWithRoadmap(hasKnownTopics bool, maxConcepts int, phaseTitles []string) []Concept {
+	if maxConcepts <= 0 {
+		maxConcepts = MaxConcepts
+	}
+	n := min(len(o.Concepts), maxConcepts)
 	index := make(map[string]int, n)
 	for i := 0; i < n; i++ {
 		k := normKey(o.Concepts[i].Key)
@@ -164,7 +205,28 @@ func (o *MapOutput) Build(hasKnownTopics bool) []Concept {
 	out := make([]Concept, n)
 	for i := 0; i < n; i++ {
 		c := o.Concepts[i]
-		out[i] = Concept{Title: clip(oneLine(c.Title), maxTitleRunes), Summary: clip(strings.TrimSpace(c.Summary), maxTextRunes)}
+		isCore := true
+		if c.IsCore != nil {
+			isCore = *c.IsCore
+		}
+		est := 60
+		if c.EstMinutes != nil && *c.EstMinutes > 0 {
+			est = min(max(*c.EstMinutes, 10), 600)
+		}
+		var phaseIdx int
+		var phaseTitle string
+		if len(phaseTitles) > 0 && c.PhaseIndex != nil && *c.PhaseIndex >= 1 && *c.PhaseIndex <= len(phaseTitles) {
+			phaseIdx = *c.PhaseIndex
+			phaseTitle = phaseTitles[phaseIdx-1]
+		}
+		out[i] = Concept{
+			Title:      clip(oneLine(c.Title), maxTitleRunes),
+			Summary:    clip(strings.TrimSpace(c.Summary), maxTextRunes),
+			PhaseIndex: phaseIdx,
+			PhaseTitle: phaseTitle,
+			EstMinutes: est,
+			IsCore:     isCore,
+		}
 		if hasKnownTopics && c.Analogy != nil {
 			out[i].Analogy = cleanAnalogy(*c.Analogy)
 		}
@@ -252,6 +314,7 @@ type Question struct {
 // RatedConcept is a concept as the question stage sees it.
 type RatedConcept struct {
 	Title, Summary, Rating string
+	IsCore                 bool
 }
 
 // AllNone reports whether the learner rated every concept "none".
@@ -382,6 +445,8 @@ type Answer struct {
 	ChoiceIndex *int    `json:"choiceIndex"`
 	Text        *string `json:"text"`
 	DontKnow    bool    `json:"dontKnow"`
+	Skipped     bool    `json:"skipped,omitempty"`
+	Confidence  string  `json:"confidence,omitempty"`
 }
 
 // GradeOutput is what the model returns for grading.
@@ -409,9 +474,12 @@ type GradeOutput struct {
 type GradedQuestion struct {
 	Concept      int
 	Kind         string
+	OptionCount  int  // single_choice option count (default 4)
 	CorrectIndex int  // single_choice
 	ChoiceIndex  *int // the learner's choice
 	DontKnow     bool
+	Skipped      bool
+	Confidence   string  // "", "sure", "unsure", "guess"
 	Score        float64 // server score of single_choice questions
 }
 
@@ -462,92 +530,100 @@ func CheckGrade(o *GradeOutput, qs []GradedQuestion, nConcepts int) error {
 
 // Grade is the normalised outcome of the grading stage.
 type Grade struct {
-	Scores   []float64 // per question (same order as the input)
-	Feedback []string
-	Mastery  []string // per concept
-	Notes    []string
-	Level    string
-	Summary  string
-	Strength []string
-	Gaps     []string
-	Start    int // concept index, -1 = none
+	Scores     []float64 // per question (same order as the input)
+	Feedback   []string
+	Mastery    []string  // per concept (deterministically computed)
+	Confidence []string  // per concept: low | medium | high
+	Posterior  []float64 // per concept: P(knows) in [0, 1]
+	Notes      []string
+	Level      string
+	Summary    string
+	Strength   []string
+	Gaps       []string
+	Start      int // concept index, -1 = none
 }
 
-// Build merges the model's answer with the server's facts: single-choice scores and "don't
-// know" answers are the server's; short-text scores are clamped; concepts the model skipped
-// get a mastery derived from the scores; a concept rated "none" without questions is "none".
+// Build merges the model's rubric scores and Persian prose with deterministic Bayesian mastery,
+// confidence, overall level, and starting concept.
 func (o *GradeOutput) Build(qs []GradedQuestion, ratings []string) Grade {
+	return o.BuildWithPrereqs(qs, ratings, nil, nil)
+}
+
+// BuildWithPrereqs runs deterministic Bayesian mastery inference using optional concept prerequisites
+// and estimated minutes.
+func (o *GradeOutput) BuildWithPrereqs(qs []GradedQuestion, ratings []string, prereqs [][]int, estMinutes []int) Grade {
 	g := Grade{
-		Scores: make([]float64, len(qs)), Feedback: make([]string, len(qs)),
-		Mastery: make([]string, len(ratings)), Notes: make([]string, len(ratings)),
-		Level: o.Result.Level, Summary: strings.TrimSpace(o.Result.Summary),
-		Strength: cleanList(o.Result.Strengths), Gaps: cleanList(o.Result.Gaps), Start: -1,
+		Scores:     make([]float64, len(qs)),
+		Feedback:   make([]string, len(qs)),
+		Mastery:    make([]string, len(ratings)),
+		Confidence: make([]string, len(ratings)),
+		Posterior:  make([]float64, len(ratings)),
+		Notes:      make([]string, len(ratings)),
+		Summary:    strings.TrimSpace(o.Result.Summary),
+		Strength:   cleanList(o.Result.Strengths),
+		Gaps:       cleanList(o.Result.Gaps),
+		Start:      -1,
 	}
 	for _, q := range o.Questions {
 		i := q.N - 1
 		g.Feedback[i] = strings.TrimSpace(q.Feedback)
-		if qs[i].Kind == KindShortText && !qs[i].DontKnow {
+		if qs[i].Kind == KindShortText && !qs[i].DontKnow && !qs[i].Skipped {
 			g.Scores[i] = round2(min(max(q.Score, 0), 1))
 		}
 	}
-	sum := make([]float64, len(ratings))
-	cnt := make([]int, len(ratings))
+	perConcept := make([][]Evidence, len(ratings))
 	for i, q := range qs {
 		if q.Kind == KindSingleChoice {
-			g.Scores[i] = q.Score
+			if q.Skipped {
+				g.Scores[i] = 0
+			} else {
+				g.Scores[i] = q.Score
+			}
 		}
-		sum[q.Concept] += g.Scores[i]
-		cnt[q.Concept]++
+		if q.Concept >= 0 && q.Concept < len(ratings) {
+			perConcept[q.Concept] = append(perConcept[q.Concept], Evidence{
+				Kind:        q.Kind,
+				OptionCount: q.OptionCount,
+				Score:       g.Scores[i],
+				DontKnow:    q.DontKnow,
+				Skipped:     q.Skipped,
+				Confidence:  q.Confidence,
+			})
+		}
 	}
 	for _, c := range o.Concepts {
-		idx, _ := ParseKey(c.Key)
-		g.Mastery[idx], g.Notes[idx] = c.Mastery, clip(strings.TrimSpace(c.Note), maxTextRunes)
-	}
-	for i, rating := range ratings {
-		avg := 0.0
-		if cnt[i] > 0 {
-			avg = sum[i] / float64(cnt[i])
-		}
-		switch {
-		case cnt[i] == 0 && rating == RatingNone:
-			g.Mastery[i] = "none"
-			if g.Notes[i] == "" {
-				g.Notes[i] = "این مفهوم را بلد نبودید و سؤالی از آن پرسیده نشد."
-			}
-		case g.Mastery[i] == "":
-			g.Mastery[i] = derivedMastery(cnt[i], avg, rating)
-		case cnt[i] > 0 && avg == 0 && (g.Mastery[i] == "solid" || g.Mastery[i] == "partial"):
-			// No answer earned anything: the model's praise cannot stand.
-			g.Mastery[i] = "weak"
+		if idx, ok := ParseKey(c.Key); ok && idx < len(ratings) {
+			g.Notes[idx] = clip(strings.TrimSpace(c.Note), maxTextRunes)
 		}
 	}
-	if idx, ok := ParseKey(o.Result.StartConcept); ok && idx < len(ratings) {
-		g.Start = idx
-	} else {
-		for i, m := range g.Mastery {
-			if m != "solid" {
-				g.Start = i
-				break
-			}
-		}
-	}
-	return g
-}
 
-func derivedMastery(n int, avg float64, rating string) string {
-	switch {
-	case n == 0 && rating == RatingKnow:
-		return "partial"
-	case n == 0:
-		return "weak"
-	case avg >= 0.8:
-		return "solid"
-	case avg >= 0.5:
-		return "partial"
-	case avg > 0:
-		return "weak"
+	results := make([]ConceptMasteryResult, len(ratings))
+	for i, rating := range ratings {
+		res := ComputeConceptMastery(rating, perConcept[i])
+		if i < len(estMinutes) && estMinutes[i] > 0 {
+			res.EstMinutes = estMinutes[i]
+		}
+		results[i] = res
+		g.Mastery[i] = res.Mastery
+		g.Confidence[i] = res.Confidence
+		g.Posterior[i] = res.Score
+
+		if g.Notes[i] == "" {
+			switch {
+			case len(perConcept[i]) == 0 && rating == RatingNone:
+				g.Notes[i] = "این مفهوم را بلد نبودید و از پایه در برنامه قرار می‌گیرد."
+			case len(perConcept[i]) == 0 && rating == RatingKnow:
+				g.Notes[i] = "بر اساس خودارزیابی شما (بدون سؤال در آزمون)؛ برای اطمینان یک مرور کوتاه در برنامه می‌آید."
+			case len(perConcept[i]) == 0:
+				g.Notes[i] = "سؤالی از این مفهوم پرسیده نشد و بر اساس خودارزیابی در برنامه لحاظ می‌شود."
+			}
+		} else if res.ClampedFromSolid {
+			g.Notes[i] = clip(g.Notes[i]+" (شواهد کافی برای رد کردن کامل وجود نداشت؛ مرور کوتاه در برنامه می‌ماند.)", maxTextRunes)
+		}
 	}
-	return "none"
+	g.Level = ComputeOverallLevel(results)
+	g.Start = PickStartConcept(results, prereqs)
+	return g
 }
 
 func cleanList(in []string) []string {

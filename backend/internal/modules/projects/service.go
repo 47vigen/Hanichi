@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
@@ -71,27 +72,57 @@ func (s *Service) inTx(ctx context.Context, fn func(q *sqlc.Queries, tx pgx.Tx) 
 // --- projects ---
 
 // Create starts a project from the goal. A goal that is one URL also becomes a crawled URL source.
+// When roadmapText is supplied, it is stored verbatim as the project's roadmap source in the same transaction.
 func (s *Service) Create(ctx context.Context, userID uuid.UUID, in api.ProjectCreate) (api.Project, error) {
 	goal := strings.TrimSpace(ingest.Clean(in.Goal))
 	if goal == "" {
 		return api.Project{}, invalid("invalid_goal", "هدف یادگیری را بنویسید.")
 	}
+	if utf8.RuneCountInString(goal) > 2000 {
+		return api.Project{}, invalid("invalid_goal", "هدف یادگیری باید حداکثر ۲۰۰۰ نویسه باشد؛ برای نقشهٔ راه کامل از بخش «نقشهٔ راه» استفاده کنید.")
+	}
 	urgency, importance, err := projectPriorities(in.Urgency, in.Importance)
 	if err != nil {
 		return api.Project{}, err
+	}
+	dailyMin, daysPerWk, targetDate, err := validateSchedule(in.DailyMinutes, in.StudyDaysPerWeek, in.TargetDate)
+	if err != nil {
+		return api.Project{}, err
+	}
+	var roadmapBody, roadmapTitle string
+	if in.RoadmapText != nil {
+		roadmapBody = strings.TrimSpace(ingest.Clean(*in.RoadmapText))
+		if utf8.RuneCountInString(roadmapBody) > 100000 {
+			return api.Project{}, invalid("invalid_roadmap", "متن نقشهٔ راه بیش از حد طولانی است (حداکثر ۱۰۰ هزار نویسه).")
+		}
+		if in.RoadmapTitle != nil {
+			roadmapTitle = oneLine(*in.RoadmapTitle)
+		}
+		if roadmapTitle == "" && roadmapBody != "" {
+			roadmapTitle = "نقشهٔ راه پروژه"
+		}
 	}
 	var id uuid.UUID
 	err = s.inTx(ctx, func(q *sqlc.Queries, tx pgx.Tx) error {
 		p, err := q.CreateProject(ctx, sqlc.CreateProjectParams{
 			UserID: userID, Title: DeriveTitle(goal), Goal: goal, Urgency: urgency, Importance: importance,
+			DailyMinutes: dailyMin, StudyDaysPerWeek: daysPerWk, TargetDate: targetDate,
 		})
 		if err != nil {
 			return err
 		}
 		id = p.ID
+		if roadmapBody != "" {
+			if err := s.newSource(ctx, q, tx, sqlc.CreateSourceParams{
+				ProjectID: id, UserID: userID, Kind: "text", Role: text("roadmap"),
+				Title: roadmapTitle, RawText: text(roadmapBody),
+			}); err != nil {
+				return err
+			}
+		}
 		if u, ok := GoalURL(goal); ok {
 			if err := s.newSource(ctx, q, tx, sqlc.CreateSourceParams{
-				ProjectID: id, UserID: userID, Kind: "url", Title: URLSourceTitle(u),
+				ProjectID: id, UserID: userID, Kind: "url", Role: text("reference"), Title: URLSourceTitle(u),
 				Url: text(u.String()), Crawl: true,
 			}); err != nil {
 				return err
@@ -124,7 +155,8 @@ func (s *Service) List(ctx context.Context, userID uuid.UUID) ([]api.ProjectSumm
 		out[i] = api.ProjectSummary{
 			Id: r.ID, Title: r.Title, Goal: r.Goal, Status: api.ProjectStatus(r.Status),
 			Pinned: r.PinnedAt != nil, Urgency: api.PriorityLevel(r.Urgency), Importance: api.PriorityLevel(r.Importance),
-			SourceCount: int(r.SourceCount), DocumentCount: int(r.DocumentCount),
+			DailyMinutes: intPtr(r.DailyMinutes), StudyDaysPerWeek: intPtr(r.StudyDaysPerWeek), TargetDate: datePtr(r.TargetDate),
+			SourceCount: int(r.SourceCount), DocumentCount: int(r.DocumentCount), HasRoadmap: r.HasRoadmap,
 			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		}
 	}
@@ -145,12 +177,13 @@ func (s *Service) Get(ctx context.Context, userID, id uuid.UUID) (api.Project, e
 	}
 	sources := make([]api.Source, len(rows))
 	for i, r := range rows {
-		sources[i] = toSource(r.ID, r.Kind, r.Title, r.Url, r.Status, r.Error, r.Progress, r.CreatedAt, r.DocumentCount)
+		sources[i] = toSource(r.ID, r.Kind, r.Role, r.Title, r.Url, r.Status, r.Error, r.Progress, r.CreatedAt, r.DocumentCount)
 	}
 	return api.Project{
 		Id: p.ID, Title: p.Title, Goal: p.Goal, Status: api.ProjectStatus(p.Status),
 		Pinned: p.PinnedAt != nil, Urgency: api.PriorityLevel(p.Urgency), Importance: api.PriorityLevel(p.Importance),
-		SourceCount: int(p.SourceCount), DocumentCount: int(p.DocumentCount),
+		DailyMinutes: intPtr(p.DailyMinutes), StudyDaysPerWeek: intPtr(p.StudyDaysPerWeek), TargetDate: datePtr(p.TargetDate),
+		SourceCount: int(p.SourceCount), DocumentCount: int(p.DocumentCount), HasRoadmap: p.HasRoadmap,
 		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, Sources: sources,
 	}, nil
 }
@@ -161,7 +194,17 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in api.Proje
 	if err != nil {
 		return api.Project{}, err
 	}
-	arg := sqlc.UpdateProjectParams{ID: id, UserID: userID, Urgency: urgency, Importance: importance}
+	dailyMin, daysPerWk, targetDate, err := validateSchedule(in.DailyMinutes, in.StudyDaysPerWeek, in.TargetDate)
+	if err != nil {
+		return api.Project{}, err
+	}
+	arg := sqlc.UpdateProjectParams{
+		ID: id, UserID: userID, Urgency: urgency, Importance: importance,
+		DailyMinutes: dailyMin, StudyDaysPerWeek: daysPerWk, TargetDate: targetDate,
+	}
+	if in.ClearTargetDate != nil && *in.ClearTargetDate {
+		arg.ClearTargetDate = pgtype.Bool{Bool: true, Valid: true}
+	}
 	if in.Pinned != nil {
 		arg.Pinned = pgtype.Bool{Bool: *in.Pinned, Valid: true}
 	}
@@ -176,6 +219,9 @@ func (s *Service) Update(ctx context.Context, userID, id uuid.UUID, in api.Proje
 		g := strings.TrimSpace(ingest.Clean(*in.Goal))
 		if g == "" {
 			return api.Project{}, invalid("invalid_goal", "هدف یادگیری نمی‌تواند خالی باشد.")
+		}
+		if utf8.RuneCountInString(g) > 2000 {
+			return api.Project{}, invalid("invalid_goal", "هدف یادگیری باید حداکثر ۲۰۰۰ نویسه باشد.")
 		}
 		arg.Goal = pgtype.Text{String: g, Valid: true}
 	}
@@ -246,7 +292,14 @@ func (s *Service) AddSource(ctx context.Context, userID, projectID uuid.UUID, in
 	if in.Title != nil {
 		title = oneLine(*in.Title)
 	}
-	arg := sqlc.CreateSourceParams{ProjectID: projectID, UserID: userID}
+	role := "reference"
+	if in.Role != nil && *in.Role != "" {
+		if *in.Role != api.SourceRoleReference && *in.Role != api.SourceRoleRoadmap {
+			return api.Source{}, invalid("invalid_source", "نقش منبع معتبر نیست.")
+		}
+		role = string(*in.Role)
+	}
+	arg := sqlc.CreateSourceParams{ProjectID: projectID, UserID: userID, Role: text(role)}
 	switch in.Kind {
 	case api.SourceCreateKindUrl:
 		if in.Url == nil {
@@ -282,17 +335,22 @@ func (s *Service) AddSource(ctx context.Context, userID, projectID uuid.UUID, in
 // AddPDF registers an uploaded file (already stored at rel) and queues its ingestion.
 func (s *Service) AddPDF(ctx context.Context, userID, projectID uuid.UUID, title, rel string) (api.Source, error) {
 	return s.createSource(ctx, userID, projectID, sqlc.CreateSourceParams{
-		ProjectID: projectID, UserID: userID, Kind: "pdf", Title: title, FilePath: text(rel),
+		ProjectID: projectID, UserID: userID, Kind: "pdf", Role: text("reference"), Title: title, FilePath: text(rel),
 	})
 }
 
 func (s *Service) createSource(ctx context.Context, userID, projectID uuid.UUID, arg sqlc.CreateSourceParams) (api.Source, error) {
 	var id uuid.UUID
 	err := s.inTx(ctx, func(q *sqlc.Queries, tx pgx.Tx) error {
-		if _, err := q.GetProject(ctx, sqlc.GetProjectParams{ID: projectID, UserID: userID}); errors.Is(err, pgx.ErrNoRows) {
+		if _, err := q.LockProject(ctx, sqlc.LockProjectParams{ID: projectID, UserID: userID}); errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		} else if err != nil {
 			return err
+		}
+		if arg.Role.String == "roadmap" {
+			if err := q.DemoteProjectRoadmapSources(ctx, sqlc.DemoteProjectRoadmapSourcesParams{ProjectID: projectID, UserID: userID}); err != nil {
+				return err
+			}
 		}
 		var err error
 		if id, err = q.CreateSource(ctx, arg); err != nil {
@@ -320,7 +378,7 @@ func (s *Service) source(ctx context.Context, userID, projectID, id uuid.UUID) (
 	if err != nil {
 		return api.Source{}, err
 	}
-	return toSource(r.ID, r.Kind, r.Title, r.Url, r.Status, r.Error, r.Progress, r.CreatedAt, r.DocumentCount), nil
+	return toSource(r.ID, r.Kind, r.Role, r.Title, r.Url, r.Status, r.Error, r.Progress, r.CreatedAt, r.DocumentCount), nil
 }
 
 // ProjectExists reports whether the project exists and is the user's.
@@ -426,11 +484,51 @@ func (s *Service) GetDocument(ctx context.Context, userID, id uuid.UUID) (api.Do
 
 // --- helpers ---
 
-func toSource(id uuid.UUID, kind, title string, u pgtype.Text, status string, errMsg, progress pgtype.Text, createdAt time.Time, docs int32) api.Source {
+func toSource(id uuid.UUID, kind, role, title string, u pgtype.Text, status string, errMsg, progress pgtype.Text, createdAt time.Time, docs int32) api.Source {
+	if role == "" {
+		role = "reference"
+	}
 	return api.Source{
-		Id: id, Kind: api.SourceKind(kind), Title: title, Url: textPtr(u), Status: api.SourceStatus(status),
+		Id: id, Kind: api.SourceKind(kind), Role: api.SourceRole(role), Title: title, Url: textPtr(u), Status: api.SourceStatus(status),
 		Error: textPtr(errMsg), Progress: textPtr(progress), DocumentCount: int(docs), CreatedAt: createdAt,
 	}
+}
+
+func validateSchedule(daily, daysPerWk *int, target *openapi_types.Date) (pgtype.Int4, pgtype.Int4, *time.Time, error) {
+	var dm, dp pgtype.Int4
+	var td *time.Time
+	if daily != nil {
+		if *daily < 15 || *daily > 360 {
+			return dm, dp, td, invalid("invalid_schedule", "زمان مطالعهٔ روزانه باید بین ۱۵ تا ۳۶۰ دقیقه باشد.")
+		}
+		dm = pgtype.Int4{Int32: int32(*daily), Valid: true}
+	}
+	if daysPerWk != nil {
+		if *daysPerWk < 1 || *daysPerWk > 7 {
+			return dm, dp, td, invalid("invalid_schedule", "تعداد روزهای مطالعه در هفته باید بین ۱ تا ۷ باشد.")
+		}
+		dp = pgtype.Int4{Int32: int32(*daysPerWk), Valid: true}
+	}
+	if target != nil && !target.Time.IsZero() {
+		t := target.Time
+		td = &t
+	}
+	return dm, dp, td, nil
+}
+
+func intPtr(v pgtype.Int4) *int {
+	if !v.Valid {
+		return nil
+	}
+	n := int(v.Int32)
+	return &n
+}
+
+func datePtr(d *time.Time) *openapi_types.Date {
+	if d == nil {
+		return nil
+	}
+	return &openapi_types.Date{Time: *d}
 }
 
 func text(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }

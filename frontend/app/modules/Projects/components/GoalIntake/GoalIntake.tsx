@@ -5,11 +5,13 @@ import {
   ArrowLeft,
   Cable,
   CheckCircle2,
+  ChevronDown,
   Compass,
   Cpu,
   FileText,
   Link2,
   Loader2,
+  Map as MapIcon,
   Paperclip,
   RefreshCw,
   Sparkles,
@@ -17,6 +19,7 @@ import {
   X
 } from 'lucide-react';
 import {
+  type ClipboardEvent,
   type DragEvent,
   type FormEvent,
   type KeyboardEvent,
@@ -68,6 +71,33 @@ export type GoalIntakeProps = {
 
 type SubmitStage = 'idle' | 'creating' | 'uploadingPdf' | 'addingSources';
 
+const looksLikeRoadmapText = (text: string): boolean => {
+  const trimmed = text.trim();
+  if (trimmed.length >= 400) return true;
+  const lines = trimmed.split(/\r?\n/);
+  if (lines.length < 4) return false;
+  const headings = lines.filter(
+    (l) => /^\s*#{1,6}\s+/.test(l) || /(فاز|مرحله|فصل|هفته|phase|module|week)\s*[۰-۹٠-٩0-9]+/i.test(l)
+  ).length;
+  const bullets = lines.filter((l) => /^\s*(?:[-*•]|\d+[.)])\s+/.test(l)).length;
+  return headings >= 2 || bullets >= 5;
+};
+
+const deriveConciseGoal = (raw: string): string => {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) =>
+      l
+        .replace(/^\s*\[[^\]]{4,32}\]\s*[^:]{1,40}:\s*/, '')
+        .replace(/^#+\s*/, '')
+        .replace(/\*\*/g, '')
+        .trim()
+    )
+    .filter((l) => l.length >= 6 && !/^[-*_]{3,}$/.test(l));
+  const first = lines[0] ?? raw.trim();
+  return first.length > 160 ? `${first.slice(0, 157).trim()}…` : first;
+};
+
 export const GoalIntake = ({
   heading = 'چی می‌خوای یاد بگیری؟',
   subtitle = 'یک موضوع، یک جمله یا لینک مستندات بنویس — یا فایل PDF خودت را بکش و اینجا رها کن.',
@@ -101,6 +131,9 @@ export const GoalIntake = ({
   const addedSourceUrlsRef = useRef<Set<string>>(new Set());
 
   const [goal, setGoal] = useState('');
+  const [roadmapText, setRoadmapText] = useState('');
+  const [roadmapOpen, setRoadmapOpen] = useState(false);
+  const [roadmapAutoDetected, setRoadmapAutoDetected] = useState(false);
   const [urgency, setUrgency] = useState<PriorityLevel>('normal');
   const [importance, setImportance] = useState<PriorityLevel>('normal');
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -126,7 +159,7 @@ export const GoalIntake = ({
   const discoverSources = useDiscoverSources();
 
   useEffect(() => {
-    const trimmed = goal.trim();
+    const trimmed = goal.trim().slice(0, 400);
     if (trimmed.length < 6 || trimmed === similarQueryGoal) return;
     const timer = window.setTimeout(() => {
       setSimilarQueryGoal(trimmed);
@@ -164,7 +197,8 @@ export const GoalIntake = ({
   const isUrl = isSingleHttpUrl(goal);
   const isPending =
     submitStage !== 'idle' || createProject.isPending || uploadPdf.isPending || addSource.isPending;
-  const canSubmit = !isPending && (goal.trim().length > 0 || pdfFile !== null);
+  const canSubmit =
+    !isPending && (goal.trim().length > 0 || roadmapText.trim().length > 0 || pdfFile !== null);
   const canDiscover = goal.trim().length > 0 && !isPending && !isDiscovering;
   const hasStaleSuggestions =
     discoveredForGoal !== null && goal.trim().length > 0 && goal.trim() !== discoveredForGoal;
@@ -189,7 +223,7 @@ export const GoalIntake = ({
     setDiscoverError(null);
 
     try {
-      const res = await discoverSources.mutateAsync({data: {query: trimmed}});
+      const res = await discoverSources.mutateAsync({data: {query: trimmed.slice(0, 500)}});
       if (requestId !== discoverRequestIdRef.current) return;
 
       if (res.status !== 200) {
@@ -275,9 +309,12 @@ export const GoalIntake = ({
     setErrorMessage(null);
 
     const trimmed = goal.trim();
-    const effectiveGoal = trimmed || (pdfFile ? stripPdfExtension(pdfFile.name) : '');
+    const trimmedRoadmap = roadmapText.trim();
+    const effectiveGoal =
+      trimmed ||
+      (trimmedRoadmap ? deriveConciseGoal(trimmedRoadmap) : pdfFile ? stripPdfExtension(pdfFile.name) : '');
     if (!effectiveGoal) {
-      setErrorMessage('یک موضوع، لینک یا فایل PDF وارد کن.');
+      setErrorMessage('یک موضوع، نقشهٔ راه، لینک یا فایل PDF وارد کن.');
       return;
     }
 
@@ -287,7 +324,12 @@ export const GoalIntake = ({
       if (!projectId) {
         setSubmitStage('creating');
         const created = await createProject.mutateAsync({
-          data: {goal: effectiveGoal, urgency, importance}
+          data: {
+            goal: effectiveGoal,
+            roadmapText: trimmedRoadmap || undefined,
+            urgency,
+            importance
+          }
         });
         if (created.status !== 201) {
           setErrorMessage('ساخت پروژه انجام نشد. دوباره تلاش کن.');
@@ -341,8 +383,27 @@ export const GoalIntake = ({
     void submitGoal();
   };
 
+  const handleGoalPaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = event.clipboardData.getData('text');
+    if (!pasted || !looksLikeRoadmapText(pasted)) return;
+    event.preventDefault();
+    setRoadmapText(pasted.slice(0, 100000));
+    setRoadmapOpen(true);
+    setRoadmapAutoDetected(true);
+    if (!goal.trim()) {
+      setGoal(deriveConciseGoal(pasted));
+    }
+    if (errorMessage) setErrorMessage(null);
+  };
+
   const handleTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !goal.includes('\n') &&
+      !roadmapOpen &&
+      !roadmapText.trim()
+    ) {
       event.preventDefault();
       void submitGoal();
     }
@@ -566,13 +627,14 @@ export const GoalIntake = ({
                   resetDiscovery();
                 }
               }}
+              onPaste={handleGoalPaste}
               onKeyDown={handleTextareaKeyDown}
               disabled={isPending}
               rows={3}
-              maxLength={1000}
+              maxLength={2000}
               dir={isUrl ? 'ltr' : 'rtl'}
               aria-label={heading}
-              placeholder="مثلاً: می‌خوام TanStack Query یاد بگیرم، یا https://tanstack.com/query/latest"
+              placeholder="مثلاً: می‌خوام TanStack Query یاد بگیرم، یا نقشهٔ راهت را اینجا پیست کن، یا لینک مستندات بگذار…"
               className={cn(
                 'w-full resize-none rounded-2xl border-2 border-line bg-paper/50 p-4 text-base leading-relaxed text-ink outline-none transition',
                 'placeholder:text-ink-soft/60 focus:border-ink focus:bg-surface disabled:opacity-60',
@@ -586,6 +648,79 @@ export const GoalIntake = ({
                   لینک
                 </Badge>
                 <span className="text-xs text-ink-soft">این صفحه به‌عنوان منبع پروژه خوانده می‌شود.</span>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-line bg-paper/45">
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => setRoadmapOpen((prev) => !prev)}
+              className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-start text-sm font-bold text-ink transition hover:bg-paper/70"
+            >
+              <span className="flex items-center gap-2">
+                <MapIcon className="size-4 text-accent" />
+                نقشهٔ راه یا سرفصل آماده داری؟ (اختیاری)
+                {roadmapText.trim() && (
+                  <Badge variant="accent" className="text-[11px]">
+                    ثبت شد
+                  </Badge>
+                )}
+              </span>
+              <ChevronDown
+                className={cn('size-4 text-ink-soft transition-transform', roadmapOpen && 'rotate-180')}
+              />
+            </button>
+
+            {roadmapOpen && (
+              <div className="flex flex-col gap-2.5 border-t border-line px-4 py-3.5">
+                {roadmapAutoDetected && (
+                  <div className="flex items-start justify-between gap-2 rounded-xl border border-accent/25 bg-accent-soft/40 px-3 py-2 text-xs leading-relaxed text-ink">
+                    <span>
+                      متن طولانی به‌عنوان <strong>نقشهٔ راه پروژه</strong> جدا شد تا همهٔ فازها، سرفصل‌ها و منابع
+                      آن کامل حفظ شود.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRoadmapAutoDetected(false)}
+                      aria-label="بستن پیام"
+                      className="shrink-0 cursor-pointer text-ink-soft hover:text-ink"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                )}
+                <textarea
+                  value={roadmapText}
+                  onChange={(event) => {
+                    setRoadmapText(event.target.value);
+                    if (errorMessage) setErrorMessage(null);
+                  }}
+                  disabled={isPending}
+                  rows={6}
+                  maxLength={100000}
+                  dir="rtl"
+                  aria-label="نقشهٔ راه یا سرفصل پروژه"
+                  placeholder="فازها، سرفصل‌ها، پروژه‌های تمرینی یا منابع پیشنهادی‌ات را کامل اینجا بگذار (تا ۱۰۰ هزار کاراکتر)…"
+                  className="w-full resize-y rounded-xl border-2 border-line bg-surface p-3.5 text-sm leading-relaxed text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink disabled:opacity-60"
+                />
+                <div className="flex items-center justify-between gap-2 text-xs text-ink-soft">
+                  <span>ترتیب فازها، سؤالات مرور و منابع این متن در برنامه حفظ می‌شود.</span>
+                  {roadmapText.trim() && (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => {
+                        setRoadmapText('');
+                        setRoadmapAutoDetected(false);
+                      }}
+                      className="cursor-pointer font-semibold text-ink-soft hover:text-danger"
+                    >
+                      پاک کردن
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>

@@ -1,7 +1,7 @@
 -- Queries used by the background worker. Jobs carry user_id, so every query is still scoped by it.
 
 -- name: GetSourceForIngest :one
-SELECT id, project_id, user_id, kind, title, url, crawl, file_path, raw_text, status
+SELECT id, project_id, user_id, kind, role, title, url, crawl, file_path, raw_text, status
 FROM sources
 WHERE id = $1 AND user_id = $2;
 

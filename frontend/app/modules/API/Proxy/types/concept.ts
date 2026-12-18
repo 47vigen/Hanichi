@@ -9,6 +9,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Mastery } from './mastery';
+import type { MasteryConfidence } from './masteryConfidence';
+import type { MasterySource } from './masterySource';
 import type { SelfRating } from './selfRating';
 
 export interface Concept {
@@ -19,6 +21,13 @@ export interface Concept {
   summary: string;
   /** Suggested learning order, 1-based */
   position: number;
+  /** @nullable */
+  phaseIndex?: number | null;
+  /** @nullable */
+  phaseTitle?: string | null;
+  /** @nullable */
+  estMinutes?: number | null;
+  isCore: boolean;
   /** Concepts of this map that should come first */
   prerequisiteIds: string[];
   /**
@@ -34,4 +43,6 @@ export interface Concept {
      * @nullable
      */
   masteryNote?: string | null;
+  masteryConfidence?: MasteryConfidence | null;
+  masterySource: MasterySource;
 }

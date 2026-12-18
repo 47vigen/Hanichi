@@ -212,7 +212,9 @@ func (w *IngestWorker) store(ctx context.Context, src sqlc.GetSourceForIngestRow
 		if err != nil {
 			return infraError{err}
 		}
-		chunks := ingest.ChunkMarkdown(content, d.Title, d.root)
+		chunks := ingest.ChunkMarkdownWithOptions(content, d.Title, d.root, ingest.ChunkOptions{
+			SplitOnAllHeadings: src.Role == "roadmap",
+		})
 		rows := make([]sqlc.InsertChunksParams, len(chunks))
 		for j, c := range chunks {
 			rows[j] = sqlc.InsertChunksParams{

@@ -12,7 +12,7 @@ import {
 import {cn} from 'tailwind-variants';
 
 import {useSubmitAnswers} from '@API/Proxy/endpoints/assessment/assessment';
-import type {Assessment, AssessmentQuestion} from '@API/Proxy/types';
+import type {AnswerConfidence, Assessment, AssessmentQuestion} from '@API/Proxy/types';
 import {type AnswerDraftItem, getAnswersDraftAtom, INITIAL_ANSWERS_DRAFT} from '@Assessment/hooks';
 import {MarkdownContent} from '@Reader/components/MarkdownContent';
 
@@ -20,8 +20,15 @@ import {Badge} from '@components/ui/Badge';
 import {BidiText} from '@components/ui/BidiText';
 import {Button} from '@components/ui/Button';
 import {Card} from '@components/ui/Card';
+import {Chip} from '@components/ui/Chip';
 import {ProgressBar} from '@components/ui/ProgressBar';
 import {toFaNumber} from '@utils/number';
+
+const CONFIDENCE_OPTIONS: ReadonlyArray<{value: AnswerConfidence; label: string}> = [
+  {value: 'sure', label: 'مطمئنم'},
+  {value: 'unsure', label: 'شک دارم'},
+  {value: 'guess', label: 'حدس می‌زنم'}
+];
 
 const EMPTY_ANSWER: AnswerDraftItem = {
   choiceIndex: null,
@@ -102,44 +109,64 @@ export const AnsweringView = ({projectId, assessment, onSubmitted}: AnsweringVie
   const handleSubmit = () => {
     const answers = sortedQuestions.map((question) => {
       const entry = draft.answers[question.id];
-      if (!entry || entry.dontKnow) {
+      if (!entry) {
+        return {
+          questionId: question.id,
+          dontKnow: false,
+          skipped: true,
+          choiceIndex: null,
+          text: null,
+          confidence: null
+        };
+      }
+      if (entry.dontKnow) {
         return {
           questionId: question.id,
           dontKnow: true,
+          skipped: false,
           choiceIndex: null,
-          text: null
+          text: null,
+          confidence: null
         };
       }
       if (question.kind === 'single_choice') {
         if (entry.choiceIndex === null || entry.choiceIndex === undefined) {
           return {
             questionId: question.id,
-            dontKnow: true,
+            dontKnow: false,
+            skipped: true,
             choiceIndex: null,
-            text: null
+            text: null,
+            confidence: null
           };
         }
         return {
           questionId: question.id,
           dontKnow: false,
+          skipped: false,
           choiceIndex: entry.choiceIndex,
-          text: null
+          text: null,
+          confidence: entry.confidence ?? 'sure'
         };
       }
       const trimmed = entry.text?.trim() ?? '';
       if (!trimmed) {
         return {
           questionId: question.id,
-          dontKnow: true,
+          dontKnow: false,
+          skipped: true,
           choiceIndex: null,
-          text: null
+          text: null,
+          confidence: null
         };
       }
       return {
         questionId: question.id,
         dontKnow: false,
+        skipped: false,
         choiceIndex: null,
-        text: trimmed
+        text: trimmed,
+        confidence: entry.confidence ?? 'sure'
       };
     });
 
@@ -193,10 +220,11 @@ export const AnsweringView = ({projectId, assessment, onSubmitted}: AnsweringVie
                   }
                   isDisabled={isDontKnow}
                   onChange={(value) =>
-                    updateAnswer(currentQuestion.id, () => ({
+                    updateAnswer(currentQuestion.id, (prev) => ({
                       choiceIndex: Number(value),
                       text: null,
-                      dontKnow: false
+                      dontKnow: false,
+                      confidence: prev.confidence ?? 'sure'
                     }))
                   }
                   className={cn('flex flex-col gap-3 transition-opacity', isDontKnow && 'opacity-50')}
@@ -240,10 +268,11 @@ export const AnsweringView = ({projectId, assessment, onSubmitted}: AnsweringVie
                   value={isDontKnow ? '' : (entry.text ?? '')}
                   isDisabled={isDontKnow}
                   onChange={(value) =>
-                    updateAnswer(currentQuestion.id, () => ({
+                    updateAnswer(currentQuestion.id, (prev) => ({
                       choiceIndex: null,
                       text: value,
-                      dontKnow: false
+                      dontKnow: false,
+                      confidence: prev.confidence ?? 'sure'
                     }))
                   }
                   className={cn('flex flex-col gap-2 transition-opacity', isDontKnow && 'opacity-50')}
@@ -257,6 +286,30 @@ export const AnsweringView = ({projectId, assessment, onSubmitted}: AnsweringVie
                     className="w-full resize-y rounded-2xl border-2 border-line bg-paper/50 p-4 text-base leading-relaxed text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-ink focus:bg-surface disabled:cursor-not-allowed"
                   />
                 </AriaTextField>
+              )}
+
+              {!isDontKnow && isQuestionAnswered(currentQuestion, entry) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-paper/55 px-4 py-3">
+                  <span className="text-xs font-semibold text-ink-soft">
+                    چقدر از پاسخت مطمئنی؟ (اگر حدس زدی بگو تا این مبحث اشتباهی از برنامه‌ات حذف نشود)
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CONFIDENCE_OPTIONS.map((opt) => (
+                      <Chip
+                        key={opt.value}
+                        variant={(entry.confidence ?? 'sure') === opt.value ? 'selected' : 'subtle'}
+                        onPress={() =>
+                          updateAnswer(currentQuestion.id, (prev) => ({
+                            ...prev,
+                            confidence: opt.value
+                          }))
+                        }
+                      >
+                        {opt.label}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
               )}
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
@@ -316,8 +369,8 @@ export const AnsweringView = ({projectId, assessment, onSubmitted}: AnsweringVie
               <div className="flex items-center gap-2 text-sm font-bold text-ink">
                 <AlertCircle className="size-4 shrink-0 text-accent" />
                 <span>
-                  {toFaNumber(unansweredQuestions.length)} سؤال هنوز پاسخ داده نشده است (در صورت ارسال،
-                  به‌عنوان «نمی‌دونم» ثبت می‌شوند):
+                  {toFaNumber(unansweredQuestions.length)} سؤال هنوز پاسخ داده نشده است (به‌عنوان «رد شده» ثبت
+                  می‌شوند و امتیاز منفی ندارند):
                 </span>
               </div>
               <ul className="flex flex-col gap-2">

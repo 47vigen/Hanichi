@@ -14,9 +14,34 @@ export interface ProjectCreate {
   /**
      * Free text such as «می‌خوام TanStack Query یاد بگیرم», «انگلیسی», or a URL
      * @minLength 1
-     * @maxLength 1000
+     * @maxLength 2000
      */
   goal: string;
+  /**
+     * Optional full syllabus or structured roadmap in Markdown/text; saved verbatim as a roadmap source
+     * @maxLength 100000
+     * @nullable
+     */
+  roadmapText?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  roadmapTitle?: string | null;
   urgency?: PriorityLevel;
   importance?: PriorityLevel;
+  /**
+     * @minimum 15
+     * @maximum 360
+     * @nullable
+     */
+  dailyMinutes?: number | null;
+  /**
+     * @minimum 1
+     * @maximum 7
+     * @nullable
+     */
+  studyDaysPerWeek?: number | null;
+  /** @nullable */
+  targetDate?: string | null;
 }

@@ -130,7 +130,11 @@ func (s *Service) withLearningContext(ctx context.Context, userID uuid.UUID, req
 
 func agentLabel(kind, title string) (string, string) {
 	labels := map[string]string{
-		"lesson": "ساخت درس", "plan": "ساخت برنامهٔ یادگیری", "quiz": "آزمون",
+		"lesson": "ساخت درس", "plan": "ساخت برنامهٔ یادگیری",
+		"plan_part_2": "ادامهٔ ساخت برنامهٔ یادگیری (بخش ۲)",
+		"plan_part_3": "ادامهٔ ساخت برنامهٔ یادگیری (بخش ۳)",
+		"plan_part_4": "ادامهٔ ساخت برنامهٔ یادگیری (بخش ۴)",
+		"quiz": "آزمون",
 		"cards": "ساخت فلش‌کارت", "exercise": "ساخت تمرین", "examples": "ساخت مثال",
 		"memory": "به‌روزرسانی حافظهٔ یادگیرنده", "plan_review": "بازبینی برنامه",
 		"translation": "ترجمهٔ سند", "assessment": "آزمون سطح‌سنجی", "review": "بازبینی تمرین",

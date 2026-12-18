@@ -250,7 +250,7 @@ func (q *Queries) StageManualTaskPositions(ctx context.Context, stepID uuid.UUID
 }
 
 const touchManualPlan = `-- name: TouchManualPlan :one
-UPDATE plans SET updated_at = clock_timestamp() WHERE id = $1 RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes
+UPDATE plans SET updated_at = clock_timestamp() WHERE id = $1 RETURNING id, project_id, user_id, status, error, overview, created_at, updated_at, initial_daily_goal_minutes, scope_mode, plan_meta
 `
 
 func (q *Queries) TouchManualPlan(ctx context.Context, id uuid.UUID) (Plan, error) {
@@ -266,6 +266,8 @@ func (q *Queries) TouchManualPlan(ctx context.Context, id uuid.UUID) (Plan, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.InitialDailyGoalMinutes,
+		&i.ScopeMode,
+		&i.PlanMeta,
 	)
 	return i, err
 }

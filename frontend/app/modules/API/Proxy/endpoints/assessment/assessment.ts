@@ -31,6 +31,7 @@ import type {
   AnswersInput,
   Assessment,
   BadRequestResponse,
+  ConceptMasteryUpdate,
   Error,
   NotFoundResponse,
   QuotaExceededResponse,
@@ -317,7 +318,228 @@ export const useStartAssessment = <TError = ErrorType<UnauthorizedResponse | Not
       > => {
       return useMutation(getStartAssessmentMutationOptions(options), queryClient);
     }
-    export type submitSelfCheckResponse202 = {
+    export type skipAssessmentResponse200 = {
+  data: Assessment
+  status: 200
+}
+
+export type skipAssessmentResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type skipAssessmentResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type skipAssessmentResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type skipAssessmentResponseSuccess = (skipAssessmentResponse200) & {
+  headers: Headers;
+};
+export type skipAssessmentResponseError = (skipAssessmentResponse401 | skipAssessmentResponse404 | skipAssessmentResponse409) & {
+  headers: Headers;
+};
+
+export type skipAssessmentResponse = (skipAssessmentResponseSuccess | skipAssessmentResponseError)
+
+export const getSkipAssessmentUrl = (projectId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/assessment/skip`
+}
+
+/**
+ * Replaces any previous assessment with a completed beginner assessment (`mode=skipped_beginner`)
+ * without making any AI calls. When the project has a ready roadmap source, concepts are populated
+ * deterministically from the roadmap structure.
+ * @summary Start from zero without taking a level test
+ */
+export const skipAssessment = async (projectId: string, options?: Parameters<typeof customFetch>[1]): Promise<skipAssessmentResponse> => {
+
+  return customFetch<skipAssessmentResponse>(getSkipAssessmentUrl(projectId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSkipAssessmentMutationKey = () => ['skipAssessment'] as const;
+
+export const getSkipAssessmentMutationOptions = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof skipAssessment>>, TError,SkipAssessmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof skipAssessment>>, TError,SkipAssessmentMutationVariables, TContext> => {
+
+const mutationKey = getSkipAssessmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof skipAssessment>>, SkipAssessmentMutationVariables> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  skipAssessment(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SkipAssessmentMutationResult = NonNullable<Awaited<ReturnType<typeof skipAssessment>>>
+
+    export type SkipAssessmentMutationError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>
+    export type SkipAssessmentMutationVariables = {projectId: string}
+
+    /**
+ * Replaces any previous assessment with a completed beginner assessment (`mode=skipped_beginner`)
+ * without making any AI calls. When the project has a ready roadmap source, concepts are populated
+ * deterministically from the roadmap structure.
+ * @summary Start from zero without taking a level test
+ */
+export const useSkipAssessment = <TError = ErrorType<UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof skipAssessment>>, TError,SkipAssessmentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof skipAssessment>>,
+        TError,
+        SkipAssessmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSkipAssessmentMutationOptions(options), queryClient);
+    }
+    export type updateConceptMasteryResponse200 = {
+  data: Assessment
+  status: 200
+}
+
+export type updateConceptMasteryResponse400 = {
+  data: BadRequestResponse
+  status: 400
+}
+
+export type updateConceptMasteryResponse401 = {
+  data: UnauthorizedResponse
+  status: 401
+}
+
+export type updateConceptMasteryResponse404 = {
+  data: NotFoundResponse
+  status: 404
+}
+
+export type updateConceptMasteryResponse409 = {
+  data: Error
+  status: 409
+}
+
+export type updateConceptMasteryResponseSuccess = (updateConceptMasteryResponse200) & {
+  headers: Headers;
+};
+export type updateConceptMasteryResponseError = (updateConceptMasteryResponse400 | updateConceptMasteryResponse401 | updateConceptMasteryResponse404 | updateConceptMasteryResponse409) & {
+  headers: Headers;
+};
+
+export type updateConceptMasteryResponse = (updateConceptMasteryResponseSuccess | updateConceptMasteryResponseError)
+
+export const getUpdateConceptMasteryUrl = (projectId: string,
+    conceptId: string,) => {
+
+
+
+
+  return `/api/projects/${projectId}/assessment/concepts/${conceptId}`
+}
+
+/**
+ * @summary Manually override a concept's mastery on a completed assessment
+ */
+export const updateConceptMastery = async (projectId: string,
+    conceptId: string,
+    conceptMasteryUpdate: ConceptMasteryUpdate, options?: Parameters<typeof customFetch>[1]): Promise<updateConceptMasteryResponse> => {
+
+  return customFetch<updateConceptMasteryResponse>(getUpdateConceptMasteryUrl(projectId,conceptId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(conceptMasteryUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateConceptMasteryMutationKey = () => ['updateConceptMastery'] as const;
+
+export const getUpdateConceptMasteryMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateConceptMastery>>, TError,UpdateConceptMasteryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateConceptMastery>>, TError,UpdateConceptMasteryMutationVariables, TContext> => {
+
+const mutationKey = getUpdateConceptMasteryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateConceptMastery>>, UpdateConceptMasteryMutationVariables> = (props) => {
+          const {projectId,conceptId,data} = props ?? {};
+
+          return  updateConceptMastery(projectId,conceptId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateConceptMasteryMutationResult = NonNullable<Awaited<ReturnType<typeof updateConceptMastery>>>
+    export type UpdateConceptMasteryMutationBody = ConceptMasteryUpdate
+    export type UpdateConceptMasteryMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error>
+    export type UpdateConceptMasteryMutationVariables = {projectId: string;conceptId: string;data: ConceptMasteryUpdate}
+
+    /** @summary Manually override a concept's mastery on a completed assessment */
+export const useUpdateConceptMastery = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateConceptMastery>>, TError,UpdateConceptMasteryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateConceptMastery>>,
+        TError,
+        UpdateConceptMasteryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateConceptMasteryMutationOptions(options), queryClient);
+    }
+    export type submitSelfCheckResponse200 = {
+  data: Assessment
+  status: 200
+}
+
+export type submitSelfCheckResponse202 = {
   data: Assessment
   status: 202
 }
@@ -347,7 +569,7 @@ export type submitSelfCheckResponse429 = {
   status: 429
 }
 
-export type submitSelfCheckResponseSuccess = (submitSelfCheckResponse202) & {
+export type submitSelfCheckResponseSuccess = (submitSelfCheckResponse200 | submitSelfCheckResponse202) & {
   headers: Headers;
 };
 export type submitSelfCheckResponseError = (submitSelfCheckResponse400 | submitSelfCheckResponse401 | submitSelfCheckResponse404 | submitSelfCheckResponse409 | submitSelfCheckResponse429) & {
@@ -365,7 +587,7 @@ export const getSubmitSelfCheckUrl = (projectId: string,) => {
 }
 
 /**
- * @summary Submit how well the learner thinks they know each concept; the model then writes targeted questions
+ * @summary Submit how well the learner thinks they know each concept; either completes immediately or writes targeted questions
  */
 export const submitSelfCheck = async (projectId: string,
     selfCheckInput: SelfCheckInput, options?: Parameters<typeof customFetch>[1]): Promise<submitSelfCheckResponse> => {
@@ -417,7 +639,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SubmitSelfCheckMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>
     export type SubmitSelfCheckMutationVariables = {projectId: string;data: SelfCheckInput}
 
-    /** @summary Submit how well the learner thinks they know each concept; the model then writes targeted questions */
+    /** @summary Submit how well the learner thinks they know each concept; either completes immediately or writes targeted questions */
 export const useSubmitSelfCheck = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | NotFoundResponse | Error | QuotaExceededResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitSelfCheck>>, TError,SubmitSelfCheckMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<

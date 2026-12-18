@@ -1,12 +1,14 @@
 import {useQueryClient} from '@tanstack/react-query';
 import {Link} from '@tanstack/react-router';
-import {AlertCircle, ArrowLeft, Compass, Loader2, RefreshCw, Sparkles} from 'lucide-react';
+import {AlertCircle, ArrowLeft, Compass, History, Loader2, RefreshCw, Sparkles, Sprout} from 'lucide-react';
 import {useState} from 'react';
 
-import {useCreatePlan, useRetryPlan} from '@API/Proxy/endpoints/plan/plan';
+import {getGetAssessmentQueryKey, useSkipAssessment} from '@API/Proxy/endpoints/assessment/assessment';
+import {useRestorePreviousPlan, useRetryPlan} from '@API/Proxy/endpoints/plan/plan';
 import {getGetProjectQueryKey, getListProjectsQueryKey} from '@API/Proxy/endpoints/projects/projects';
 import type {Assessment, Plan, Source} from '@API/Proxy/types';
 import {PlanErrorAlert} from '@Plan/components/PlanErrorAlert';
+import {PlanSetupCard} from '@Plan/components/PlanSetupCard';
 import {WaitingPanel} from '@Plan/components/WaitingPanel';
 import {PLAN_WAITING_MESSAGES} from '@Plan/constants';
 import {DiscoverSourcesDialog} from '@Projects/components/SuggestedSources';
@@ -19,6 +21,9 @@ import {ProgressBar} from '@components/ui/ProgressBar';
 export type ProjectNextActionProps = {
   projectId: string;
   projectGoal?: string;
+  projectDailyMinutes?: number | null;
+  projectStudyDaysPerWeek?: number | null;
+  projectTargetDate?: string | null;
   sources: Source[];
   hasProcessingSources: boolean;
   assessment?: Assessment;
@@ -33,6 +38,9 @@ export type ProjectNextActionProps = {
 export const ProjectNextAction = ({
   projectId,
   projectGoal,
+  projectDailyMinutes,
+  projectStudyDaysPerWeek,
+  projectTargetDate,
   sources,
   hasProcessingSources,
   assessment,
@@ -71,7 +79,7 @@ export const ProjectNextAction = ({
     ]);
   };
 
-  const createPlan = useCreatePlan({
+  const retryPlan = useRetryPlan({
     mutation: {
       onSuccess: async (res) => {
         if (res.status === 202) {
@@ -82,11 +90,22 @@ export const ProjectNextAction = ({
     }
   });
 
-  const retryPlan = useRetryPlan({
+  const restorePlan = useRestorePreviousPlan({
     mutation: {
       onSuccess: async (res) => {
-        if (res.status === 202) {
+        if (res.status === 200) {
           onPlanUpdated(res.data, res.headers);
+          await invalidateAfterPlanChange();
+        }
+      }
+    }
+  });
+
+  const skipAssessment = useSkipAssessment({
+    mutation: {
+      onSuccess: async (res) => {
+        if (res.status === 200) {
+          queryClient.setQueryData(getGetAssessmentQueryKey(projectId), res);
           await invalidateAfterPlanChange();
         }
       }
@@ -148,8 +167,12 @@ export const ProjectNextAction = ({
             </div>
           </div>
 
-          {retryPlan.error && (
-            <PlanErrorAlert error={retryPlan.error} projectId={projectId} className="w-full" />
+          {(retryPlan.error || restorePlan.error) && (
+            <PlanErrorAlert
+              error={retryPlan.error ?? restorePlan.error}
+              projectId={projectId}
+              className="w-full"
+            />
           )}
 
           <div className="flex flex-wrap items-center gap-3">
@@ -157,7 +180,7 @@ export const ProjectNextAction = ({
               type="button"
               variant="primary"
               size="md"
-              isDisabled={retryPlan.isPending}
+              isDisabled={retryPlan.isPending || restorePlan.isPending}
               onPress={() => retryPlan.mutate({projectId})}
             >
               {retryPlan.isPending ? (
@@ -167,6 +190,22 @@ export const ProjectNextAction = ({
               )}
               تلاش دوباره
             </Button>
+            {plan.hasPreviousPlan && (
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                isDisabled={retryPlan.isPending || restorePlan.isPending}
+                onPress={() => restorePlan.mutate({projectId})}
+              >
+                {restorePlan.isPending ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <History className="size-4" />
+                )}
+                بازگشت به برنامهٔ قبلی
+              </Button>
+            )}
             {needsSources && (
               <Button type="button" variant="outline" size="md" onPress={() => setDiscoverOpen(true)}>
                 <Sparkles className="size-4" />
@@ -184,40 +223,34 @@ export const ProjectNextAction = ({
   if (assessment?.status === 'completed') {
     return (
       <>
-        <Card className="flex flex-col items-start gap-6 p-6 sm:p-8">
-          <div className="flex flex-col gap-2">
-            <span className="inline-flex w-fit items-center gap-1.5 text-xs font-bold text-accent">
-              <Sparkles className="size-3.5" />
-              تعیین سطح کامل شد
-            </span>
-            <h2 className="text-2xl font-black tracking-tight text-ink">وقت ساختن برنامه‌ی شخصی توست</h2>
-            <p className="max-w-prose text-base leading-relaxed text-ink-soft">
-              بر اساس نتیجه‌ی تعیین سطح و زمان روزانه‌ات، قدم‌های مشخص و انجام‌پذیر می‌چینیم تا هر روز بدانی دقیقاً
-              چه کاری انجام دهی.
-            </p>
+        <Card className="flex flex-col gap-6 p-6 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-2">
+              <span className="inline-flex w-fit items-center gap-1.5 text-xs font-bold text-accent">
+                <Sparkles className="size-3.5" />
+                {assessment.mode === 'skipped_beginner' ? 'شروع از صفر آماده است' : 'تعیین سطح کامل شد'}
+              </span>
+              <h2 className="text-2xl font-black tracking-tight text-ink">تنظیم زمان و ساختن برنامه</h2>
+              <p className="max-w-prose text-sm leading-relaxed text-ink-soft">
+                زمان مطالعه و بازهٔ زمانی‌ات را مشخص کن تا ببینیم کل مسیر چقدر زمان می‌برد و برنامه دقیقاً متناسب
+                با فرصت واقعی تو چیده شود.
+              </p>
+            </div>
+            {needsSources && (
+              <Button type="button" variant="outline" size="sm" onPress={() => setDiscoverOpen(true)}>
+                <Sparkles className="size-3.5" />
+                پیدا کردن منابع
+              </Button>
+            )}
           </div>
 
-          {createPlan.error && (
-            <PlanErrorAlert error={createPlan.error} projectId={projectId} className="w-full" />
-          )}
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="primary"
-              size="lg"
-              isDisabled={createPlan.isPending}
-              onPress={() => createPlan.mutate({projectId})}
-            >
-              {createPlan.isPending ? (
-                <Loader2 className="size-5 animate-spin" />
-              ) : (
-                <Sparkles className="size-5" />
-              )}
-              ساختن برنامه‌ی یادگیری
-            </Button>
-            {needsSources && discoverButton}
-          </div>
+          <PlanSetupCard
+            projectId={projectId}
+            initialDailyMinutes={projectDailyMinutes}
+            initialStudyDaysPerWeek={projectStudyDaysPerWeek}
+            initialTargetDate={projectTargetDate}
+            onCreated={(created) => onPlanUpdated(created, new Headers())}
+          />
         </Card>
         {discoverDialog}
       </>
@@ -283,6 +316,10 @@ export const ProjectNextAction = ({
           </p>
         </div>
 
+        {skipAssessment.error && (
+          <PlanErrorAlert error={skipAssessment.error} projectId={projectId} className="w-full" />
+        )}
+
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/projects/$projectId/assessment"
@@ -292,6 +329,21 @@ export const ProjectNextAction = ({
             شروع تعیین سطح
             <ArrowLeft className="size-4" />
           </Link>
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            className="h-13"
+            isDisabled={skipAssessment.isPending}
+            onPress={() => skipAssessment.mutate({projectId})}
+          >
+            {skipAssessment.isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Sprout className="size-4" />
+            )}
+            تازه‌کارم؛ بدون آزمون از صفر شروع کن
+          </Button>
           {discoverButton}
         </div>
       </Card>

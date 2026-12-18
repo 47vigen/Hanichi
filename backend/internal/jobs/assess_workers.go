@@ -17,6 +17,7 @@ import (
 	"github.com/mahtifarahani/hanichi/backend/internal/ai"
 	"github.com/mahtifarahani/hanichi/backend/internal/assess"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/roadmap"
 )
 
 // The stages of the level test, as stored in assessments.status / failed_stage.
@@ -204,6 +205,8 @@ func assessFailureMessage(err error) (msg, kind string, ok bool) {
 
 func textVal(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
 
+func int4Val(v int) pgtype.Int4 { return pgtype.Int4{Int32: int32(v), Valid: v > 0} }
+
 // ---------------------------------------------------------------- mapping
 
 type AssessMapWorker struct {
@@ -238,13 +241,49 @@ func (w *AssessMapWorker) Work(ctx context.Context, job *river.Job[AssessMapArgs
 		}
 		sources := assess.SampleSources(outlineRows(rows), assess.SourceBudget)
 
+		var parsedRoadmap *roadmap.ParsedRoadmap
+		if rmDocs, err := r.Queries.ListRoadmapDocuments(ctx, sqlc.ListRoadmapDocumentsParams{ProjectID: asm.ProjectID, UserID: a.UserID}); err == nil {
+			for _, d := range rmDocs {
+				if d.Role != "roadmap" && d.CharCount > 40000 {
+					continue
+				}
+				p := roadmap.Parse(d.Content)
+				if p.HasStructure {
+					parsedRoadmap = &p
+					break
+				}
+			}
+		}
+		if parsedRoadmap == nil {
+			if p := roadmap.Parse(goal.Goal); p.HasStructure {
+				parsedRoadmap = &p
+			}
+		}
+
+		roadmapSummary := ""
+		roadmapPhases := 0
+		maxConcepts := assess.MaxConcepts
+		var phaseTitles []string
+		if parsedRoadmap != nil {
+			roadmapSummary = roadmap.FormatForPrompt(*parsedRoadmap, 24000)
+			roadmapPhases = len(parsedRoadmap.Phases)
+			maxConcepts = assess.MaxConceptsRoadmap
+			phaseTitles = make([]string, len(parsedRoadmap.Phases))
+			for i, ph := range parsedRoadmap.Phases {
+				phaseTitles[i] = ph.Title
+			}
+		}
+
 		out, err := ai.CompleteJSON(ctx, r.AI, a.UserID, ai.Strong, ai.Request{
-			Kind: "assessment", Title: "نقشهٔ مفاهیم برای سطح‌سنجی", ProjectID: asm.ProjectID, System: assess.MapSystem, User: assess.MapPrompt(goal.Goal, prof, sources), JSON: assess.MapSchema,
-		}, assess.CheckMap)
+			Kind: "assessment", Title: "نقشهٔ مفاهیم برای سطح‌سنجی", ProjectID: asm.ProjectID,
+			System: assess.MapSystem,
+			User:   assess.MapPromptWithRoadmap(goal.Goal, prof, sources, roadmapSummary, roadmapPhases),
+			JSON:   assess.MapSchema,
+		}, func(o *assess.MapOutput) error { return assess.CheckMapForRoadmap(o, roadmapPhases) })
 		if err != nil {
 			return nil, err
 		}
-		concepts := out.Build(len(prof.Known) > 0)
+		concepts := out.BuildWithRoadmap(len(prof.Known) > 0, maxConcepts, phaseTitles)
 
 		ids := make([]uuid.UUID, len(concepts))
 		for i := range ids {
@@ -263,6 +302,8 @@ func (w *AssessMapWorker) Work(ctx context.Context, job *river.Job[AssessMapArgs
 				if err := q.InsertAssessmentConcept(ctx, sqlc.InsertAssessmentConceptParams{
 					ID: ids[i], AssessmentID: asm.ID, UserID: a.UserID, Position: int32(i + 1),
 					Title: c.Title, Summary: c.Summary, Analogy: textVal(c.Analogy), PrerequisiteIds: prereqs,
+					PhaseIndex: int4Val(c.PhaseIndex), PhaseTitle: textVal(c.PhaseTitle),
+					EstMinutes: int4Val(c.EstMinutes), IsCore: pgtype.Bool{Bool: c.IsCore, Valid: true},
 				}); err != nil {
 					return err
 				}
@@ -340,19 +381,30 @@ func (w *AssessQuestionsWorker) Work(ctx context.Context, job *river.Job[AssessQ
 		if err != nil {
 			return nil, err
 		}
+		idxByID := make(map[uuid.UUID]int, len(rows))
+		for i, c := range rows {
+			idxByID[c.ID] = i
+		}
 		cs := make([]assess.RatedConcept, len(rows))
+		prereqs := make([][]int, len(rows))
 		for i, c := range rows {
 			rating := c.SelfRating.String
 			if !c.SelfRating.Valid {
 				rating = assess.RatingSome
 			}
-			cs[i] = assess.RatedConcept{Title: c.Title, Summary: c.Summary, Rating: rating}
+			cs[i] = assess.RatedConcept{Title: c.Title, Summary: c.Summary, Rating: rating, IsCore: c.IsCore}
+			for _, pid := range c.PrerequisiteIds {
+				if idx, ok := idxByID[pid]; ok {
+					prereqs[i] = append(prereqs[i], idx)
+				}
+			}
 		}
+		slots := assess.AllocateQuestions(cs, prereqs, assess.MaxQuestions)
 
 		rng := r.rng()
 		var qs []assess.Question
 		_, err = ai.CompleteJSON(ctx, r.AI, a.UserID, ai.Strong, ai.Request{
-			Kind: "assessment", Title: "پرسش‌های سطح‌سنجی", ProjectID: asm.ProjectID, System: assess.QuestionsSystem, User: assess.QuestionsPrompt(goal.Goal, cs), JSON: assess.QuestionsSchema,
+			Kind: "assessment", Title: "پرسش‌های سطح‌سنجی", ProjectID: asm.ProjectID, System: assess.QuestionsSystem, User: assess.QuestionsPromptWithSlots(goal.Goal, cs, slots), JSON: assess.QuestionsSchema,
 		}, func(o *assess.QuestionsOutput) error {
 			if err := assess.CheckQuestions(o, cs); err != nil {
 				return err
@@ -432,10 +484,22 @@ func (w *AssessGradeWorker) Work(ctx context.Context, job *river.Job[AssessGrade
 		conceptIdx := make(map[uuid.UUID]int, len(concepts))
 		gcs := make([]assess.GradeConcept, len(concepts))
 		ratings := make([]string, len(concepts))
+		estMins := make([]int, len(concepts))
 		for i, c := range concepts {
 			conceptIdx[c.ID] = i
 			ratings[i] = c.SelfRating.String
+			if c.EstMinutes.Valid {
+				estMins[i] = int(c.EstMinutes.Int32)
+			}
 			gcs[i] = assess.GradeConcept{Key: assess.Key(i), Title: c.Title, Rating: c.SelfRating.String}
+		}
+		prereqs := make([][]int, len(concepts))
+		for i, c := range concepts {
+			for _, pid := range c.PrerequisiteIds {
+				if idx, ok := conceptIdx[pid]; ok {
+					prereqs[i] = append(prereqs[i], idx)
+				}
+			}
 		}
 		gqs := make([]assess.GradeQuestion, len(questions))
 		aqs := make([]assess.GradedQuestion, len(questions))
@@ -447,15 +511,21 @@ func (w *AssessGradeWorker) Work(ctx context.Context, job *river.Job[AssessGrade
 			ci := conceptIdx[q.ConceptID]
 			gq := assess.GradeQuestion{
 				N: i + 1, Concept: assess.Key(ci), Kind: q.Kind, Prompt: q.Prompt, Options: q.Options,
-				Rubric: q.Rubric.String, DontKnow: ans.DontKnow, ChoiceIndex: ans.ChoiceIndex,
+				Rubric: q.Rubric.String, DontKnow: ans.DontKnow, Skipped: ans.Skipped, Confidence: ans.Confidence,
+				ChoiceIndex: ans.ChoiceIndex,
 			}
 			if ans.Text != nil {
 				gq.Text = *ans.Text
 			}
-			aq := assess.GradedQuestion{Concept: ci, Kind: q.Kind, ChoiceIndex: ans.ChoiceIndex, DontKnow: ans.DontKnow}
+			aq := assess.GradedQuestion{
+				Concept: ci, Kind: q.Kind, OptionCount: len(q.Options),
+				ChoiceIndex: ans.ChoiceIndex, DontKnow: ans.DontKnow, Skipped: ans.Skipped, Confidence: ans.Confidence,
+			}
 			if q.Kind == assess.KindSingleChoice {
 				aq.CorrectIndex = int(q.CorrectIndex.Int32)
-				aq.Score = assess.ServerScore(aq.CorrectIndex, ans.ChoiceIndex, ans.DontKnow)
+				if !ans.Skipped {
+					aq.Score = assess.ServerScore(aq.CorrectIndex, ans.ChoiceIndex, ans.DontKnow)
+				}
 				gq.CorrectIndex = aq.CorrectIndex
 				gq.ServerScore = &aq.Score
 			}
@@ -468,7 +538,7 @@ func (w *AssessGradeWorker) Work(ctx context.Context, job *river.Job[AssessGrade
 		if err != nil {
 			return nil, err
 		}
-		g := out.Build(aqs, ratings)
+		g := out.BuildWithPrereqs(aqs, ratings, prereqs, estMins)
 
 		res := resultJSON{Level: g.Level, Summary: g.Summary, Strengths: g.Strength, Gaps: g.Gaps}
 		if g.Start >= 0 {
@@ -493,6 +563,9 @@ func (w *AssessGradeWorker) Work(ctx context.Context, job *river.Job[AssessGrade
 				if _, err := q.SetConceptMastery(ctx, sqlc.SetConceptMasteryParams{
 					ID: c.ID, AssessmentID: asm.ID, UserID: a.UserID,
 					Mastery: textVal(g.Mastery[i]), MasteryNote: textVal(g.Notes[i]),
+					MasteryConfidence: textVal(g.Confidence[i]),
+					MasteryScore:      pgtype.Float8{Float64: g.Posterior[i], Valid: true},
+					MasterySource:     textVal(assess.MasterySourceSystem),
 				}); err != nil {
 					return err
 				}
