@@ -88,7 +88,7 @@ func NewService(q store, keys *crypto.Keyring, cfg Config) (*Service, error) {
 		if !d.Kind.Valid() || d.Model == "" || d.APIKey == "" {
 			return nil, fmt.Errorf("default AI for tier %q needs a valid provider, model and API key", t)
 		}
-		if d.Kind == OpenAICompatible {
+		if d.Kind == OpenAICompatible || d.BaseURL != "" {
 			if _, err := normalizeBaseURL(d.BaseURL); err != nil {
 				return nil, fmt.Errorf("default AI for tier %q: base URL: %w", t, err)
 			}

@@ -56,13 +56,13 @@ func validateSave(in SaveInput, stored *storedKey) (SaveInput, error) {
 	}
 
 	var baseURL string
-	if in.Kind == OpenAICompatible {
-		raw := ""
-		if in.BaseURL != nil {
-			raw = *in.BaseURL
-		}
+	rawURL := ""
+	if in.BaseURL != nil {
+		rawURL = strings.TrimSpace(*in.BaseURL)
+	}
+	if in.Kind == OpenAICompatible || rawURL != "" {
 		var err error
-		if baseURL, err = normalizeBaseURL(raw); err != nil {
+		if baseURL, err = normalizeBaseURL(rawURL); err != nil {
 			return in, err
 		}
 	}

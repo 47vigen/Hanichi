@@ -15,9 +15,16 @@ type anthropicProvider struct {
 	model  string
 }
 
-func newAnthropic(s Setting) Provider {
+func newAnthropic(s Setting, httpClient *http.Client) Provider {
+	opts := []option.RequestOption{option.WithAPIKey(s.APIKey), option.WithMaxRetries(1)}
+	if httpClient != nil {
+		opts = append(opts, option.WithHTTPClient(httpClient))
+	}
+	if s.BaseURL != "" {
+		opts = append(opts, option.WithBaseURL(s.BaseURL))
+	}
 	return &anthropicProvider{
-		client: anthropic.NewClient(option.WithAPIKey(s.APIKey), option.WithMaxRetries(1)),
+		client: anthropic.NewClient(opts...),
 		model:  s.Model,
 	}
 }
