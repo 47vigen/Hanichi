@@ -181,11 +181,43 @@ export type MarkdownContentProps = {
   clozeMode?: 'hidden' | 'revealed';
 };
 
+function normalizeMarkdownContent(raw: string): string {
+  let text = raw;
+  for (let i = 0; i < 2; i++) {
+    const trimmed = text.trim();
+    if (trimmed.length < 2 || !trimmed.startsWith('"') || !trimmed.endsWith('"')) break;
+    if (!trimmed.includes('\\n') && !trimmed.includes('\\"')) break;
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (typeof parsed === 'string' && parsed.trim() !== '') {
+        text = parsed;
+        continue;
+      }
+    } catch {
+      break;
+    }
+    break;
+  }
+  if (!text.includes('\n') && (text.match(/\\n/g)?.length ?? 0) >= 2) {
+    let trimmed = text.trim();
+    if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+      trimmed = trimmed.slice(1, -1);
+    }
+    text = trimmed.replace(/\\r\\n|\\n|\\t|\\"/g, (m) => {
+      if (m === '\\t') return '\t';
+      if (m === '\\"') return '"';
+      return '\n';
+    });
+  }
+  return text;
+}
+
 /**
  * Renders sanitized Markdown (no raw HTML) with per-block bidi and comfortable reading typography.
  * Memoized so DOM highlight marks injected into the article container stay intact across parent renders.
  */
 export const MarkdownContent = memo(({content, readerMode = false, clozeMode}: MarkdownContentProps) => {
+  const normalized = normalizeMarkdownContent(content);
   const rehypePlugins =
     clozeMode === 'hidden'
       ? clozeHiddenPlugins
@@ -200,7 +232,7 @@ export const MarkdownContent = memo(({content, readerMode = false, clozeMode}: M
         rehypePlugins={rehypePlugins}
         components={readerMode ? readerComponents : defaultComponents}
       >
-        {content}
+        {normalized}
       </Markdown>
     </div>
   );

@@ -13,6 +13,7 @@ import (
 
 	"github.com/mahtifarahani/hanichi/backend/internal/api"
 	"github.com/mahtifarahani/hanichi/backend/internal/db/sqlc"
+	"github.com/mahtifarahani/hanichi/backend/internal/textnorm"
 )
 
 const maxAgentReply = 512 * 1024
@@ -143,6 +144,10 @@ func validateAgentOutput(schema, raw json.RawMessage) (string, error) {
 	if len(schema) == 0 {
 		var text string
 		if err := json.Unmarshal(raw, &text); err != nil || strings.TrimSpace(text) == "" || strings.ContainsRune(text, 0) {
+			return "", errAgentOutput
+		}
+		text = textnorm.UnwrapEscapedMarkdown(text)
+		if strings.TrimSpace(text) == "" {
 			return "", errAgentOutput
 		}
 		return text, nil

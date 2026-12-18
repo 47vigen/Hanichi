@@ -3,6 +3,7 @@
 package textnorm
 
 import (
+	"encoding/json"
 	"net/url"
 	"slices"
 	"strings"
@@ -103,4 +104,40 @@ func GoalTerms(goal string) []string {
 		}
 	}
 	return out
+}
+
+var escapedMarkdownReplacer = strings.NewReplacer(
+	`\r\n`, "\n",
+	`\n`, "\n",
+	`\t`, "\t",
+	`\"`, `"`,
+)
+
+// UnwrapEscapedMarkdown repairs Markdown text that an LLM or MCP agent accidentally
+// double-JSON-encoded (e.g. `"# Title\n\nBody \"quoted\""`) or emitted with literal `\n`
+// escapes instead of real newlines. Normal Markdown is returned unchanged.
+func UnwrapEscapedMarkdown(s string) string {
+	text := s
+	for range 2 {
+		trimmed := strings.TrimSpace(text)
+		if len(trimmed) < 2 || trimmed[0] != '"' || trimmed[len(trimmed)-1] != '"' {
+			break
+		}
+		if !strings.Contains(trimmed, `\n`) && !strings.Contains(trimmed, `\"`) {
+			break
+		}
+		var inner string
+		if err := json.Unmarshal([]byte(trimmed), &inner); err != nil || strings.TrimSpace(inner) == "" {
+			break
+		}
+		text = inner
+	}
+	if !strings.Contains(text, "\n") && strings.Count(text, `\n`) >= 2 {
+		trimmed := strings.TrimSpace(text)
+		if len(trimmed) >= 2 && trimmed[0] == '"' && trimmed[len(trimmed)-1] == '"' {
+			trimmed = trimmed[1 : len(trimmed)-1]
+		}
+		text = escapedMarkdownReplacer.Replace(trimmed)
+	}
+	return text
 }
