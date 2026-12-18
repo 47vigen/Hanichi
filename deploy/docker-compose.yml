@@ -7,6 +7,7 @@ x-backend: &backend
     context: ../backend
     args:
       ALPINE_MIRROR: ${ALPINE_MIRROR:-https://dl-cdn.alpinelinux.org/alpine}
+      GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
   image: hanichi-backend
   restart: unless-stopped
   depends_on:
@@ -80,7 +81,10 @@ services:
     entrypoint: ["/app/worker"]
 
   web:
-    build: ../frontend
+    build:
+      context: ../frontend
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
     restart: unless-stopped
     depends_on: [backend]
     ports:
