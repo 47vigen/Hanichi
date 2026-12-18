@@ -67,7 +67,11 @@ func TestValidateSave(t *testing.T) {
 		{"compatible http localhost", SaveInput{Kind: OpenAICompatible, Model: "m", APIKey: &key, BaseURL: ptr("http://localhost:1234/v1")}, nil, false, true, true},
 		{"compatible omit key, same url", SaveInput{Kind: OpenAICompatible, Model: "m2", BaseURL: ptr("https://llm.example.com/v1")}, compat, false, false, true},
 		{"compatible omit key, url changed", SaveInput{Kind: OpenAICompatible, Model: "m", BaseURL: ptr("https://other.example.com")}, compat, true, false, false},
-		{"base url ignored for openai", SaveInput{Kind: OpenAI, Model: "m", APIKey: &key, BaseURL: ptr("http://bad")}, nil, false, true, false},
+		{"optional base url for openai", SaveInput{Kind: OpenAI, Model: "m", APIKey: &key, BaseURL: ptr("https://proxy.example.com/v1/")}, nil, false, true, true},
+		{"optional base url for anthropic", SaveInput{Kind: Anthropic, Model: "m", APIKey: &key, BaseURL: ptr("https://anthropic-proxy.example.com")}, nil, false, true, true},
+		{"optional base url for google", SaveInput{Kind: Google, Model: "gemini-2.5-pro", APIKey: &key, BaseURL: ptr("https://gemini-proxy.example.com")}, nil, false, true, true},
+		{"invalid optional base url rejected", SaveInput{Kind: OpenAI, Model: "m", APIKey: &key, BaseURL: ptr("http://bad")}, nil, true, false, false},
+		{"omit key when adding custom url fails", SaveInput{Kind: Anthropic, Model: "m", BaseURL: ptr("https://proxy.example.com")}, anth, true, false, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

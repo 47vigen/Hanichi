@@ -13,8 +13,15 @@ type googleProvider struct {
 	model  string
 }
 
-func newGoogle(ctx context.Context, s Setting) (Provider, error) {
-	c, err := genai.NewClient(ctx, &genai.ClientConfig{APIKey: s.APIKey, Backend: genai.BackendGeminiAPI})
+func newGoogle(ctx context.Context, s Setting, httpClient *http.Client) (Provider, error) {
+	cfg := &genai.ClientConfig{APIKey: s.APIKey, Backend: genai.BackendGeminiAPI}
+	if httpClient != nil {
+		cfg.HTTPClient = httpClient
+	}
+	if s.BaseURL != "" {
+		cfg.HTTPOptions = genai.HTTPOptions{BaseURL: s.BaseURL}
+	}
+	c, err := genai.NewClient(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}

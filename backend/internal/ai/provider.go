@@ -4,6 +4,7 @@ package ai
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/google/uuid"
 )
@@ -102,15 +103,17 @@ func NewProvider(ctx context.Context, s Setting) (Provider, error) {
 }
 
 func newProvider(ctx context.Context, s Setting, allowPrivate bool) (Provider, error) {
+	var client *http.Client
+	if s.BaseURL != "" {
+		client = endpointClient(s.BaseURL, allowPrivate)
+	}
 	switch s.Kind {
 	case Anthropic:
-		return newAnthropic(s), nil
-	case OpenAI, OpenRouter, TokenHarbor:
-		return newOpenAI(s, nil), nil
-	case OpenAICompatible:
-		return newOpenAI(s, endpointClient(s.BaseURL, allowPrivate)), nil
+		return newAnthropic(s, client), nil
+	case OpenAI, OpenRouter, TokenHarbor, OpenAICompatible:
+		return newOpenAI(s, client), nil
 	case Google:
-		return newGoogle(ctx, s)
+		return newGoogle(ctx, s, client)
 	}
 	return nil, errUnknownProvider
 }

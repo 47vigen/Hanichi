@@ -29,6 +29,12 @@ type FormErrors = {
   form?: string;
 };
 
+const MODEL_PLACEHOLDERS: Partial<Record<AiProvider, string>> = {
+  google: 'مثلاً gemini-2.5-pro یا gemini-2.5-flash',
+  openrouter: 'مثلاً anthropic/claude-sonnet-4 یا google/gemini-2.5-pro',
+  openai_compatible: 'مثلاً gpt-4.1 یا deepseek-chat یا qwen2.5:14b'
+};
+
 const pickDefaultModel = (provider: AiCatalogProvider | undefined, tier: AiTierSetting['tier']): string => {
   if (!provider || provider.models.length === 0) return '';
   const recommended = provider.models.find((m) => m.recommendedTiers.includes(tier));
@@ -89,24 +95,25 @@ const TierEditForm = ({setting, providers, onClose, onSaved}: TierEditFormProps)
     }));
   }, [selectedProvider, setting.tier]);
 
-  // Mirrors the backend rule: a stored key is reused only for the same provider and, when the provider
-  // needs a base URL, the same endpoint (so a key can't be redirected to another server).
+  // Mirrors the backend rule: a stored key is reused only while provider and endpoint stay the same
+  // (so a key can't be redirected to another server).
   const canKeepExistingKey =
-    setting.source === 'user' &&
-    setting.provider === provider &&
-    (!selectedProvider?.requiresBaseUrl || baseUrl.trim() === (setting.baseUrl ?? ''));
+    setting.source === 'user' && setting.provider === provider && baseUrl.trim() === (setting.baseUrl ?? '');
 
   const handleProviderChange = (nextId: string) => {
     const nextProvider = nextId as AiProvider;
     setProvider(nextProvider);
     setErrors((prev) => ({...prev, provider: undefined, apiKey: undefined, baseUrl: undefined}));
 
-    const providerObj = providers.find((p) => p.id === nextProvider);
-    if (providerObj && !providerObj.models.some((m) => m.id === model)) {
-      setModel(pickDefaultModel(providerObj, setting.tier));
-    }
-    if (!providerObj?.requiresBaseUrl) {
-      setBaseUrl('');
+    const prevProviderObj = providers.find((p) => p.id === provider);
+    const nextProviderObj = providers.find((p) => p.id === nextProvider);
+    const wasCatalogDefault = prevProviderObj?.models.some((m) => m.id === model) ?? false;
+    if (
+      nextProviderObj &&
+      (model.trim() === '' || wasCatalogDefault) &&
+      !nextProviderObj.models.some((m) => m.id === model)
+    ) {
+      setModel(pickDefaultModel(nextProviderObj, setting.tier));
     }
   };
 
@@ -141,7 +148,7 @@ const TierEditForm = ({setting, providers, onClose, onSaved}: TierEditFormProps)
       provider,
       model: trimmedModel,
       ...(trimmedKey ? {apiKey: trimmedKey} : {}),
-      ...(selectedProvider?.requiresBaseUrl ? {baseUrl: trimmedBaseUrl} : {baseUrl: null})
+      baseUrl: trimmedBaseUrl || null
     };
 
     const parsed = PutAiTierSettingBody.safeParse(payload);
@@ -164,18 +171,37 @@ const TierEditForm = ({setting, providers, onClose, onSaved}: TierEditFormProps)
         errorMessage={errors.provider}
       />
 
-      <ComboBox
-        label="مدل"
-        options={modelOptions}
-        value={model}
-        onChange={(next) => {
-          setModel(next);
-          setErrors((prev) => ({...prev, model: undefined}));
-        }}
-        placeholder="مثلاً claude-sonnet-5-5"
-        ltr
-        errorMessage={errors.model}
-      />
+      {modelOptions.length > 0 ? (
+        <ComboBox
+          label="مدل"
+          options={modelOptions}
+          value={model}
+          onChange={(next) => {
+            setModel(next);
+            setErrors((prev) => ({...prev, model: undefined}));
+          }}
+          placeholder="مثلاً claude-sonnet-5.5 یا هر مدل دلخواه"
+          description="می‌تونی از لیست انتخاب کنی یا شناسهٔ هر مدل دلخواهت رو مستقیم تایپ کنی."
+          ltr
+          errorMessage={errors.model}
+        />
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <TextField
+            label="مدل"
+            ltr
+            isRequired
+            value={model}
+            onChange={(next) => {
+              setModel(next);
+              setErrors((prev) => ({...prev, model: undefined}));
+            }}
+            placeholder={MODEL_PLACEHOLDERS[provider] ?? 'مثلاً my-custom-model'}
+            errorMessage={errors.model}
+          />
+          {!errors.model && <p className="text-xs text-ink-soft">شناسهٔ دقیق مدل دلخواهت رو اینجا وارد کن.</p>}
+        </div>
+      )}
 
       <div className="flex flex-col gap-1.5">
         <TextField
@@ -204,21 +230,32 @@ const TierEditForm = ({setting, providers, onClose, onSaved}: TierEditFormProps)
         )}
       </div>
 
-      {selectedProvider?.requiresBaseUrl && (
+      <div className="flex flex-col gap-1.5">
         <TextField
-          label="آدرس سرور (Base URL)"
+          label={selectedProvider?.requiresBaseUrl ? 'آدرس سرور (Base URL)' : 'آدرس API سفارشی (اختیاری)'}
           type="url"
           ltr
-          isRequired
+          isRequired={Boolean(selectedProvider?.requiresBaseUrl)}
           value={baseUrl}
           onChange={(next) => {
             setBaseUrl(next);
             setErrors((prev) => ({...prev, baseUrl: undefined}));
           }}
-          placeholder="https://api.example.com/v1"
+          placeholder={
+            selectedProvider?.requiresBaseUrl
+              ? 'https://api.example.com/v1'
+              : 'خالی = آدرس پیش‌فرض (مثلاً https://proxy.example.com/v1)'
+          }
           errorMessage={errors.baseUrl}
         />
-      )}
+        {!errors.baseUrl && (
+          <p className="text-xs text-ink-soft">
+            {selectedProvider?.requiresBaseUrl
+              ? 'آدرس پایهٔ API سازگار با OpenAI (با https یا http://localhost).'
+              : 'اگر از پروکسی، ریلی یا سرور اختصاصی استفاده می‌کنی اینجا وارد کن؛ وگرنه خالی بگذار.'}
+          </p>
+        )}
+      </div>
 
       {(errors.form || putSetting.error) && (
         <p

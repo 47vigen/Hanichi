@@ -12,9 +12,10 @@ import (
 
 // openAIProvider also serves OpenRouter, Token Harbor and any OpenAI-compatible endpoint.
 type openAIProvider struct {
-	client openai.Client
-	model  string
-	kind   Kind
+	client       openai.Client
+	model        string
+	kind         Kind
+	hasCustomURL bool
 }
 
 func newOpenAI(s Setting, httpClient *http.Client) Provider {
@@ -22,15 +23,17 @@ func newOpenAI(s Setting, httpClient *http.Client) Provider {
 	if httpClient != nil {
 		opts = append(opts, option.WithHTTPClient(httpClient))
 	}
-	switch s.Kind {
-	case OpenRouter:
-		opts = append(opts, option.WithBaseURL(openRouterBaseURL))
-	case TokenHarbor:
-		opts = append(opts, option.WithBaseURL(tokenHarborBaseURL))
-	case OpenAICompatible:
+	if s.BaseURL != "" {
 		opts = append(opts, option.WithBaseURL(s.BaseURL))
+	} else {
+		switch s.Kind {
+		case OpenRouter:
+			opts = append(opts, option.WithBaseURL(openRouterBaseURL))
+		case TokenHarbor:
+			opts = append(opts, option.WithBaseURL(tokenHarborBaseURL))
+		}
 	}
-	return &openAIProvider{client: openai.NewClient(opts...), model: s.Model, kind: s.Kind}
+	return &openAIProvider{client: openai.NewClient(opts...), model: s.Model, kind: s.Kind, hasCustomURL: s.BaseURL != ""}
 }
 
 type jsonMode int
@@ -48,7 +51,7 @@ func (p *openAIProvider) jsonModes(req Request) []jsonMode {
 	switch {
 	case req.JSON == nil:
 		return []jsonMode{modePlain}
-	case p.kind == OpenAI:
+	case p.kind == OpenAI && !p.hasCustomURL:
 		return []jsonMode{modeSchema}
 	}
 	return []jsonMode{modeSchema, modeObject, modePlain}
